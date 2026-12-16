@@ -1,11 +1,11 @@
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { STR } from "./strings.js";
-import { DUEL_PHASE, FACTION, FOLLOW_AWARENESS, SERVANT_MODE, actorCollisionProfile, activeCombatantPoints, advanceDuelState, advanceFollowAwareness, advanceGroundFragment, advanceLaggingHealthBar, advancePathFailure, advanceRevival, arrivalSpeed, battleApproachState, battleLineOffset, battleLineSpacing, battlePreparationState, canApplyAttackDamage, canDivideCompany, chooseBalancedTargetIndex, chooseCommanderBlockerIndex, chooseCommanderTargetIndex, chooseHiddenSpawn, chooseLocalDetour, chooseServantMode, combatVisualPose, commanderClearanceVector, commanderCombatProfile, commanderControlState, commanderFormationOffset, commanderRegenHealth, commanderTacticalWaypoint, companyCommandState, companyDivisionPlan, companyFormationOffset, companyLeaderMotion, difficultyEncounter, duelAttackHits, encounterResolutionState, engagementAllocation, environmentGrade, floorTileKeys, hiddenWaveSpawn, hitKnockback, limitPointToRadius, makeCampaign, nextDuelTurn, particleBudgetAllows, playerThreatScore, prioritizedOpponents, recruitRevivalTiming, resolveBoxOverlap, revivalProgressionState, separationVector, shouldReleaseCombatCommitment, shouldRepositionFollower, smoothAngle, snapTacticalCell, soldierFragmentCount, soldierSpacingProfile, standOffPursuitPoint, swarmTravelGroupCount, swarmTravelOffset, swarmTravelRadius, tacticalCameraFrame, tacticalCellAction, tacticalCellBlocked, tacticalCommandScale, tacticalInputEnabled, tacticalSelectionScope, unitCommanderProfile, waveSizeFromRoll } from "./sim-runtime-20260724g.js";
+import { DUEL_PHASE, FACTION, actorCollisionProfile, activeCombatantPoints, advanceDuelState, advanceGroundFragment, advanceLaggingHealthBar, advancePathFailure, arrivalSpeed, canApplyAttackDamage, canDivideCompany, chooseHiddenSpawn, chooseLocalDetour, combatVisualPose, companyFormationOffset, defeatRosterPlan, difficultyEncounter, duelAttackHits, encounterResolutionState, environmentGrade, floorTileKeys, hiddenWaveSpawn, hitKnockback, limitPointToRadius, makeCampaign, nextDuelTurn, particleBudgetAllows, playerThreatScore, resolveBoxOverlap, separationVector, smoothAngle, snapTacticalCell, soldierFragmentCount, soldierSpacingProfile, tacticalCameraFrame, tacticalCellAction, tacticalCellBlocked, tacticalCommandScale, tacticalInputEnabled } from "./sim-runtime-20260724g.js";
 
 const $ = id => document.getElementById(id);
 const ENVIRONMENT=environmentGrade();
-for (const [id, key] of [["title","title"],["subtitle","subtitle"],["begin","begin"],["how-to","howTo"],["map","map"],["return","closeMap"],["army-label","army"],["territory-label","territory"],["objective","objective"],["map-hint","mapHint"],["fortify","lockedFortify"],["retry","retry"],["companies-kicker","yourArmy"],["companies-title","companies"],["companies-hint","companiesHint"],["companies-close","resume"]]) $(id).textContent = STR[key];
+for (const [id, key] of [["title","title"],["subtitle","subtitle"],["begin","begin"],["how-to","howTo"],["return","closeMap"],["army-label","army"],["territory-label","territory"],["objective","objective"],["map-hint","mapHint"],["fortify","lockedFortify"],["retry","retry"],["companies-kicker","yourArmy"],["companies-title","companies"],["companies-hint","companiesHint"],["companies-close","resume"]]) $(id).textContent = STR[key];
 if(matchMedia("(pointer: coarse)").matches)$("how-to").textContent=STR.howToTouch;
 $("divide-company").textContent=`\u2197 ${STR.divide}`;$("divide-company").setAttribute("aria-label",STR.divide);
 
@@ -25,7 +25,8 @@ scene.fog = new THREE.FogExp2(ENVIRONMENT.background, 0.013);
 const camera = new THREE.PerspectiveCamera(37, innerWidth / innerHeight, 0.1, 160);
 camera.position.set(12, 18, 18);
 const gameplayCameraFocus = new THREE.Vector3();
-let gameplayCameraScale = 1;
+let gameplayCameraScale = 1, cameraZoom = 1, ringThickness = .04;
+let editorCamera=null,editorDrag=null;
 
 scene.add(new THREE.HemisphereLight(0xf3f0e5, 0x566466, ENVIRONMENT.hemisphereIntensity));
 const sun = new THREE.DirectionalLight(0xf7f1df, ENVIRONMENT.sunIntensity);
@@ -39,27 +40,57 @@ const GROUND_Y=.015;
 const battle = new THREE.Group(), overview = new THREE.Group();
 scene.add(battle, overview); overview.visible = false;
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-const clock = new THREE.Clock();
+const spawnProjection=new THREE.Matrix4(),spawnFrustum=new THREE.Frustum(),spawnSphere=new THREE.Sphere(new THREE.Vector3(),1.5);
 const hoverable = [];
 const flags = [];
 let rngState = 0xC0FFEE;
 function rand() { rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0; return rngState / 4294967296; }
-let campaign = makeCampaign(), mode = "title", target = new THREE.Vector3(), activeEncounter = null;
-const PLAYER_COMMANDER=commanderCombatProfile("player"),ENEMY_COMMANDER=commanderCombatProfile("enemy"),STARTING_SOLDIERS=6;
-let master, masterHealth = PLAYER_COMMANDER.maxHealth, sinceDamage = 99, followers = [], enemyUnits = [], particles = [], tombstones = [];
+let campaign = makeCampaign(), mode = "title", activeEncounter = null;
+const STARTING_SOLDIERS=4;
+let CH_ROAM_RADIUS=2.6,EN_ROAM_RADIUS=2.6,CH_ATTACK_RADIUS=4,EN_DETECTION_RADIUS=12;
+const editorSettingsKey="crownwake.editorSettings";
+const defaultEditorSettings={chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,fog:.013,enRoamSpeed:1,enSeekSpeed:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chDamage:10,chSize:1,chHealth:32,showRings:true};
+let soldierSettings={},showRings=true;
+function applyEditorSettings(settings){
+  CH_ROAM_RADIUS=settings.chRoam;EN_ROAM_RADIUS=settings.enRoam;CH_ATTACK_RADIUS=settings.attack;EN_DETECTION_RADIUS=settings.detection;
+  ringThickness=settings.thickness;cameraZoom=settings.zoom;scene.fog.density=settings.fog;showRings=settings.showRings;
+  soldierSettings={enRoamSpeed:settings.enRoamSpeed,enSeekSpeed:settings.enSeekSpeed,enDamage:settings.enDamage,enSize:settings.enSize,enHealth:settings.enHealth,chRoamSpeed:settings.chRoamSpeed,chSeekSpeed:settings.chSeekSpeed,chDamage:settings.chDamage,chSize:settings.chSize,chHealth:settings.chHealth};
+}
+function currentEditorSettings(){
+  return {chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:cameraZoom,fog:scene.fog.density,showRings,...soldierSettings};
+}
+function loadEditorSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(editorSettingsKey));
+    const stored=saved&&{...defaultEditorSettings,...saved};
+    if(stored){
+      if(saved.chRoam===undefined&&Number.isFinite(saved.roam))stored.chRoam=saved.roam;
+      if(saved.enRoam===undefined&&Number.isFinite(saved.roam))stored.enRoam=saved.roam;
+      if(saved.enRoamSpeed===undefined&&Number.isFinite(saved.enSpeed))stored.enRoamSpeed=saved.enSpeed;
+      if(saved.enSeekSpeed===undefined&&Number.isFinite(saved.enSpeed))stored.enSeekSpeed=saved.enSpeed;
+      if(saved.chRoamSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chRoamSpeed=saved.chSpeed;
+      if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
+    }
+    const bounds={chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],fog:[0,.05],enRoamSpeed:[.25,2],enSeekSpeed:[.25,2],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,2],chSeekSpeed:[.25,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100]};
+    if(!stored||typeof stored.showRings!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return {...defaultEditorSettings};
+    return {...Object.fromEntries(Object.keys(bounds).map(key=>[key,stored[key]])),showRings:stored.showRings};
+  }catch{return {...defaultEditorSettings}}
+}
+let savedEditorSettings=loadEditorSettings();
+applyEditorSettings(savedEditorSettings);
+const STARTING_POSITION=pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
+let followers=[],enemyUnits=[],enemyHordes=[];
+const particles=[];
 const MAX_ACTIVE_PARTICLES=180;
-let totalTime = 0, shake = 0, reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches, audioOn = true;
+let totalTime = 0, shake = 0, reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches, audioOn = false;
 let selectedRegion = 2, toastTimer = 0, nextWaveTimer = 0, waveNumber = 0;
-let damagePulse = 0, damageStacks = 0;
-let commanderHearts = 3, waitingForRecruitRevival = false;
-let companyLayoutDirty=true,playerCompanies=[];
-let selectedCompanyId=null,selectedCommander=null,commandHoverCell=null,wasCombat=false;
+let companyCount=1;
+let selectedCompanyId=null,commandHoverCell=null;
 const companyAnchors=new Map(),selectionVisuals=[],COMMAND_CELL=3.6,COMMAND_GRID_OFFSET=1.8;
 const padPrev = new Set();
 const sounds = {
-  music: Object.assign(new Audio("./assets/battle_music.m4a"), { loop: true, volume: .16 }),
+  music: Object.assign(new Audio("./assets/battle_music.m4a"), { loop: true, volume: .16, muted: true }),
   move: Object.assign(new Audio("./assets/move_confirm.mp3"), { volume: .28 }),
-  convert: Object.assign(new Audio("./assets/conversion_rise.mp3"), { volume: .42 }),
   death: Object.assign(new Audio("./assets/commander_death.mp3"), { volume: .34 })
 };
 function playSound(name) {
@@ -122,16 +153,17 @@ function showActorHealth(unit,previousHealth){
   const data=unit.userData.healthWidget?.userData;if(!data)return;
   data.current=Math.max(0,unit.userData.hp);data.lagHealth=Math.max(data.lagHealth,previousHealth);
   data.hold=.24;data.visibleTimer=data.alwaysVisible?Infinity:1.6;
-  data.main.material.color.setHex(unit.userData.faction==="player"?COLORS.player:unit.userData.isMaster?COLORS.coral:COLORS.amber);
+  data.main.material.color.setHex(unit.userData.faction==="player"?COLORS.player:COLORS.amber);
   unit.userData.healthWidget.visible=true;
 }
 function updateActorHealthWidgets(dt){
-  for(const unit of [master,...followers,...enemyUnits]){
+  for(const unit of [...followers,...enemyUnits]){
     const widget=unit.userData.healthWidget,data=widget?.userData;if(!data)continue;
     if(!unit.userData.alive){widget.visible=false;continue}
     data.current=Math.max(0,unit.userData.hp);
     const state=advanceLaggingHealthBar({current:data.current,lag:data.lagHealth,hold:data.hold,visibleTimer:data.visibleTimer,dt});
-    data.lagHealth=state.lag;data.hold=state.hold;data.visibleTimer=data.alwaysVisible?Infinity:state.visibleTimer;widget.visible=data.alwaysVisible||state.visible;
+    data.lagHealth=state.lag;data.hold=state.hold;data.visibleTimer=state.visibleTimer;
+    widget.visible=data.current<unit.userData.maxHp;
     const max=Math.max(1,unit.userData.maxHp);
     setWidgetFill(data.lag,state.lag/max,data.width,data.height);setWidgetFill(data.main,data.current/max,data.width,data.height);
     widget.quaternion.copy(unit.quaternion).invert().multiply(camera.quaternion);
@@ -177,19 +209,6 @@ function setCharacterVisual(character, key, fallback) {
   visual.userData.baseScale=visual.scale.clone();
   character.add(visual);
 }
-const fallenMaterial=new THREE.MeshStandardMaterial({color:0x34383a,roughness:1,metalness:0,flatShading:true});
-function setFallenAppearance(character, fallen) {
-  const visual=character.children.find(child=>child.userData.characterVisual);
-  visual?.traverse(mesh=>{
-    if(!mesh.isMesh)return;
-    if(fallen){
-      if(!mesh.userData.liveMaterial)mesh.userData.liveMaterial=mesh.material;
-      mesh.material=Array.isArray(mesh.material)?mesh.material.map(()=>fallenMaterial):fallenMaterial;
-    }else if(mesh.userData.liveMaterial){
-      mesh.material=mesh.userData.liveMaterial;delete mesh.userData.liveMaterial;
-    }
-  });
-}
 function restoreSoldierPose(character){
   character.rotation.x=0;character.rotation.z=0;character.position.y=GROUND_Y;
 }
@@ -213,17 +232,6 @@ function tintCharacter(character,color) {
     mesh.material=Array.isArray(mesh.material)?tinted:tinted[0];
   });
 }
-function updateMasterDamageEffect(dt) {
-  damagePulse=Math.max(0,damagePulse-dt*1.35);
-  if(sinceDamage>1.2)damageStacks=Math.max(0,damageStacks-dt*.45);
-  const missing=1-masterHealth/PLAYER_COMMANDER.maxHealth, recent=Math.max(0,1-sinceDamage/.8);
-  const intensity=Math.min(5.5,(missing*.85+damagePulse)*(1+damageStacks*.42)*2);
-  const tint=Math.min(.72,missing*.38+recent*.36+damagePulse*.24);
-  for(const {material,baseColor,baseEmissive} of master.userData.damageMaterials??[]){
-    if(material.color&&baseColor)material.color.copy(baseColor).lerp(new THREE.Color(0xff243f),tint);
-    if(material.emissive){material.emissive.copy(baseEmissive??new THREE.Color()).lerp(new THREE.Color(0xff102f),Math.min(1,intensity));material.emissiveIntensity=.15+intensity}
-  }
-}
 function updateSoldierDamageEffects(dt) {
   for(const actor of [...followers,...enemyUnits]){
     if(!actor.userData.alive)continue;
@@ -236,7 +244,7 @@ function updateSoldierDamageEffects(dt) {
   }
 }
 function updateActorCombatAnimations(dt){
-  for(const actor of [master,...followers,...enemyUnits]){
+  for(const actor of [...followers,...enemyUnits]){
     const visual=actor.children.find(child=>child.userData.characterVisual);
     if(!visual)continue;
     actor.userData.attackAnim=Math.max(0,(actor.userData.attackAnim??0)-dt*3.8);
@@ -244,38 +252,10 @@ function updateActorCombatAnimations(dt){
     const pose=combatVisualPose({attack:actor.userData.attackAnim,damage:actor.userData.damageAnim,reducedMotion});
     const basePosition=visual.userData.basePosition??new THREE.Vector3(),baseScale=visual.userData.baseScale??new THREE.Vector3(1,1,1);
     visual.position.copy(basePosition);visual.position.z+=pose.forward;visual.position.y+=pose.lift;
-    visual.scale.set(baseScale.x*pose.scaleX,baseScale.y*pose.scaleY,baseScale.z*pose.scaleZ);
+    const size=actor.userData.faction==="player"?soldierSettings.chSize:soldierSettings.enSize;
+    visual.scale.set(baseScale.x*pose.scaleX*size,baseScale.y*pose.scaleY*size,baseScale.z*pose.scaleZ*size);
   }
 }
-function updateRecruitRevival(unit,dt) {
-  const revival=unit.userData.revival;
-  if(!revival)return false;
-  const state=advanceRevival({...revival,dt});
-  revival.elapsed=state.elapsed;
-  if(state.phase==="waiting"){
-    unit.position.y=GROUND_Y;unit.userData.velocity.set(0,0,0);setFallenAppearance(unit,true);return true;
-  }
-  if(!revival.started){
-    setCharacterVisual(unit,"playerServant",()=>{const body=roundedBox(.42,1.22,.38,mats.warrior,.1);body.position.y=.03;return body});
-    prepareDamageVisual(unit);setFallenAppearance(unit,false);revival.started=true;
-  }
-  if(state.phase==="complete"){
-    for(const {material,baseColor,baseEmissive} of unit.userData.damageMaterials??[]){
-      if(material.color&&baseColor)material.color.copy(baseColor);
-      if(material.emissive){material.emissive.copy(baseEmissive??new THREE.Color());material.emissiveIntensity=.12}
-    }
-    unit.position.y=GROUND_Y;unit.scale.setScalar(1);restoreSoldierPose(unit);unit.userData.alive=true;unit.userData.holdPosition=unit.position.clone();delete unit.userData.revival;companyLayoutDirty=true;updateStats();return true;
-  }
-  const lift=Math.sin(state.progress*Math.PI)*.28;
-  unit.position.y=Math.max(GROUND_Y,GROUND_Y+lift+state.hover);
-  unit.scale.setScalar(1+Math.sin(state.progress*Math.PI)*.06);
-  for(const {material,baseColor,baseEmissive} of unit.userData.damageMaterials??[]){
-    if(material.color&&baseColor)material.color.copy(baseColor).lerp(new THREE.Color(0xeaffff),Math.min(.72,state.intensity*.16));
-    if(material.emissive){material.emissive.copy(baseEmissive??new THREE.Color()).lerp(new THREE.Color(0x59fff1),.9);material.emissiveIntensity=state.intensity}
-  }
-  return true;
-}
-
 function roundedBox(w, h, d, material, bevel = .12) {
   const shape = new THREE.Shape();
   const x = -w/2, y = -d/2, r = Math.min(bevel, w/3, d/3);
@@ -290,7 +270,7 @@ const TILE_SIZE=18,TILE_RADIUS=4,floorGeometry=new THREE.PlaneGeometry(TILE_SIZE
 floorGeometry.rotateX(-Math.PI/2);
 function updateFloorTiles(){
   const combatFrame=activeCombatCameraFrame();
-  const floorCenter=combatFrame?{x:combatFrame.x,z:combatFrame.z}:master.position;
+  const floorCenter=mode==="editor"&&editorCamera?editorCamera.focus:combatFrame?{x:combatFrame.x,z:combatFrame.z}:playerCenter();
   const needed=new Set(floorTileKeys(floorCenter,TILE_SIZE,TILE_RADIUS));
   for(const [key,tile] of floorTiles)if(!needed.has(key)){battle.remove(tile);floorTiles.delete(key);floorPool.push(tile)}
   for(const key of needed){
@@ -303,28 +283,32 @@ function updateFloorTiles(){
 
 const commandGrid=new THREE.Group(),commandCellGeometry=new THREE.PlaneGeometry(COMMAND_CELL-.06,COMMAND_CELL-.06);
 commandCellGeometry.rotateX(-Math.PI/2);commandGrid.visible=false;battle.add(commandGrid);
+
 function livingCompanyMembers(companyId){
   const company=ensureCompanyLayout().find(item=>item.groupIndex===companyId);
   if(!company)return[];
-  return [company.commander,...company.soldiers].filter(actor=>actor?.userData.alive);
+  return company.soldiers;
 }
 function livingSelectionMembers(){
-  if(selectedCommander?.userData.alive)return[selectedCommander];
   return livingCompanyMembers(selectedCompanyId);
 }
 function companyCenter(companyId){
   const members=livingCompanyMembers(companyId);
-  if(!members.length)return master.position.clone();
+  if(!members.length)return STARTING_POSITION.clone();
   return members.reduce((sum,actor)=>sum.add(actor.position),new THREE.Vector3()).multiplyScalar(1/members.length);
 }
 function tacticalSelectionCenter(){
   const members=livingSelectionMembers();
-  if(!members.length)return master.position.clone();
+  if(!members.length)return playerCenter();
   return members.reduce((sum,actor)=>sum.add(actor.position),new THREE.Vector3()).multiplyScalar(1/members.length);
 }
 function ensureCompanyAnchor(companyId){
   let anchor=companyAnchors.get(companyId);
-  if(!anchor){anchor={position:companyCenter(companyId),forward:new THREE.Vector3(0,0,-1),moving:false,deployTimer:0,followingCommander:false};companyAnchors.set(companyId,anchor)}
+  if(!anchor){
+    anchor=makeHordeAnchor(companyCenter(companyId),CH_ROAM_RADIUS,CH_ATTACK_RADIUS,COLORS.player);
+    anchor.forward=new THREE.Vector3(0,0,-1);anchor.moving=false;
+    companyAnchors.set(companyId,anchor);
+  }
   return anchor;
 }
 function formationPoint(anchor,offset){
@@ -336,10 +320,9 @@ function formationPoint(anchor,offset){
 function settleCompanyAnchors(){
   for(const company of ensureCompanyLayout()){
     const anchor=ensureCompanyAnchor(company.groupIndex);
-    anchor.position.copy(companyCenter(company.groupIndex));anchor.position.y=GROUND_Y;anchor.moving=false;anchor.deployTimer=0;anchor.followingCommander=false;
-    for(const soldier of company.soldiers)soldier.userData.holdPosition=soldier.position.clone();
+    anchor.position.copy(companyCenter(company.groupIndex));anchor.position.y=GROUND_Y;anchor.moving=false;
+    for(const soldier of company.soldiers)soldier.userData.roamTarget=null;
   }
-  target.copy(master.position);master.userData.velocity.set(0,0,0);
 }
 function clearSelectionVisuals(){
   for(const {actor,shell,shellMaterials,ring,materials} of selectionVisuals){
@@ -376,7 +359,7 @@ function rebuildSelectionVisuals(){
       new THREE.RingGeometry(.3,.47,32),
       new THREE.MeshBasicMaterial({color:0xf7fff7,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false})
     );
-    ring.rotation.x=-Math.PI/2;ring.position.copy(actor.position);ring.position.y=GROUND_Y+.028;ring.renderOrder=40;
+    ring.rotation.x=-Math.PI/2;ring.visible=showRings;ring.position.copy(actor.position);ring.position.y=GROUND_Y+.028;ring.renderOrder=40;
     battle.add(ring);
     const materials=(actor.userData.damageMaterials??[]).map(({material})=>({
       material,color:material.color?.clone(),emissive:material.emissive?.clone(),emissiveIntensity:material.emissiveIntensity
@@ -398,7 +381,7 @@ function updateSelectionVisuals(){
   }
 }
 function tacticalActors(){
-  return [master,...followers,...enemyUnits].map(actor=>({
+  return [...followers,...enemyUnits].map(actor=>({
     id:actor.id,x:actor.position.x,z:actor.position.z,alive:actor.visible&&actor.userData.alive
   }));
 }
@@ -430,15 +413,11 @@ function refreshCommandGrid(){
   commandGrid.visible=true;
 }
 function clearTacticalSelection(){
-  selectedCompanyId=null;selectedCommander=null;commandHoverCell=null;commandGrid.visible=false;clearCommandGrid();clearSelectionVisuals();
+  selectedCompanyId=null;commandHoverCell=null;commandGrid.visible=false;clearCommandGrid();clearSelectionVisuals();
   updateDivideControl();
 }
 function selectCompany(companyId){
-  selectedCompanyId=companyId;selectedCommander=null;commandHoverCell=null;rebuildSelectionVisuals();refreshCommandGrid();updateDivideControl();showToast(STR.chooseGround,1300);synthTone(410,.12,"sine",.018);
-}
-function selectCommander(commander){
-  selectedCompanyId=commander.userData.companyId??0;selectedCommander=commander;commandHoverCell=null;
-  rebuildSelectionVisuals();refreshCommandGrid();updateDivideControl();showToast(STR.chooseGround,1300);synthTone(465,.12,"sine",.018);
+  selectedCompanyId=companyId;commandHoverCell=null;rebuildSelectionVisuals();refreshCommandGrid();updateDivideControl();showToast(STR.chooseGround,1300);synthTone(410,.12,"sine",.018);
 }
 function issueCompanyOrder(point){
   if(selectedCompanyId===null)return false;
@@ -448,23 +427,15 @@ function issueCompanyOrder(point){
   if(action==="cancel"){
     clearTacticalSelection();showToast(STR.orderCancelled,1100);synthTone(220,.1,"sine",.014);return true;
   }
-  if(selectedCommander){
-    const commander=selectedCommander,destination=new THREE.Vector3(cell.x,GROUND_Y,cell.z);
-    commander.userData.manualTarget=destination;commander.userData.manualMoving=true;
-    if(commander===master)target.copy(destination);
-    clearTacticalSelection();playSound("move");return true;
-  }
   const companyId=selectedCompanyId,anchor=ensureCompanyAnchor(companyId);
   const direction=new THREE.Vector3(cell.x,GROUND_Y,cell.z).sub(companyCenter(companyId)).setY(0);
   if(direction.lengthSq()>.001)anchor.forward.copy(direction.normalize());
-  anchor.position.set(cell.x,GROUND_Y,cell.z);anchor.moving=true;anchor.deployTimer=0;
-  const commander=ensureCompanyLayout().find(item=>item.groupIndex===companyId)?.commander;
-  const commanderTarget=formationPoint(anchor,commanderFormationOffset(1.42));
-  anchor.commanderTarget=commanderTarget;
-  if(commander===master){target.copy(commanderTarget);master.userData.manualTarget=commanderTarget.clone();master.userData.manualMoving=true}
+  anchor.position.set(cell.x,GROUND_Y,cell.z);anchor.moving=true;
   for(const member of livingCompanyMembers(companyId)){
+    const foe=member.userData.lockedTarget;
+    if(foe?.userData.lockedTarget===member)resetDuel(foe);
     resetDuel(member);
-    if(!member.userData.isMaster)member.userData.holdPosition=null;
+    member.userData.roamTarget=null;
   }
   clearTacticalSelection();playSound("move");return true;
 }
@@ -475,25 +446,47 @@ function makeBanner(color) {
   const shape=new THREE.Shape(); shape.moveTo(0,0); shape.lineTo(.88,.08); shape.lineTo(.68,.34); shape.lineTo(.9,.62); shape.lineTo(0,.55);
   const flag=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(color)); flag.position.set(.03,1.55,0); flag.rotation.y=-.18; flag.userData.flag=true; flags.push(flag); g.add(flag); return g;
 }
-function makeMaster(faction="player") {
-  const g=new THREE.Group(), key=faction==="player"?"playerServant":"enemyServant";
-  setCharacterVisual(g,key,()=>{const body=roundedBox(.42,1.22,.38,mats.warrior,.1);body.position.y=.03;return body});
-  const profile=commanderCombatProfile(faction==="player"?"player":"enemy");
-  g.userData={faction,hp:profile.maxHealth,maxHp:profile.maxHealth,attack:profile.attack,regenDelay:profile.regenDelay,regenPerSecond:profile.regenPerSecond,sinceDamage:99,cool:0,alive:true,isMaster:true,companyId:0,collisionHalf:actorCollisionProfile("commander"),velocity:new THREE.Vector3(),attackAnim:0,damageAnim:0,manualMoving:false,manualTarget:null};
-  tintCharacter(g,faction==="player"?COLORS.player:COLORS.coral);prepareDamageVisual(g);makeActorHealthWidget(g,true);showActorHealth(g,profile.maxHealth);return g;
-}
 function makeUnit(faction="player") {
   const g=new THREE.Group(), key=faction==="player"?"playerServant":"enemyServant";
   setCharacterVisual(g,key,()=>{const body=roundedBox(.42,1.22,.38,mats.warrior,.1);body.position.y=.03;return body});
-  const player=faction==="player",maxHp=player?32:25.6,attack=player?10:8;
-  g.userData={faction,hp:maxHp,maxHp,attack,cool:rand()*.5,alive:true,isMaster:false,unitCommander:false,companyId:0,collisionHalf:actorCollisionProfile("soldier"),velocity:new THREE.Vector3(),phase:rand()*10,mode:SERVANT_MODE.FOLLOW,followState:FOLLOW_AWARENESS.HOLDING,followTimer:0,followThreshold:.38+rand()*.72,responseDelay:.12+rand()*.68,trackingRate:1.8+rand()*2.4,hitPulse:0,attackAnim:0,damageAnim:0};
+  const player=faction==="player",maxHp=player?soldierSettings.chHealth:soldierSettings.enHealth,attack=player?soldierSettings.chDamage:soldierSettings.enDamage;
+  g.userData={faction,hp:maxHp,maxHp,attack,alive:true,companyId:0,collisionHalf:actorCollisionProfile("soldier"),velocity:new THREE.Vector3(),hitPulse:0,attackAnim:0,damageAnim:0};
   if(!player)tintCharacter(g,0xe4c45d);
   prepareDamageVisual(g);makeActorHealthWidget(g,false);return g;
 }
-master=makeMaster(); master.position.set(0,GROUND_Y,4); battle.add(master); target.copy(master.position);
-for(let i=0;i<STARTING_SOLDIERS;i++){const u=makeUnit();u.position.copy(formationSlot(i,STARTING_SOLDIERS,master.position,new THREE.Vector3(0,0,-1)));u.position.y=GROUND_Y;u.userData.holdPosition=u.position.clone();battle.add(u);followers.push(u)}
+resetPlayerArmyAfterDefeat();
 
-const spawnFrustum=new THREE.Frustum(),spawnProjection=new THREE.Matrix4(),spawnSphere=new THREE.Sphere(new THREE.Vector3(),3.6);
+function pointOnCircle(center,angle,radius){
+  return new THREE.Vector3(center.x+Math.cos(angle)*radius,GROUND_Y,center.z+Math.sin(angle)*radius);
+}
+function makeHordeAnchor(position,roamRadius,range,color){
+  const makeRing=(radius,opacity)=>{
+    const ring=new THREE.Mesh(new THREE.RingGeometry(Math.max(0,1-ringThickness/radius),1,64),new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;
+    ring.scale.setScalar(radius);
+    ring.position.set(position.x,GROUND_Y+.025,position.z);
+    battle.add(ring);
+    return ring;
+  };
+  return {position,roamRing:makeRing(roamRadius,.38),rangeRing:makeRing(range,.64)};
+}
+function removeHordeRings(anchor){
+  for(const ring of [anchor.roamRing,anchor.rangeRing]){battle.remove(ring);ring.geometry.dispose();ring.material.dispose()}
+}
+function updateHordeRings(anchor,center,visible=true){
+  anchor.ringsActive=visible;
+  anchor.roamRing.visible=visible&&showRings;anchor.rangeRing.visible=visible&&showRings;
+  anchor.roamRing.position.set(anchor.position.x,GROUND_Y+.025,anchor.position.z);
+  anchor.rangeRing.position.set(center.x,GROUND_Y+.025,center.z);
+}
+function hordeCenter(soldiers,fallback){
+  if(!soldiers.length)return fallback;
+  return soldiers.reduce((sum,unit)=>sum.add(unit.position),new THREE.Vector3()).multiplyScalar(1/soldiers.length);
+}
+function playerCenter(){
+  return hordeCenter(followers.filter(unit=>unit.userData.alive),ensureCompanyAnchor(0).position);
+}
+
 function waveSpawnIsVisible(point){
   camera.updateMatrixWorld(true);
   spawnProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -502,18 +495,19 @@ function waveSpawnIsVisible(point){
   return spawnFrustum.intersectsSphere(spawnSphere);
 }
 function offscreenWaveSpawn(baseAngle=rand()*Math.PI*2,avoid=[]){
+  const center=playerCenter();
   for(let ring=0;ring<6;ring++){
     const candidates=[];
-    for(let i=0;i<16;i++)candidates.push(hiddenWaveSpawn(master.position,baseAngle+i*Math.PI/8,27+ring*12+(i%3)*3));
+    for(let i=0;i<16;i++)candidates.push(hiddenWaveSpawn(center,baseAngle+i*Math.PI/8,27+ring*12+(i%3)*3));
     const separated=candidates.filter(candidate=>avoid.every(point=>Math.hypot(candidate.x-point.x,candidate.z-point.z)>=18));
-    const hidden=chooseHiddenSpawn(master.position,separated,27,waveSpawnIsVisible);
+    const hidden=chooseHiddenSpawn(center,separated,27,waveSpawnIsVisible);
     if(hidden)return hidden;
   }
-  const behindCamera=new THREE.Vector3().subVectors(camera.position,master.position).setY(0);
+  const behindCamera=new THREE.Vector3().subVectors(camera.position,center).setY(0);
   if(behindCamera.lengthSq()<.001)behindCamera.set(1,0,0);
-  behindCamera.normalize().multiplyScalar(96).add(master.position);
+  behindCamera.normalize().multiplyScalar(96).add(center);
   if(avoid.some(point=>Math.hypot(behindCamera.x-point.x,behindCamera.z-point.z)<18)){
-    const side=new THREE.Vector3(-behindCamera.z+master.position.z,0,behindCamera.x-master.position.x).normalize().multiplyScalar(28);
+    const side=new THREE.Vector3(-behindCamera.z+center.z,0,behindCamera.x-center.x).normalize().multiplyScalar(28);
     behindCamera.add(side);
   }
   return {x:behindCamera.x,z:behindCamera.z};
@@ -524,33 +518,41 @@ function currentPlayerThreat(){
   return playerThreatScore({
     livingSoldiers:living.length,
     averageSoldierHealthRatio:averageHealth,
-    commanderHealthRatio:masterHealth/PLAYER_COMMANDER.maxHealth
+    commanderHealthRatio:0
   });
 }
+function openingEnemySpawn(angle){
+  const center=playerCenter(),direction=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+  const projection=soldier=>soldier.position.clone().sub(center).dot(direction);
+  const scout=followers.reduce((nearest,soldier)=>projection(soldier)>projection(nearest)?soldier:nearest);
+  scout.userData.roamTarget=pointOnCircle(center,angle+(Math.random()-.5)*.3,CH_ROAM_RADIUS-.2);
+  return pointOnCircle(center,angle,EN_DETECTION_RADIUS+projection(scout)+.12);
+}
 function spawnWave(count=null,initial=false){
-  enemyUnits.forEach(u=>battle.remove(u)); enemyUnits=[];
+  clearEnemyHordes();
   waveNumber++;
-  commanderHearts=3;waitingForRecruitRevival=false;updateHearts();
+  nextWaveTimer=0;
   const director=initial
     ? {soldierCount:count??STARTING_SOLDIERS,swarmCount:1,swarmSizes:[count??STARTING_SOLDIERS],threatBudget:count??STARTING_SOLDIERS}
     : difficultyEncounter({wave:waveNumber,playerThreat:currentPlayerThreat(),fluctuationRoll:rand()});
   count=count??director.soldierCount;
   const faction=waveNumber%2?FACTION.CORAL:FACTION.AMBER;
-  const baseAngle=rand()*Math.PI*2;
+  const baseAngle=(initial?Math.random():rand())*Math.PI*2;
   const swarmSpawns=[];
   director.swarmSizes.forEach((swarmSize,swarmIndex)=>{
-    const spawn=initial?{x:0,z:-5.2}:offscreenWaveSpawn(baseAngle+swarmIndex*Math.PI*.78,swarmSpawns);
+    const spawn=initial?openingEnemySpawn(baseAngle):offscreenWaveSpawn(baseAngle+swarmIndex*Math.PI*.78,swarmSpawns);
     swarmSpawns.push(spawn);
     const center=new THREE.Vector3(spawn.x,GROUND_Y,spawn.z);
-    const rival=makeMaster(faction);rival.position.copy(center);rival.userData.anchor=center.clone();rival.userData.swarm=swarmIndex;battle.add(rival);enemyUnits.push(rival);
-    const approach=master.position.clone().sub(center).setY(0).normalize();
+    const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,COLORS.amber);
+    horde.soldiers=[];enemyHordes.push(horde);
+    const forward=new THREE.Vector3(0,0,-1);
     for(let i=0;i<swarmSize;i++){
-      const u=makeUnit(faction);
-      u.position.copy(formationSlot(i,swarmSize,center,approach));
-      u.position.y=GROUND_Y;u.userData.swarm=swarmIndex;u.userData.leader=rival;battle.add(u);enemyUnits.push(u);
+      const soldier=makeUnit(faction);
+      soldier.position.copy(formationSlot(i,swarmSize,center,forward));
+      horde.soldiers.push(soldier);enemyUnits.push(soldier);battle.add(soldier);
     }
   });
-  activeEncounter={regionId:selectedRegion,faction,totalServants:count,aggro:false,formationTime:0,done:false,victoryResolved:false,wave:waveNumber,swarmCount:director.swarmCount,threatBudget:director.threatBudget};
+  activeEncounter={regionId:selectedRegion,faction,totalServants:count,done:false,victoryResolved:false,wave:waveNumber,swarmCount:director.swarmCount,threatBudget:director.threatBudget};
 }
 spawnWave(STARTING_SOLDIERS,true);updateFloorTiles();
 
@@ -560,65 +562,15 @@ function formationSlot(i,count,leaderPos,forward,spread=0){
   const angle=heading+slot/ringCount*Math.PI*2+(ring%2)*Math.PI/ringCount;
   return leaderPos.clone().add(new THREE.Vector3(Math.sin(angle)*radius,0,Math.cos(angle)*radius));
 }
-function travelFormationSlot(i,count,leaderPos,forward){
-  const offset=swarmTravelOffset(i,count);
-  const direction=forward.clone().setY(0);
-  if(direction.lengthSq()<.001)direction.set(0,0,-1);else direction.normalize();
-  const lateral=new THREE.Vector3(-direction.z,0,direction.x);
-  return leaderPos.clone().addScaledVector(lateral,offset.lateral).addScaledVector(direction,-offset.trailing);
-}
-function observedLeader(unit,leader,leaderForward,dt,urgent=false){
-  const data=unit.userData;
-  if(!data.followAnchor){data.followAnchor=leader.position.clone();data.followForward=leaderForward.clone();data.followState=FOLLOW_AWARENESS.HOLDING;data.followTimer=0}
-  const moved=data.followAnchor.distanceTo(leader.position);
-  const next=advanceFollowAwareness({state:data.followState,moved,threshold:data.followThreshold,timer:data.followTimer,responseDelay:data.responseDelay,dt,urgent});
-  data.followState=next.state;data.followTimer=next.timer;
-  if(next.updateAnchor){
-    const alpha=urgent?1:1-Math.exp(-data.trackingRate*dt);
-    data.followAnchor.lerp(leader.position,alpha);data.followForward.lerp(leaderForward,alpha).normalize();
-  }
-  if(data.followState===FOLLOW_AWARENESS.TRACKING&&leader.userData.velocity.lengthSq()<.01&&moved<.1)data.followState=FOLLOW_AWARENESS.HOLDING;
-  return {position:data.followAnchor,forward:data.followForward};
-}
-function nearestAlive(from,list){const origin=from.position??from;let best=null,bd=Infinity;for(const u of list){if(!u.userData.alive)continue;const d=origin.distanceToSquared(u.position);if(d<bd){bd=d;best=u}}return best}
-function assignCommanderTargets(commanders,opponents,preferCommander){
-  const targets=new Map(),loads=opponents.map(()=>0);
-  for(const commander of commanders){
-    const currentIndex=opponents.indexOf(commander.userData.commanderTarget);
-    let index=currentIndex>=0&&loads[currentIndex]===0?currentIndex:-1;
-    if(index<0)index=chooseCommanderTargetIndex({
-      commander:commander.position,
-      opponents:opponents.map(opponent=>({x:opponent.position.x,z:opponent.position.z,alive:opponent.userData.alive,isCommander:!!opponent.userData.isMaster})),
-      targetLoads:loads,
-      preferCommander:preferCommander(commander)
-    });
-    const targetActor=index>=0?opponents[index]:null;
-    commander.userData.commanderTarget=targetActor;
-    if(targetActor){targets.set(commander,targetActor);loads[index]++}
-  }
-  return targets;
-}
-function commanderRoute(attacker,targetActor,actors){
-  const pursuit=standOffPursuitPoint(attacker.position,targetActor.position,.94,.1);
-  const goal={x:pursuit.x,z:pursuit.z};
-  const obstacles=actors
-    .filter(actor=>actor!==attacker&&actor!==targetActor&&actor?.userData.alive)
-    .map(actor=>({x:actor.position.x,z:actor.position.z,radius:actor.userData.isMaster ? .42 : .28}));
-  const detour=chooseLocalDetour({
-    start:attacker.position,goal,obstacles,clearance:.58,lookAhead:2.65,preferLeft:(attacker.id&1)===0
-  });
-  const point=detour??goal;
-  return new THREE.Vector3(point.x,GROUND_Y,point.z);
-}
 function resetDuel(unit){
-  unit.userData.lockedTarget=null;unit.userData.duelRole=null;unit.userData.faceoffCenter=null;unit.userData.faceoffAxis=null;unit.userData.faceoffHold=null;
-  unit.userData.lastTargetPosition=null;unit.userData.duelTurnId=null;
+  unit.userData.lockedTarget=null;unit.userData.faceoffAxis=null;unit.userData.faceoffHold=null;
+  unit.userData.duelTurnId=null;
   unit.userData.duelPhase=DUEL_PHASE.APPROACH;unit.userData.duelTimer=0;unit.userData.pathPreviousDistance=Infinity;unit.userData.pathStallTimer=0;unit.userData.pathFailures=0;unit.scale.set(1,1,1);
 }
 function releaseStaleDuel(unit){
   const foe=unit.userData.lockedTarget;
-  resetDuel(unit);unit.userData.seekingTarget=true;
-  if(foe?.userData.lockedTarget===unit){resetDuel(foe);foe.userData.seekingTarget=true}
+  resetDuel(unit);
+  if(foe?.userData.lockedTarget===unit)resetDuel(foe);
 }
 function duelPathNeedsRelock(unit,desired,dt){
   if(unit.userData.duelPhase!==DUEL_PHASE.APPROACH||unit.position.distanceTo(desired)<=.18){
@@ -631,64 +583,42 @@ function duelPathNeedsRelock(unit,desired,dt){
   unit.userData.pathPreviousDistance=state.previousDistance;unit.userData.pathStallTimer=state.timer;unit.userData.pathFailures=state.failures;
   return state.relock;
 }
-function lockDuel(unit,foe,role="primary",supportIndex=0,sharedCenter=null){
-  if(unit.userData.lockedTarget===foe&&unit.userData.duelRole===role)return;
-  const center=sharedCenter?.clone()??foe.userData.faceoffCenter?.clone()??foe.position.clone();
-  let axis=unit.position.clone().sub(center).setY(0);
-  if(axis.lengthSq()<.001)axis.set((unit.id&1)?1:-1,0,0);axis.normalize();
-  if(role==="support"){
-    const turn=(supportIndex%2?1:-1)*(.72+Math.floor(supportIndex/2)*.34);
-    axis.applyAxisAngle(new THREE.Vector3(0,1,0),turn);
-  }
-  unit.userData.lockedTarget=foe;unit.userData.duelRole=role;unit.userData.faceoffCenter=center;unit.userData.faceoffAxis=axis;
-  unit.userData.lastTargetPosition=foe.position.clone();
-  unit.userData.seekingTarget=false;
-  unit.userData.faceoffHold=center.clone().addScaledVector(axis,role==="primary"?.68:1.38);
-  unit.userData.duelPhase=DUEL_PHASE.APPROACH;unit.userData.duelTimer=0;
+function lockDuel(unit,foe,center){
+  const axis=unit.position.clone().sub(center).setY(0);
+  if(axis.lengthSq()<.001)axis.set(unit.id<foe.id?1:-1,0,0);
+  axis.normalize();
+  resetDuel(unit);
+  unit.userData.lockedTarget=foe;
+  unit.userData.faceoffAxis=axis;
+  unit.userData.faceoffHold=center.clone().addScaledVector(axis,.68);
 }
-function assignEngagements(sideA,sideB){
-  const a=sideA.filter(u=>u.userData.alive),b=sideB.filter(u=>u.userData.alive),aMap=new Map(),bMap=new Map();
-  for(const unit of a)if(b.includes(unit.userData.lockedTarget))aMap.set(unit,unit.userData.lockedTarget);
-  for(const unit of b)if(a.includes(unit.userData.lockedTarget))bMap.set(unit,unit.userData.lockedTarget);
-  while(a.some(u=>!aMap.has(u))&&b.some(u=>!bMap.has(u))){
-    let bestA=null,bestB=null,bestDistance=Infinity;
-    for(const left of a)if(!aMap.has(left))for(const right of b)if(!bMap.has(right)){
-      const distance=left.position.distanceToSquared(right.position);
-      if(distance<bestDistance){bestDistance=distance;bestA=left;bestB=right}
+function assignEngagements(allies,enemies,attackCenters){
+  const availableAllies=new Set(allies),availableEnemies=new Set(enemies);
+  for(const soldier of [...allies,...enemies]){
+    const foe=soldier.userData.lockedTarget;
+    if(foe&&(!foe.userData.alive||foe.userData.lockedTarget!==soldier))resetDuel(soldier);
+  }
+  for(const soldier of allies){
+    const foe=soldier.userData.lockedTarget;
+    if(availableEnemies.has(foe)){availableAllies.delete(soldier);availableEnemies.delete(foe)}
+  }
+  while(availableAllies.size&&availableEnemies.size){
+    let bestAlly,bestEnemy,bestDistance=Infinity;
+    for(const ally of availableAllies){
+      const center=attackCenters.get(ally.userData.companyId);
+      if(!center)continue;
+      for(const enemy of availableEnemies){
+        if(enemy.position.distanceToSquared(center)>CH_ATTACK_RADIUS**2)continue;
+        const distance=ally.position.distanceToSquared(enemy.position);
+        if(distance<bestDistance){bestAlly=ally;bestEnemy=enemy;bestDistance=distance}
+      }
     }
-    const center=bestA.position.clone().add(bestB.position).multiplyScalar(.5);
-    lockDuel(bestA,bestB,"primary",0,center);lockDuel(bestB,bestA,"primary",0,center);
-    const firstAttacker=((bestA.id+bestB.id)&1)===0?bestA:bestB;
-    bestA.userData.duelTurnId=firstAttacker.id;bestB.userData.duelTurnId=firstAttacker.id;
-    aMap.set(bestA,bestB);bMap.set(bestB,bestA);
-  }
-  return {aMap,bMap};
-}
-function clearInvalidDuels(units){
-  for(const unit of units){
-    const foe=unit.userData.lockedTarget;
-    if(foe&&!foe.userData.alive){resetDuel(unit);unit.userData.seekingTarget=true}
-  }
-}
-function releasePlayerCombatCommitment(){
-  for(const unit of followers){
-    if(!unit.userData.lockedTarget&&!unit.userData.seekingTarget&&unit.userData.mode===SERVANT_MODE.FOLLOW)continue;
-    resetDuel(unit);unit.userData.seekingTarget=false;unit.userData.mode=SERVANT_MODE.FOLLOW;
-    unit.userData.followAnchor=null;unit.userData.followState=FOLLOW_AWARENESS.HOLDING;unit.userData.followTimer=0;
-  }
-}
-function reinforceCommander(units,commander,map){
-  if(!commander?.userData.alive)return;
-  let slot=0;
-  for(const unit of units)if(unit.userData.alive&&!map.has(unit)){
-    lockDuel(unit,commander,slot===0?"primary":"support",slot++);map.set(unit,commander);
-  }
-}
-function reinforceCommanders(units,commanders,map){
-  for(const unit of units){
-    if(!unit.userData.alive||map.has(unit))continue;
-    const commander=nearestAlive(unit,commanders);if(!commander)continue;
-    lockDuel(unit,commander,"support",0);map.set(unit,commander);
+    if(!bestAlly)break;
+    const center=bestAlly.position.clone().lerp(bestEnemy.position,.5);
+    lockDuel(bestAlly,bestEnemy,center);lockDuel(bestEnemy,bestAlly,center);
+    const firstAttacker=((bestAlly.id+bestEnemy.id)&1)===0?bestAlly:bestEnemy;
+    bestAlly.userData.duelTurnId=firstAttacker.id;bestEnemy.userData.duelTurnId=firstAttacker.id;
+    availableAllies.delete(bestAlly);availableEnemies.delete(bestEnemy);
   }
 }
 function steerTowards(unit,desired,maxSpeed,acceleration,dt){
@@ -699,17 +629,12 @@ function steerTowards(unit,desired,maxSpeed,acceleration,dt){
   velocity.add(change);unit.position.addScaledVector(velocity,dt);
   if(velocity.lengthSq()>.03)unit.rotation.y=smoothAngle(unit.rotation.y,Math.atan2(velocity.x,velocity.z),10,dt);
 }
-function leashTarget(desired,leader,maxDistance){
-  const point=limitPointToRadius(desired,leader.position,maxDistance);
-  desired.x=point.x;desired.z=point.z;return desired;
-}
 function resolveCharacterCollisions(){
-  const units=[master,...followers,...enemyUnits].filter(u=>u.visible&&u.userData.alive!==false);
+  const units=[...followers,...enemyUnits].filter(u=>u.visible&&u.userData.alive!==false);
   for(let pass=0;pass<4;pass++)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++){
     const a=units[i],b=units[j],correction=resolveBoxOverlap(a.position,a.userData.collisionHalf,b.position,b.userData.collisionHalf);if(!correction)continue;
-    const aWeight=a.userData.isMaster&&!b.userData.isMaster?.25:b.userData.isMaster&&!a.userData.isMaster?1.75:1;
-    const bWeight=b.userData.isMaster&&!a.userData.isMaster?.25:a.userData.isMaster&&!b.userData.isMaster?1.75:1;
-    a.position.x+=correction.ax*aWeight;a.position.z+=correction.az*aWeight;b.position.x+=correction.bx*bWeight;b.position.z+=correction.bz*bWeight;
+    a.position.x+=correction.ax;a.position.z+=correction.az;
+    b.position.x+=correction.bx;b.position.z+=correction.bz;
     if(correction.ax){
       if(a.userData.velocity.x*correction.ax<0)a.userData.velocity.x=0;
       if(b.userData.velocity.x*correction.bx<0)b.userData.velocity.x=0;
@@ -724,46 +649,26 @@ function dealDamage(attacker,victim){
   if(!attacker.userData.alive||!victim.userData.alive||attacker.userData.faction===victim.userData.faction)return false;
   const previousHealth=victim.userData.hp;
   victim.userData.hp-=attacker.userData.attack;
-  if(victim.userData.isMaster)victim.userData.sinceDamage=0;
   showActorHealth(victim,previousHealth);
-  const knockback=hitKnockback(attacker.position,victim.position,victim.userData.isMaster?1.35:2.25);
+  const knockback=hitKnockback(attacker.position,victim.position,2.25);
   victim.userData.velocity.add(new THREE.Vector3(knockback.x,0,knockback.z));
   burst(victim.position,attacker.userData.faction); if(rand()<.22)synthTone(125+rand()*70,.08,"triangle",.018);
   attacker.userData.attackAnim=1;victim.userData.damageAnim=1;victim.userData.hitPulse=1;
-  if(victim===master){
-    masterHealth=Math.max(0,victim.userData.hp);sinceDamage=0;damagePulse=Math.min(1.65,damagePulse+.62);damageStacks=Math.min(6,damageStacks+1);
-  }
   if(victim.userData.hp<=0){
     victim.userData.alive=false;victim.userData.velocity?.set(0,0,0);
-    if(victim.userData.isMaster){
-      playSound("death");
-      if(victim===master){commanderHearts=Math.max(0,commanderHearts-1);updateHearts()}
-      shatterCommander(victim);victim.visible=false
-    }
-    else if(victim.userData.faction==="player"){playSound("death");shatterSoldier(victim);victim.visible=false}
-    else setFallenAppearance(victim,true);
-    if(victim.userData.faction==="player"&&followers.includes(victim)){companyLayoutDirty=true;updateStats()}
+    playSound("death");
+    shatterSoldier(victim);
+    victim.visible=false;
+    if(victim.userData.faction==="player")updateStats();
   }
   return true;
-}
-function hit(attacker,victim,dt){
-  attacker.userData.cool-=dt;
-  const dist=attacker.position.distanceTo(victim.position);
-  if(!canApplyAttackDamage({attackerAlive:attacker.userData.alive,victimAlive:victim.userData.alive,opposingFactions:attacker.userData.faction!==victim.userData.faction,cooldown:attacker.userData.cool,distance:dist,range:1.05}))return;
-  attacker.userData.cool=.62+rand()*.18;
-  attacker.userData.attackAnim=1;
-  dealDamage(attacker,victim);
 }
 function updateDuel(unit,foe,dt){
   const data=unit.userData;
   data.duelPhase??=DUEL_PHASE.APPROACH;data.duelTimer??=0;data.attackSequence??=0;
-  if(foe.userData.isMaster&&data.lastTargetPosition){
-    const shift=foe.position.clone().sub(data.lastTargetPosition);shift.y=0;
-    data.faceoffCenter?.add(shift);data.faceoffHold?.add(shift);data.lastTargetPosition.copy(foe.position);
-  }
   const hold=data.faceoffHold??foe.position;
   const distance=unit.position.distanceTo(hold);
-  const strikeRange=foe.userData.isMaster?1.4:1.15;
+  const strikeRange=1.15;
   const strikeDistance=unit.position.distanceTo(foe.position);
   const mutual=foe.userData.lockedTarget===unit;
   if(mutual&&data.duelTurnId==null){
@@ -780,7 +685,7 @@ function updateDuel(unit,foe,dt){
   if(next.phase===DUEL_PHASE.APPROACH){
     desired=hold.clone();speed=2.1;acceleration=5.2;
   }else if(next.phase===DUEL_PHASE.LUNGE){
-    const lungeStandOff=foe.userData.isMaster?.88:.72;
+    const lungeStandOff=.72;
     const lungeAxis=unit.position.clone().sub(foe.position).setY(0);
     if(lungeAxis.lengthSq()<.001)lungeAxis.copy(away);else lungeAxis.normalize();
     desired=foe.position.clone().addScaledVector(lungeAxis,lungeStandOff);speed=4.7;acceleration=18;
@@ -803,7 +708,7 @@ function updateDuel(unit,foe,dt){
   return {desired,speed,acceleration};
 }
 function routeLockedDesired(unit,desired,foe){
-  const obstacles=[master,...followers,...enemyUnits]
+  const obstacles=[...followers,...enemyUnits]
     .filter(actor=>actor!==unit&&actor!==foe&&actor.visible&&actor.userData.alive!==false)
     .map(actor=>({x:actor.position.x,z:actor.position.z,radius:Math.max(actor.userData.collisionHalf?.x??.2,actor.userData.collisionHalf?.z??.2)}));
   const detour=chooseLocalDetour({
@@ -816,21 +721,11 @@ function burst(pos,faction){
   const color=COLORS[faction]||COLORS.player;
   for(let i=0;i<5;i++){if(!particleBudgetAllows(activeParticleCount(),MAX_ACTIVE_PARTICLES))break;let p=particles.find(x=>!x.visible&&x.userData.kind==="hit");if(!p){p=new THREE.Mesh(new THREE.TetrahedronGeometry(.09),mat(color));p.userData.kind="hit";particles.push(p);battle.add(p)}p.material.color.setHex(color);p.position.copy(pos);p.position.y=.8;p.userData.life=.45;p.userData.maxLife=.45;p.userData.vel=new THREE.Vector3((rand()-.5)*2,1+rand()*1.8,(rand()-.5)*2);p.userData.spin=null;p.visible=true}shake=reducedMotion?0:.07;
 }
-function shatterCommander(commander){
-  const count=10+Math.floor(rand()*7),palette=commander.userData.faction==="player"?[0x247bff,0x103e9c,0x34383a]:[0xd92f43,0x8b1f2d,0x3b3437];
-  for(let i=0;i<count;i++){
-    if(!particleBudgetAllows(activeParticleCount(),MAX_ACTIVE_PARTICLES))break;
-    const size=.07+rand()*.11,p=new THREE.Mesh(new THREE.BoxGeometry(size,size,size),mat(palette[i%palette.length],.9));
-    p.position.copy(commander.position);p.position.y+=.78+rand()*.45;
-    const angle=rand()*Math.PI*2,speed=.9+rand()*2.1;
-    const life=3.8+rand()*1.2;
-    p.userData={kind:"shatter",life,maxLife:life,halfSize:size*.5,bounces:0,settled:false,vel:new THREE.Vector3(Math.cos(angle)*speed,2+rand()*2.8,Math.sin(angle)*speed),spin:new THREE.Vector3((rand()-.5)*9,(rand()-.5)*9,(rand()-.5)*9)};
-    p.castShadow=true;particles.push(p);battle.add(p);
-  }
-  shake=reducedMotion?0:.16;synthTone(72,.38,"sawtooth",.04);
-}
 function shatterSoldier(soldier){
-  const count=soldierFragmentCount(rand()),palette=[0x35c9c2,0x4383bd,0xf7f2e4];
+  const count=soldierFragmentCount(rand());
+  const palette=soldier.userData.faction==="player"
+    ? [COLORS.player,COLORS.playerDark,COLORS.warrior]
+    : [COLORS.amber,0xb48c3e,COLORS.warrior];
   for(let i=0;i<count;i++){
     if(!particleBudgetAllows(activeParticleCount(),MAX_ACTIVE_PARTICLES))break;
     const size=.045+rand()*.065,p=new THREE.Mesh(new THREE.BoxGeometry(size,size,size),mat(palette[i%palette.length],.9));
@@ -872,7 +767,10 @@ function updateParticles(dt){
   }
 }
 
-function resetPlayerArmyAfterDefeat(){
+function resetPlayerArmyAfterDefeat(center=STARTING_POSITION){
+  companyCount=1;
+  for(const anchor of companyAnchors.values())removeHordeRings(anchor);
+  companyAnchors.clear();
   const plan=defeatRosterPlan(followers.length,STARTING_SOLDIERS);
   const retained=followers.slice(0,plan.keep),removed=followers.slice(plan.keep);
   removed.forEach(unit=>battle.remove(unit));
@@ -884,46 +782,39 @@ function resetPlayerArmyAfterDefeat(){
   const forward=new THREE.Vector3(0,0,-1);
   followers.forEach((unit,index)=>{
     setCharacterVisual(unit,"playerServant",()=>{const body=roundedBox(.42,1.22,.38,mats.warrior,.1);body.position.y=.03;return body});
-    unit.userData.faction="player";unit.userData.unitCommander=false;unit.userData.isMaster=false;unit.userData.companyId=0;
-    unit.userData.hp=32;unit.userData.maxHp=32;unit.userData.attack=10;unit.userData.cool=0;
-    unit.userData.alive=true;unit.userData.leader=null;unit.userData.revival=null;unit.userData.seekingTarget=false;
-    unit.userData.velocity.set(0,0,0);unit.userData.mode=SERVANT_MODE.FOLLOW;
-    unit.userData.followAnchor=null;unit.userData.followState=FOLLOW_AWARENESS.HOLDING;unit.userData.followTimer=0;
-    resetDuel(unit);setFallenAppearance(unit,false);restoreSoldierPose(unit);prepareDamageVisual(unit);
+    unit.userData.faction="player";unit.userData.companyId=0;
+    unit.userData.hp=soldierSettings.chHealth;unit.userData.maxHp=soldierSettings.chHealth;unit.userData.attack=soldierSettings.chDamage;
+    unit.userData.alive=true;unit.userData.roamTarget=null;
+    unit.userData.velocity.set(0,0,0);
+    resetDuel(unit);restoreSoldierPose(unit);prepareDamageVisual(unit);
     if(unit.userData.healthWidget)unit.remove(unit.userData.healthWidget);makeActorHealthWidget(unit,false);
-    unit.position.copy(formationSlot(index,STARTING_SOLDIERS,master.position,forward));unit.position.y=GROUND_Y;
-    unit.userData.holdPosition=unit.position.clone();
+    unit.position.copy(formationSlot(index,STARTING_SOLDIERS,center,forward));unit.position.y=GROUND_Y;
     unit.visible=true;
     unit.userData.healthWidget.visible=false;
   });
-  target.copy(master.position);companyLayoutDirty=true;updateStats();
+  ensureCompanyAnchor(0);
+  updateStats();
 }
 
+function clearEnemyHordes(){
+  for(const horde of enemyHordes)removeHordeRings(horde);
+  enemyUnits.forEach(unit=>battle.remove(unit));
+  enemyHordes=[];enemyUnits=[];
+  for(const soldier of followers)resetDuel(soldier);
+}
 function completeEnemyDefeat(){
   if(!activeEncounter||activeEncounter.victoryResolved)return;
   activeEncounter.victoryResolved=true;activeEncounter.done=true;
-  const rivals=enemyUnits.filter(u=>u.userData.isMaster);
-  const recruits=enemyUnits.filter(u=>!u.userData.isMaster);
-  const recruitPopulations=ensureCompanyLayout().map(company=>company.soldiers.length);
-  recruits.forEach((u,i)=>{
-    u.visible=true;u.userData.alive=false;u.userData.faction="player";u.userData.hp=32;u.userData.maxHp=32;u.userData.attack=10;u.userData.cool=0;u.userData.velocity.set(0,0,0);
-    u.userData.leader=null;u.userData.isMaster=false;u.userData.unitCommander=false;
-    u.userData.companyId=recruitPopulations.indexOf(Math.min(...recruitPopulations));recruitPopulations[u.userData.companyId]++;
-    if(u.userData.healthWidget){u.userData.healthWidget.visible=false;u.userData.healthWidget.userData.main.material.color.setHex(COLORS.player)}
-    const revivalTiming=recruitRevivalTiming(i);
-    resetDuel(u);u.userData.seekingTarget=false;u.userData.followAnchor=null;u.userData.followState=FOLLOW_AWARENESS.HOLDING;u.userData.followTimer=0;u.userData.mode=SERVANT_MODE.FOLLOW;u.userData.revival={elapsed:0,...revivalTiming,started:false};u.position.y=GROUND_Y;
-    if(!followers.includes(u)){followers.push(u);companyLayoutDirty=true}
-  });
-  rivals.forEach(rival=>battle.remove(rival));enemyUnits=[];
-  waitingForRecruitRevival=recruits.length>0;nextWaveTimer=waitingForRecruitRevival?0:1.2;
-  playSound("convert");showToast(STR.converted,2600);updateStats();
+  clearEnemyHordes();
+  nextWaveTimer=1.2;
+  showToast(STR.waveCleared);
 }
 function resolveBattle(){
   if(!activeEncounter)return;
   const state=encounterResolutionState({
     hasEncounter:true,
     encounterDone:activeEncounter.done,
-    playerAlive:masterHealth>0&&master.userData.alive,
+    playerAlive:followers.some(unit=>unit.userData.alive),
     enemyRosterCount:enemyUnits.length,
     livingEnemyCount:enemyUnits.filter(u=>u.userData.alive).length
   });
@@ -931,314 +822,111 @@ function resolveBattle(){
   if(state==="paused")return;
   if(state==="respawn"){
     const defeatedEncounter=activeEncounter;
-    defeatedEncounter.done=true;showToast(STR.retreat,2500);
+    defeatedEncounter.done=true;clearTacticalSelection();showToast(STR.retreat,2500);
     setTimeout(()=>{
       if(activeEncounter!==defeatedEncounter)return;
-      masterHealth=PLAYER_COMMANDER.maxHealth;damagePulse=0;damageStacks=0;
-      master.userData.hp=PLAYER_COMMANDER.maxHealth;master.userData.sinceDamage=99;master.userData.alive=true;master.userData.velocity.set(0,0,0);
-      master.userData.manualMoving=false;master.userData.manualTarget=null;
-      setFallenAppearance(master,false);master.visible=true;resetPlayerArmyAfterDefeat();
+      resetPlayerArmyAfterDefeat(playerCenter());
       defeatedEncounter.done=false;
       resolveBattle();
     },1800);
     return;
   }
 }
-function updatePlayerGroupCommander(commander,company,{combat,livingRivals,livingEnemySoldiers,commanderTargets,routeActors,dt}){
-  const anchor=ensureCompanyAnchor(company.groupIndex);
-  const companyOrder=anchor.moving,commanderOrder=!!commander.userData.manualMoving;
-  const control=commanderControlState({combat,manualOrder:companyOrder||commanderOrder});
-  commander.userData.sinceDamage=(commander.userData.sinceDamage??99)+dt;
-  commander.userData.hp=commanderRegenHealth(
-    commander.userData.hp,commander.userData.maxHp,commander.userData.sinceDamage,dt,
-    commander.userData.regenDelay,commander.userData.regenPerSecond
-  );
-  let desired=commander.position.clone(),foe=null,speed=0,acceleration=5.8;
-  if(control==="move"){
-    desired.copy(commanderOrder?(commander.userData.manualTarget??commander.position):(anchor.commanderTarget??formationPoint(anchor,commanderFormationOffset(1.42))));speed=2.15;acceleration=6.4;
-  }else if(control==="engage"&&(livingRivals.length||livingEnemySoldiers.length)){
-    foe=commanderTargets.get(commander)??nearestAlive(commander,livingEnemySoldiers)??nearestAlive(commander,livingRivals);
-    if(foe){
-      desired.copy(commanderRoute(commander,foe,routeActors));speed=1.55;acceleration=4.4;
-      const blockerIndex=chooseCommanderBlockerIndex({
-        commander:commander.position,target:foe.position,
-        soldiers:livingEnemySoldiers.map(soldier=>({x:soldier.position.x,z:soldier.position.z,alive:true,threatening:soldier.userData.lockedTarget===commander}))
-      });
-      hit(commander,blockerIndex>=0?livingEnemySoldiers[blockerIndex]:foe,dt);
+function roamDestination(soldier,center,roamRadius,dt){
+  const data=soldier.userData;
+  if(soldier.position.distanceToSquared(center)>roamRadius**2)return center.clone();
+  if(!data.roamTarget||soldier.position.distanceToSquared(data.roamTarget)<.04){
+    data.roamWait=(data.roamWait??0)-dt;
+    if(data.roamWait<=0){
+      data.roamTarget=pointOnCircle(center,rand()*Math.PI*2,Math.sqrt(rand())*(roamRadius-.3));
+      data.roamWait=.35+rand()*.85;
     }
-  }else{
-    desired.copy(commander.position);speed=0;
   }
-  steerTowards(commander,desired,speed,acceleration,dt);
-  if(commanderOrder&&commander.position.distanceTo(desired)<.08){
-    commander.userData.manualMoving=false;commander.userData.manualTarget=null;commander.userData.velocity.set(0,0,0);
+  return (data.roamTarget??soldier.position).clone();
+}
+function moveSoldier(soldier,allies,destination,speed,dt,roaming=false){
+  const foe=soldier.userData.lockedTarget;
+  let acceleration=5.2;
+  if(foe?.userData.alive){
+    const motion=updateDuel(soldier,foe,dt);
+    destination=motion.desired;speed=motion.speed;acceleration=motion.acceleration;
+    if(duelPathNeedsRelock(soldier,destination,dt)){
+      releaseStaleDuel(soldier);
+      destination=soldier.position.clone();
+    }else destination=routeLockedDesired(soldier,destination,foe);
   }
-  if(foe){const facing=foe.position.clone().sub(commander.position);if(facing.lengthSq()>.001)commander.rotation.y=smoothAngle(commander.rotation.y,Math.atan2(facing.x,facing.z),12,dt)}
-  commander.position.y=GROUND_Y;
+  const spacing=soldierSpacingProfile(!!foe,allies.length);
+  const separation=separationVector(soldier.position,allies.filter(other=>other!==soldier),spacing.distance);
+  destination.x+=separation.x*spacing.strength;destination.z+=separation.z*spacing.strength;
+  const player=soldier.userData.faction==="player";
+  const speedMultiplier=roaming
+    ? (player?soldierSettings.chRoamSpeed:soldierSettings.enRoamSpeed)
+    : (player?soldierSettings.chSeekSpeed:soldierSettings.enSeekSpeed);
+  steerTowards(soldier,destination,speed*speedMultiplier,acceleration*speedMultiplier,dt);
+  soldier.position.y=GROUND_Y;
 }
 function updateBattle(dt){
-  const revivalState=revivalProgressionState({
-    waitingForRecruits:waitingForRecruitRevival,
-    revivingFollowerCount:followers.filter(u=>u.userData.revival).length
-  });
-  if(revivalState==="advance"){waitingForRecruitRevival=false;settleCompanyAnchors();nextWaveTimer=1.2}
   if(nextWaveTimer>0){nextWaveTimer-=dt;if(nextWaveTimer<=0)spawnWave()}
-  const masterDirectOrder=!!master.userData.manualMoving,masterManualOrder=masterDirectOrder||ensureCompanyAnchor(0).moving;
-  if(masterManualOrder)steerTowards(master,target,2.15,5.2,dt);
-  master.position.y=GROUND_Y;
-  if(masterDirectOrder&&master.position.distanceTo(target)<.08){
-    master.userData.velocity.set(0,0,0);target.copy(master.position);
-    master.userData.manualMoving=false;master.userData.manualTarget=null;
-  }
   updateFloorTiles();
-  const livingRivals=enemyUnits.filter(u=>u.userData.isMaster&&u.userData.alive);
-  const rival=nearestAlive(master,livingRivals);
-  let approachDistanceSquared=Infinity;
-  for(const playerActor of [master,...followers])if(playerActor.userData.alive)for(const enemyActor of enemyUnits)if(enemyActor.userData.alive){
-    approachDistanceSquared=Math.min(approachDistanceSquared,playerActor.position.distanceToSquared(enemyActor.position));
-  }
-  const approachDistance=Math.sqrt(approachDistanceSquared);
-  const approachState=battleApproachState({distance:approachDistance,detectionRadius:9.5,aggroRadius:6.2});
-  if(activeEncounter&&!activeEncounter.done&&!activeEncounter.aggro&&approachState==="combat")activeEncounter.aggro=true;
-  const combat=activeEncounter?.aggro&&enemyUnits.some(u=>u.userData.alive);
-  const preparingForContact=!!activeEncounter&&!activeEncounter.done&&!combat&&approachState==="deploy";
-  if(combat&&!wasCombat){
-    for(const anchor of companyAnchors.values())if(!anchor.moving)anchor.deployTimer=Math.max(anchor.deployTimer??0,.65);
-  }else if(!combat&&wasCombat)settleCompanyAnchors();
-  wasCombat=combat;
-  if(combat||preparingForContact)activeEncounter.formationTime=(activeEncounter.formationTime??0)+dt;
-  const forward=master.userData.velocity.lengthSq()>.03?master.userData.velocity.clone().normalize():new THREE.Vector3(0,0,-1);
-  const livingEnemies=enemyUnits.filter(u=>u.userData.alive);
-  const livingEnemySoldiers=livingEnemies.filter(u=>!u.userData.isMaster);
-  const enemyEvading=false;
-  const masterAway=rival?master.position.clone().sub(rival.position).setY(0).normalize():new THREE.Vector3();
-  const masterRetreating=combat&&rival&&master.userData.velocity.dot(masterAway)>.35;
-  const enemyMasterRetreating=!!rival&&enemyEvading;
-  const livingFollowers=followers.filter(u=>u.userData.alive);
-  const livingPlayerCommanders=[master,...livingFollowers.filter(u=>u.userData.unitCommander)].filter(u=>u.userData.alive);
-  const livingPlayerSoldiers=livingFollowers.filter(u=>!u.userData.unitCommander);
-  const companies=ensureCompanyLayout(),companyCount=companies.length;
-  const commanderLeading=!combat&&(master.userData.velocity.length()>.08||master.position.distanceTo(target)>.12);
-  const companyLeaderMoving=new Map(companies.map(company=>{
-    const anchor=ensureCompanyAnchor(company.groupIndex),leader=company.commander;
-    const ownCommanderMoving=!!leader?.userData.alive&&(
-      leader.userData.velocity.length()>.08||leader.userData.manualMoving||anchor.moving
-    );
-    return [company.groupIndex,companyLeaderMotion({ownCommanderMoving,primaryCommanderMoving:commanderLeading})];
-  }));
+  const companies=ensureCompanyLayout(),attackCenters=new Map(),idleSoldiers=new Map();
+  const livingAllies=followers.filter(soldier=>soldier.userData.alive);
+  const livingEnemies=enemyUnits.filter(soldier=>soldier.userData.alive);
+  const moveIdle=(soldier,allies,center,roamRadius)=>{
+    if(soldier.userData.lockedTarget)moveSoldier(soldier,allies,soldier.position.clone(),0,dt);
+    else{
+      if(soldier.position.distanceToSquared(center)<=roamRadius**2)idleSoldiers.set(soldier,{center,roamRadius});
+      moveSoldier(soldier,allies,roamDestination(soldier,center,roamRadius,dt),.85,dt,true);
+    }
+  };
   for(const company of companies){
     const anchor=ensureCompanyAnchor(company.groupIndex);
-    if(anchor.deployTimer>0)anchor.deployTimer=Math.max(0,anchor.deployTimer-dt);
-    const ownCommanderMoving=companyLeaderMoving.get(company.groupIndex);
-    if(!ownCommanderMoving&&anchor.followingCommander&&!anchor.moving){
-      const leader=company.commander?.userData.alive?company.commander:master;
-      const caughtUp=company.soldiers.every(soldier=>soldier.position.distanceTo(leader.position)<=swarmTravelRadius(company.soldiers.length)+.8);
-      if(caughtUp){
-        anchor.position.copy(companyCenter(company.groupIndex));anchor.position.y=GROUND_Y;anchor.followingCommander=false;
-        for(const soldier of company.soldiers)soldier.userData.holdPosition=soldier.position.clone();
-      }
-    }
+    if(!anchor.moving&&company.soldiers.length)attackCenters.set(company.groupIndex,anchor.position);
   }
-  const {formingBattleLine}=battlePreparationState({combat:combat||preparingForContact,formationTime:activeEncounter?.formationTime??0,livingFollowerCount:livingPlayerSoldiers.length,livingEnemySoldierCount:livingEnemySoldiers.length});
-  clearInvalidDuels([...followers,...enemyUnits]);
-  if(shouldReleaseCombatCommitment(combat,livingEnemies.length))releasePlayerCombatCommitment();
-  const commandableFollowers=livingPlayerSoldiers.filter(unit=>{
-    const anchor=ensureCompanyAnchor(unit.userData.companyId??0);
-    const company=companies[unit.userData.companyId??0]??companies[0];
-    const locked=!!unit.userData.lockedTarget?.userData.alive;
-    const commanderMovingIndependently=!!company?.commander?.userData.manualMoving;
-    return !anchor.moving&&(anchor.deployTimer??0)<=0&&(!commanderMovingIndependently||locked);
-  });
-  const playerOpponents=prioritizedOpponents(livingEnemySoldiers,rival);
-  const enemyOpponents=prioritizedOpponents(commandableFollowers,nearestAlive(rival??master,livingPlayerCommanders));
-  const soldierVersusSoldier=playerOpponents[0]&&!playerOpponents[0].userData.isMaster&&enemyOpponents[0]&&!enemyOpponents[0].userData.isMaster;
-  const engagements=combat&&!formingBattleLine&&soldierVersusSoldier?assignEngagements(commandableFollowers,livingEnemySoldiers):{aMap:new Map(),bMap:new Map()};
-  if(combat){
-    const playerAllocation=engagementAllocation(commandableFollowers.length,livingEnemySoldiers.length);
-    const enemyAllocation=engagementAllocation(livingEnemySoldiers.length,commandableFollowers.length);
-    if(livingRivals.length&&(livingEnemySoldiers.length===0||(!formingBattleLine&&playerAllocation.commanderAssaults>0)))reinforceCommanders(commandableFollowers,livingRivals,engagements.aMap);
-    if(livingPlayerCommanders.length&&(livingPlayerSoldiers.length===0||(!formingBattleLine&&enemyAllocation.commanderAssaults>0)))reinforceCommanders(livingEnemySoldiers,livingPlayerCommanders,engagements.bMap);
-  }
-  const playerAssignments=engagements.aMap,enemyAssignments=engagements.bMap;
-  const activeSoldierDuels=livingPlayerSoldiers.some(u=>livingEnemySoldiers.includes(u.userData.lockedTarget));
-  if(activeSoldierDuels)activeEncounter.commanderDuelTime=(activeEncounter.commanderDuelTime??0)+dt;
-  else activeEncounter.commanderDuelTime=0;
-  const routeActors=[master,...livingFollowers,...livingEnemies];
-  const playerCommanderTargets=assignCommanderTargets(
-    livingPlayerCommanders,[...livingEnemySoldiers,...livingRivals],
-    commander=>commander===master
-  );
-  const enemyCommanderTargets=assignCommanderTargets(
-    livingRivals,[...livingPlayerSoldiers,...livingPlayerCommanders],
-    ()=>true
-  );
-  const masterFoe=combat?(playerCommanderTargets.get(master)??rival??nearestAlive(master,livingEnemies)):null;
-  if(masterFoe){
-    if(commanderControlState({combat,manualOrder:!!master.userData.manualMoving||ensureCompanyAnchor(0).moving})==="engage"){
-      steerTowards(master,commanderRoute(master,masterFoe,routeActors),1.55,4.4,dt);
-    }
-    const blockerIndex=chooseCommanderBlockerIndex({
-      commander:master.position,target:masterFoe.position,
-      soldiers:livingEnemySoldiers.map(soldier=>({x:soldier.position.x,z:soldier.position.z,alive:true,threatening:soldier.userData.lockedTarget===master}))
-    });
-    hit(master,blockerIndex>=0?livingEnemySoldiers[blockerIndex]:masterFoe,dt);
-  }else if(!masterManualOrder)steerTowards(master,master.position,0,5.2,dt);
-  followers.forEach((u,i)=>{
-    if(updateRecruitRevival(u,dt))return;
-    if(!u.userData.alive)return;
-    const company=companies[u.userData.companyId]??companies[0];
-    if(u.userData.unitCommander){
-      updatePlayerGroupCommander(u,company,{combat,livingRivals,livingEnemySoldiers,commanderTargets:playerCommanderTargets,routeActors,dt});
-      return;
-    }
-    const leader=company.commander?.userData.alive?company.commander:master;
-    const leaderForward=leader.userData.velocity.lengthSq()>.03?leader.userData.velocity.clone().normalize():forward;
-    const distanceToMaster=u.position.distanceTo(leader.position);
-    const localIndex=Math.max(0,company.soldiers.indexOf(u));
-    const anchor=ensureCompanyAnchor(company.groupIndex),manualOrder=anchor.moving,companyDeploying=!manualOrder&&(anchor.deployTimer??0)>0;
-    if(manualOrder&&(u.userData.lockedTarget||u.userData.seekingTarget))resetDuel(u);
-    const committed=!manualOrder&&!companyDeploying&&(!!u.userData.lockedTarget?.userData.alive||u.userData.seekingTarget);
-    u.userData.mode=chooseServantMode({combat,masterRetreating,distanceToMaster,attackLeash:4.5,locked:committed});
-    let foe=!manualOrder&&!companyDeploying&&u.userData.mode===SERVANT_MODE.ATTACK?playerAssignments.get(u):null;
-    const emergencyFollow=!committed&&(masterRetreating||distanceToMaster>5.1);
-    const observed=observedLeader(u,leader,leaderForward,dt,emergencyFollow);
-    let reposition=!committed&&shouldRepositionFollower({combat,urgent:emergencyFollow,leaderSpeed:leader.userData.velocity.length(),distanceToMaster,leash:4.2});
-    const travelIndex=localIndex*companyCount+u.userData.companyId;
-    let desired=reposition?travelFormationSlot(Math.max(0,travelIndex),livingFollowers.length,observed.position,observed.forward):u.position.clone(),duelMotion=null;
-    if(reposition){desired.x+=Math.sin(totalTime*.72+u.userData.phase)*.12;desired.z+=Math.cos(totalTime*.61+u.userData.phase)*.12}
-    const ownCommanderLeading=companyLeaderMoving.get(company.groupIndex);
-    const commandState=companyCommandState({manualOrder,combat,enemyDetected:companyDeploying||preparingForContact,commanderMoving:ownCommanderLeading||anchor.followingCommander});
-    if(manualOrder){
-      const offset=companyFormationOffset(localIndex,company.soldiers.length,1.42);
-      desired.copy(formationPoint(anchor,offset));
-      const arrived=u.position.distanceTo(desired)<.14;
-      reposition=!arrived;u.userData.holdPosition=arrived?desired.clone():null;
-    }else if(!combat&&!preparingForContact){
-      if(commandState==="follow"){
-        const offset=companyFormationOffset(localIndex,company.soldiers.length,1.42);
-        const movingAnchor={position:observed.position,forward:observed.forward};
-        desired=formationPoint(movingAnchor,offset);
-        const arrived=u.position.distanceTo(desired)<.1;
-        u.userData.holdPosition=arrived?desired.clone():null;
-        anchor.followingCommander=ownCommanderLeading||!arrived;
-        reposition=!arrived;
-      }
-    }
-    if((formingBattleLine||companyDeploying)&&livingRivals.length&&!manualOrder){
-      const lineOrigin=companyDeploying?anchor.position:leader.position;
-      const formationRival=nearestAlive(lineOrigin,livingRivals);
-      const advance=formationRival.position.clone().sub(lineOrigin).setY(0).normalize(),lateral=new THREE.Vector3(-advance.z,0,advance.x);
-      const lineIndex=localIndex,lineCount=company.soldiers.length;
-      desired=lineOrigin.clone().addScaledVector(advance,-.35).addScaledVector(lateral,battleLineOffset(Math.max(0,lineIndex),lineCount,battleLineSpacing(lineCount)));
-      reposition=true;foe=null;
-    }
-    if(foe?.userData.alive){
-      duelMotion=updateDuel(u,foe,dt);
-      if(!u.userData.alive)return;
-      if(duelPathNeedsRelock(u,duelMotion.desired,dt)){releaseStaleDuel(u);foe=null;duelMotion=null;desired=u.position.clone()}
-      else desired=routeLockedDesired(u,duelMotion.desired,foe);
-    }
-    else if(u.userData.lockedTarget)resetDuel(u);
-    const spacingProfile=soldierSpacingProfile(!!duelMotion,livingPlayerSoldiers.length);
-    const spacing=separationVector(u.position,[...livingPlayerCommanders,...livingPlayerSoldiers.filter(v=>v!==u)],spacingProfile.distance);
-    const spacingActive=spacing.x*spacing.x+spacing.z*spacing.z>.0004;
-    desired.x+=spacing.x*spacingProfile.strength;desired.z+=spacing.z*spacingProfile.strength;
-    if(combat)for(const allyCommander of livingPlayerCommanders){
-      const commanderForward=allyCommander.userData.velocity.lengthSq()>.03?allyCommander.userData.velocity.clone().normalize():forward;
-      const clearance=commanderClearanceVector({soldier:u.position,commander:allyCommander.position,forward:commanderForward,preferRight:(u.id&1)===0});
-      desired.x+=clearance.x*1.78;desired.z+=clearance.z*1.78;
-    }
-    if(combat&&!formingBattleLine&&!manualOrder&&!companyDeploying&&!duelMotion&&reposition)leashTarget(desired,leader,swarmTravelRadius(company.soldiers.length));
-    const catchup=Math.min(1.45,Math.max(0,distanceToMaster-2.2)*.65);
-    const speed=duelMotion?.speed??(u.userData.mode===SERVANT_MODE.ATTACK?2.45:2.65+catchup);
-    const acceleration=duelMotion?.acceleration??(u.userData.mode===SERVANT_MODE.ATTACK?5.7:reposition?7.2:4.2);
-    const spacingSpeed=spacingActive&&!reposition&&!foe?1.05:speed;
-    steerTowards(u,desired,reposition||foe||spacingActive?spacingSpeed:0,acceleration,dt);
-    if(foe?.userData.alive){const facing=foe.position.clone().sub(u.position);u.rotation.y=smoothAngle(u.rotation.y,Math.atan2(facing.x,facing.z),14,dt)}
-    u.position.y=GROUND_Y;
-  });
+  if(!activeEncounter.done)assignEngagements(livingAllies,livingEnemies,attackCenters);
   for(const company of companies){
     const anchor=ensureCompanyAnchor(company.groupIndex);
-    const commanderTarget=company.commander===master?target:(anchor.commanderTarget??formationPoint(anchor,commanderFormationOffset(1.42)));
-    if(anchor.moving&&company.soldiers.every(soldier=>!!soldier.userData.holdPosition)&&company.commander.position.distanceTo(commanderTarget)<.14){
-      anchor.moving=false;anchor.followingCommander=false;
-      if(combat)anchor.deployTimer=.78;
-    }
+    const soldiers=company.soldiers;
+    if(anchor.moving){
+      const destinations=soldiers.map((soldier,index)=>formationPoint(anchor,companyFormationOffset(index,soldiers.length,1.42)));
+      soldiers.forEach((soldier,index)=>moveSoldier(soldier,livingAllies,destinations[index],2.65,dt));
+      if(soldiers.every((soldier,index)=>soldier.position.distanceToSquared(destinations[index])<.04)){
+        anchor.position.copy(hordeCenter(soldiers,anchor.position));
+        anchor.moving=false;
+      }
+    }else soldiers.forEach(soldier=>moveIdle(soldier,livingAllies,anchor.position,CH_ROAM_RADIUS));
+    updateHordeRings(anchor,anchor.moving?hordeCenter(soldiers,anchor.position):anchor.position,soldiers.length>0);
   }
-  enemyUnits.forEach((u,i)=>{
-    if(!u.userData.alive)return;
-    if(u.userData.isMaster){
-      u.userData.sinceDamage+=dt;
-      u.userData.hp=commanderRegenHealth(u.userData.hp,u.userData.maxHp,u.userData.sinceDamage,dt,u.userData.regenDelay,u.userData.regenPerSecond);
-      const targetCommander=enemyCommanderTargets.get(u)??nearestAlive(u,livingPlayerCommanders)??master;
-      let desired,speedScale=1;
-      if(activeSoldierDuels&&livingEnemySoldiers.length&&livingPlayerSoldiers.length){
-        const battleCenter=livingEnemySoldiers.reduce((sum,soldier)=>({x:sum.x+soldier.position.x/livingEnemySoldiers.length,z:sum.z+soldier.position.z/livingEnemySoldiers.length}),{x:0,z:0});
-        const tactical=commanderTacticalWaypoint({commander:u.position,target:targetCommander.position,battleCenter,duelAge:activeEncounter.commanderDuelTime,flankSide:u.userData.flankSide??=(u.id&1?1:-1)});
-        desired=new THREE.Vector3(tactical.x,GROUND_Y,tactical.z);speedScale=tactical.speedScale;
-        if(tactical.phase==="engage"){
-          desired.copy(commanderRoute(u,targetCommander,routeActors));
-        }
-      }else{
-        desired=commanderRoute(u,targetCommander,routeActors);
-      }
-      steerTowards(u,desired,(combat?1.35:1.05)*speedScale,(combat?3.4:2.6)*Math.max(.55,speedScale),dt);
-      const facing=targetCommander.position.clone().sub(u.position);if(facing.lengthSq()>.001)u.rotation.y=smoothAngle(u.rotation.y,Math.atan2(facing.x,facing.z),10,dt);
-      u.position.y=GROUND_Y;
-      if(combat){
-        const blockerIndex=chooseCommanderBlockerIndex({
-          commander:u.position,
-          target:targetCommander.position,
-          soldiers:livingPlayerSoldiers.map(soldier=>({x:soldier.position.x,z:soldier.position.z,alive:soldier.userData.alive,threatening:soldier.userData.lockedTarget===u}))
-        });
-        const blocker=blockerIndex>=0?livingPlayerSoldiers[blockerIndex]:null;
-        hit(u,blocker??targetCommander,dt);
-      }
-      return;
+  for(const horde of enemyHordes){
+    const soldiers=horde.soldiers.filter(soldier=>soldier.userData.alive);
+    const center=hordeCenter(soldiers,horde.position);
+    const detectionCenter=horde.targetCompany==null?horde.position:center;
+    let detected=null,distance=EN_DETECTION_RADIUS**2;
+    if(!activeEncounter.done)for(const ally of livingAllies){
+      const distanceSquared=ally.position.distanceToSquared(detectionCenter);
+      if(ally.userData.alive&&distanceSquared<=distance){detected=ally;distance=distanceSquared}
     }
-    let foe=enemyAssignments.get(u);
-    const ownLeader=u.userData.leader;
-    const leader=ownLeader?.userData.alive?ownLeader:nearestAlive(u,livingRivals);
-    const distanceToLeader=leader?u.position.distanceTo(leader.position):0;
-    const committed=!!u.userData.lockedTarget?.userData.alive||u.userData.seekingTarget;
-    u.userData.mode=chooseServantMode({combat,masterRetreating:enemyMasterRetreating,distanceToMaster:distanceToLeader,attackLeash:4.4,locked:committed});
-    const enemyForward=leader?master.position.clone().sub(leader.position).setY(0).normalize():new THREE.Vector3(0,0,1);
-    const enemyObserved=leader?observedLeader(u,leader,enemyForward,dt,enemyMasterRetreating||distanceToLeader>5):null;
-    const leaderSoldiers=leader?enemyUnits.filter(v=>!v.userData.isMaster&&v.userData.alive&&v.userData.leader===leader):[];
-    const leaderIndex=leaderSoldiers.indexOf(u);
-    let desired=leader?travelFormationSlot(Math.max(0,leaderIndex),Math.max(1,leaderSoldiers.length),enemyObserved.position,enemyObserved.forward):u.position.clone(),duelMotion=null;
-    if(formingBattleLine&&leader){
-      const advance=master.position.clone().sub(leader.position).setY(0).normalize(),lateral=new THREE.Vector3(-advance.z,0,advance.x);
-      const swarmSoldiers=livingEnemySoldiers.filter(soldier=>soldier.userData.leader===ownLeader);
-      const soldierIndex=swarmSoldiers.indexOf(u);
-      desired=leader.position.clone().addScaledVector(advance,-.55).addScaledVector(lateral,battleLineOffset(Math.max(0,soldierIndex),swarmSoldiers.length,battleLineSpacing(swarmSoldiers.length)));
+    horde.targetCompany=detected?.userData.companyId??horde.targetCompany;
+    const prey=companies[horde.targetCompany]?.soldiers.filter(soldier=>soldier.userData.alive);
+    let target=prey?.length?hordeCenter(prey,center):null;
+    if(activeEncounter.done||!target||center.distanceToSquared(target)>(EN_DETECTION_RADIUS+EN_ROAM_RADIUS)**2){
+      horde.targetCompany=null;target=null;
     }
-    if(foe&&u.userData.mode===SERVANT_MODE.ATTACK){
-      duelMotion=updateDuel(u,foe,dt);
-      if(!u.userData.alive)return;
-      if(duelPathNeedsRelock(u,duelMotion.desired,dt)){releaseStaleDuel(u);foe=null;duelMotion=null;desired=u.position.clone()}
-      else desired=routeLockedDesired(u,duelMotion.desired,foe);
+    for(const soldier of soldiers){
+      if(!soldier.userData.alive)continue;
+      if(target&&!soldier.userData.lockedTarget){
+        soldier.userData.roamTarget=null;
+        const destination=target.clone().addScaledVector(soldier.position.clone().sub(center),.55);
+        moveSoldier(soldier,livingEnemies,destination,1.8,dt);
+      }else moveIdle(soldier,livingEnemies,horde.position,EN_ROAM_RADIUS);
     }
-    else if(u.userData.lockedTarget)resetDuel(u);
-    const spacingProfile=soldierSpacingProfile(!!duelMotion,livingEnemySoldiers.length);
-    const spacing=separationVector(u.position,[...livingRivals,...enemyUnits.filter(v=>v!==u&&!v.userData.isMaster&&v.userData.alive)],spacingProfile.distance);
-    desired.x+=spacing.x*spacingProfile.strength;desired.z+=spacing.z*spacingProfile.strength;
-    for(const allyCommander of livingRivals){
-      const rivalForward=allyCommander.userData.velocity.lengthSq()>.03?allyCommander.userData.velocity.clone().normalize():master.position.clone().sub(allyCommander.position).setY(0).normalize();
-      const clearance=commanderClearanceVector({soldier:u.position,commander:allyCommander.position,forward:rivalForward,preferRight:(u.id&1)===0});
-      desired.x+=clearance.x*1.78;desired.z+=clearance.z*1.78;
-    }
-    if(!formingBattleLine&&!duelMotion&&leader)leashTarget(desired,leader,swarmTravelRadius(leaderSoldiers.length));
-    const catchup=Math.min(1.2,Math.max(0,distanceToLeader-2.1)*.6);
-    const speed=duelMotion?.speed??(u.userData.mode===SERVANT_MODE.ATTACK?1.8:2.15+catchup);
-    const acceleration=duelMotion?.acceleration??(u.userData.mode===SERVANT_MODE.ATTACK?4.4:6.2);
-    steerTowards(u,desired,speed,acceleration,dt);
-    u.position.y=GROUND_Y;
-    if(foe?.userData.alive){const facing=foe.position.clone().sub(u.position);u.rotation.y=smoothAngle(u.rotation.y,Math.atan2(facing.x,facing.z),14,dt)}
-  });
+    updateHordeRings(horde,detectionCenter,soldiers.length>0);
+  }
   resolveCharacterCollisions();
-  sinceDamage+=dt;masterHealth=commanderRegenHealth(masterHealth,PLAYER_COMMANDER.maxHealth,sinceDamage,dt,PLAYER_COMMANDER.regenDelay,PLAYER_COMMANDER.regenPerSecond);master.userData.hp=masterHealth;master.userData.sinceDamage=sinceDamage;
-  updateMasterDamageEffect(dt);updateSoldierDamageEffects(dt);updateActorCombatAnimations(dt);updateActorHealthWidgets(dt);
+  for(const [soldier,{center,roamRadius}] of idleSoldiers){
+    const point=limitPointToRadius(soldier.position,center,roamRadius);
+    soldier.position.x=point.x;soldier.position.z=point.z;
+  }
+  updateSoldierDamageEffects(dt);updateActorCombatAnimations(dt);updateActorHealthWidgets(dt);
   resolveBattle();updateParticles(dt);updateSelectionVisuals();
 }
 
@@ -1254,74 +942,36 @@ function buildOverview(){
     if(!revealed){const mist=new THREE.Mesh(new THREE.SphereGeometry(3.6,12,8),new THREE.MeshBasicMaterial({color:COLORS.water,transparent:true,opacity:.7,depthWrite:false}));mist.scale.y=.35;mist.position.copy(tile.position);mist.position.y=1;overview.add(mist)}
   });
 }
-function openMap(){clearTacticalSelection();mode="map";battle.visible=false;overview.visible=true;buildOverview();$("map-panel").classList.remove("hidden");$("map").textContent=STR.closeMap;synthTone(330,.5,"sine",.025);showToast(STR.revealed,1400)}
-function closeMap(){mode="playing";overview.visible=false;battle.visible=true;$("map-panel").classList.add("hidden");$("map").textContent=STR.map}
+function openMap(){clearTacticalSelection();mode="map";battle.visible=false;overview.visible=true;buildOverview();$("map-panel").classList.remove("hidden");synthTone(330,.5,"sine",.025);showToast(STR.revealed,1400)}
+function closeMap(){mode="playing";overview.visible=false;battle.visible=true;$("map-panel").classList.add("hidden")}
 function ensureCompanyLayout(){
-  const living=followers.filter(unit=>unit.userData.alive);
-  const promoted=living.filter(unit=>unit.userData.unitCommander).sort((a,b)=>(a.userData.companyId??0)-(b.userData.companyId??0));
-  const commanders=[master,...promoted];
-  if(companyLayoutDirty||playerCompanies.length!==commanders.length){
-    const oldToNew=new Map([[master.userData.companyId??0,0]]);
-    master.userData.companyId=0;
-    promoted.forEach((unit,index)=>{
-      oldToNew.set(unit.userData.companyId,index+1);
-      unit.userData.companyId=index+1;
-    });
-    const populations=Array.from({length:commanders.length},()=>0);
-    for(const unit of living){
-      if(unit.userData.unitCommander)continue;
-      const mapped=oldToNew.get(unit.userData.companyId);
-      const companyId=mapped??populations.indexOf(Math.min(...populations));
-      unit.userData.companyId=companyId;populations[companyId]++;
-    }
-    companyLayoutDirty=false;
+  const companies=Array.from({length:companyCount},(_,groupIndex)=>({groupIndex,soldiers:[]}));
+  for(const soldier of followers){
+    if(soldier.userData.alive)companies[soldier.userData.companyId].soldiers.push(soldier);
   }
-  playerCompanies=commanders.map((commander,groupIndex)=>({
-    groupIndex,commander,soldiers:living.filter(unit=>!unit.userData.unitCommander&&unit.userData.companyId===groupIndex)
-  }));
-  for(const id of [...companyAnchors.keys()])if(id>=playerCompanies.length)companyAnchors.delete(id);
-  for(const company of playerCompanies)if(!companyAnchors.has(company.groupIndex)){
-    const members=[company.commander,...company.soldiers].filter(Boolean);
-    const anchor=members.length
-      ? members.reduce((sum,actor)=>sum.add(actor.position),new THREE.Vector3()).multiplyScalar(1/members.length)
-      : master.position.clone();
-    anchor.y=GROUND_Y;companyAnchors.set(company.groupIndex,{position:anchor,forward:new THREE.Vector3(0,0,-1),moving:false,deployTimer:0,followingCommander:false});
-  }
-  return playerCompanies;
-}
-function companyRoster(){return ensureCompanyLayout()}
-function promoteGroupCommander(unit,newCompanyId){
-  const profile=unitCommanderProfile();
-  unit.userData.unitCommander=true;unit.userData.isMaster=true;unit.userData.companyId=newCompanyId;
-  unit.userData.maxHp=profile.maxHealth;unit.userData.hp=profile.maxHealth;unit.userData.attack=profile.attack;
-  unit.userData.regenDelay=profile.regenDelay;unit.userData.regenPerSecond=profile.regenPerSecond;unit.userData.sinceDamage=99;
-  unit.userData.collisionHalf=actorCollisionProfile("commander");unit.userData.attackAnim=0;unit.userData.damageAnim=0;
-  unit.userData.manualMoving=false;unit.userData.manualTarget=null;
-  tintCharacter(unit,COLORS.player);prepareDamageVisual(unit);
-  if(unit.userData.healthWidget)unit.remove(unit.userData.healthWidget);
-  makeActorHealthWidget(unit,true);showActorHealth(unit,profile.maxHealth);
+  return companies;
 }
 function divideCompany(companyId){
-  const company=ensureCompanyLayout().find(item=>item.groupIndex===companyId);
+  const company=ensureCompanyLayout()[companyId];
   if(!company||!canDivideCompany(company.soldiers.length))return false;
-  const plan=companyDivisionPlan(company.soldiers.length),commander=company.soldiers[plan.promotedIndex];
-  const newCompanyId=ensureCompanyLayout().length;
-  promoteGroupCommander(commander,newCompanyId);
-  for(const index of plan.transferIndices){
-    const soldier=company.soldiers[index];if(soldier&&soldier!==commander)soldier.userData.companyId=newCompanyId;
+  const newCompanyId=companyCount++;
+  for(const soldier of company.soldiers.slice(Math.ceil(company.soldiers.length/2))){
+    soldier.userData.companyId=newCompanyId;
   }
-  companyLayoutDirty=true;ensureCompanyLayout();
-  const newAnchor=ensureCompanyAnchor(newCompanyId);newAnchor.position.copy(commander.position);newAnchor.forward.copy(ensureCompanyAnchor(companyId).forward);
+  const sourceAnchor=ensureCompanyAnchor(companyId);
+  const newAnchor=ensureCompanyAnchor(newCompanyId);
+  newAnchor.forward.copy(sourceAnchor.forward);
+  if(!sourceAnchor.moving)sourceAnchor.position.copy(companyCenter(companyId));
   showToast(STR.groupDivided,1500);synthTone(520,.2,"triangle",.025);updateDivideControl();updateStats();return true;
 }
 function updateDivideControl(){
   const button=$("divide-company");if(!button)return;
   const company=selectedCompanyId===null?null:ensureCompanyLayout().find(item=>item.groupIndex===selectedCompanyId);
-  button.classList.toggle("hidden",!!selectedCommander||!company||!canDivideCompany(company.soldiers.length));
+  button.classList.toggle("hidden",!company||!canDivideCompany(company.soldiers.length));
 }
 function renderCompanies(){
   const list=$("companies-list");list.replaceChildren();
-  for(const company of companyRoster()){
+  for(const company of ensureCompanyLayout().filter(company=>company.soldiers.length)){
     const row=document.createElement("div");row.className="company-row";
     const number=document.createElement("span");number.className="company-number";number.textContent=company.groupIndex+1;
     const copy=document.createElement("div");copy.className="company-copy";
@@ -1345,23 +995,20 @@ function openCompanies(){
 }
 function closeCompanies(){if(mode!=="companies")return;mode="playing";$("companies-panel").classList.add("hidden")}
 function chooseRegion(region){
-  if(activeEncounter?.aggro&&!activeEncounter.done){showToast(STR.battleLocked,1200);return}
+  if(hasActiveDuels()){showToast(STR.battleLocked,1200);return}
   if(!region.revealed||region.owner===FACTION.PLAYER)return;
-  selectedRegion=region.id;closeMap();master.userData.velocity.set(0,0,0);spawnWave();showToast(STR.objective,1200);
+  selectedRegion=region.id;closeMap();settleCompanyAnchors();spawnWave();showToast(STR.objective,1200);
 }
 
 function pointerWorld(e){
   if(mode!=="map"&&!tacticalInputEnabled(mode))return;
   const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
   if(mode==="map"){const hit=raycaster.intersectObjects(hoverable,false)[0];if(hit)chooseRegion(hit.object.userData.region);return}
-  ensureCompanyLayout();
-  const actorHit=raycaster.intersectObjects([master,...followers.filter(unit=>unit.userData.alive&&unit.visible)],true)
-    .map(hit=>{let object=hit.object;while(object&&object!==battle&&!object.userData?.isMaster&&!Number.isInteger(object.userData?.companyId))object=object.parent;return object&&object!==battle?object:null})
+  const actorHit=raycaster.intersectObjects([...followers.filter(unit=>unit.userData.alive&&unit.visible)],true)
+    .map(hit=>{let object=hit.object;while(object&&object!==battle&&!Number.isInteger(object.userData?.companyId))object=object.parent;return object&&object!==battle?object:null})
     .find(Boolean);
   if(actorHit){
-    const scope=tacticalSelectionScope(actorHit.userData);
-    if(scope==="commander")selectCommander(actorHit);
-    else selectCompany(actorHit.userData.companyId??0);
+    selectCompany(actorHit.userData.companyId);
     return;
   }
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),p=new THREE.Vector3();if(raycaster.ray.intersectPlane(plane,p)&&selectedCompanyId!==null){
@@ -1380,6 +1027,45 @@ function hoverTacticalGrid(e){
     if(!commandHoverCell||cell.x!==commandHoverCell.x||cell.z!==commandHoverCell.z){commandHoverCell=cell;refreshCommandGrid()}
   }
 }
+function editorGroundPoint(event){
+  const rect=canvas.getBoundingClientRect();
+  pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+  camera.updateMatrixWorld(true);
+  raycaster.setFromCamera(pointer,camera);
+  return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),new THREE.Vector3());
+}
+canvas.addEventListener("pointerdown",event=>{
+  if(mode!=="editor"||event.button!==0)return;
+  const point=editorGroundPoint(event);
+  if(!point)return;
+  editorDrag={pointerId:event.pointerId,point};
+  canvas.setPointerCapture(event.pointerId);
+  canvas.classList.add("editor-dragging");
+});
+canvas.addEventListener("pointermove",event=>{
+  if(mode!=="editor"||!editorDrag||editorDrag.pointerId!==event.pointerId)return;
+  const point=editorGroundPoint(event);
+  if(!point)return;
+  const offset=editorDrag.point.clone().sub(point);
+  editorCamera.focus.add(offset);camera.position.add(offset);
+  camera.updateMatrixWorld(true);updateFloorTiles();
+});
+function endEditorDrag(event){
+  if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
+  editorDrag=null;canvas.classList.remove("editor-dragging");
+  if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
+}
+canvas.addEventListener("pointerup",endEditorDrag);
+canvas.addEventListener("pointercancel",endEditorDrag);
+canvas.addEventListener("wheel",event=>{
+  if(mode!=="editor")return;
+  event.preventDefault();
+  const offset=camera.position.clone().sub(editorCamera.focus);
+  const distance=offset.length();
+  const nextDistance=THREE.MathUtils.clamp(distance*Math.exp(event.deltaY*.001),10,110);
+  camera.position.copy(editorCamera.focus).add(offset.multiplyScalar(nextDistance/distance));
+  camera.updateMatrixWorld(true);updateFloorTiles();
+},{passive:false});
 canvas.addEventListener("pointerdown",pointerWorld);
 canvas.addEventListener("pointermove",hoverTacticalGrid);
 function togglePause(forcePaused){
@@ -1392,36 +1078,126 @@ function togglePause(forcePaused){
     if(audioOn)sounds.music.play().catch(()=>{});
   }
 }
-addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
-$("map").onclick=()=>mode==="map"?closeMap():openMap();$("return").onclick=closeMap;
+addEventListener("keydown",e=>{if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
+$("return").onclick=closeMap;
+function refreshEditor(){
+  $("editor-show-rings").checked=showRings;
+  for(const [name,value] of [["ch-roam",CH_ROAM_RADIUS],["en-roam",EN_ROAM_RADIUS],["attack",CH_ATTACK_RADIUS],["detection",EN_DETECTION_RADIUS],["thickness",ringThickness],["zoom",cameraZoom],["fog",scene.fog.density],["en-roam-speed",soldierSettings.enRoamSpeed],["en-seek-speed",soldierSettings.enSeekSpeed],["en-damage",soldierSettings.enDamage],["en-size",soldierSettings.enSize],["en-health",soldierSettings.enHealth],["ch-health",soldierSettings.chHealth],["ch-roam-speed",soldierSettings.chRoamSpeed],["ch-seek-speed",soldierSettings.chSeekSpeed],["ch-damage",soldierSettings.chDamage],["ch-size",soldierSettings.chSize]]){
+    $("editor-"+name).value=value;
+    $("editor-"+name+"-value").textContent=value.toFixed(name==="fog"?3:name.includes("damage")?0:name==="thickness"||name==="zoom"||name.includes("speed")||name.includes("size")?2:1);
+  }
+  for(const soldier of [...followers,...enemyUnits]){
+    const player=soldier.userData.faction==="player";
+    soldier.userData.attack=player?soldierSettings.chDamage:soldierSettings.enDamage;
+    const maximumHealth=player?soldierSettings.chHealth:soldierSettings.enHealth;
+    if(soldier.userData.maxHp!==maximumHealth){
+      const healthRatio=Math.max(0,soldier.userData.hp)/soldier.userData.maxHp;
+      soldier.userData.maxHp=maximumHealth;
+      soldier.userData.hp=healthRatio*maximumHealth;
+      const bar=soldier.userData.healthWidget?.userData;
+      if(bar){bar.current=soldier.userData.hp;bar.lagHealth=soldier.userData.hp}
+    }
+    const visual=soldier.children.find(child=>child.userData.characterVisual);
+    if(visual){
+      const size=player?soldierSettings.chSize:soldierSettings.enSize;
+      visual.scale.copy(visual.userData.baseScale).multiplyScalar(size);
+    }
+  }
+  const updateRing=(ring,radius)=>{
+    ring.scale.setScalar(radius);
+    ring.geometry.dispose();
+    ring.geometry=new THREE.RingGeometry(Math.max(0,1-ringThickness/radius),1,64);
+  };
+  for(const anchor of companyAnchors.values()){
+    updateRing(anchor.roamRing,CH_ROAM_RADIUS);updateRing(anchor.rangeRing,CH_ATTACK_RADIUS);
+    anchor.roamRing.visible=showRings&&anchor.ringsActive!==false;anchor.rangeRing.visible=showRings&&anchor.ringsActive!==false;
+  }
+  for(const horde of enemyHordes){
+    updateRing(horde.roamRing,EN_ROAM_RADIUS);updateRing(horde.rangeRing,EN_DETECTION_RADIUS);
+    horde.roamRing.visible=showRings&&horde.ringsActive!==false;horde.rangeRing.visible=showRings&&horde.ringsActive!==false;
+  }
+}
+let editorPreviousMode="playing";
+function openEditor(){
+  if(mode!=="playing"&&mode!=="paused")return;
+  editorPreviousMode=mode;clearTacticalSelection();
+  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),scale:gameplayCameraScale};
+  mode="editor";canvas.classList.add("editor-panning");
+  $("editor-error").classList.add("hidden");
+  $("pause-state").classList.add("hidden");$("editor-panel").classList.remove("hidden");
+  $("hud").classList.add("editing");sounds.music.pause();refreshEditor();$("editor-close").focus();
+}
+function closeEditor(){
+  if(mode!=="editor")return;
+  applyEditorSettings(savedEditorSettings);refreshEditor();
+  if(editorDrag&&canvas.hasPointerCapture(editorDrag.pointerId))canvas.releasePointerCapture(editorDrag.pointerId);
+  editorDrag=null;canvas.classList.remove("editor-panning","editor-dragging");
+  gameplayCameraFocus.copy(editorCamera.focusAtOpen);
+  camera.position.copy(editorCamera.position);camera.quaternion.copy(editorCamera.quaternion);
+  gameplayCameraScale=editorCamera.scale;editorCamera=null;
+  mode=editorPreviousMode;updateFloorTiles();$("editor-panel").classList.add("hidden");$("hud").classList.remove("editing");
+  if(mode==="paused")$("pause-state").classList.remove("hidden");
+  else if(audioOn)sounds.music.play().catch(()=>{});
+  $("editor-open").focus();
+}
+$("editor-open").onclick=openEditor;
+$("editor-close").onclick=closeEditor;
+$("editor-done").onclick=()=>{
+  const settings=currentEditorSettings();
+  try{
+    localStorage.setItem(editorSettingsKey,JSON.stringify(settings));
+    savedEditorSettings=settings;
+    closeEditor();
+  }catch{
+    $("editor-error").textContent="Settings could not be saved. Check your browser storage settings.";
+    $("editor-error").classList.remove("hidden");
+  }
+};
+$("editor-ch-roam").oninput=event=>{CH_ROAM_RADIUS=Number(event.target.value);refreshEditor()};
+$("editor-en-roam").oninput=event=>{EN_ROAM_RADIUS=Number(event.target.value);refreshEditor()};
+$("editor-attack").oninput=event=>{CH_ATTACK_RADIUS=Number(event.target.value);refreshEditor()};
+$("editor-detection").oninput=event=>{EN_DETECTION_RADIUS=Number(event.target.value);refreshEditor()};
+$("editor-thickness").oninput=event=>{ringThickness=Number(event.target.value);refreshEditor()};
+$("editor-zoom").oninput=event=>{
+  const previousZoom=cameraZoom;
+  cameraZoom=Number(event.target.value);
+  const offset=camera.position.clone().sub(editorCamera.focus).multiplyScalar(previousZoom/cameraZoom);
+  camera.position.copy(editorCamera.focus).add(offset);
+  refreshEditor();
+};
+$("editor-show-rings").onchange=event=>{showRings=event.target.checked;refreshEditor()};
+$("editor-fog").oninput=event=>{scene.fog.density=Number(event.target.value);refreshEditor()};
+for(const [field,key] of [["en-roam-speed","enRoamSpeed"],["en-seek-speed","enSeekSpeed"],["en-damage","enDamage"],["en-size","enSize"],["en-health","enHealth"],["ch-health","chHealth"],["ch-roam-speed","chRoamSpeed"],["ch-seek-speed","chSeekSpeed"],["ch-damage","chDamage"],["ch-size","chSize"]]){
+  $("editor-"+field).oninput=event=>{soldierSettings[key]=Number(event.target.value);refreshEditor()};
+}
+$("editor-reset").onclick=()=>{applyEditorSettings(defaultEditorSettings);refreshEditor()};
 $("companies").onclick=openCompanies;$("companies-close").onclick=closeCompanies;
 $("divide-company").onclick=()=>{if(selectedCompanyId!==null&&divideCompany(selectedCompanyId)){rebuildSelectionVisuals();refreshCommandGrid()}};
 $("pause").onclick=()=>togglePause();
 $("sound").onclick=()=>{audioOn=!audioOn;sounds.music.muted=!audioOn;$("sound").textContent=audioOn?STR.audioOn:STR.audioOff};
-$("motion").onclick=()=>{reducedMotion=!reducedMotion;$("motion").textContent=reducedMotion?STR.reducedMotion:STR.fullMotion};
+$("restart").onclick=()=>{
+  try{sessionStorage.setItem("crownwake.restart","1")}catch{}
+  location.reload();
+};
 addEventListener("blur",()=>{if(mode==="playing")togglePause(true)});
 
 function showToast(text,ms=1800){const t=$("toast");t.textContent=text;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),ms)}
-function updateHearts(){
-  const container=$("hearts");if(!container)return;
-  container.setAttribute("aria-label",`${STR.commanderLives}: ${commanderHearts} / 3`);
-  container.replaceChildren(...Array.from({length:3},(_,index)=>{
-    const heart=document.createElement("span");heart.textContent="♥";
-    if(index>=commanderHearts)heart.className="lost";
-    return heart;
-  }));
-}
 function updateStats(){const count=followers.filter(u=>u.userData.alive).length;$("army-count").textContent=count;$("army-button-count").textContent=count;$("territory-count").textContent=`${campaign.conquered.size}/7`}
 function win(){mode="end";$("end-title").textContent=STR.victory;$("end-screen").classList.remove("hidden");$("hud").classList.add("hidden")}
-function start(){mode="playing";$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");$("pause").textContent=STR.pause;$("pause").setAttribute("aria-label",STR.pause);$("sound").textContent=STR.audioOn;$("motion").textContent=reducedMotion?STR.reducedMotion:STR.fullMotion;$("mobile-command").textContent=STR.tapToMove;updateStats();updateHearts();sounds.music.play().catch(()=>{});showToast(STR.objective)}
+function start(){mode="playing";$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");$("pause").textContent=STR.pause;$("pause").setAttribute("aria-label",STR.pause);$("sound").textContent=audioOn?STR.audioOn:STR.audioOff;$("mobile-command").textContent=STR.tapToMove;updateStats();sounds.music.play().catch(()=>{});showToast(STR.objective)}
 $("begin").onclick=start;$("retry").onclick=()=>location.reload();
+try{
+  if(sessionStorage.getItem("crownwake.restart")==="1"){
+    sessionStorage.removeItem("crownwake.restart");start();
+  }
+}catch{}
 
+function hasActiveDuels(){
+  return followers.some(soldier=>soldier.userData.alive&&soldier.userData.lockedTarget?.userData.alive);
+}
 function activeCombatCameraFrame(){
-  if(!master||!activeEncounter||activeEncounter.done)return null;
-  const actors=[master,...followers,...enemyUnits];
-  const duelists=actors.filter(actor=>actor?.userData.alive&&actor.userData.lockedTarget?.userData.alive);
-  if(!activeEncounter.aggro&&!duelists.length)return null;
-  return tacticalCameraFrame(activeCombatantPoints(actors),{aspect:camera.aspect});
+  if(!activeEncounter||activeEncounter.done||!hasActiveDuels())return null;
+  return tacticalCameraFrame(activeCombatantPoints([...followers,...enemyUnits]),{aspect:camera.aspect});
 }
 
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
@@ -1431,19 +1207,21 @@ let frames=0,fps=0,fpsAt=performance.now(),acc=0,last=performance.now();const ST
 function loop(now){
   requestAnimationFrame(loop);let frame=Math.min(.05,(now-last)/1000);last=now;acc+=frame;if(mode==="playing")totalTime+=frame;
   const gp0=navigator.getGamepads?.()[0], padDown=!!gp0?.buttons?.[0]?.pressed;
-  if(padDown&&!padPrev.has(0)){mode==="map"?closeMap():mode==="playing"&&openMap()} padDown?padPrev.add(0):padPrev.delete(0);
+  if(padDown&&!padPrev.has(0)&&mode!=="editor"){mode==="map"?closeMap():mode==="playing"&&openMap()} padDown?padPrev.add(0):padPrev.delete(0);
   while(acc>=STEP){if(mode==="playing")updateBattle(STEP*tacticalCommandScale(selectedCompanyId!==null));acc-=STEP}
   const mapMode=mode==="map",combatFrame=mapMode?null:activeCombatCameraFrame();
   let focus,desired;
   if(mapMode){
     focus=new THREE.Vector3(0,0,-1);desired=new THREE.Vector3(10,31,26);
+  }else if(mode==="editor"){
+    focus=editorCamera.focus;desired=camera.position.clone();
   }else{
-    const focusTarget=combatFrame?new THREE.Vector3(combatFrame.x,0,combatFrame.z):master.position;
+    const focusTarget=combatFrame?new THREE.Vector3(combatFrame.x,0,combatFrame.z):playerCenter();
     const focusEase=1-Math.pow(.006,frame),zoomEase=1-Math.pow(.35,frame);
     gameplayCameraFocus.lerp(focusTarget,focusEase);
     gameplayCameraScale+=((combatFrame?.scale??1)-gameplayCameraScale)*zoomEase;
     focus=gameplayCameraFocus;
-    desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(gameplayCameraScale));
+    desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(gameplayCameraScale/cameraZoom));
   }
   camera.position.lerp(desired,1-Math.pow(.001,frame));const look=focus.clone();look.y=mapMode?0:.4;camera.lookAt(look);
   if(!mapMode){sun.position.set(focus.x-8,18,focus.z+7);sun.target.position.set(focus.x,0,focus.z);sun.target.updateMatrixWorld()}

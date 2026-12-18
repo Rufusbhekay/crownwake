@@ -628,6 +628,17 @@ test("a group can divide only above twelve soldiers and stays balanced", () => {
   assert.equal(13-1-plan.transferIndices.length,6);
 });
 
+test("close opponents start their attack without waiting for the face-off point", () => {
+  assert.equal(advanceDuelState({phase:DUEL_PHASE.APPROACH,timer:0,distance:1,strikeDistance:1.1,strikeRange:1.15,dt:.016}).phase,DUEL_PHASE.LUNGE);
+  assert.equal(advanceDuelState({phase:DUEL_PHASE.APPROACH,timer:0,distance:.25,strikeDistance:1.4,strikeRange:1.15,dt:.016}).phase,DUEL_PHASE.LUNGE);
+  assert.equal(advanceDuelState({phase:DUEL_PHASE.APPROACH,timer:0,distance:1,strikeDistance:2,strikeRange:1.15,dt:.016}).phase,DUEL_PHASE.APPROACH);
+});
+
+test("EN lunge begins from its extended distance",()=>{
+  assert.equal(advanceDuelState({phase:DUEL_PHASE.APPROACH,timer:0,distance:1,strikeDistance:2,lungeDistance:2.2,dt:.016}).phase,DUEL_PHASE.LUNGE);
+  assert.equal(advanceDuelState({phase:DUEL_PHASE.APPROACH,timer:0,distance:1,strikeDistance:2.3,lungeDistance:2.2,dt:.016}).phase,DUEL_PHASE.APPROACH);
+});
+
 test("duel state visibly approaches, lunges, and recovers", () => {
   assert.deepEqual(advanceDuelState({ phase: DUEL_PHASE.APPROACH, timer: 0, distance: .12, dt: .1 }), {
     phase: DUEL_PHASE.LUNGE, timer: .48, strike: false

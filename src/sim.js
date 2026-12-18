@@ -457,9 +457,9 @@ export function nextDuelTurn({ attackerId, defenderId, strikeLanded }) {
   return strikeLanded ? defenderId : attackerId;
 }
 
-export function advanceDuelState({ phase, timer, distance, strikeDistance = Infinity, strikeRange = 1.15, dt }) {
+export function advanceDuelState({ phase, timer, distance, strikeDistance = Infinity, strikeRange = 1.15, lungeDistance = strikeRange, dt }) {
   if (phase === DUEL_PHASE.APPROACH) {
-    return distance <= .16
+    return distance <= .28 || strikeDistance <= lungeDistance
       ? { phase: DUEL_PHASE.LUNGE, timer: .48, strike: false }
       : { phase, timer: 0, strike: false };
   }

@@ -1,0 +1,49 @@
+// Routes around rectangular obstacle footprints expanded by the soldier's clearance.
+export function expandedObstacle(box, clearance = 0) {
+  return { minX: box.minX-clearance, maxX: box.maxX+clearance, minZ: box.minZ-clearance, maxZ: box.maxZ+clearance };
+}
+export function pointInsideObstacle(point, box) {
+  return point.x>box.minX && point.x<box.maxX && point.z>box.minZ && point.z<box.maxZ;
+}
+export function segmentHitsObstacle(a,b,box) {
+  let first=0,last=1;
+  for(const [start,delta,min,max] of [[a.x,b.x-a.x,box.minX,box.maxX],[a.z,b.z-a.z,box.minZ,box.maxZ]]){
+    if(Math.abs(delta)<1e-9){if(start<=min||start>=max)return false;continue}
+    const t1=(min-start)/delta,t2=(max-start)/delta;
+    first=Math.max(first,Math.min(t1,t2));last=Math.min(last,Math.max(t1,t2));
+    if(first>=last)return false;
+  }
+  return last>0&&first<1;
+}
+function nearestOutside(point,box,pad=.05){
+  const options=[{x:box.minX-pad,z:point.z},{x:box.maxX+pad,z:point.z},{x:point.x,z:box.minZ-pad},{x:point.x,z:box.maxZ+pad}];
+  return options.reduce((best,p)=>Math.hypot(p.x-point.x,p.z-point.z)<Math.hypot(best.x-point.x,best.z-point.z)?p:best);
+}
+export function findObstaclePath(start,goal,obstacles,clearance=.3){
+  const boxes=obstacles.map(box=>expandedObstacle(box,clearance));
+  const startBox=boxes.find(box=>pointInsideObstacle(start,box));
+  if(startBox)return [nearestOutside(start,startBox)];
+  let destination={x:goal.x,z:goal.z};
+  for(const box of boxes)if(pointInsideObstacle(destination,box))destination=nearestOutside(destination,box);
+  if(boxes.some(box=>pointInsideObstacle(destination,box)))return [];
+  const clear=(a,b)=>!boxes.some(box=>segmentHitsObstacle(a,b,box));
+  if(clear(start,destination))return [destination];
+  const nodes=[{x:start.x,z:start.z},destination];
+  for(const box of boxes)for(const x of [box.minX-.05,box.maxX+.05])for(const z of [box.minZ-.05,box.maxZ+.05]){
+    const point={x,z};if(!boxes.some(other=>pointInsideObstacle(point,other)))nodes.push(point);
+  }
+  const distance=nodes.map(()=>Infinity),previous=nodes.map(()=>-1),visited=new Set();distance[0]=0;
+  for(let count=0;count<nodes.length;count++){
+    let current=-1;
+    for(let i=0;i<nodes.length;i++)if(!visited.has(i)&&(current<0||distance[i]<distance[current]))current=i;
+    if(current<0||!Number.isFinite(distance[current])||current===1)break;
+    visited.add(current);
+    for(let i=1;i<nodes.length;i++){
+      if(i===current||visited.has(i)||!clear(nodes[current],nodes[i]))continue;
+      const cost=distance[current]+Math.hypot(nodes[i].x-nodes[current].x,nodes[i].z-nodes[current].z);
+      if(cost<distance[i]){distance[i]=cost;previous[i]=current}
+    }
+  }
+  if(!Number.isFinite(distance[1]))return [];
+  const route=[];for(let i=1;i>0;i=previous[i])route.unshift(nodes[i]);return route;
+}

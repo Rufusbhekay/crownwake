@@ -1,0 +1,84 @@
+import * as THREE from "./vendor/three.module.js";
+import { chooseHiddenSpawn, hiddenWaveSpawn } from "./sim-runtime-20260724g.js";
+
+export const TILE_SIZE=18;
+export const ITEM_MARGIN=4;
+
+// Only rendering snaps to tile boundaries. Gameplay follows the living CH center.
+export function mapBounds(center,mapSize,inset=0){
+  const half=mapSize*TILE_SIZE/2-inset;
+  return {minX:center.x-half,maxX:center.x+half,minZ:center.z-half,maxZ:center.z+half};
+}
+
+export function insideMap(point,bounds){
+  return point.x>=bounds.minX&&point.x<=bounds.maxX&&point.z>=bounds.minZ&&point.z<=bounds.maxZ;
+}
+
+export function clampToMap(point,bounds){
+  point.x=Math.max(bounds.minX,Math.min(bounds.maxX,point.x));
+  point.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,point.z));
+  return point;
+}
+
+const tile=value=>Math.floor(value/TILE_SIZE);
+export function bufferedFloorKeys(bounds){
+  const keys=new Set();
+  const x0=tile(bounds.minX)-1,x1=tile(bounds.maxX)+1;
+  const z0=tile(bounds.minZ)-1,z1=tile(bounds.maxZ)+1;
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)keys.add(x+","+z);
+  return keys;
+}
+
+const corner=new THREE.Vector3(),view=new THREE.Frustum(),projection=new THREE.Matrix4();
+const tileBox=new THREE.Box3();
+
+// Very wide or zoomed-out views may see beyond the buffer. These tiles are
+// visual only and never become eligible spawn points.
+export function addVisibleFloor(keys,camera){
+  camera.updateMatrixWorld(true);
+  const eye=camera.position;
+  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+  for(const x of [-1,1])for(const y of [-1,1]){
+    corner.set(x,y,1).unproject(camera);
+    if(corner.y<.01)corner.lerp(eye,(.01-corner.y)/(eye.y-corner.y));
+    minX=Math.min(minX,corner.x);maxX=Math.max(maxX,corner.x);
+    minZ=Math.min(minZ,corner.z);maxZ=Math.max(maxZ,corner.z);
+  }
+  const x0=tile(minX),x1=tile(maxX),z0=tile(minZ),z1=tile(maxZ);
+  if(keys.has(x0+","+z0)&&keys.has(x1+","+z1))return;
+  view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+    const key=x+","+z;
+    if(keys.has(key))continue;
+    tileBox.min.set(x*TILE_SIZE,.01,z*TILE_SIZE);
+    tileBox.max.set((x+1)*TILE_SIZE,.01,(z+1)*TILE_SIZE);
+    if(view.intersectsBox(tileBox))keys.add(key);
+  }
+}
+
+// Search from CH outward, while keeping visibility and spacing constraints on every pass.
+export function chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible}){
+  const half=bounds.maxX-center.x;
+  const free=candidate=>insideMap(candidate,bounds)&&avoid.every(point=>
+    Math.hypot(candidate.x-point.x,candidate.z-point.z)>=minGap);
+  // Subtracting a fractional CH position can round a 28-unit candidate down
+  // to 27.999999999999996. Keep the same direction on either side of a seam.
+  const tolerance=4*Number.EPSILON*Math.max(half,Math.abs(center.x),Math.abs(center.z));
+  const pick=candidates=>chooseHiddenSpawn(center,candidates.filter(free),minimumDistance-tolerance,isVisible);
+  for(let ring=0;ring<10&&minimumDistance+ring*12<=Math.SQRT2*half;ring++){
+    const candidates=[];
+    for(let i=0;i<24;i++){
+      candidates.push(hiddenWaveSpawn(center,baseAngle+i*Math.PI/12,minimumDistance+ring*12+(i%3)*3));
+    }
+    const hidden=pick(candidates);
+    if(hidden)return hidden;
+  }
+  // A small map can have safe spaces at the boundary between search rings.
+  const edge=[];
+  for(let i=0;i<64;i++){
+    const angle=baseAngle+i*Math.PI/32;
+    const distance=half/Math.max(Math.abs(Math.sin(angle)),Math.abs(Math.cos(angle)));
+    edge.push(clampToMap(hiddenWaveSpawn(center,angle,distance),bounds));
+  }
+  return pick(edge);
+}

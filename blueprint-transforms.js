@@ -1,0 +1,83 @@
+import * as THREE from "./vendor/three.module.js";
+import { HEALTH_KEY, TALL_KEY } from "./pickup-blueprints.js";
+
+import { BOMB_KEY } from "./bomb-blueprint.js";
+
+export const axes=["X","Y","Z"];
+export const transformDefaults={},transformBounds={};
+export function transformType(data){
+  if(data.placedModelKey===BOMB_KEY)return "bomb";
+  if(!data.interactable&&data.placedModelKey?.startsWith("imported:"))return null;
+  return data.placedModelKey===HEALTH_KEY?"health":data.placedModelKey===TALL_KEY?"tall":"square";
+}
+
+// Clamp the common factor once so an axis hitting its limit never changes the proportions.
+export function scaleAxes(start,index,value,min,max,locked){
+  const clamp=THREE.MathUtils.clamp;
+  if(!locked)return start.map((v,i)=>i===index?clamp(value,min,max):v);
+  const factor=clamp(value/start[index],min/Math.min(...start),max/Math.max(...start));
+  return start.map(v=>clamp(v*factor,min,max));
+}
+
+const legacySizes={bomb:"bombSize",square:"lootBoxSize",tall:"tallSize",health:"healthSize"};
+for(const type of Object.keys(legacySizes)){
+  for(const axis of axes){
+    transformDefaults[type+"Size"+axis]=6;
+    transformDefaults[type+"Rotation"+axis]=0;
+    transformBounds[type+"Size"+axis]=[1,12];
+    transformBounds[type+"Rotation"+axis]=[-180,180];
+  }
+}
+
+export function migrateSizes(stored,saved){
+  for(const [type,key] of Object.entries(legacySizes)){
+    const value=saved[key]??(type==="tall"?saved.lootBoxSize:undefined);
+    if(!Number.isFinite(value))continue;
+    for(const axis of axes){
+      const field=type+"Size"+axis;
+      if(saved[field]===undefined)stored[field]=value;
+    }
+  }
+}
+
+// A placement stores only the edits made with its gizmo. Blueprint defaults
+// still apply to every copy, including placements saved before these controls.
+export function readAdjustment(value){
+  if(!value)return;
+  const {scale,rotation}=value,adjustment={};
+  if(Array.isArray(scale)&&scale.length===3&&scale.every(n=>Number.isFinite(n)&&n>=1/6&&n<=2))
+    adjustment.scale=scale;
+  if(Array.isArray(rotation)&&rotation.length===4&&rotation.every(Number.isFinite)&&Math.abs(Math.hypot(...rotation)-1)<.001)
+    adjustment.rotation=rotation;
+  return adjustment;
+}
+
+// The outer group stays aligned to the ground for collision, health bars and bounce.
+export function applyModelTransform(model,settings){
+  const data=model.userData;
+  const type=transformType(data);
+  const visual=data.visual;
+  const adjustment=data.adjustment;
+  const scale=axes.map((axis,i)=>(type?settings[type+"Size"+axis]/6:1)*(adjustment?.scale?.[i]??1));
+  const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
+  const signature=scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",");
+  if(data.transformSignature===signature)return false;
+  const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
+  bounce.position.y=0;
+  bounce.rotation.y=0;
+  bounce.scale.y=1;
+  visual.scale.set(...scale);
+  visual.rotation.set(...rotation);
+  if(adjustment?.rotation)visual.quaternion.premultiply(new THREE.Quaternion().fromArray(adjustment.rotation));
+  visual.position.set(0,0,0);
+  model.updateWorldMatrix(true,true);
+  const box=new THREE.Box3().setFromObject(visual,true);
+  const center=box.getCenter(new THREE.Vector3());
+  visual.position.set(model.position.x-center.x,model.position.y-box.min.y,model.position.z-center.z);
+  bounce.scale.y=stretch;
+  bounce.rotation.y=spin;
+  bounce.position.y=lift;
+  data.visualSize=box.getSize(new THREE.Vector3());
+  data.transformSignature=signature;
+  return true;
+}

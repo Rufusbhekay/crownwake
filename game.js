@@ -2669,10 +2669,40 @@ canvas.addEventListener("pointermove",event=>{
   if(event.pointerType!=="touch")hoverTacticalGrid(event);
 });
 canvas.addEventListener("pointerleave",()=>{setHoveredLoot(null);setHoveredEnemy(null)});
+const actionIcons={
+  pause:'<path d="M8 5h3v14H8zM14 5h3v14h-3z"/>',
+  play:'<path d="M8 4v16l12-8z"/>',
+  restart:'<path d="M4 5v5h5"/><path d="M5 10a8 8 0 1 1 2 7"/>',
+  editor:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  sound:'<path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"/>',
+  mute:'<path d="M4 10v4h4l5 4V6L8 10zM16 10l4 4m0-4-4 4"/>',
+  fullscreen:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+  exitFullscreen:'<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>'
+};
+function setActionIcon(id,icon,label){
+  const button=$(id);
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+actionIcons[icon]+'</svg>';
+  button.setAttribute("aria-label",label);
+  button.title=label;
+}
+setActionIcon("restart","restart","Restart game");
+setActionIcon("editor-open","editor","Open editor");
+const portraitQuery=matchMedia("(orientation: landscape) and (pointer: coarse)");
+let pausedForRotation=false;
+function updatePortraitMode(){
+  if(portraitQuery.matches && mode==="playing"){
+    pausedForRotation=true;
+    togglePause(true);
+  }else if(!portraitQuery.matches && pausedForRotation){
+    pausedForRotation=false;
+    if(mode==="paused")togglePause(false);
+  }
+}
+portraitQuery.addEventListener("change",updatePortraitMode);
 function syncPauseStatus(){
   const paused=mode==="paused",label=paused?STR.resumeGame:STR.pause;
   $("pause-status").hidden=!paused;
-  $("pause").textContent=label;
+  setActionIcon("pause",paused?"play":"pause",label);
   $("pause").setAttribute("aria-label",label);
 }
 function togglePause(forcePaused){
@@ -3175,11 +3205,11 @@ $("editor-reset").onclick=()=>{applyEditorSettings(defaultEditorSettings);update
 $("companies").onclick=openCompanies;$("companies-close").onclick=closeCompanies;
 $("divide-company").onclick=()=>{if(selectedCompanyId!==null&&divideCompany(selectedCompanyId)){refreshCommandGrid()}};
 $("pause").onclick=()=>togglePause();
-$("sound").onclick=()=>{audioOn=!audioOn;sounds.music.muted=!audioOn;$("sound").textContent=audioOn?STR.audioOn:STR.audioOff};
+$("sound").onclick=()=>{audioOn=!audioOn;sounds.music.muted=!audioOn;setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff)};
 const fullscreenButton=$("fullscreen");
 function syncFullscreenButton(){
   const active=!!document.fullscreenElement;
-  fullscreenButton.textContent=active?"EXIT FULLSCREEN":"FULLSCREEN";
+  setActionIcon("fullscreen",active?"exitFullscreen":"fullscreen",active?"Exit fullscreen":"Enter fullscreen");
   fullscreenButton.setAttribute("aria-label",active?"Exit fullscreen":"Enter fullscreen");
 }
 fullscreenButton.hidden=!document.fullscreenEnabled||!document.documentElement.requestFullscreen;
@@ -3258,7 +3288,7 @@ function updateStats(){
 }
 function win(){mode="end";$("end-title").textContent=STR.victory;$("end-screen").classList.remove("hidden");$("hud").classList.add("hidden")}
 function resetRunProgress(){coinsCollected=0;chKills=0;try{localStorage.setItem("crownwake.coins","0")}catch{}updateStats()}
-function start(){mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();$("sound").textContent=audioOn?STR.audioOn:STR.audioOff;updateStats();sounds.music.play().catch(()=>{});}
+function start(){mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
 $("begin").onclick=start;$("retry").onclick=()=>{resetRunProgress();location.reload()};
 const lootIndicators=new Map();
 try{

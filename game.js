@@ -1,3 +1,4 @@
+import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
 import "./editor-icons.js";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js";
@@ -48,7 +49,7 @@ function applyCameraOffset(x=0,y=0){
 }
 let editorCamera=null,editorDrag=null;
 
-scene.add(new THREE.HemisphereLight(0xf3f0e5, 0x566466, ENVIRONMENT.hemisphereIntensity));
+const skyLight=new THREE.HemisphereLight(0xf3f0e5, 0x566466, ENVIRONMENT.hemisphereIntensity);scene.add(skyLight);
 const sun = new THREE.DirectionalLight(0xf7f1df, ENVIRONMENT.sunIntensity);
 sun.position.set(-8, 18, 7); sun.castShadow = true;
 sun.shadow.mapSize.set(512, 512); sun.shadow.camera.left = -30; sun.shadow.camera.right = 30; sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
@@ -99,9 +100,8 @@ function applyEditorSettings(settings){
 function currentEditorSettings(){
   return {...blueprints,chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:cameraZoom,cameraVerticalOffset,hordeHudSize,hordeHudOffset,showEnemyHordeHud,fog:scene.fog.density,mapSize,hordeCount,spawnSeparation,enRoamInterval,enRoamDistance,enRoamDistanceMin,enChargeDistance,enChargeDelay,enChargeSpeed,chChargeDistance,chChargeDelay,chChargeSpeed,lootBoxHealth,lootBoxDelay,lootDelayMin,lootDelayMax,showRings,showNavigation,showCollision,showIndicator,showIndicatorBlock,enemyAlertSize,enemyAlertWidth,enemyAlertHeight,enemyAlertText,enemyAlertLocked,showEnemyAlert,indicatorLength,indicatorThickness,indicatorGlow,blobLength,indicatorExtent,indicatorTiming,...lootIndicatorSettings,...pulseRanges,...ringVisibility,...soldierSettings};
 }
-function loadEditorSettings(){
+function loadEditorSettings(saved){
   try{
-    const saved=JSON.parse(localStorage.getItem(editorSettingsKey));
     const stored=saved&&{...defaultEditorSettings,...saved};
     if(stored){
       if(saved.enemyAlertWidth===undefined&&Number.isFinite(saved.enemyAlertSize)){stored.enemyAlertWidth=saved.enemyAlertSize;stored.enemyAlertHeight=saved.enemyAlertSize;stored.enemyAlertText=Math.max(6,Math.round(saved.enemyAlertSize*.72))}
@@ -128,7 +128,7 @@ function loadEditorSettings(){
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
     const bounds={chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),energyBoost:[1,3],energyDuration:[1,60],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,20]};
-    if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return {...defaultEditorSettings};
+    if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy"]){
       const min=type+"DelayMin",max=type+"DelayMax";
@@ -147,11 +147,22 @@ function loadEditorSettings(){
       blueprintFlags[type+"Locked"]=stored[type+"Locked"]===true;
     }
     return {...blueprintFlags,...Object.fromEntries(Object.keys(bounds).map(key=>[key,stored[key]])),showRings:stored.showRings,showRoamRing:stored.showRoamRing,showChRoamRing:stored.showChRoamRing,showEnRoamRing:stored.showEnRoamRing,showAttackRing:stored.showAttackRing,showDetectionRing:stored.showDetectionRing,showEvadeRing:stored.showEvadeRing,showNavigation:stored.showNavigation,showCollision:stored.showCollision,showIndicator:stored.showIndicator,showIndicatorBlock:stored.showIndicatorBlock,lootShowIndicator:stored.lootShowIndicator,lootShowIndicatorBlock:stored.lootShowIndicatorBlock};
-  }catch{return {...defaultEditorSettings}}
+  }catch{return null}
 }
-let savedEditorSettings=loadEditorSettings();
+const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
+const checkLevel=data=>validateLevel(data,levelKeys,loadEditorSettings);
+let localLevel={},bundledLevel=null,levelScene=null;
+try{
+  localLevel=readLocalLevel(localStorage);
+  if(!localLevel.settings||!localLevel.models||!localLevel.scene)bundledLevel=await defaultLevel(checkLevel);
+  levelScene=localLevel.scene?JSON.parse(localLevel.scene):bundledLevel?.scene;
+}catch(error){console.warn("Could not open level",error)}
+let savedEditorSettings;
+try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"null"))}catch{}
+savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
+if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
-const STARTING_POSITION=pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
+const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_Y,levelScene.player.z):pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
 const MAX_ACTIVE_PARTICLES=180;
@@ -273,7 +284,7 @@ function updateActorHealthWidgets(dt){
 
 const importedModelUrls=[],importedModels=new Map(),placedModels=[];
 let hoveredLoot=null,hoveredEnemy=null;
-let lootModelsReady=false;
+let lootModelsReady=false,missingPlacements=0;
 const spawnStates=[
   {key:SQUARE_KEY,setting:"squareCount"},
   {key:TALL_KEY,setting:"tallCount"},
@@ -362,7 +373,7 @@ $("model-import-file").onchange=async event=>{
   finally{button.disabled=false;event.target.value=""}
 };
 addEventListener("beforeunload",()=>importedModelUrls.forEach(url=>URL.revokeObjectURL(url)));
-loadImportedModels();
+const levelReady=loadImportedModels();
 
 const MODEL_SPECS = {
   playerServant: ["./Models/CH_Servant.glb", 1.22],
@@ -732,12 +743,12 @@ function offscreenWaveSpawn(baseAngle,avoid=[]){
   const minGap=Math.max(spawnSeparation,EN_DETECTION_RADIUS+2*EN_ROAM_RADIUS+4);
   return chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible:waveSpawnIsVisible});
 }
-function spawnPendingHordes(){
+function spawnPendingHordes(initial=[]){
   pendingHordes=Math.max(0,hordeCount-enemyHordes.length);
   if(!pendingHordes||activeEncounter.done||totalTime<hordeRetryAt)return;
   const positions=enemyHordes.map(horde=>hordeCenter(horde.soldiers.filter(soldier=>soldier.userData.alive),horde.position));
   while(pendingHordes>0){
-    const spawn=offscreenWaveSpawn(rand()*Math.PI*2,positions);
+    const spawn=initial.shift()??offscreenWaveSpawn(rand()*Math.PI*2,positions);
     if(!spawn){hordeRetryAt=totalTime+.5;break}
     positions.push(spawn);
     const center=new THREE.Vector3(spawn.x,GROUND_Y,spawn.z);
@@ -758,17 +769,17 @@ function spawnPendingHordes(){
     pendingHordes--;
   }
 }
-function spawnWave(){
+function spawnWave(initial){
   clearEnemyHordes();
   activeEncounter={regionId:selectedRegion,done:false};
   pendingHordes=hordeCount;hordeRetryAt=0;
-  spawnPendingHordes();
+  spawnPendingHordes(initial);
 }
 gameplayCameraFocus.copy(playerCenter());
 camera.position.copy(gameplayCameraFocus).add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
 camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
 camera.updateMatrixWorld(true);
-spawnWave();updateFloorTiles();
+spawnWave(levelScene?.enemies.slice());updateFloorTiles();
 
 function formationSlot(i,count,leaderPos,forward,spread=0){
   const heading=Math.atan2(forward.x,forward.z), ring=Math.floor(i/8), slot=i%8;
@@ -2422,17 +2433,39 @@ async function createPlacedModel(modelKey,point){
   }
   battle.add(group);placedModels.push(group);return group;
 }
+function placedRecords(){
+  return placedModels.filter(model=>!model.userData.automaticLoot).map(model=>({key:model.userData.placedModelKey,adjustment:model.userData.adjustment,x:model.position.x,z:model.position.z,hp:model.userData.interactable?model.userData.hp:undefined,maxHp:model.userData.interactable?model.userData.maxHp:undefined})).map(record=>({...record,file:importedModels.get(record.key.slice(9))?.name}));
+}
+async function resolveCustomModels(records){
+  for(const record of records){
+    if(!record.key.startsWith("imported:")||!record.file)continue;
+    const id=record.key.slice(9);
+    if(importedModels.has(id)){
+      if(importedModels.get(id).name!==record.file)throw new Error("Conflicting model reference.");
+      continue;
+    }
+    const local=[...importedModels.values()].find(m=>m.name===record.file);
+    if(local){record.key="imported:"+local.id;continue}
+    const response=await fetch("./Models/"+encodeURIComponent(record.file));
+    if(!response.ok)throw new Error("Missing model: "+record.file);
+    const file=await response.blob();
+    await gltfLoader.parseAsync(await file.arrayBuffer(),"");
+    importedModels.set(id,{id,name:record.file,file});
+  }
+}
 function savePlacedModels(){
-  try{localStorage.setItem("crownwake.placedModels",JSON.stringify(placedModels.filter(model=>!model.userData.automaticLoot).map(model=>({key:model.userData.placedModelKey,adjustment:model.userData.adjustment,x:model.position.x,z:model.position.z,hp:model.userData.interactable?model.userData.hp:undefined,maxHp:model.userData.interactable?model.userData.maxHp:undefined}))))}
+  if(!lootModelsReady||missingPlacements)return;
+  try{localStorage.setItem("crownwake.placedModels",JSON.stringify(placedRecords()))}
   catch{$("model-import-status").textContent="The model was placed, but its position could not be saved."}
 }
 async function restorePlacedModels(){
-  let records;try{records=JSON.parse(localStorage.getItem("crownwake.placedModels")||"[]")}catch{return}
+  let records;try{records=localLevel.models?JSON.parse(localLevel.models):(bundledLevel?.models??[])}catch{return}
   if(!Array.isArray(records))return;
   for(const record of records){
     if(typeof record?.key!=="string"||!Number.isFinite(record.x)||!Number.isFinite(record.z))continue;
     if(Number.isFinite(record.hp)&&record.hp<=0)continue;
     try{
+      await resolveCustomModels([record]);
       const model=await createPlacedModel(record.key,record);
       if(record.adjustment){model.userData.adjustment=readAdjustment(record.adjustment);applyBlueprintSettings(model)}
       if(mode!=="title"&&(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup))queueLootIndicator(model);
@@ -2441,7 +2474,7 @@ async function restorePlacedModels(){
         model.userData.hp=Math.min(model.userData.maxHp,record.hp/previousMax*model.userData.maxHp);
         const widget=model.userData.healthWidget;widget.userData.current=model.userData.hp;widget.userData.lagHealth=model.userData.hp;widget.visible=widget.userData.alwaysVisible||model.userData.hp<model.userData.maxHp;
       }
-    }catch(error){console.warn("Could not restore placed model",error)}
+    }catch(error){missingPlacements++;console.warn("Could not restore placed model",error)}
   }
 }
 canvas.addEventListener("dragover",event=>{if(mode==="editor"){event.preventDefault();event.dataTransfer.dropEffect="copy"}});
@@ -2769,6 +2802,15 @@ $("editor-simulation").onclick=()=>{
   if(debugActive){debugActive=false;$("debug-panel").classList.add("hidden");closeEditor();return}
   debugActive=true;editorPreviousMode="playing";closeEditor(true);updateDebugPanel();
 };
+const spawnPoint=({x,z})=>({x,z});
+wireLevelFiles({
+  ready:levelReady,validate:checkLevel,checkAssets:resolveCustomModels,
+  snapshot:()=>{
+    if(missingPlacements)throw new Error("Some placed models failed to load. Restore the missing GLB files and refresh before exporting.");
+    return {format:"crownwake-level",version:1,settings:currentEditorSettings(),models:placedRecords(),
+    scene:{player:spawnPoint(playerCenter()),enemies:enemyHordes.map(h=>spawnPoint(h.position)),sky:skyLight.intensity,sun:sun.intensity}};
+  }
+});
 const editorSlotsKey="crownwake.editorSlots";
 function readEditorSlots(){
   const data=JSON.parse(localStorage.getItem(editorSlotsKey)||"[]");

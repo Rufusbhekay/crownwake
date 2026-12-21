@@ -1,3 +1,4 @@
+import { chargeImpact } from "./charge.js";
 export const BOX_MAX_HEALTH=50;
 // Distance and a reachable point outside an axis-aligned footprint.
 export function boxApproach(position,box,standOff=.6){
@@ -12,15 +13,43 @@ export function boxApproach(position,box,standOff=.6){
   }else{dx/=distance;dz/=distance}
   return {distance,point:{x:x+dx*standOff,z:z+dz*standOff}};
 }
+// Advance a continuous back-and-forth charge. Damage is signalled only on contact.
+export function advanceLootSlam(state,position,box,half,dt,otherBoxes=[]){
+  const near=boxApproach(position,box,0).point;
+  const dx=near.x-position.x,dz=near.z-position.z,distance=Math.hypot(dx,dz);
+  if(distance<1e-8)return {x:position.x,z:position.z,hit:false};
+  const nx=dx/distance,nz=dz/distance,radius=Math.max(half.x,half.z);
+  if(state.phase==="retreat"){
+    if(!state.retreat){
+      const side=((state.seed??0)+(state.cycle??0))%2===0?1:-1;
+      state.retreat={x:position.x,z:position.z,nx,nz,side,progress:0};
+    }
+    const r=state.retreat;
+    r.progress=Math.min(1,r.progress+1.6*dt/.7);
+    const away=.7*r.progress,sideways=.32*Math.sin(Math.PI*r.progress*.5)*r.side;
+    const end={x:r.x-r.nx*away-r.nz*sideways,z:r.z-r.nz*away+r.nx*sideways};
+    const blocked=chargeImpact(position,end,[],otherBoxes,radius);
+    const fraction=blocked.blocked?Math.max(0,blocked.fraction-.001):1;
+    const result={x:position.x+(end.x-position.x)*fraction,z:position.z+(end.z-position.z)*fraction,hit:false};
+    if(r.progress>=1||blocked.blocked){state.phase="charge";state.retreat=null}
+    return result;
+  }
+  const end={x:position.x+nx*7*dt,z:position.z+nz*7*dt};
+  const target=chargeImpact(position,end,[],[box],radius),blocked=chargeImpact(position,end,[],otherBoxes,radius);
+  const hit=target.blocked&&(!blocked.blocked||target.fraction<=blocked.fraction);
+  const fraction=Math.max(0,Math.min(target.fraction,blocked.fraction)-(target.blocked||blocked.blocked?.001:0));
+  if(hit||blocked.blocked){state.phase="retreat";state.retreat=null;state.cycle=(state.cycle??0)+1}
+  return {x:position.x+(end.x-position.x)*fraction,z:position.z+(end.z-position.z)*fraction,hit};
+}
 export function applyBoxDamage(health,damage){return Math.max(0,health-Math.max(0,damage))}
 
-// Both openers use 7/4/3 friendly, 2 empty and 4 hostile rolls.
-// For EN, each hostile size splits evenly between CH and a new rival horde.
+// Forty rolls: the existing 30 soldier outcomes, plus 5 health, 2 bombs and 3 speed drinks.
+// EN opposition is split evenly between CH and a new rival EN horde.
 export function rollLootOutcome(random,enemyOpener=false){
-  const roll=Math.min(19,Math.max(0,Math.floor(random*20)));
-  if(roll<14)return {faction:enemyOpener?"horde":"player",count:roll<7?1:roll<11?2:3};
-  if(roll<16)return {faction:null,count:0};
-  return {faction:enemyOpener&&roll%2===0?"player":"enemy",count:roll<18?1:2};
+  const roll=Math.min(39,Math.max(0,Math.floor(random*40)));
+  if(roll>=30)return {pickup:roll<35?"health":roll<37?"bomb":"speed"};
+  if(roll<24)return {faction:enemyOpener?"horde":"player",count:roll<5?2:roll<15?3:roll<20?4:5};
+  return {faction:enemyOpener&&roll%2===0?"player":"enemy",count:roll<28?2:1};
 }
 
 // Maintain one due time per missing box; existing delayed replacements retain their timers.
@@ -70,4 +99,12 @@ export function assignLootSlots(soldiers,slots){
   const used=new Set(),result=Array(soldiers.length).fill(-1);
   for(const pair of pairs)if(result[pair.i]===-1&&!used.has(pair.j)){result[pair.i]=pair.j;used.add(pair.j)}
   return result;
+}
+
+export function isAssignedLootAttacker(anchor,soldier){
+  return !!anchor?.lootTarget?.userData.alive&&!!anchor.lootTeam?.includes(soldier);
+}
+export function clearLootAssignment(anchor,soldiers){
+  anchor.lootTarget=null;anchor.lootTeamTarget=null;anchor.lootTeam=[];anchor.lootSlots=null;anchor.lootSlotTarget=null;anchor.lootRoamCenter=null;
+  for(const soldier of soldiers){const data=soldier.userData;data.lootSlam=null;data.lootStrikeTarget=null;data.lootAttackCooldown=0;data.obstacleRoute=null}
 }

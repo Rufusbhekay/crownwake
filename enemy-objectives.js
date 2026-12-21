@@ -1,7 +1,7 @@
 // An EN horde can follow an orange signal, but only identifies it inside its ring.
 const distance2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 export function needsHealth(soldiers){
-  return soldiers.some(({userData:d})=>d.alive&&d.hp>0&&d.hp<d.maxHp);
+  return soldiers.some(({userData:d})=>d.alive&&d.hp>0&&d.hp<=d.maxHp*.5);
 }
 
 export function orangeBattle(soldiers){
@@ -20,7 +20,7 @@ export function chooseObjective(horde,signals,radius,busy){
   const injured=needsHealth(horde.soldiers);
   const previous=horde.objective?.source;
   const checked=horde.checkedSignals??=new WeakSet();
-  let health=null,unknown=null,box=null;
+  let health=null,unknown=null,box=null,coin=null,boost=null;
   for(const {source,position} of signals){
     if(source===horde||source.userData?.alive===false)continue;
     const d=distance2(horde.position,position);
@@ -29,7 +29,9 @@ export function chooseObjective(horde,signals,radius,busy){
         if(injured&&(!health||d<health.distance))health={kind:"health",source,position,distance:d};
       }else{
         checked.add(source);
-        if(source.userData?.interactable&&horde.roamDestination&&
+        if(source.userData?.coinPickup&&(!coin||d<coin.distance))coin={kind:"coin",source,position,distance:d};
+        if((source.userData?.energyPickup||source.userData?.invinciblePickup)&&(!boost||d<boost.distance))boost={kind:"boost",source,position,distance:d};
+        if(source.userData?.interactable&&
           (!box||source===previous||(box.source!==previous&&d<box.distance))){
           box={kind:"loot",source,position,distance:d};
         }
@@ -39,5 +41,32 @@ export function chooseObjective(horde,signals,radius,busy){
       unknown={kind:"investigate",source,position,distance:d};
     }
   }
-  return health??unknown??box;
+  return health??(injured?unknown:null)??boost??coin??box;
+}
+
+// Pickups may outrank combat by distance; loot boxes are deliberately excluded.
+export function selectPickupPriority(soldier,signals,opponents,radius,committedHealth=null){
+  if(committedHealth?.source?.userData?.alive&&needsHealth(soldier.userData.horde?.soldiers??[]))return committedHealth;
+  const horde=soldier.userData.horde;
+  const injured=(horde?.soldiers??[]).some(({userData:d})=>d.alive&&d.hp>0&&d.hp<d.maxHp);
+  let enemyDistance=Infinity;
+  for(const enemy of opponents)if(enemy.userData.alive)enemyDistance=Math.min(enemyDistance,distance2(soldier.position,enemy.position));
+  let best=null,closest=radius*radius;
+  for(const {source,position} of signals){
+    const d=source.userData;if(!d?.alive)continue;
+    const kind=d.healthPickup&&injured?"health":(d.energyPickup||d.invinciblePickup)?"boost":d.coinPickup?"coin":null;
+    if(!kind)continue;
+    const dist=distance2(soldier.position,position);
+    if(dist<=radius*radius&&dist<enemyDistance&&(!best||dist<closest)){
+      best={kind,source,position,distance:dist};closest=dist;
+    }
+  }
+  return best;
+}
+
+export function shouldFleeHorde(soldiers,peakSize,opponents){
+  const living=soldiers.filter(s=>s.userData.alive&&s.userData.hp>0);
+  if(!living.length||opponents<=living.length)return false;
+  const critical=living.filter(s=>s.userData.hp/s.userData.maxHp<.3).length;
+  return critical>living.length/2||living.length<peakSize*.3;
 }

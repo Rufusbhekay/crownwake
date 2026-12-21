@@ -261,8 +261,8 @@ test("tactical command tiles cover exactly four terrain squares", () => {
   assert.equal(tacticalCellAction({inRange:false,occupied:false}),"reject");
 });
 
-test("selecting a company slows time until its order is issued", () => {
-  assert.equal(tacticalCommandScale(true),.25);
+test("selecting a company keeps time at normal speed", () => {
+  assert.equal(tacticalCommandScale(true),1);
   assert.equal(tacticalCommandScale(false),1);
 });
 

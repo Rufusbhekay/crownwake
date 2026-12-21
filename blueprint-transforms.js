@@ -1,14 +1,16 @@
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, TALL_KEY } from "./pickup-blueprints.js";
+import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js";
 
 import { BOMB_KEY } from "./bomb-blueprint.js";
 
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
+  if(data.placedModelKey===ENERGY_KEY)return "energy";
   if(data.placedModelKey===BOMB_KEY)return "bomb";
+  if(data.placedModelKey===COIN_KEY)return "coin";
   if(!data.interactable&&data.placedModelKey?.startsWith("imported:"))return null;
-  return data.placedModelKey===HEALTH_KEY?"health":data.placedModelKey===TALL_KEY?"tall":"square";
+  return (data.placedModelKey===HEALTH_KEY||data.placedModelKey===SHIELD_KEY||data.placedModelKey===INVINCIBLE_KEY)?"health":data.placedModelKey===TALL_KEY?"tall":"square";
 }
 
 // Clamp the common factor once so an axis hitting its limit never changes the proportions.
@@ -19,7 +21,7 @@ export function scaleAxes(start,index,value,min,max,locked){
   return start.map(v=>clamp(v*factor,min,max));
 }
 
-const legacySizes={bomb:"bombSize",square:"lootBoxSize",tall:"tallSize",health:"healthSize"};
+const legacySizes={energy:"energySize",bomb:"bombSize",square:"lootBoxSize",tall:"tallSize",health:"healthSize",coin:"coinSize"};
 for(const type of Object.keys(legacySizes)){
   for(const axis of axes){
     transformDefaults[type+"Size"+axis]=6;

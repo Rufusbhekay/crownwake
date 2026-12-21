@@ -166,3 +166,47 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
   #remove-placement{width:40px}
   #remove-placement .editor-icon{width:22px;height:22px}
 }
+
+.horde-overhead{position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;color:#fffaf0;filter:drop-shadow(0 1px 1px #27322e);font:500 12px/1 Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.horde-overhead[hidden]{display:none}
+.horde-overhead>span{display:inline-flex;align-items:center;gap:3px}
+
+.horde-overhead b{font-weight:inherit}
+.horde-overhead svg{width:13px;height:13px;stroke-width:2}
+
+.enemy-alert{position:absolute;z-index:2;left:50%;top:50%;width:var(--alert-width);height:var(--alert-height);display:grid;place-items:center;background:#e32930;color:white;border-radius:2px;font:800 var(--alert-text)/1 system-ui,sans-serif;transform:translate(-50%,-50%)}
+.enemy-alert[hidden]{display:none}
+.enemy-indicator[data-edge="top"] .enemy-alert{top:calc(100% + var(--alert-height) * .5 + 3px)}
+.enemy-indicator[data-edge="bottom"] .enemy-alert{top:calc(var(--alert-size) * -.5 - 3px)}
+.enemy-indicator[data-edge="left"] .enemy-alert{left:calc(100% + var(--alert-width) * .5 + 3px)}
+.enemy-indicator[data-edge="right"] .enemy-alert{left:calc(var(--alert-size) * -.5 - 3px)}
+
+.enemy-indicator.enemy-fighting .enemy-alert{background:#ff9b32}
+
+.loot-alert{position:absolute;z-index:2;left:50%;top:50%;width:var(--loot-alert-width);height:var(--loot-alert-height);display:grid;place-items:center;background:#ff9b32;color:white;border-radius:2px;font:800 var(--loot-alert-text)/1 system-ui,sans-serif;transform:translate(-50%,-50%)}
+.loot-alert[hidden]{display:none}
+.loot-indicator[data-edge="top"] .loot-alert{top:calc(100% + var(--loot-alert-height) * .5 + 3px)}
+.loot-indicator[data-edge="bottom"] .loot-alert{top:calc(var(--loot-alert-height) * -.5 - 3px)}
+.loot-indicator[data-edge="left"] .loot-alert{left:calc(100% + var(--loot-alert-width) * .5 + 3px)}
+.loot-indicator[data-edge="right"] .loot-alert{left:calc(var(--loot-alert-width) * -.5 - 3px)}
+
+.slot-actions{display:flex;gap:8px;margin-bottom:12px}.slot-actions button,.slot-list button{border:1px solid #c9d6c9;border-radius:5px;background:#fff;color:#35524d;padding:8px 10px;font:600 12px system-ui;cursor:pointer}.slot-list{display:grid;gap:6px;margin-bottom:12px}.slot-list[hidden]{display:none}.slot-list button{text-align:left}
+
+
+.transform-copy-actions{display:inline-flex;gap:6px;margin-left:auto}.scale-tools:has(.transform-copy-actions){gap:8px}.transform-copy-button{display:grid;place-items:center;width:34px;height:34px;padding:7px;cursor:pointer;color:#355b4d;border:1px solid #c9d6c9;border-radius:6px;background:#edf2e8}.transform-copy-button svg{width:18px;height:18px}.transform-copy-button:disabled{opacity:.4;cursor:default}
+
+.scale-tools .scale-lock svg{width:12px;height:12px}.transform-copy-button svg{width:13.5px;height:13.5px}.rotation-lock[aria-pressed=false] svg{opacity:.5}
+.scale-tools .rotation-lock[aria-pressed=false] svg:last-child{display:block}
+
+.body-color-slots{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.body-color-slot{width:24px;height:24px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 0 0 1px #a4b4aa}.body-color-slot[aria-pressed=true]{box-shadow:0 0 0 2px #294e4b}
+
+/* Keep consecutive editor controls comfortably separated. */
+.editor-panel input[type=range] + .editor-control,
+.editor-panel input[type=range] + .editor-toggle,
+.editor-panel .pulse-range + .editor-control,
+.editor-panel .pulse-range + .editor-toggle { margin-top:18px; }
+.editor-subgroup-content > input[type=range]:last-child { margin-bottom:18px; }
+
+.editor-subgroup[open].editor-subgroup-active{border:2px solid #85a698}
+
+.color-shades-popup{position:fixed;z-index:1000;display:flex;gap:6px;padding:9px;background:#f4f7ef;border:1px solid #a8beb1;border-radius:8px;box-shadow:0 6px 20px #172b2438}.color-shade{width:25px;height:25px;padding:0;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #9caea4;cursor:pointer}.color-shade:focus-visible{outline:2px solid #294e4b;outline-offset:2px}

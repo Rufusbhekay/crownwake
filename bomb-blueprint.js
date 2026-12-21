@@ -1,12 +1,25 @@
 export const BOMB_KEY="builtin:bomb";
 export const bombDefaults={
-  bombRadius:3,bombBlastRadius:3,bombDamage:30,bombLocked:false,
-  bombEffectSize:1,bombDebrisCount:10,bombSmokeCount:5,bombSmokeDuration:1
+  bombRadius:3,bombBlastRadius:3,bombDamage:30,bombPushback:2.25,bombShake:3,bombLocked:false,bombDebugRings:true,bombRingThickness:.04,
+  bombCount:0,bombDelayMin:5,bombDelayMax:10,
+  bombEffectSize:1,bombDebrisSize:1,bombDebrisCount:10,bombSmokeCount:5,bombSmokeDuration:1
 };
 export const bombBounds={
-  bombRadius:[.5,12],bombBlastRadius:[.5,24],bombDamage:[1,100],
-  bombEffectSize:[.25,3],bombDebrisCount:[0,30],bombSmokeCount:[0,15],bombSmokeDuration:[.25,4]
+  bombRadius:[.5,12],bombBlastRadius:[.5,24],bombDamage:[1,100],bombPushback:[0,10],bombShake:[0,10],bombRingThickness:[.01,.3],
+  bombCount:[0,10],bombDelayMin:[0,59],bombDelayMax:[1,60],
+  bombEffectSize:[.25,9],bombDebrisSize:[.25,3],bombDebrisCount:[0,30],bombSmokeCount:[0,15],bombSmokeDuration:[.25,4]
 };
+
+// Screen-space kick with a fast decay. Never feed it back into camera tracking.
+export function bombShakeOffset(age,strength,shortSide){
+  const duration=.3;
+  if(age<0||age>=duration||strength<=0)return null;
+  const amplitude=Math.min(1.6,shortSide*.002)*strength*(1-age/duration)**2;
+  return {
+    x:amplitude*Math.cos(age*2*Math.PI*15),
+    y:amplitude*.65*Math.cos(age*2*Math.PI*11+.6)
+  };
+}
 
 const distanceSquared=(a,b)=>(a.position.x-b.position.x)**2+(a.position.z-b.position.z)**2;
 const living=unit=>unit.userData.alive&&unit.userData.hp>0;
@@ -21,7 +34,7 @@ export function triggerBomb(model,soldiers,settings,damage){
   data.alive=false;
   const blastSquared=Math.max(settings.bombRadius,settings.bombBlastRadius??settings.bombRadius)**2;
   for(const soldier of soldiers){
-    if(living(soldier)&&distanceSquared(soldier,model)<=blastSquared)damage(model,soldier,settings.bombDamage);
+    if(living(soldier)&&distanceSquared(soldier,model)<=blastSquared)damage(model,soldier,settings.bombDamage,settings.bombPushback??bombDefaults.bombPushback);
   }
   return true;
 }

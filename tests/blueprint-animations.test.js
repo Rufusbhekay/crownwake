@@ -96,3 +96,10 @@ test("bomb spin and float match Health defaults but use independent controls",()
   assert.equal(bomb.position.lengthSq(),0);
   assert.equal(other.rotation.y,Math.PI/4);
 });
+
+test("bomb float-only moves vertically without spinning",()=>{
+  const data=item(BOMB_KEY).userData;
+  animateBlueprint(data,{...defaults,bombFloatOnly:true,bombBobPeriod:4,bombBobHeight:.4},2);
+  assert.equal(data.bounceGroup.rotation.y,0);
+  assert.equal(data.bounceGroup.position.y,.4);
+});

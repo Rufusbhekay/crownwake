@@ -3,27 +3,58 @@ import * as THREE from "./vendor/three.module.js";
 const white=new THREE.Color(0xffffff),glow=new THREE.Color(0xf8fff3);
 const hitTint=new THREE.Color(0xffe2c2),hitLight=new THREE.Color(0xff5533);
 const duration=5;
-let labelTexture;
-
-const healDuration=3.5,healTint=new THREE.Color(0x79ff9b);
-let healTexture;
-
-// A soft horizontal halo, shared by every health bar.
-function healthHalo(){
-  if(healTexture)return healTexture;
-  const w=96,h=40,pixels=new Uint8Array(w*h*4);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const dx=Math.max(0,Math.abs(x+.5-w/2)-26),dy=Math.abs(y+.5-h/2);
-    const alpha=Math.round(255*Math.exp(-(dx*dx+dy*dy)/84));
-    pixels.set([255,255,255,alpha],(y*w+x)*4);
+const bodyEffectColors=new Map();
+function effectColor(value){
+  if(!bodyEffectColors.has(value))bodyEffectColors.set(value,new THREE.Color(value));
+  return bodyEffectColors.get(value);
+}
+// Install one shared-height gradient across all meshes of a soldier model.
+export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity=.12){
+  if(!visual)return;
+  visual.updateWorldMatrix(true,true);
+  const inverse=new THREE.Matrix4().copy(visual.matrixWorld).invert();
+  const bounds=new THREE.Box3(),partBounds=new THREE.Box3(),meshes=[];
+  visual.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    const matrix=new THREE.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld);
+    partBounds.copy(mesh.geometry.boundingBox).applyMatrix4(matrix);
+    bounds.union(partBounds);meshes.push({mesh,matrix});
+  });
+  if(bounds.isEmpty())return;
+  const bottom=bounds.min.y,height=Math.max(.0001,bounds.max.y-bottom);
+  for(const {mesh,matrix} of meshes){
+    for(const material of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
+      if(!material?.color||!material.emissive)continue;
+      const baseColor=material.color.clone(),baseEmissive=material.emissive.clone().multiplyScalar(baseIntensity??material.emissiveIntensity??1);
+      material.onBeforeCompile=shader=>{
+        shader.uniforms.bodyGradientMatrix={value:matrix};
+        shader.uniforms.bodyGradientBottom={value:bottom};
+        shader.uniforms.bodyGradientHeight={value:height};
+        shader.uniforms.bodyGradientStart=gradientStart;
+        shader.uniforms.bodyBaseColor={value:baseColor};
+        shader.uniforms.bodyBaseEmissive={value:baseEmissive};
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 bodyGradientMatrix;\nvarying float bodyGradientY;')
+          .replace('#include <begin_vertex>','#include <begin_vertex>\nbodyGradientY = (bodyGradientMatrix * vec4(transformed, 1.0)).y;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float bodyGradientY;\nuniform float bodyGradientBottom;\nuniform float bodyGradientHeight;\nuniform float bodyGradientStart;\nuniform vec3 bodyBaseColor;\nuniform vec3 bodyBaseEmissive;')
+          .replace('vec4 diffuseColor = vec4( diffuse, opacity );','float bodyPosition = (bodyGradientY - bodyGradientBottom) / bodyGradientHeight;\nfloat bodyFade = 1.0 - clamp((bodyPosition - bodyGradientStart) / max(1.0 - bodyGradientStart, 0.0001), 0.0, 1.0);\nvec4 diffuseColor = vec4( mix(bodyBaseColor, diffuse, bodyFade), opacity );')
+          .replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = mix(bodyBaseEmissive, emissive, bodyFade);');
+      };
+      material.customProgramCacheKey=()=> 'soldier-body-gradient-v2';
+      material.needsUpdate=true;
+    }
   }
-  healTexture=new THREE.DataTexture(pixels,w,h);
-  healTexture.minFilter=healTexture.magFilter=THREE.LinearFilter;
-  healTexture.needsUpdate=true;
-  return healTexture;
 }
 
-// Delay the displayed gain only. Damage must always use the real HP.
+export function bodyEffectPulse(now,start,duration){
+  if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)return 0;
+  const age=now-start;if(age<0||age>=duration)return 0;
+  return (.5+.5*Math.cos(age*Math.PI*2))*Math.min(1,(duration-age)/.2);
+}
+let labelTexture;
+
+const healDuration=5;
+
 export function displayedHealth(bar,now){
   const fill=bar.heal?.fill;
   if(!fill||bar.current!==fill.target)return bar.current;
@@ -31,7 +62,7 @@ export function displayedHealth(bar,now){
   return THREE.MathUtils.lerp(fill.from,fill.target,t);
 }
 
-export function markHealed(unit,now,previousHp,{healFillDelay=.3,healFillTime=2}={}){
+export function markHealed(unit,now,previousHp,{healFillDelay=.3,healFillTime=4.5}={}){
   const widget=unit.userData.healthWidget;
   if(!widget)return;
   const bar=widget.userData;
@@ -39,16 +70,7 @@ export function markHealed(unit,now,previousHp,{healFillDelay=.3,healFillTime=2}
   bar.current=unit.userData.hp;
   bar.lagHealth=from;
   bar.hold=0;
-  if(!bar.heal){
-    const halo=new THREE.Mesh(bar.main.geometry,new THREE.MeshBasicMaterial({
-      map:healthHalo(),color:0x44ff80,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false
-    }));
-    halo.scale.set(bar.width+.52,.46,1);
-    halo.renderOrder=32;
-    halo.raycast=()=>{};
-    widget.add(halo);
-    bar.heal={halo,base:bar.main.material.color.clone()};
-  }
+  bar.heal??={base:bar.main.material.color.clone()};
   bar.heal.start=now;
   const begin=now+healFillDelay;
   bar.heal.fill={from,target:bar.current,begin,end:begin+healFillTime};
@@ -58,18 +80,15 @@ export function markHealed(unit,now,previousHp,{healFillDelay=.3,healFillTime=2}
 export function updateHealingGlow(unit,now,reducedMotion){
   const widget=unit.userData.healthWidget,bar=widget.userData;
   if(!bar.heal)return false;
-  const {halo,base,start}=bar.heal,age=now-start;
-  bar.main.material.color.copy(base);
-  if(!unit.userData.alive||age>=healDuration){
-    widget.remove(halo);
-    halo.material.dispose();
+  const {base,start}=bar.heal,age=now-start;
+  const fillEnd=bar.heal.fill?bar.heal.fill.end-start:0;
+  if(!unit.userData.alive||age>=Math.max(healDuration,fillEnd)){
+    bar.main.material.color.copy(base);
     delete bar.heal;
     return false;
   }
-  const pulse=reducedMotion?1:.8+.2*Math.cos(age*4.5);
-  const strength=pulse*(1-THREE.MathUtils.smoothstep(age,healDuration-1,healDuration));
-  halo.material.opacity=.76*strength;
-  bar.main.material.color.lerp(healTint,.85*strength);
+  const blink=reducedMotion||age>=healDuration?0:.5+.5*Math.sin(age*Math.PI*2*1.25);
+  bar.main.material.color.copy(base).lerp(white,blink*.72);
   return true;
 }
 
@@ -134,7 +153,7 @@ export function markRecruit(actor,now){
 }
 
 // The game clock pauses with the game and stays at normal speed during orders.
-export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,size){
+export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,size,effects={}){
   const data=actor.userData;
   if(!data.alive){
     if(data.outline||data.joinLabel)clearSoldierFeedback(actor);
@@ -164,13 +183,43 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
     ink.opacity=(joining ? .98 : .88+pulse*.1)*strength;
   }else if(data.outline)clearSoldierFeedback(actor);
 
-  // Start from the original material every frame so repeated flashes never accumulate.
-  const hit=data.hitPulse;
+  if(!effects.click&&!effects.damage&&!effects.health&&!effects.drink){
+    const hit=data.hitPulse;
+    for(const {material,baseColor,baseEmissive} of data.damageMaterials){
+      if(baseColor)material.color.copy(baseColor).lerp(white,(joining ? .18 : .08+pulse*.1)*strength).lerp(hitTint,hit*.32);
+      if(baseEmissive){
+        material.emissive.copy(baseEmissive).lerp(glow,.65*strength).lerp(hitLight,hit);
+        material.emissiveIntensity=.12+strength*(joining ? .83 : .33+pulse*.5)+hit*2;
+      }
+    }
+    return;
+  }
+  // Blend active effects from their configured colors without accumulating tint.
+  const defaults={click:{color:0xf8fff3,intensity:1,glow:1},damage:{color:0xff5533,intensity:1,glow:1},health:{color:0x76e6a2,intensity:1,glow:1},drink:{color:0x4ca9ff,intensity:1,glow:1}};
+  const click=effects.click??defaults.click,damage=effects.damage??defaults.damage;
+  const health=effects.health??defaults.health,drink=effects.drink??defaults.drink;
+  if(selected&&!data.bodyWasSelected)data.bodyClickAt=now;
+  data.bodyWasSelected=selected;
+  const clickStrength=joining?strength:selected?bodyEffectPulse(now,data.bodyClickAt,click.duration):0;
+  const healStrength=bodyEffectPulse(now,data.bodyHealAt,health.duration);
+  const drinkStrength=bodyEffectPulse(now,effects.drinkAt,drink.duration);
+  const hit=bodyEffectPulse(now,data.bodyDamageAt,damage.duration);
+  const invincible=effects.invincible??defaults.damage;
+  const invincibleStrength=effects.invincibleActive?(.5+.5*Math.sin(now*5)):0;
+  const blended=[{config:click,amount:clickStrength*.35},{config:damage,amount:hit*.32},{config:health,amount:healStrength*.35},{config:drink,amount:drinkStrength*.35},{config:invincible,amount:invincibleStrength*.35}];
   for(const {material,baseColor,baseEmissive} of data.damageMaterials){
-    if(baseColor)material.color.copy(baseColor).lerp(white,(joining ? .18 : .08+pulse*.1)*strength).lerp(hitTint,hit*.32);
+    if(baseColor){
+      material.color.copy(baseColor);
+      for(const effect of blended)if(effect.amount>0)material.color.lerp(effectColor(effect.config.color),Math.min(1,effect.amount*effect.config.intensity));
+    }
     if(baseEmissive){
-      material.emissive.copy(baseEmissive).lerp(glow,.65*strength).lerp(hitLight,hit);
-      material.emissiveIntensity=.12+strength*(joining ? .83 : .33+pulse*.5)+hit*2;
+      material.emissive.copy(baseEmissive);let emission=.12;
+      for(const effect of blended)if(effect.amount>0){
+        const amount=Math.min(1,effect.amount*effect.config.glow);
+        material.emissive.lerp(effectColor(effect.config.color),amount);
+        emission+=amount*2;
+      }
+      material.emissiveIntensity=emission;
     }
   }
 }

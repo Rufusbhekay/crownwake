@@ -1,24 +1,32 @@
 import { BOMB_KEY } from "./bomb-blueprint.js";
-import { TALL_KEY } from "./pickup-blueprints.js";
+import { TALL_KEY, COIN_KEY } from "./pickup-blueprints.js";
 
 export const animationDefaults={
-  bombAnimation:true,bombSpinSpeed:90,bombBobHeight:.2,bombBobPeriod:2.5,
-  healthAnimation:true,healthSpinSpeed:90,healthBobHeight:.2,healthBobPeriod:2.5,
+  energyAnimation:true,energyFloatOnly:false,energySpinSpeed:90,energyBobHeight:.2,energyBobPeriod:2.5,
+  bombAnimation:true,bombFloatOnly:false,bombSpinSpeed:90,bombBobHeight:.2,bombBobPeriod:2.5,
+  healthAnimation:true,healthFloatOnly:false,healthSpinSpeed:90,healthBobHeight:.2,healthBobPeriod:2.5,
+  coinAnimation:true,coinSpinSpeed:360,
   squareAnimation:true,squareBounceDelay:10,
   tallAnimation:true,tallBounceDelay:10
 };
 export const animationBounds={
+  energySpinSpeed:[15,360],energyBobHeight:[0,1],energyBobPeriod:[.5,6],
   bombSpinSpeed:[15,360],bombBobHeight:[0,1],bombBobPeriod:[.5,6],
-  healthSpinSpeed:[15,360],healthBobHeight:[0,1],healthBobPeriod:[.5,6],squareBounceDelay:[1,60],tallBounceDelay:[1,60]};
+  healthSpinSpeed:[15,360],healthBobHeight:[0,1],healthBobPeriod:[.5,6],coinSpinSpeed:[0,1080],squareBounceDelay:[1,60],tallBounceDelay:[1,60]};
 
 const duration=.8;
 export function animateBlueprint(data,settings,dt){
   const pivot=data.bounceGroup;
-  const type=data.healthPickup?"health":data.placedModelKey===BOMB_KEY?"bomb":null;
+  const type=data.energyPickup?"energy":(data.healthPickup||data.shieldPickup||data.invinciblePickup)?"health":data.placedModelKey===BOMB_KEY?"bomb":data.placedModelKey===COIN_KEY?"coin":null;
   if(type){
     // Spin and float the visual only. Trigger positions and saved tilt stay fixed.
     const enabled=settings[type+"Animation"];
-    pivot.rotation.y=enabled
+    if(type==="coin"){
+      pivot.rotation.y=enabled?(pivot.rotation.y+settings.coinSpinSpeed*dt*Math.PI/180)%(2*Math.PI):0;
+      pivot.position.y=0;
+      return;
+    }
+    pivot.rotation.y=enabled&&!settings[type+"FloatOnly"]
       ? (pivot.rotation.y+settings[type+"SpinSpeed"]*dt*Math.PI/180)%(2*Math.PI)
       : 0;
     data.bobPhase=enabled?(data.bobPhase??0)+dt/settings[type+"BobPeriod"]:0;

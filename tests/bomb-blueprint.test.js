@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BOMB_KEY,bombDefaults,triggerBomb} from "../bomb-blueprint.js";
+import {BOMB_KEY,bombDefaults,triggerBomb,bombShakeOffset} from "../bomb-blueprint.js";
 import {transformType,transformDefaults} from "../blueprint-transforms.js";
-import {spawnCategory} from "../pickup-blueprints.js";
+import {spawnCategory,scheduleSpawns,HEALTH_KEY} from "../pickup-blueprints.js";
 
 const bomb=()=>({position:{x:10,z:5},userData:{placedModelKey:BOMB_KEY,alive:true}});
 const soldier=(x,z,faction="player",hp=32)=>({position:{x,z},userData:{faction,alive:hp>0,hp}});
@@ -24,10 +24,10 @@ test("a single explosion hits all nearby factions only once using the selected d
   assert.equal(triggerBomb(mine,units,settings,damage),false);
   assert.deepEqual(units.map(s=>s.userData.hp),[20,20,32]);
 });
-test("bombs have independent transforms and stay out of pickup spawn counts",()=>{
+test("bombs have independent transforms and a dedicated spawn count",()=>{
   const data=bomb().userData;
   assert.equal(transformType(data),"bomb");
-  assert.equal(spawnCategory(data),null);
+  assert.equal(spawnCategory(data),BOMB_KEY);
   for(const axis of ["X","Y","Z"]){
     assert.equal(transformDefaults["bombSize"+axis],6);
     assert.equal(transformDefaults["bombRotation"+axis],0);
@@ -46,4 +46,47 @@ test("an oversized visual effect does not change bomb damage range",()=>{
   const mine=bomb(),a=soldier(10,8),b=soldier(10,8.01);
   triggerBomb(mine,[a,b],{...bombDefaults,bombEffectSize:3},damage);
   assert.deepEqual([a.userData.hp,b.userData.hp],[2,32]);
+});
+
+test("bomb pushback is independent of damage for both hordes",()=>{
+  for(const strength of [0,2.25,7.5,10]){
+    const units=[soldier(9,5),soldier(11,5,"amber"),soldier(14,5,"coral")];
+    const hits=[];
+    triggerBomb(bomb(),units,{...bombDefaults,bombPushback:strength,bombDamage:7},(source,unit,hp,pushback)=>{
+      damage(source,unit,hp);
+      hits.push([unit,pushback]);
+    });
+    assert.deepEqual(hits,[[units[0],strength],[units[1],strength]]);
+    assert.deepEqual(units.map(s=>s.userData.hp),[25,25,32]);
+  }
+});
+
+test("bomb shake hits immediately, scales with strength and stops after 300 ms",()=>{
+  assert.equal(bombShakeOffset(0,0,900),null);
+  assert.equal(bombShakeOffset(.3,10,900),null);
+  assert.equal(bombShakeOffset(.6,10,900),null);
+  for(const side of [390,900,2160]){
+    const peak=bombShakeOffset(0,10,side);
+    assert.ok(peak.x>0&&peak.x<=16);
+    assert.equal(bombShakeOffset(0,5,side).x,peak.x/2);
+    assert.ok(bombShakeOffset(1/30,10,side).x<0);
+    const tail=bombShakeOffset(.25,10,side);
+    assert.ok(Math.hypot(tail.x,tail.y)<peak.x*.05);
+  }
+});
+
+test("manual bombs count toward the minimum and triggered bombs schedule a replacement",()=>{
+  const manual=bomb(),auto=bomb(),state={queue:[]};
+  auto.userData.automaticLoot=true;
+  const level=[manual,auto,{userData:{healthPickup:true,alive:true}}];
+  const missing=()=>2-level.filter(m=>spawnCategory(m.userData)===BOMB_KEY).length;
+  const ready=now=>scheduleSpawns(state,missing(),now,5,10,()=>.5);
+  assert.equal(missing(),0);
+  assert.equal(ready(0),false);
+  triggerBomb(auto,[soldier(10,5)],bombDefaults,damage);
+  assert.equal(missing(),1);
+  assert.equal(ready(1),false);
+  assert.equal(ready(8.49),false);
+  assert.equal(ready(8.5),true);
+  assert.equal(spawnCategory(level[2].userData),HEALTH_KEY);
 });

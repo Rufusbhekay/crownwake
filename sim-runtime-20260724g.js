@@ -308,7 +308,7 @@ export function tacticalCellAction({ inRange, occupied }) {
 }
 
 export function tacticalCommandScale(hasSelection) {
-  return hasSelection ? .25 : 1;
+  return 1;
 }
 
 export function tacticalInputEnabled(mode) {

@@ -163,3 +163,11 @@ test("EN health bar respects custom timing and never fills past fresh damage",()
   assert.equal(displayedHealth(bar,1.1),8);
   assert.equal(displayedHealth(bar,1.6),8);
 });
+
+test("body effect pulses stop after their chosen duration",async()=>{
+  const {bodyEffectPulse}=await import("../soldier-feedback.js");
+  assert.equal(bodyEffectPulse(4,4,2),1);
+  assert.equal(bodyEffectPulse(4.5,4,2),0);
+  assert.equal(bodyEffectPulse(5,4,2),1);
+  assert.equal(bodyEffectPulse(6,4,2),0);
+});

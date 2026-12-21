@@ -1,4 +1,4 @@
-import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
+import {renderCamera,usesFullGameFrame,resetFrameScroll,landscapeOffset} from "./battlefield-view.js?v=edge5";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
 import "./editor-icons.js";
@@ -3495,7 +3495,10 @@ function fitVisibleSoldierShadows(){
   shadowCamera.updateProjectionMatrix();
 }
 function alignGameFrame(){
-  if(viewport.classList.contains("full-game-frame"))resetFrameScroll(window);
+  if(!viewport.classList.contains("full-game-frame"))return;
+  resetFrameScroll(window);
+  const x=landscapeOffset(window)+"px";
+  if(viewport.style.getPropertyValue("--visual-x")!==x)viewport.style.setProperty("--visual-x",x);
 }
 function resize(){
   // iOS may continue reporting portrait screen dimensions after rotation.
@@ -3526,7 +3529,14 @@ window.visualViewport?.addEventListener("resize",resize);
 window.addEventListener("scroll",alignGameFrame,{passive:true});
 window.visualViewport?.addEventListener("scroll",alignGameFrame,{passive:true});
 window.addEventListener("pageshow",resize);
-window.addEventListener("orientationchange",()=>{touches.cancel();requestAnimationFrame(resize)});
+// Re-read the final visual origin even if a turn does not change the CSS size.
+let settleFrame;
+window.addEventListener("orientationchange",()=>{
+  touches.cancel();
+  requestAnimationFrame(resize);
+  clearTimeout(settleFrame);
+  settleFrame=setTimeout(resize,500);
+});
 resize();
 const showViewport=new URLSearchParams(location.search).has("viewport");
 if(showViewport){
@@ -3575,7 +3585,10 @@ function loop(now){
   updateHordeOverhead();
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
-    if(showViewport)$("dev").textContent=`edge4 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
+    if(showViewport){
+      const visual=window.visualViewport,frame=viewport.getBoundingClientRect();
+      $("dev").textContent=`edge5 · HUD ${viewWidth}×${viewHeight} · x ${frame.x} · visible ${visual?.width.toFixed(1)} @ ${visual?.offsetLeft} · scroll ${window.scrollX}`;
+    }
     else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
     updateDebugPanel();frames=0;fpsAt=now;
   }

@@ -2715,6 +2715,19 @@ function togglePause(forcePaused){
     if(audioOn)sounds.music.play().catch(()=>{});
   }
 }
+// Pause only a game that was playing when the phone was turned.
+const phoneLandscape=matchMedia("(orientation: landscape) and (pointer: coarse)");
+let pausedByRotation=false;
+function handlePhoneRotation(){
+  if(phoneLandscape.matches&&mode==="playing"){
+    pausedByRotation=true;
+    togglePause(true);
+  }else if(!phoneLandscape.matches&&pausedByRotation){
+    pausedByRotation=false;
+    if(mode==="paused")togglePause(false);
+  }
+}
+phoneLandscape.addEventListener("change",handlePhoneRotation);
 addEventListener("keydown",e=>{if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(gizmo.dragging)gizmo.cancel();else if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
 $("return").onclick=closeMap;
 function refreshEditor(){

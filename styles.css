@@ -296,3 +296,15 @@ body{position:relative;overflow:visible;height:100dvh}
   .topbar{left:10px;right:8px;top:8px}
   .screen{padding:10px}
 }
+
+#rotate-prompt{display:none}
+@media(orientation:landscape) and (pointer:coarse){
+  #rotate-prompt{
+    position:fixed;inset:0;z-index:9999;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    padding:24px;background:#1e3031;color:#f6f1dd;text-align:center;
+    font:600 16px system-ui;pointer-events:auto;
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  }
+  #rotate-prompt svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+}

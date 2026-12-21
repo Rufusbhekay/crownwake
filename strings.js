@@ -4,7 +4,7 @@ export const STR = {
   begin: "BEGIN CONQUEST",
   continue: "CONTINUE",
   howTo: "Click a company, then choose its ground.",
-  howToTouch: "Tap a company, then tap its destination.",
+  howToTouch: "Tap a company, then its destination. Pinch to zoom.",
   map: "FRONTIER",
   closeMap: "RETURN",
   army: "SWARM",

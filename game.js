@@ -1,3 +1,4 @@
+import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
 import "./editor-icons.js";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js";
@@ -25,8 +26,10 @@ $("divide-company").textContent=`\u2197 ${STR.divide}`;$("divide-company").setAt
 
 const canvas = $("game");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
+// CSS owns the canvas size, including changes to the mobile browser bars.
+let viewWidth=canvas.clientWidth,viewHeight=canvas.clientHeight;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(viewWidth,viewHeight,false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -36,15 +39,18 @@ renderer.toneMappingExposure = ENVIRONMENT.exposure;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(ENVIRONMENT.background);
 scene.fog = new THREE.FogExp2(ENVIRONMENT.background, 0.013);
-const camera = new THREE.PerspectiveCamera(37, innerWidth / innerHeight, 0.1, 160);
+const camera = new THREE.PerspectiveCamera(37, viewWidth / viewHeight, 0.1, 160);
 camera.position.set(12, 18, 18);
 const gameplayCameraFocus = new THREE.Vector3();
 let cameraZoom = 1, cameraVerticalOffset=0, ringThickness = .04, hordeHudSize=1, hordeHudOffset=0, showEnemyHordeHud=true;
+// User magnification is transient. Keep the level's authored camera distance.
+let playMagnification=1;
 let bombShakeStarted=null;
 function applyCameraOffset(x=0,y=0){
-  camera.aspect=innerWidth/innerHeight;
+  camera.aspect=viewWidth/viewHeight;
+  camera.zoom=mode==="map"?1:framing(viewWidth,viewHeight)*playMagnification;
   if(cameraVerticalOffset===0&&x===0&&y===0)camera.clearViewOffset();
-  else camera.setViewOffset(innerWidth,innerHeight,x,cameraVerticalOffset*innerHeight+y,innerWidth,innerHeight);
+  else camera.setViewOffset(viewWidth,viewHeight,x,cameraVerticalOffset*viewHeight+y,viewWidth,viewHeight);
   camera.updateProjectionMatrix();
 }
 let editorCamera=null,editorDrag=null;
@@ -1852,8 +1858,8 @@ function buildOverview(){
     if(!revealed){const mist=new THREE.Mesh(new THREE.SphereGeometry(3.6,12,8),new THREE.MeshBasicMaterial({color:COLORS.water,transparent:true,opacity:.7,depthWrite:false}));mist.scale.y=.35;mist.position.copy(tile.position);mist.position.y=1;overview.add(mist)}
   });
 }
-function openMap(){clearTacticalSelection();mode="map";battle.visible=false;overview.visible=true;buildOverview();$("map-panel").classList.remove("hidden");synthTone(330,.5,"sine",.025);}
-function closeMap(){mode="playing";overview.visible=false;battle.visible=true;$("map-panel").classList.add("hidden")}
+function openMap(){clearTacticalSelection();mode="map";applyCameraOffset();battle.visible=false;overview.visible=true;buildOverview();$("map-panel").classList.remove("hidden");synthTone(330,.5,"sine",.025);}
+function closeMap(){mode="playing";applyCameraOffset();overview.visible=false;battle.visible=true;$("map-panel").classList.add("hidden")}
 function ensureCompanyLayout(){
   const companies=Array.from({length:companyCount},(_,groupIndex)=>({groupIndex,soldiers:[]}));
   for(const soldier of followers){
@@ -2539,7 +2545,34 @@ function editorGroundPoint(event){
   raycaster.setFromCamera(pointer,camera);
   return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),new THREE.Vector3());
 }
+function zoomBattlefield(factor){
+  if(mode==="editor"){
+    if(gizmo.dragging || editorDrag)return;
+    const offset=camera.position.clone().sub(editorCamera.focus);
+    offset.setLength(THREE.MathUtils.clamp(offset.length()/factor,10,110));
+    camera.position.copy(editorCamera.focus).add(offset);
+  }else if(mode==="playing" || mode==="paused"){
+    playMagnification=THREE.MathUtils.clamp(playMagnification*factor,.75,2.75);
+    applyCameraOffset();
+  }else return;
+  camera.updateMatrixWorld(true);
+  if(mode==="paused" || mode==="editor")updateFloorTiles();
+}
+const touches=battlefieldTouches({
+  mode:()=>mode,zoom:zoomBattlefield,tap:pointerWorld,
+  interruptDrag(){
+    if(gizmo.dragging)gizmo.cancel();
+    if(editorDrag?.placed && editorDrag.moved)savePlacedModels();
+    editorDrag=null;
+    canvas.classList.remove("editor-dragging");
+  }
+});
 canvas.addEventListener("pointerdown",event=>{
+  if(event.pointerType==="touch"){
+    canvas.setPointerCapture(event.pointerId);
+    touches.down(event);
+    if(!event.isPrimary)return;
+  }else if(mode!=="editor")pointerWorld(event);
   if(mode!=="editor"||event.button!==0||editorDrag||gizmo.begin(event))return;
   const point=editorGroundPoint(event);
   if(!point)return;
@@ -2581,6 +2614,7 @@ canvas.addEventListener("pointerdown",event=>{
   canvas.classList.add("editor-dragging");
 });
 canvas.addEventListener("pointermove",event=>{
+  if(event.pointerType==="touch")touches.move(event);
   if(mode!=="editor")return;
   if(!editorDrag&&gizmo.move(event))return;
   if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
@@ -2617,18 +2651,19 @@ function endEditorDrag(event){
 }
 canvas.addEventListener("pointerup",endEditorDrag);
 canvas.addEventListener("pointercancel",endEditorDrag);
+for(const type of ["pointerup","pointercancel","lostpointercapture"]){
+  canvas.addEventListener(type,event=>touches.end(event));
+}
+window.addEventListener("blur",touches.cancel);
 canvas.addEventListener("wheel",event=>{
-  if(mode!=="editor")return;
+  if(event.ctrlKey || event.metaKey || !["playing","paused","editor"].includes(mode))return;
   event.preventDefault();
-  if(gizmo.dragging)return;
-  const offset=camera.position.clone().sub(editorCamera.focus);
-  const distance=offset.length();
-  const nextDistance=THREE.MathUtils.clamp(distance*Math.exp(event.deltaY*.001),10,110);
-  camera.position.copy(editorCamera.focus).add(offset.multiplyScalar(nextDistance/distance));
-  camera.updateMatrixWorld(true);updateFloorTiles();
+  const units=event.deltaMode===1?16:event.deltaMode===2?viewHeight:1;
+  zoomBattlefield(Math.exp(-event.deltaY*units*.001));
 },{passive:false});
-canvas.addEventListener("pointerdown",pointerWorld);
-canvas.addEventListener("pointermove",hoverTacticalGrid);
+canvas.addEventListener("pointermove",event=>{
+  if(event.pointerType!=="touch")hoverTacticalGrid(event);
+});
 canvas.addEventListener("pointerleave",()=>{setHoveredLoot(null);setHoveredEnemy(null)});
 function syncPauseStatus(){
   const paused=mode==="paused",label=paused?STR.resumeGame:STR.pause;
@@ -2926,8 +2961,8 @@ document.addEventListener("click",event=>{
    shade.onclick=()=>{blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()};popup.append(shade);
  }
  document.body.append(popup);const rect=button.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
- popup.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left+rect.width/2-width/2))+"px";
- popup.style.top=(rect.top>=height+8?rect.top-height-6:Math.min(innerHeight-height-8,rect.bottom+6))+"px";
+ popup.style.left=Math.max(8,Math.min(viewWidth-width-8,rect.left+rect.width/2-width/2))+"px";
+ popup.style.top=(rect.top>=height+8?rect.top-height-6:Math.min(viewHeight-height-8,rect.bottom+6))+"px";
  activeShadePopup=popup;
 },true);
 let copiedBodyEffect=null;
@@ -3185,8 +3220,8 @@ function updateHordeOverhead(){
       overheadPoint.y+=1.75*soldierSettings.enSize;
       overheadPoint.project(camera);
       if(Math.abs(overheadPoint.x)>1||Math.abs(overheadPoint.y)>1||Math.abs(overheadPoint.z)>1)continue;
-      x+=(overheadPoint.x+1)*innerWidth/2;
-      top=Math.min(top,(1-overheadPoint.y)*innerHeight/2);
+      x+=(overheadPoint.x+1)*viewWidth/2;
+      top=Math.min(top,(1-overheadPoint.y)*viewHeight/2);
       visible++;
     }
     const detectionCenter=horde.rangeRing.position;
@@ -3265,16 +3300,16 @@ function updateLootIndicators(){
     element.style.setProperty("--loot-extent",lootIndicatorSettings.lootIndicatorExtent);
     const center=model.position.clone();center.y+=.65;
     const view=center.clone().applyMatrix4(camera.matrixWorldInverse),projected=center.project(camera);
-    let x=projected.x*innerWidth/2,y=-projected.y*innerHeight/2;
+    let x=projected.x*viewWidth/2,y=-projected.y*viewHeight/2;
     if(view.z>0){x=-x;y=-y}
     if(!Number.isFinite(x)||!Number.isFinite(y))continue;
     if(Math.abs(x)+Math.abs(y)<.001)y=1;
-    const halfWidth=innerWidth/2,halfHeight=innerHeight/2;
+    const halfWidth=viewWidth/2,halfHeight=viewHeight/2;
     const scale=Math.min(halfWidth/Math.max(Math.abs(x),.001),halfHeight/Math.max(Math.abs(y),.001));
     const edgeX=x*scale,edgeY=y*scale,vertical=Math.abs(edgeX)>=halfWidth-.5,margin=Math.min(vertical?halfHeight:halfWidth,length/2+2);
     element.classList.toggle("vertical",vertical);
-    element.style.left=(vertical?(edgeX<0?0:innerWidth):Math.max(margin,Math.min(innerWidth-margin,halfWidth+edgeX)))+"px";
-    element.style.top=(vertical?Math.max(margin,Math.min(innerHeight-margin,halfHeight+edgeY)):(edgeY<0?0:innerHeight))+"px";
+    element.style.left=(vertical?(edgeX<0?0:viewWidth):Math.max(margin,Math.min(viewWidth-margin,halfWidth+edgeX)))+"px";
+    element.style.top=(vertical?Math.max(margin,Math.min(viewHeight-margin,halfHeight+edgeY)):(edgeY<0?0:viewHeight))+"px";
     element.dataset.edge=vertical?(edgeX<0?"left":"right"):(edgeY<0?"top":"bottom");
     element.style.opacity=String(opacity);
   }
@@ -3322,18 +3357,18 @@ function updateEnemyIndicators(){
     center.y+=.65;
     const view=center.clone().applyMatrix4(camera.matrixWorldInverse);
     const projected=center.project(camera);
-    let x=projected.x*innerWidth/2,y=-projected.y*innerHeight/2;
+    let x=projected.x*viewWidth/2,y=-projected.y*viewHeight/2;
     if(view.z>0){x=-x;y=-y}
     if(!Number.isFinite(x)||!Number.isFinite(y))continue;
     if(Math.abs(x)+Math.abs(y)<.001)y=1;
-    const halfWidth=innerWidth/2,halfHeight=innerHeight/2;
+    const halfWidth=viewWidth/2,halfHeight=viewHeight/2;
     const scale=Math.min(halfWidth/Math.max(Math.abs(x),.001),halfHeight/Math.max(Math.abs(y),.001));
     const edgeX=x*scale,edgeY=y*scale;
     const vertical=Math.abs(edgeX)>=halfWidth-.5;
     indicator.classList.toggle("vertical",vertical);
     const horizontalMargin=Math.min(halfWidth,length/2+2),verticalMargin=Math.min(halfHeight,length/2+2);
-    indicator.style.left=(vertical?(edgeX<0?0:innerWidth):Math.max(horizontalMargin,Math.min(innerWidth-horizontalMargin,halfWidth+edgeX)))+"px";
-    indicator.style.top=(vertical?Math.max(verticalMargin,Math.min(innerHeight-verticalMargin,halfHeight+edgeY)):(edgeY<0?0:innerHeight))+"px";
+    indicator.style.left=(vertical?(edgeX<0?0:viewWidth):Math.max(horizontalMargin,Math.min(viewWidth-horizontalMargin,halfWidth+edgeX)))+"px";
+    indicator.style.top=(vertical?Math.max(verticalMargin,Math.min(viewHeight-verticalMargin,halfHeight+edgeY)):(edgeY<0?0:viewHeight))+"px";
     indicator.dataset.edge=vertical?(edgeX<0?"left":"right"):(edgeY<0?"top":"bottom");
   }
   for(const [horde,indicator] of enemyIndicators){
@@ -3448,8 +3483,20 @@ function fitVisibleSoldierShadows(){
   shadowCamera.bottom=centerY-shadowHalfHeight;shadowCamera.top=centerY+shadowHalfHeight;
   shadowCamera.updateProjectionMatrix();
 }
-function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);applyCameraOffset();if(mode!=="map")updateFloorTiles()}
-addEventListener("resize",resize);addEventListener("orientationchange",resize);
+function resize(){
+  const width=canvas.clientWidth,height=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
+  if(!width || !height || (width===viewWidth && height===viewHeight && dpr===renderer.getPixelRatio()))return;
+  viewWidth=width;
+  viewHeight=height;
+  renderer.setDrawingBufferSize(width,height,dpr);
+  applyCameraOffset();
+  if(mode!=="map")updateFloorTiles();
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+window.addEventListener("resize",resize);
+window.visualViewport?.addEventListener("resize",resize);
+window.addEventListener("orientationchange",()=>{touches.cancel();requestAnimationFrame(resize)});
+resize();
 const dev=new URLSearchParams(location.search).has("dev");if(dev)$("dev").style.display="block";
 let frames=0,fps=0,fpsAt=performance.now(),acc=0,last=performance.now();const STEP=1/60;
 function loop(now){
@@ -3475,7 +3522,7 @@ function loop(now){
   if(!mapMode){sun.position.set(focus.x-64,144,focus.z+56);sun.target.position.set(focus.x,0,focus.z);fitVisibleSoldierShadows()}
   if(shake>0&&mode!=="paused"){camera.position.x+=(rand()-.5)*shake;camera.position.y+=(rand()-.5)*shake;shake*=.83}
   if(bombShakeStarted!==null){
-    const offset=mode==="playing"&&!reducedMotion&&bombShakeOffset(totalTime-bombShakeStarted,blueprints.bombShake,Math.min(innerWidth,innerHeight));
+    const offset=mode==="playing"&&!reducedMotion&&bombShakeOffset(totalTime-bombShakeStarted,blueprints.bombShake,Math.min(viewWidth,viewHeight));
     if(offset)applyCameraOffset(offset.x,offset.y);
     else{bombShakeStarted=null;applyCameraOffset()}
   }
@@ -3485,7 +3532,7 @@ function loop(now){
     const anchor=companyAnchors.get(actor.userData.companyId);
     const assigned=anchor?.lootTarget?.userData.alive&&anchor.lootTeam?.includes(actor);
     const selected=(selectedCompanyId!==null&&actor.userData.companyId===selectedCompanyId)||assigned;
-    updateSoldierFeedback(actor,selected,totalTime,camera,innerHeight,soldierSettings.chSize,bodyEffectsFor(actor));
+    updateSoldierFeedback(actor,selected,totalTime,camera,viewHeight,soldierSettings.chSize,bodyEffectsFor(actor));
   }
   if(selectedPlacement)gizmo.update();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();

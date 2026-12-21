@@ -210,3 +210,49 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .editor-subgroup[open].editor-subgroup-active{border:2px solid #85a698}
 
 .color-shades-popup{position:fixed;z-index:1000;display:flex;gap:6px;padding:9px;background:#f4f7ef;border:1px solid #a8beb1;border-radius:8px;box-shadow:0 6px 20px #172b2438}.color-shade{width:25px;height:25px;padding:0;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #9caea4;cursor:pointer}.color-shade:focus-visible{outline:2px solid #294e4b;outline-offset:2px}
+
+/* Paint to the viewport edges. Only interactive controls need safe insets. */
+html,body{overscroll-behavior:none}
+#game,#vignette,#hud,.screen,#companies-panel{
+  inset:0 auto auto 0;
+  width:100%;height:100%;
+  width:100dvw;height:100dvh;
+}
+#hud{overflow:clip}
+.screen{overflow:auto;justify-content:safe center}
+.screen>*{flex-shrink:0}
+@media(max-width:700px),(pointer:coarse){
+  h1{font-size:clamp(30px,13vw,74px)}
+  .topbar{z-index:5;gap:6px;align-items:flex-start}
+  .horde-stats{position:relative;flex:none}
+  .actions{flex-wrap:wrap;justify-content:flex-end;gap:5px}
+  .actions>button,.actions>.quiet#restart{min-height:42px;min-width:42px;padding:7px 9px;font-size:9px}
+  .actions>.army-button{gap:5px}
+  #pause-status{top:calc(64px + env(safe-area-inset-top))}
+  #companies-panel{
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+            max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)
+  }
+  .companies-card{width:min(100%,560px);max-height:100%}
+  .editor-panel{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+}
+@media(max-width:374px){
+  .actions{display:grid;grid-template-columns:repeat(2,1fr)}
+  .actions>button,.actions>.quiet#restart{min-height:40px}
+  .actions>.army-button{justify-content:center}
+  #pause-status{top:calc(108px + env(safe-area-inset-top))}
+}
+@media(max-width:700px){
+  .editor-panel{left:max(8px,env(safe-area-inset-left));max-height:60dvh}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .screen{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .title-mark{display:none}
+  .kicker{margin:0 0 4px}
+  h1{font-size:clamp(30px,15vh,62px)}
+  h2{font-size:clamp(24px,10vh,48px)}
+  .subtitle,.hint{margin:8px 0 16px}
+  .hint{margin:16px 0 0;max-width:100%}
+  .editor-panel{top:max(8px,env(safe-area-inset-top));left:auto;width:min(360px,48vw);max-height:none;padding:14px}
+}

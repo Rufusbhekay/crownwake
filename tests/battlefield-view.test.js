@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera, Vector3} from "../vendor/three.module.js";
-import {renderCamera} from "../battlefield-view.js";
+import {renderCamera,usesFullGameFrame} from "../battlefield-view.js";
 
-for(const [width,height,left,right] of [[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
+for(const [width,height,left,right] of [[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
   test(`viewport ${width}×${height} with ${left}/${right} extra pixels keeps taps and HUD aligned`,()=>{
     const camera=new PerspectiveCamera(37,width/height,.1,160);
     const spare=new PerspectiveCamera();
@@ -29,3 +29,11 @@ for(const [width,height,left,right] of [[744,340,62,0],[744,340,0,62],[750,402,6
     }
   });
 }
+
+test("16 Pro profile follows screen dimensions across rotation and leaves other sizes alone",()=>{
+  assert.equal(usesFullGameFrame(402,874),true);
+  assert.equal(usesFullGameFrame(874,402),true);
+  assert.equal(usesFullGameFrame(744,340),false);
+  assert.equal(usesFullGameFrame(390,844),false);
+  assert.equal(usesFullGameFrame(440,956),false);
+});

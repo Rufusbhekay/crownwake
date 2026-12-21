@@ -1,4 +1,4 @@
-import {renderCamera} from "./battlefield-view.js";
+import {renderCamera,usesFullGameFrame} from "./battlefield-view.js?v=edge3";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
 import "./editor-icons.js";
@@ -8,7 +8,7 @@ import { chooseObjective, needsHealth, orangeBattle, selectPickupPriority, shoul
 import { TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js";
-import { createPlacementGizmo } from "./placement-gizmo.js";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=edge3";
 import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js";
 import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js";
 import * as THREE from "./vendor/three.module.js";
@@ -2965,7 +2965,7 @@ document.addEventListener("click",event=>{
    shade.onclick=()=>{blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()};popup.append(shade);
  }
  document.body.append(popup);const rect=button.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
- popup.style.left=Math.max(8,Math.min(viewWidth-width-8,rect.left+rect.width/2-width/2))+"px";
+ popup.style.left=Math.max(8,Math.min(document.documentElement.clientWidth-width-8,rect.left+rect.width/2-width/2))+"px";
  popup.style.top=(rect.top>=height+8?rect.top-height-6:Math.min(viewHeight-height-8,rect.bottom+6))+"px";
  activeShadePopup=popup;
 },true);
@@ -3279,10 +3279,16 @@ function queueLootIndicator(model){
   const alert=document.createElement("span");alert.className="loot-alert";alert.textContent="!";element.append(alert);
   $("loot-indicators").append(element);lootIndicators.set(model,{element,started:null});
 }
+// The bundled level normally shows only the glow. Add the thin line for
+// landscape play on this profile, leaving editor and saved levels alone.
+function usePhoneEdgeLines(){
+  return mode!=="editor" && viewWidth>viewHeight && viewport.classList.contains("full-game-frame") &&
+    savedEditorSettings===bundledLevel?.settings;
+}
 function updateLootIndicators(){
   const container=$("loot-indicators");
   container.hidden=mode!=="playing"&&mode!=="paused";
-  container.classList.toggle("hide-loot-line",!lootIndicatorSettings.lootShowIndicator);
+  container.classList.toggle("hide-loot-line",!lootIndicatorSettings.lootShowIndicator&&!usePhoneEdgeLines());
   container.classList.toggle("hide-loot-glow",!lootIndicatorSettings.lootShowIndicatorBlock);
   if(container.hidden)return;
   camera.updateMatrixWorld(true);
@@ -3321,8 +3327,9 @@ function updateLootIndicators(){
 const enemyIndicators=new Map();
 function updateEnemyIndicators(){
   const container=$("enemy-indicators");
-  container.hidden=(!showIndicator&&!showIndicatorBlock&&!showEnemyAlert)||(mode!=="playing"&&mode!=="paused"&&mode!=="editor");
-  container.classList.toggle("hide-indicator-line",!showIndicator);
+  const lineVisible=showIndicator||usePhoneEdgeLines();
+  container.hidden=(!lineVisible&&!showIndicatorBlock&&!showEnemyAlert)||(mode!=="playing"&&mode!=="paused"&&mode!=="editor");
+  container.classList.toggle("hide-indicator-line",!lineVisible);
   container.classList.toggle("hide-indicator-block",!showIndicatorBlock);
   if(container.hidden)return;
   camera.updateMatrixWorld(true);
@@ -3489,6 +3496,7 @@ function fitVisibleSoldierShadows(){
 }
 function resize(){
   // iOS may continue reporting portrait screen dimensions after rotation.
+  viewport.classList.toggle("full-game-frame",usesFullGameFrame(screen.width,screen.height));
   const span=Math.max(screen.width,screen.height)+"px";
   if(viewport.style.getPropertyValue("--screen-span")!==span)viewport.style.setProperty("--screen-span",span);
   const width=viewport.clientWidth,height=viewport.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
@@ -3558,7 +3566,7 @@ function loop(now){
   updateHordeOverhead();
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
-    if(showViewport)$("dev").textContent=`edge2 · page ${viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${leftExtension}`;
+    if(showViewport)$("dev").textContent=`edge3 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left}`;
     else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
     updateDebugPanel();frames=0;fpsAt=now;
   }

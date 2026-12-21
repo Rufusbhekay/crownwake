@@ -89,6 +89,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
   const readout=root.querySelector("output"),remove=root.querySelector("#remove-placement");
   const buttons=[...bar.querySelectorAll("[data-tool]")];
   const center=new THREE.Vector2(),world=new THREE.Vector3();
+  const frame=root.parentElement;
   let model=null,rotate=true,layout=[],drag=null,signature="",radius=0,active=null;
   const ns="http://www.w3.org/2000/svg";
   function node(tag,attrs){
@@ -131,17 +132,18 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
     world.project(camera);
     root.hidden=depth<=0||Math.abs(world.z)>1||Math.abs(world.x)>1||Math.abs(world.y)>1;
     if(root.hidden)return;
-    center.set((1+world.x)*innerWidth/2,(1-world.y)*innerHeight/2);
-    const pixels=innerHeight*camera.projectionMatrix.elements[5]/(2*depth);
-    radius=Math.round(THREE.MathUtils.clamp(data.visualSize.length()*pixels*.55+16,80,Math.max(80,Math.min(165,innerHeight*.26))));
+    const {width,height}=frame.getBoundingClientRect();
+    center.set((1+world.x)*width/2,(1-world.y)*height/2);
+    const pixels=height*camera.projectionMatrix.elements[5]/(2*depth);
+    radius=Math.round(THREE.MathUtils.clamp(data.visualSize.length()*pixels*.55+16,80,Math.max(80,Math.min(165,height*.26))));
     const next=[radius,rotate,...camera.quaternion.toArray(),...data.visual.quaternion.toArray()].join(",");
     if(signature!==next){signature=next;draw()}
     root.style.left=center.x+"px";root.style.top=center.y+"px";
     const above=center.y-radius-62;
-    const y=above>=6?above:Math.min(innerHeight-48,center.y+radius+22);
+    const y=above>=6?above:Math.min(height-48,center.y+radius+22);
     bar.style.top=(y-center.y)+"px";
     const margin=bar.offsetWidth/2+6;
-    bar.style.left=(THREE.MathUtils.clamp(center.x,margin,innerWidth-margin)-center.x)+"px";
+    bar.style.left=(THREE.MathUtils.clamp(center.x,margin,width-margin)-center.x)+"px";
   }
   for(const button of buttons)button.onclick=()=>{
     if(drag)return;
@@ -149,7 +151,10 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
     for(const item of buttons)item.setAttribute("aria-pressed",String(item===button));
     update();
   };
-  const pointer=e=>new THREE.Vector2(e.clientX-center.x,e.clientY-center.y);
+  const pointer=e=>{
+    const {left,top}=frame.getBoundingClientRect();
+    return new THREE.Vector2(e.clientX-left-center.x,e.clientY-top-center.y);
+  };
   function begin(e){
     if(!model||root.hidden)return false;
     if(drag)return true;

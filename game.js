@@ -1,3 +1,4 @@
+import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=1";
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
@@ -1545,6 +1546,7 @@ function updateBattle(dt){
   spawnPendingHordes();
   for(let companyId=0;companyId<companyCount;companyId++){let company;while((company=ensureCompanyLayout()[companyId])&&canDivideCompany(company.soldiers.length)){if(!divideCompany(companyId))break}}
   const companies=ensureCompanyLayout(),attackCenters=new Map(),idleSoldiers=new Map();
+  supportActiveBattles(companies);
   const livingAllies=followers.filter(soldier=>soldier.userData.alive);
   const livingEnemies=enemyUnits.filter(soldier=>soldier.userData.alive);
   const moveIdle=(soldier,allies,center,roamRadius)=>{
@@ -2048,6 +2050,52 @@ function pickInteractiveLoot(rect=null,pointerType="mouse",directOnly=false){
   }
   return closest;
 }
+function companyCombatState(company,target){
+  const anchor=ensureCompanyAnchor(company.groupIndex);
+  return {
+    id:company.groupIndex,count:company.soldiers.length,
+    engaged:company.soldiers.filter(s=>s.userData.lockedTarget?.userData.alive||s.userData.charge).length,
+    hasOrder:!!anchor.commandTargetHorde||anchor.moving,
+    hasLootOrder:!!anchor.lootTarget?.userData.alive,
+    distance:companyCenter(company.groupIndex).distanceToSquared(target)
+  };
+}
+function assignCompanyToEnemy(companyId,horde){
+  const previous=selectedCompanyId;
+  selectedCompanyId=companyId;
+  issueCompanyAttackOrder(horde);
+  if(previous!==null&&previous!==companyId)selectCompany(previous);
+}
+function commandEnemyHorde(horde,chosen=null){
+  const living=horde?.soldiers.filter(s=>s.userData.alive&&s.visible)??[];
+  if(!living.length)return;
+  const target=hordeCenter(living,horde.position),companies=ensureCompanyLayout().filter(c=>c.soldiers.length);
+  const primary=chosen??chooseCompanyForAttack(companies.map(c=>companyCombatState(c,target)));
+  if(primary===null)return;
+  assignCompanyToEnemy(primary,horde);
+  // Unoccupied companies support the ordered attack. Companies already
+  // following another order remain available for a later explicit attack.
+  for(const company of companies){
+    if(company.groupIndex===primary)continue;
+    if(shouldSupportBattle(companyCombatState(company,target)))assignCompanyToEnemy(company.groupIndex,horde);
+  }
+}
+function supportActiveBattles(companies){
+  const battles=[];
+  for(const company of companies)for(const soldier of company.soldiers){
+    const foe=soldier.userData.lockedTarget;
+    if(foe?.userData.alive&&foe.userData.horde&&!battles.includes(foe.userData.horde))battles.push(foe.userData.horde);
+  }
+  if(!battles.length)return;
+  for(const company of companies){
+    const state=companyCombatState(company,companyCenter(company.groupIndex));
+    if(!shouldSupportBattle(state))continue;
+    const center=companyCenter(company.groupIndex);
+    const candidates=battles.filter(h=>h.soldiers.some(s=>s.userData.alive));
+    candidates.sort((a,b)=>center.distanceToSquared(hordeCenter(a.soldiers.filter(s=>s.userData.alive),a.position))-center.distanceToSquared(hordeCenter(b.soldiers.filter(s=>s.userData.alive),b.position)));
+    if(candidates[0])assignCompanyToEnemy(company.groupIndex,candidates[0]);
+  }
+}
 function issueCompanyAttackOrder(horde){
   if(selectedCompanyId===null||!horde)return false;
   const living=horde.soldiers.filter(soldier=>soldier.userData.alive&&soldier.visible);
@@ -2092,7 +2140,7 @@ function pointerWorld(e){
   const clickedActor=directLoot?null:pickSoldierAtPointer(rect,e.pointerType);
   if(clickedActor?.userData.faction==="player"){selectCompany(clickedActor.userData.companyId);return}
   const nearestCompany=point=>ensureCompanyLayout().filter(group=>group.soldiers.length).reduce((best,group)=>{const distance=companyCenter(group.groupIndex).distanceToSquared(point);return !best||distance<best.distance?{id:group.groupIndex,distance}:best},null)?.id??null;
-  if(clickedActor){if(selectedCompanyId===null){const id=nearestCompany(clickedActor.position);if(id===null)return;selectCompany(id)}issueCompanyAttackOrder(clickedActor.userData.horde);return}
+  if(clickedActor){commandEnemyHorde(clickedActor.userData.horde,selectedCompanyId);return}
   const loot=directLoot??pickInteractiveLoot(rect,e.pointerType);
   if(loot){if(selectedCompanyId===null){const id=nearestCompany(loot.position);if(id===null)return;selectCompany(id)}if(loot.userData.healthPickup||loot.userData.shieldPickup||loot.userData.invinciblePickup||loot.userData.energyPickup)issueCompanyOrder(loot.position,true);else issueLootOrder(loot);return}
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),p=new THREE.Vector3();if(!raycaster.ray.intersectPlane(plane,p))return;
@@ -3671,5 +3719,6 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+
 
 

@@ -9,7 +9,7 @@ function effectColor(value){
   return bodyEffectColors.get(value);
 }
 // Install one shared-height gradient across all meshes of a soldier model.
-export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity=.12){
+export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity=.12,secondaryColor=null){
   if(!visual)return;
   visual.updateWorldMatrix(true,true);
   const inverse=new THREE.Matrix4().copy(visual.matrixWorld).invert();
@@ -33,6 +33,7 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
         shader.uniforms.bodyGradientHeight={value:height};
         shader.uniforms.bodyGradientStart=gradientStart;
         shader.uniforms.bodyBaseColor={value:baseColor};
+        if(secondaryColor!==null)shader.uniforms.bodySecondaryColor={value:new THREE.Color(secondaryColor)};
         shader.uniforms.bodyBaseEmissive={value:baseEmissive};
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 bodyGradientMatrix;\nvarying float bodyGradientY;')
           .replace('#include <begin_vertex>','#include <begin_vertex>\nbodyGradientY = (bodyGradientMatrix * vec4(transformed, 1.0)).y;');
@@ -40,7 +41,15 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
           .replace('vec4 diffuseColor = vec4( diffuse, opacity );','float bodyPosition = (bodyGradientY - bodyGradientBottom) / bodyGradientHeight;\nfloat bodyFade = 1.0 - clamp((bodyPosition - bodyGradientStart) / max(1.0 - bodyGradientStart, 0.0001), 0.0, 1.0);\nvec4 diffuseColor = vec4( mix(bodyBaseColor, diffuse, bodyFade), opacity );')
           .replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = mix(bodyBaseEmissive, emissive, bodyFade);');
       };
-      material.customProgramCacheKey=()=> 'soldier-body-gradient-v2';
+      if(secondaryColor!==null){
+        const applyGradient=material.onBeforeCompile;
+        material.onBeforeCompile=shader=>{
+          applyGradient(shader);
+          shader.fragmentShader=shader.fragmentShader.replace('uniform vec3 bodyBaseColor;','uniform vec3 bodyBaseColor;\nuniform vec3 bodySecondaryColor;')
+            .replace('mix(bodyBaseColor, diffuse, bodyFade)','mix(diffuse, bodySecondaryColor, bodyFade)');
+        };
+      }
+      material.customProgramCacheKey=()=> secondaryColor===null?'soldier-body-gradient-v2':'soldier-body-two-colour-gradient-v1';
       material.needsUpdate=true;
     }
   }
@@ -223,3 +232,4 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
     }
   }
 }
+

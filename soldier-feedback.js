@@ -184,12 +184,12 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
     label.scale.set(height*1.5,height,1);
     label.material.opacity=Math.min(1,(duration-age)/.5);
   }
-  if(selected||joining){
+  if(selected||joining||effects.permanentOutline){
     const {visual,shell,ink}=data.outline??=makeOutline(actor);
     shell.position.copy(visual.position);
     shell.quaternion.copy(visual.quaternion);
     shell.scale.copy(visual.scale).multiplyScalar(1.11);
-    ink.opacity=(joining ? .98 : .88+pulse*.1)*strength;
+    ink.opacity=effects.permanentOutline?.95:(joining ? .98 : .88+pulse*.1)*strength;
   }else if(data.outline)clearSoldierFeedback(actor);
 
   if(!effects.click&&!effects.damage&&!effects.health&&!effects.drink){
@@ -232,4 +232,5 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
     }
   }
 }
+
 

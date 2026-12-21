@@ -222,6 +222,7 @@ body{position:relative;overflow:visible;height:100dvh}
    The HUD, indicators, projection and input then use the canvas bounds.
    Other layouts keep their existing canvas-only extension. */
 @media(orientation:landscape) and (pointer:coarse) and (display-mode:browser){
+  body.full-game-frame{overflow-anchor:none}
   body.full-game-frame,
   body:not(.full-game-frame)>:is(#game,#vignette){
     --outside:max(0px,calc(var(--screen-span,100vw) - 100vw));

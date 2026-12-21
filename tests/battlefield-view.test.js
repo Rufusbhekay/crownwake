@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera, Vector3} from "../vendor/three.module.js";
-import {renderCamera,usesFullGameFrame} from "../battlefield-view.js";
+import {renderCamera,usesFullGameFrame,resetFrameScroll} from "../battlefield-view.js";
 
 for(const [width,height,left,right] of [[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
   test(`viewport ${width}×${height} with ${left}/${right} extra pixels keeps taps and HUD aligned`,()=>{
@@ -36,4 +36,28 @@ test("16 Pro profile follows screen dimensions across rotation and leaves other 
   assert.equal(usesFullGameFrame(744,340),false);
   assert.equal(usesFullGameFrame(390,844),false);
   assert.equal(usesFullGameFrame(440,956),false);
+});
+
+test("rotation clears horizontal drift without changing width, vertical scroll or the left inset",()=>{
+  const calls=[];
+  const page={innerWidth:744,innerHeight:340,scrollX:4,scrollY:9,visualViewport:{scale:1},
+    scrollTo(x,y){calls.push([x,y]);this.scrollX=x;this.scrollY=y}};
+  const right=leftInset=>806-leftInset-page.scrollX;
+  assert.equal(right(0),802);
+  resetFrameScroll(page);
+  assert.equal(right(0),806);
+  assert.equal(right(62),744);
+  resetFrameScroll(page);
+  assert.deepEqual(calls,[[0,9]]);
+  page.scrollX=6;
+  resetFrameScroll(page);
+  assert.equal(right(0),806);
+});
+
+test("portrait and browser magnification retain their scroll position",()=>{
+  const page={innerWidth:402,innerHeight:874,scrollX:4,scrollY:0,visualViewport:{scale:1},
+    scrollTo(){assert.fail("unexpected scroll")}};
+  resetFrameScroll(page);
+  Object.assign(page,{innerWidth:744,innerHeight:340,visualViewport:{scale:2}});
+  resetFrameScroll(page);
 });

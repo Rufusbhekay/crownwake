@@ -1,4 +1,4 @@
-import {renderCamera,usesFullGameFrame} from "./battlefield-view.js?v=edge3";
+import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
 import "./editor-icons.js";
@@ -3494,6 +3494,9 @@ function fitVisibleSoldierShadows(){
   shadowCamera.bottom=centerY-shadowHalfHeight;shadowCamera.top=centerY+shadowHalfHeight;
   shadowCamera.updateProjectionMatrix();
 }
+function alignGameFrame(){
+  if(viewport.classList.contains("full-game-frame"))resetFrameScroll(window);
+}
 function resize(){
   // iOS may continue reporting portrait screen dimensions after rotation.
   viewport.classList.toggle("full-game-frame",usesFullGameFrame(screen.width,screen.height));
@@ -3502,6 +3505,8 @@ function resize(){
   const width=viewport.clientWidth,height=viewport.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   const paintWidth=canvas.clientWidth;
   leftExtension=-canvas.offsetLeft;
+  // A rotation can change the scroll origin even if the frame size is unchanged.
+  alignGameFrame();
   if(!width || !height || !paintWidth || (width===viewWidth && height===viewHeight && paintWidth===surfaceWidth && dpr===renderer.getPixelRatio()))return;
   viewWidth=width;
   viewHeight=height;
@@ -3517,6 +3522,10 @@ if(window.ResizeObserver){
 }
 window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",resize);
+// iOS can restore a horizontal scroll offset after the last resize event.
+window.addEventListener("scroll",alignGameFrame,{passive:true});
+window.visualViewport?.addEventListener("scroll",alignGameFrame,{passive:true});
+window.addEventListener("pageshow",resize);
 window.addEventListener("orientationchange",()=>{touches.cancel();requestAnimationFrame(resize)});
 resize();
 const showViewport=new URLSearchParams(location.search).has("viewport");
@@ -3566,7 +3575,7 @@ function loop(now){
   updateHordeOverhead();
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
-    if(showViewport)$("dev").textContent=`edge3 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left}`;
+    if(showViewport)$("dev").textContent=`edge4 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
     else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
     updateDebugPanel();frames=0;fpsAt=now;
   }

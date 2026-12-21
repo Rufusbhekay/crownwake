@@ -44,7 +44,7 @@ for (const [file, text] of sources) {
     refs.push([file, ref]);
   }
 }
-for (const [file, ref] of refs) await access(resolve(dirname(resolve(root, file)), ref));
+for (const [file, ref] of refs) await access(resolve(dirname(resolve(root, file)), ref.split(/[?#]/,1)[0]));
 
 const logic = await import(pathToFileURL(resolve(root, "logic.js")));
 for (const name of ["meta", "setup", "validateAction", "applyAction", "isGameOver", "viewFor"]) {

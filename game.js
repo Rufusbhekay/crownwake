@@ -1,3 +1,4 @@
+import {renderCamera} from "./battlefield-view.js";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
 import "./editor-icons.js";
@@ -26,10 +27,13 @@ $("divide-company").textContent=`\u2197 ${STR.divide}`;$("divide-company").setAt
 
 const canvas = $("game");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-// CSS owns the canvas size, including changes to the mobile browser bars.
-let viewWidth=canvas.clientWidth,viewHeight=canvas.clientHeight;
+// The layout belongs to the HUD. The canvas can paint past its edges.
+const viewport=document.body;
+const extraCamera=new THREE.PerspectiveCamera();
+let viewWidth=viewport.clientWidth,viewHeight=viewport.clientHeight;
+let surfaceWidth=canvas.clientWidth,leftExtension=-canvas.offsetLeft;
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.setSize(viewWidth,viewHeight,false);
+renderer.setSize(surfaceWidth,viewHeight,false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2054,7 +2058,7 @@ function pickCompanyArea(point,rect,pointerType){
 }
 function pointerWorld(e){
   if(mode!=="map"&&!tacticalInputEnabled(mode))return;
-  const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
+  const rect=viewport.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
   if(mode==="map"){const hit=raycaster.intersectObjects(hoverable,false)[0];if(hit)chooseRegion(hit.object.userData.region);return}
   const clickedActor=pickSoldierAtPointer(rect,e.pointerType);
   if(clickedActor?.userData.faction==="player"){selectCompany(clickedActor.userData.companyId);return}
@@ -2068,7 +2072,7 @@ function pointerWorld(e){
 }
 function hoverTacticalGrid(e){
   if(!tacticalInputEnabled(mode))return;
-  const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
+  const rect=viewport.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
   const target=pickInteractiveLoot(rect,e.pointerType);setHoveredLoot(target);
   const actor=selectedCompanyId===null?null:pickSoldierAtPointer(rect,e.pointerType);
   setHoveredEnemy(actor&&actor.userData.faction!=="player"?actor:null);
@@ -2539,7 +2543,7 @@ removePlacement.onclick=()=>{
   updateFloorTiles();
 };
 function editorGroundPoint(event){
-  const rect=canvas.getBoundingClientRect();
+  const rect=viewport.getBoundingClientRect();
   pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
   camera.updateMatrixWorld(true);
   raycaster.setFromCamera(pointer,camera);
@@ -3484,19 +3488,33 @@ function fitVisibleSoldierShadows(){
   shadowCamera.updateProjectionMatrix();
 }
 function resize(){
-  const width=canvas.clientWidth,height=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
-  if(!width || !height || (width===viewWidth && height===viewHeight && dpr===renderer.getPixelRatio()))return;
+  // iOS may continue reporting portrait screen dimensions after rotation.
+  const span=Math.max(screen.width,screen.height)+"px";
+  if(viewport.style.getPropertyValue("--screen-span")!==span)viewport.style.setProperty("--screen-span",span);
+  const width=viewport.clientWidth,height=viewport.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
+  const paintWidth=canvas.clientWidth;
+  leftExtension=-canvas.offsetLeft;
+  if(!width || !height || !paintWidth || (width===viewWidth && height===viewHeight && paintWidth===surfaceWidth && dpr===renderer.getPixelRatio()))return;
   viewWidth=width;
   viewHeight=height;
-  renderer.setDrawingBufferSize(width,height,dpr);
+  surfaceWidth=paintWidth;
+  renderer.setDrawingBufferSize(surfaceWidth,height,dpr);
   applyCameraOffset();
   if(mode!=="map")updateFloorTiles();
 }
-if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+if(window.ResizeObserver){
+  const observer=new ResizeObserver(resize);
+  observer.observe(viewport);
+  observer.observe(canvas);
+}
 window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",resize);
 window.addEventListener("orientationchange",()=>{touches.cancel();requestAnimationFrame(resize)});
 resize();
+const showViewport=new URLSearchParams(location.search).has("viewport");
+if(showViewport){
+  viewport.classList.add("viewport-debug");
+}
 const dev=new URLSearchParams(location.search).has("dev");if(dev)$("dev").style.display="block";
 let frames=0,fps=0,fpsAt=performance.now(),acc=0,last=performance.now();const STEP=1/60;
 function loop(now){
@@ -3536,8 +3554,14 @@ function loop(now){
   }
   if(selectedPlacement)gizmo.update();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
-  renderer.render(scene,camera);
+  renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   updateHordeOverhead();
-  if(now-fpsAt>500){fps=Math.round(frames*1000/(now-fpsAt));if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;updateDebugPanel();frames=0;fpsAt=now}frames++;
+  if(now-fpsAt>500){
+    fps=Math.round(frames*1000/(now-fpsAt));
+    if(showViewport)$("dev").textContent=`edge2 · page ${viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${leftExtension}`;
+    else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
+    updateDebugPanel();frames=0;fpsAt=now;
+  }
+  frames++;
 }
 requestAnimationFrame(loop);

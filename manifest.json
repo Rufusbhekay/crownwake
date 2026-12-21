@@ -1,0 +1,12 @@
+{
+  "name": "Crownwake",
+  "short_name": "Crownwake",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#adc4c7",
+  "theme_color": "#adc4c7",
+  "icons": [
+    { "src": "./assets/favicon.png", "sizes": "2048x2048", "type": "image/png" }
+  ]
+}

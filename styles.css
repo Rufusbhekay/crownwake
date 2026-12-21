@@ -335,3 +335,11 @@ body{position:relative;overflow:visible;height:100dvh}
   .rotate-card{padding:12px;gap:16px}
   #rotate-prompt .rotate-illustration{width:70px;border-radius:16px}
 }
+
+
+.horde-colour-slot-list .horde-colour-saved-slot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.horde-colour-slot-list .horde-colour-saved-slot[aria-pressed=true]{outline:2px solid #398d83;background:#e4f4ed}
+.horde-colour-swatches{display:flex;gap:5px}
+.horde-colour-swatches i{display:block;width:20px;height:20px;border-radius:50%;border:1px solid #284a4777;box-shadow:0 0 0 2px #fff}
+#ch-colour-slot-horde{max-width:55%;padding:5px 8px;border:1px solid #c9d6c9;border-radius:5px;background:#fff;color:#294e4b}
+#ch-colour-slot-apply:disabled{opacity:.45;cursor:default}

@@ -2966,6 +2966,9 @@ function openEditor(){
 }
 function closeEditor(keepSettings=false){
   if(mode!=="editor")return;
+  colourSlotPreview=null;
+  chosenColourSlot=null;colourLoad.disabled=true;colourStatus.textContent="";
+  if(!colourList.hidden)renderHordeColourSlots();
   selectPlacement(null);
   editorSimulation=false;
   if(keepSettings!==true)applyEditorSettings(savedEditorSettings);refreshEditor();
@@ -3032,6 +3035,7 @@ $("editor-load-slots").onclick=()=>{
 $("editor-open").onclick=openEditor;
 $("editor-close").onclick=closeEditor;
 $("editor-done").onclick=()=>{
+  colourSlotPreview=null;
   const settings=currentEditorSettings();
   try{
     localStorage.setItem(editorSettingsKey,JSON.stringify(settings));
@@ -3083,11 +3087,14 @@ for(const side of Object.keys(bodyGradientUniforms)){
     refreshEditor();
   };
 }
+// Slot previews affect rendering only until Load applies them to the editor.
+let colourSlotPreview=null;
 function updateCompanyBodyColor(actor){
   const data=actor.userData,id=data.companyId;
   if(data.faction!=="player"||id<0||id>2||!data.damageMaterials)return;
-  const color=blueprints["chHorde"+(id+1)+"Color"];
-  const secondary=blueprints["chHorde"+(id+1)+"SecondaryColor"];
+  const preview=colourSlotPreview?.horde===id+1?colourSlotPreview:null;
+  const color=preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
+  const secondary=preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
   if(data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
   for(const entry of data.damageMaterials){
     entry.baseColor?.setHex(color);
@@ -3096,6 +3103,74 @@ function updateCompanyBodyColor(actor){
   prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.ch,.12,secondary);
   data.appliedCompanyColor=color;data.appliedCompanySecondaryColor=secondary;data.appliedCompanyMaterials=data.damageMaterials;
 }
+const hordeColourSlotsKey="crownwake.chHordeColourSlots";
+function readHordeColourSlots(){
+  const stored=localStorage.getItem(hordeColourSlotsKey);
+  if(stored===null)return [];
+  const slots=JSON.parse(stored);
+  if(!Array.isArray(slots)||!slots.every(slot=>Number.isSafeInteger(slot.number)&&slot.number>0&&
+    [slot.primary,slot.secondary].every(value=>Number.isInteger(value)&&value>=0&&value<=0xffffff)))throw new Error("Invalid colour slots");
+  return slots;
+}
+const colourTarget=$("ch-colour-slot-horde"),colourList=$("ch-colour-slot-list"),colourStatus=$("ch-colour-slot-status");
+const colourLoad=$("ch-colour-slot-apply");
+let chosenColourSlot=null;
+function colourHex(value){return "#"+value.toString(16).padStart(6,"0")}
+function renderHordeColourSlots(){
+  colourList.replaceChildren();
+  let slots;
+  try{slots=readHordeColourSlots()}catch{colourStatus.textContent="Could not read colour slots.";colourLoad.disabled=true;return}
+  if(!slots.length){colourList.textContent="No colour slots saved yet.";colourLoad.disabled=true;return}
+  for(const slot of slots){
+    const button=document.createElement("button");button.type="button";button.className="horde-colour-saved-slot";
+    button.setAttribute("aria-pressed",String(chosenColourSlot?.number===slot.number));
+    button.setAttribute("aria-label","Slot "+slot.number+", primary "+colourHex(slot.primary)+", secondary "+colourHex(slot.secondary));
+    const label=document.createElement("span");label.textContent="Slot "+slot.number;
+    const swatches=document.createElement("span");swatches.className="horde-colour-swatches";swatches.setAttribute("aria-hidden","true");
+    for(const color of [slot.primary,slot.secondary]){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
+    button.append(label,swatches);
+    button.onclick=()=>{
+      chosenColourSlot=slot;
+      colourSlotPreview={horde:Number(colourTarget.value),primary:slot.primary,secondary:slot.secondary};
+      colourLoad.disabled=false;
+      colourStatus.textContent="Previewing slot "+slot.number+". Select Load to apply it.";
+      renderHordeColourSlots();
+    };
+    colourList.append(button);
+  }
+}
+$("ch-colour-slot-save").onclick=()=>{
+  const horde=Number(colourTarget.value);
+  try{
+    const slots=readHordeColourSlots();
+    const number=slots.reduce((max,slot)=>Math.max(max,slot.number),0)+1;
+    slots.push({number,primary:blueprints["chHorde"+horde+"Color"],secondary:blueprints["chHorde"+horde+"SecondaryColor"]});
+    localStorage.setItem(hordeColourSlotsKey,JSON.stringify(slots));
+    chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;
+    colourStatus.textContent="Saved Horde "+horde+" colours to slot "+number+".";
+    renderHordeColourSlots();
+  }catch{colourStatus.textContent="Could not save colour slot. Check browser storage."}
+};
+$("ch-colour-slot-show").onclick=()=>{
+  const show=colourList.hidden;
+  colourList.hidden=!show;
+  $("ch-colour-slot-show").setAttribute("aria-expanded",String(show));
+  if(show)renderHordeColourSlots();
+  else{chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;colourStatus.textContent=""}
+};
+colourTarget.onchange=()=>{
+  chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;colourStatus.textContent="";
+  if(!colourList.hidden)renderHordeColourSlots();
+};
+colourLoad.onclick=()=>{
+  if(!chosenColourSlot)return;
+  const horde=Number(colourTarget.value);
+  blueprints["chHorde"+horde+"Color"]=chosenColourSlot.primary;
+  blueprints["chHorde"+horde+"SecondaryColor"]=chosenColourSlot.secondary;
+  colourSlotPreview=null;
+  colourStatus.textContent="Slot "+chosenColourSlot.number+" loaded for Horde "+horde+". Use the main Save button to keep it.";
+  chosenColourSlot=null;colourLoad.disabled=true;renderHordeColourSlots();refreshEditor();
+};
 const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Red",0xff5533],["Crimson",0xb91c36],["Orange",0xffa33b],["Gold",0xe5ad32],["Yellow",0xffe46b],["Mint green",0x76e6a2],["Emerald green",0x16a86a],["Forest green",0x267044],["Teal",0x20a99b],["PETRONAS turquoise",0x00d2be],["Turquoise bright",0x27f4d2],["Turquoise light",0x80eee0],["Turquoise deep",0x007a72],["Turquoise aqua",0x36cddd],["Turquoise mint",0x9cebd1],["F1 Mercedes turquoise",0x26eacb],["F1 Ferrari red",0xe8002d],["F1 Red Bull navy",0x163764],["F1 McLaren papaya",0xff8000],["F1 Racing Bulls blue",0x6692ff],["F1 Alpine blue",0x0093cc],["F1 Haas light grey",0xdddddd],["F1 Audi red",0xd92535],["F1 Williams blue",0x64c4ff],["F1 Aston Martin green",0x00665e],["Blue",0x4ca9ff],["Sky blue",0x66d8f1],["Deep blue",0x3155b5],["Purple",0xc18cff],["Lavender",0xb69aff],["Royal purple",0x7551d8],["Deep plum",0x5b277f],["Violet",0x803fc4],["Pink",0xef7db4]];
 // Choose a specific shade before applying a palette colour.
 let activeShadePopup=null;
@@ -3117,7 +3192,10 @@ document.addEventListener("click",event=>{
  const popup=document.createElement("div");popup.className="color-shades-popup";popup.setAttribute("role","group");popup.setAttribute("aria-label",button.title+" shades, light to dark");
  for(let i=0;i<shades.length;i++){
    const shade=document.createElement("button");shade.type="button";shade.className="color-shade";shade.style.backgroundColor="#"+shades[i].toString(16).padStart(6,"0");shade.title=button.title+" shade "+(i+1);shade.setAttribute("aria-label",shade.title);
-   shade.onclick=()=>{blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()};popup.append(shade);
+   shade.onclick=()=>{
+     if(/^chHorde[123](?:Secondary)?Color$/.test(key)){colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true}
+     blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()
+   };popup.append(shade);
  }
  document.body.append(popup);const rect=button.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
  popup.style.left=Math.max(8,Math.min(document.documentElement.clientWidth-width-8,rect.left+rect.width/2-width/2))+"px";
@@ -3751,6 +3829,7 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+
 
 
 

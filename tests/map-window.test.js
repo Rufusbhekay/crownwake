@@ -75,3 +75,28 @@ test("the same EN spawn follows CH across tile seams without snapping",()=>{
     assert.equal(spawn.z,center.z+28);
   }
 });
+
+test("moving CH gets hidden items on all four sides, with fallback when blocked",async()=>{
+  const {chooseItemSpawn}=await import("../map-window.js");
+  let seed=42;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(const aspect of [9/16,16/9])for(let i=0;i<100;i++){
+    const center=new THREE.Vector3(i*3,.01,-i*4),bounds=mapBounds(center,9,ITEM_MARGIN);
+    const camera=new THREE.PerspectiveCamera(37,aspect,.1,160);
+    camera.position.copy(center).add(new THREE.Vector3(11,18,18));
+    camera.lookAt(center.x,.4,center.z);
+    camera.updateMatrixWorld();
+    const view=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const angle=Math.atan2(-11,18),occupied=[],sides=new Set();
+    const hidden=p=>!view.intersectsSphere(new THREE.Sphere(new THREE.Vector3(p.x,.8,p.z),3.3));
+    for(let j=0;j<4;j++){
+      const point=chooseItemSpawn(center,bounds,angle,occupied,random,hidden);
+      assert.ok(point&&hidden(point)&&insideMap(point,bounds)&&point.distanceTo(center)>=25);
+      occupied.push(point);
+      sides.add((4+Math.round((Math.atan2(point.z-center.z,point.x-center.x)-angle)*2/Math.PI))%4);
+    }
+    assert.equal(sides.size,4);
+    assert.ok(chooseItemSpawn(center,bounds,angle,[],random,p=>p.x>center.x+50&&hidden(p)));
+    assert.equal(chooseItemSpawn(center,bounds,angle,[],random,()=>false),null);
+  }
+});

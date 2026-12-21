@@ -5,7 +5,7 @@ import "./editor-icons.js";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js";
 import { chooseObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js";
-import { TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js";
+import { TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=edge3";
@@ -1513,6 +1513,7 @@ function updatePlayerCharges(dt,companies,enemies){
 function updateBattle(dt){
   updateBlueprintAnimations(dt);
   if(lootModelsReady){
+    recycleDistantItems();
     for(const state of spawnStates)updateItemSpawns(state);
   }
   spawnPendingHordes();
@@ -2267,14 +2268,23 @@ function hasSpawnClearance(point,key,spacing,ignore){
     return model.position.distanceToSquared(point)<gap**2;
   });
 }
-function findItemSpawnPoint(key,spacing){
-  const center=playerCenter(),{minX,maxX,minZ,maxZ}=mapBounds(center,mapSize,ITEM_MARGIN);
-  for(let i=0;i<240;i++){
-    const point=new THREE.Vector3(minX+rand()*(maxX-minX),GROUND_Y,minZ+rand()*(maxZ-minZ));
-    if(point.distanceToSquared(center)<25**2||waveSpawnIsVisible(point))continue;
-    if(hasSpawnClearance(point,key,spacing))return point;
+function recycleDistantItems(){
+  const bounds=mapBounds(playerCenter(),mapSize);
+  for(let i=placedModels.length-1;i>=0;i--){
+    const model=placedModels[i],data=model.userData;
+    if(!data.ambientSpawn||insideMap(model.position,bounds)||waveSpawnIsVisible(model.position))continue;
+    if(enemyHordes.some(h=>h.objective?.source===model)||
+       [...companyAnchors.values()].some(anchor=>anchor.lootTarget===model))continue;
+    removePickup(model);
   }
-  return null;
+}
+function findItemSpawnPoint(key,spacing){
+  const center=playerCenter(),bounds=mapBounds(center,mapSize,ITEM_MARGIN);
+  const occupied=placedModels.filter(m=>m.userData.ambientSpawn).map(m=>m.position);
+  for(const state of spawnStates)if(state.pendingPoint)occupied.push(state.pendingPoint);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  return chooseItemSpawn({x:center.x,y:GROUND_Y,z:center.z},bounds,Math.atan2(right.z,right.x),occupied,rand,
+    point=>!waveSpawnIsVisible(point)&&hasSpawnClearance(point,key,spacing));
 }
 function updateItemSpawns(state){
   if(state.busy)return;
@@ -2296,6 +2306,7 @@ function updateItemSpawns(state){
   const spacing=lootSpawnSpacing(mapSize*TILE_SIZE,delay?count:blueprints.squareCount+blueprints.tallCount+blueprints.crateCount);
   const point=findItemSpawnPoint(key,spacing);
   if(!point){state.retryAt=totalTime+1;return}
+  state.pendingPoint=point;
   state.busy=true;
   return createPlacedModel(key,point).then(model=>{
     // Recheck positions and the requested count after the model finishes loading.
@@ -2306,10 +2317,11 @@ function updateItemSpawns(state){
       removePickup(model);state.retryAt=totalTime+1;return;
     }
     state.queue.shift();
+    model.userData.ambientSpawn=true;
     model.userData.automaticLoot=true;
     if(key!==BOMB_KEY)queueLootIndicator(model);
   }).catch(error=>{console.warn("Could not spawn",key,error);state.retryAt=totalTime+5})
-    .finally(()=>{state.busy=false});
+    .finally(()=>{state.busy=false;state.pendingPoint=null});
 }
 let liquidAuraTexture;
 const liquidAuraPosition=new THREE.Vector3(),liquidAuraScale=new THREE.Vector3(),liquidAuraSize=new THREE.Vector3();

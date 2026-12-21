@@ -14,6 +14,30 @@ export function insideMap(point,bounds){
   return point.x>=bounds.minX&&point.x<=bounds.maxX&&point.z>=bounds.minZ&&point.z<=bounds.maxZ;
 }
 
+// Each camera-relative quarter gets a chance regardless of how much of it is offscreen.
+export function chooseItemSpawn(center,bounds,rightAngle,occupied,random,allowed){
+  const quarter=Math.PI/2;
+  const sides=Array.from({length:4},(_,i)=>({i,count:0,tie:random()}));
+  for(const p of occupied){
+    const angle=Math.atan2(p.z-center.z,p.x-center.x)-rightAngle;
+    sides[(Math.round(angle/quarter)+4)%4].count++;
+  }
+  sides.sort((a,b)=>a.count-b.count||a.tie-b.tie);
+  const half=bounds.maxX-center.x;
+  for(const {i} of sides){
+    for(let j=0;j<60;j++){
+      const angle=rightAngle+(i+random()-.5)*quarter;
+      const x=Math.cos(angle),z=Math.sin(angle);
+      const limit=half/Math.max(Math.abs(x),Math.abs(z));
+      if(limit<25)continue;
+      const distance=25+random()*(limit-25);
+      const point=new THREE.Vector3(center.x+x*distance,center.y,center.z+z*distance);
+      if(insideMap(point,bounds)&&allowed(point))return point;
+    }
+  }
+  return null;
+}
+
 export function clampToMap(point,bounds){
   point.x=Math.max(bounds.minX,Math.min(bounds.maxX,point.x));
   point.z=Math.max(bounds.minZ,Math.min(bounds.maxZ,point.z));

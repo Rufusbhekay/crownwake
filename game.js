@@ -562,6 +562,28 @@ function updateFloorTiles(){
 
 const commandGrid=new THREE.Group(),commandCellGeometry=new THREE.PlaneGeometry(COMMAND_CELL-.06,COMMAND_CELL-.06);
 commandCellGeometry.rotateX(-Math.PI/2);commandGrid.visible=false;battle.add(commandGrid);
+const destinationMarkers=new Map(),floorCellSize=TILE_SIZE/ENVIRONMENT.gridCells;
+const destinationGeometry=new THREE.PlaneGeometry(floorCellSize-.04,floorCellSize-.04);
+destinationGeometry.rotateX(-Math.PI/2);
+function clearDestinationMarker(id){
+  const marker=destinationMarkers.get(id);
+  if(marker){battle.remove(marker);marker.material.dispose();destinationMarkers.delete(id)}
+}
+function showDestinationMarker(id,point){
+  clearDestinationMarker(id);
+  const material=new THREE.MeshBasicMaterial({color:0x66f2bc,transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide});
+  const marker=new THREE.Mesh(destinationGeometry,material);
+  marker.position.set((Math.floor(point.x/floorCellSize)+.5)*floorCellSize,.035,(Math.floor(point.z/floorCellSize)+.5)*floorCellSize);
+  marker.renderOrder=40;marker.raycast=()=>{};marker.userData.destination=point.clone();
+  destinationMarkers.set(id,marker);battle.add(marker);
+}
+function updateDestinationMarkers(){
+  for(const [id,marker] of destinationMarkers){
+    const members=livingCompanyMembers(id);
+    if(!members.length||companyCenter(id).distanceToSquared(marker.userData.destination)<=floorCellSize*floorCellSize){clearDestinationMarker(id);continue}
+    marker.material.opacity=.25+.42*(.5+.5*Math.sin(totalTime*6));
+  }
+}
 
 function livingCompanyMembers(companyId){
   const company=ensureCompanyLayout().find(item=>item.groupIndex===companyId);
@@ -647,6 +669,8 @@ function issueCompanyOrder(point,pickup=false,direct=false){
   const members=livingCompanyMembers(companyId);
   clearLootAssignment(anchor,members);anchor.commandTargetHorde=null;
   const startCenter=companyCenter(companyId);
+  if(direct&&!pickup)showDestinationMarker(companyId,new THREE.Vector3(cell.x,GROUND_Y,cell.z));
+  else clearDestinationMarker(companyId);
   const collector=pickup?(nearestInjured(members,point)??members.reduce((best,unit)=>!best||unit.position.distanceToSquared(point)<best.position.distanceToSquared(point)?unit:best,null)):null;
   const direction=new THREE.Vector3(cell.x,GROUND_Y,cell.z).sub(startCenter).setY(0);
   if(direction.lengthSq()>.001)anchor.forward.copy(direction.normalize());
@@ -670,6 +694,7 @@ function issueCompanyOrder(point,pickup=false,direct=false){
 function issueLootOrder(target){
   if(selectedCompanyId===null||!target?.userData.alive)return;
   const anchor=ensureCompanyAnchor(selectedCompanyId);
+  clearDestinationMarker(selectedCompanyId);
   target.userData.clickEffectAt=totalTime;
   anchor.lootRoamCenter=companyCenter(selectedCompanyId).clone();
   anchor.commandTargetHorde=null;anchor.lootTarget=target;anchor.lootTeamTarget=null;anchor.lootTeam=[];anchor.position.copy(target.position);anchor.moving=true;
@@ -1185,6 +1210,7 @@ function resetPlayerArmyAfterDefeat(center=STARTING_POSITION){
   playerPickupEffects.energyUntil=0;playerPickupEffects.invincibleUntil=0;
   companyCount=1;emptyArmyByChoice=false;
   for(const anchor of companyAnchors.values())removeHordeRings(anchor);
+  for(const id of [...destinationMarkers.keys()])clearDestinationMarker(id);
   companyAnchors.clear();
   for(const soldier of followers)clearSoldierFeedback(soldier);
   const plan=defeatRosterPlan(followers.length,soldierSettings.chSoldierCount);
@@ -1993,15 +2019,15 @@ function pickSoldierAtPointer(rect,pointerType){
   }
   return closest;
 }
-function pickInteractiveLoot(rect=null,pointerType="mouse"){
+function pickInteractiveLoot(rect=null,pointerType="mouse",directOnly=false){
   const models=placedModels.filter(model=>(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive);
   const hit=raycaster.intersectObjects(models,true)[0];
   if(hit){
     let model=hit.object;while(model.parent&&model.parent!==battle)model=model.parent;
     if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)return model;
   }
-  if(!rect)return null;
-  const padding=pointerType==="touch"?28:20,pixelX=pointer.x*rect.width/2+rect.width/2,pixelY=-pointer.y*rect.height/2+rect.height/2;
+  if(!rect||directOnly)return null;
+  const padding=pointerType==="touch"?42:24,pixelX=pointer.x*rect.width/2+rect.width/2,pixelY=-pointer.y*rect.height/2+rect.height/2;
   let closest=null,best=Infinity;const projected=new THREE.Vector3();
   for(const model of models){
     const bounds=new THREE.Box3().setFromObject(model);
@@ -2028,6 +2054,7 @@ function issueCompanyAttackOrder(horde){
   if(!living.length)return false;
   const companyId=selectedCompanyId,target=hordeCenter(living,horde.position);
   if(!issueCompanyOrder(target,false,true))return false;
+  clearDestinationMarker(companyId);
   ensureCompanyAnchor(companyId).commandTargetHorde=horde;
   return true;
 }
@@ -2061,11 +2088,12 @@ function pointerWorld(e){
   if(mode!=="map"&&!tacticalInputEnabled(mode))return;
   const rect=viewport.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
   if(mode==="map"){const hit=raycaster.intersectObjects(hoverable,false)[0];if(hit)chooseRegion(hit.object.userData.region);return}
-  const clickedActor=pickSoldierAtPointer(rect,e.pointerType);
+  const directLoot=pickInteractiveLoot(rect,e.pointerType,true);
+  const clickedActor=directLoot?null:pickSoldierAtPointer(rect,e.pointerType);
   if(clickedActor?.userData.faction==="player"){selectCompany(clickedActor.userData.companyId);return}
   const nearestCompany=point=>ensureCompanyLayout().filter(group=>group.soldiers.length).reduce((best,group)=>{const distance=companyCenter(group.groupIndex).distanceToSquared(point);return !best||distance<best.distance?{id:group.groupIndex,distance}:best},null)?.id??null;
   if(clickedActor){if(selectedCompanyId===null){const id=nearestCompany(clickedActor.position);if(id===null)return;selectCompany(id)}issueCompanyAttackOrder(clickedActor.userData.horde);return}
-  const loot=pickInteractiveLoot(rect,e.pointerType);
+  const loot=directLoot??pickInteractiveLoot(rect,e.pointerType);
   if(loot){if(selectedCompanyId===null){const id=nearestCompany(loot.position);if(id===null)return;selectCompany(id)}if(loot.userData.healthPickup||loot.userData.shieldPickup||loot.userData.invinciblePickup||loot.userData.energyPickup)issueCompanyOrder(loot.position,true);else issueLootOrder(loot);return}
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),p=new THREE.Vector3();if(!raycaster.ray.intersectPlane(plane,p))return;
   if(selectedCompanyId!==null){issueCompanyOrder(p,false,true);return}
@@ -3613,6 +3641,7 @@ function loop(now){
     updateSoldierFeedback(actor,selected,totalTime,camera,viewHeight,soldierSettings.chSize,bodyEffectsFor(actor));
   }
   if(selectedPlacement)gizmo.update();
+  updateDestinationMarkers();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   updateHordeOverhead();
@@ -3625,3 +3654,4 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+

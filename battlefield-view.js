@@ -11,15 +11,6 @@ export function resetFrameScroll(page){
   page.scrollTo(0,page.scrollY);
 }
 
-// The visual viewport can move separately from the layout viewport. Do
-// not follow deliberate browser pinch zoom, or stale portrait dimensions.
-export function landscapeOffset(page){
-  const visual=page.visualViewport;
-  if(!visual || visual.width<=visual.height || page.innerWidth<=page.innerHeight ||
-     Math.abs(visual.scale-1)>.01)return 0;
-  return visual.offsetLeft || 0;
-}
-
 // Draw the strip beyond the layout viewport without changing the camera used
 // for taps, world labels, spawn checks or the editor. Preserve shake and tilt.
 export function renderCamera(camera, extraCamera, width, height, left, surfaceWidth){

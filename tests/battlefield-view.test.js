@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera, Vector3} from "../vendor/three.module.js";
-import {renderCamera,usesFullGameFrame,resetFrameScroll,landscapeOffset} from "../battlefield-view.js";
+import {renderCamera,usesFullGameFrame,resetFrameScroll} from "../battlefield-view.js";
 
-for(const [width,height,left,right] of [[806,340,8,8],[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
+for(const [width,height,left,right] of [[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
   test(`viewport ${width}×${height} with ${left}/${right} extra pixels keeps taps and HUD aligned`,()=>{
     const camera=new PerspectiveCamera(37,width/height,.1,160);
     const spare=new PerspectiveCamera();
@@ -60,20 +60,4 @@ test("portrait and browser magnification retain their scroll position",()=>{
   resetFrameScroll(page);
   Object.assign(page,{innerWidth:744,innerHeight:340,visualViewport:{scale:2}});
   resetFrameScroll(page);
-});
-
-test("a visual shift after rotation is independent of page scrolling",()=>{
-  const visualViewport={width:744,height:340,scale:1,offsetLeft:0};
-  const page={visualViewport,innerWidth:744,innerHeight:340,scrollX:0};
-  for(const x of [0,4,6,5.5,0]){
-    visualViewport.offsetLeft=x;
-    assert.equal(landscapeOffset(page),x);
-    assert.equal(landscapeOffset(page),x);
-  }
-  visualViewport.offsetLeft=6;
-  visualViewport.scale=2;
-  assert.equal(landscapeOffset(page),0);
-  Object.assign(visualViewport,{scale:1,width:402,height:790});
-  assert.equal(landscapeOffset(page),0);
-  assert.equal(landscapeOffset({}),0);
 });

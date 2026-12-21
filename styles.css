@@ -222,25 +222,14 @@ body{position:relative;overflow:visible;height:100dvh}
    The HUD, indicators, projection and input then use the canvas bounds.
    Other layouts keep their existing canvas-only extension. */
 @media(orientation:landscape) and (pointer:coarse) and (display-mode:browser){
-  /* A wide in-flow body gives the browser a horizontal scroll range while
-     rotating. Pin the whole frame so it cannot move within the document. */
-  body.full-game-frame{
-    position:fixed;top:0;overflow-anchor:none;
-    --paint-margin:min(8px,max(var(--extra-left),var(--extra-right)));
-  }
+  body.full-game-frame{overflow-anchor:none}
   body.full-game-frame,
   body:not(.full-game-frame)>:is(#game,#vignette){
     --outside:max(0px,calc(var(--screen-span,100vw) - 100vw));
     --extra-left:min(var(--outside),env(safe-area-inset-left,0px));
     --extra-right:min(var(--outside),env(safe-area-inset-right,0px));
-    left:calc(var(--visual-x,0px) - var(--extra-left));
+    left:calc(0px - var(--extra-left));
     width:calc(100% + var(--extra-left) + var(--extra-right));
-  }
-  /* Keep terrain behind both edges while the browser settles. The renderer
-     extends its projection independently of the HUD and touch bounds. */
-  body.full-game-frame>:is(#game,#vignette){
-    left:calc(0px - var(--paint-margin));
-    width:calc(100% + 2 * var(--paint-margin));
   }
 }
 /* ?viewport outlines the same frame used by the edge indicators. */

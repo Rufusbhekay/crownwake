@@ -2687,18 +2687,6 @@ function setActionIcon(id,icon,label){
 }
 setActionIcon("restart","restart","Restart game");
 setActionIcon("editor-open","editor","Open editor");
-const portraitQuery=matchMedia("(orientation: landscape) and (pointer: coarse)");
-let pausedForRotation=false;
-function updatePortraitMode(){
-  if(portraitQuery.matches && mode==="playing"){
-    pausedForRotation=true;
-    togglePause(true);
-  }else if(!portraitQuery.matches && pausedForRotation){
-    pausedForRotation=false;
-    if(mode==="paused")togglePause(false);
-  }
-}
-portraitQuery.addEventListener("change",updatePortraitMode);
 function syncPauseStatus(){
   const paused=mode==="paused",label=paused?STR.resumeGame:STR.pause;
   $("pause-status").hidden=!paused;

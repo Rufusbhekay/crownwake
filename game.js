@@ -1396,9 +1396,17 @@ function addHordeSoldiers(horde,center,count,faction){
   }
 }
 function spawnLootAllies(position,count,companyId,rejoining=false){
+  // Released CH join an existing first or second horde and share its colour.
+  const eligible=ensureCompanyLayout().filter(c=>c.groupIndex<2&&c.soldiers.length);
+  if(!eligible.length)return;
+  if(!eligible.some(c=>c.groupIndex===companyId)){
+    eligible.sort((a,b)=>companyCenter(a.groupIndex).distanceToSquared(position)-companyCenter(b.groupIndex).distanceToSquared(position));
+    companyId=eligible[0].groupIndex;
+  }
   for(let i=0;i<count;i++){
     const soldier=makeUnit(),angle=i/count*Math.PI*2+rand()*.25;
     soldier.userData.companyId=companyId;
+    updateCompanyBodyColor(soldier);
     soldier.userData.rejoining=rejoining;
     soldier.position.copy(position).add(new THREE.Vector3(Math.cos(angle)*.8,0,Math.sin(angle)*.8));
     soldier.position.y=GROUND_Y;followers.push(soldier);battle.add(soldier);markRecruit(soldier,totalTime);
@@ -2807,7 +2815,12 @@ phoneLandscape.addEventListener("change",handlePhoneRotation);
 addEventListener("keydown",e=>{if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(gizmo.dragging)gizmo.cancel();else if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
 $("return").onclick=closeMap;
 function refreshEditor(){
-  for(let i=1;i<=3;i++)$("ch-horde-color-"+i).value="#"+blueprints["chHorde"+i+"Color"].toString(16).padStart(6,"0");
+  for(let i=1;i<=3;i++){
+    const value=blueprints["chHorde"+i+"Color"];
+    for(const button of $("ch-horde-colors-"+i).querySelectorAll(".body-color-slot")){
+      button.setAttribute("aria-pressed",String(Number(button.dataset.lastShade??button.dataset.color)===value));
+    }
+  }
   for(const side of ["health","shield"])for(const button of $("editor-"+side+"-liquid-colors").querySelectorAll("button"))button.setAttribute("aria-pressed",String(Number(button.dataset.color)===blueprints[side+"LiquidColor"]));
   for(const side of ["ch","en"])for(const kind of ["Health","Shield"]){const group=$("editor-"+side+"-"+kind.toLowerCase()+"-colors");for(const button of group.querySelectorAll("button"))button.setAttribute("aria-pressed",String(Number(button.dataset.color)===blueprints[side+kind+"Color"]))}
   for(const side of Object.keys(bodyGradientUniforms)){const value=blueprints[side+"BodyGradient"];$("editor-"+side+"-body-gradient").value=value;$("editor-"+side+"-body-gradient-value").textContent=value+"%";}
@@ -3062,9 +3075,6 @@ for(const side of Object.keys(bodyGradientUniforms)){
     refreshEditor();
   };
 }
-for(let i=1;i<=3;i++)$("ch-horde-color-"+i).addEventListener("input",event=>{
-  blueprints["chHorde"+i+"Color"]=parseInt(event.target.value.slice(1),16);
-});
 function updateCompanyBodyColor(actor){
   const data=actor.userData,id=data.companyId;
   if(data.faction!=="player"||id<0||id>2||!data.damageMaterials)return;
@@ -3089,6 +3099,7 @@ document.addEventListener("click",event=>{
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
  let key=holder?holder.dataset.bodyEffect+"BodyColor":null;
+ if(!key){const m=group.id.match(/^ch-horde-colors-([123])$/);if(m)key="chHorde"+m[1]+"Color"}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
  if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
  if(!key)return;
@@ -3104,6 +3115,17 @@ document.addEventListener("click",event=>{
  popup.style.top=(rect.top>=height+8?rect.top-height-6:Math.min(viewHeight-height-8,rect.bottom+6))+"px";
  activeShadePopup=popup;
 },true);
+for(let i=1;i<=3;i++){
+  const group=$("ch-horde-colors-"+i),key="chHorde"+i+"Color";
+  for(const [name,color] of [["Original white",0xffffff],...bodyColors]){
+    const button=document.createElement("button");button.type="button";button.className="body-color-slot";
+    button.style.backgroundColor="#"+color.toString(16).padStart(6,"0");
+    button.title=name;button.setAttribute("aria-label","Horde "+i+" "+name);
+    button.dataset.color=String(color);
+    button.onclick=()=>{blueprints[key]=color;refreshEditor()};
+    group.append(button);
+  }
+}
 let copiedBodyEffect=null;
 const bodyEffectPasteButtons=[];
 for(const side of ["health","shield"]){
@@ -3719,6 +3741,7 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+
 
 
 

@@ -363,3 +363,11 @@ body{position:relative;overflow:visible;height:100dvh}
 #ch-colour-slot-delete:disabled{opacity:.4;cursor:default}
 #ch-colour-slot-delete.is-armed{background:#fbe8e3;border-color:#b4493e;color:#a4322b;box-shadow:0 0 0 2px #c9716655}
 .horde-colour-slot-list .horde-colour-saved-slot.delete-armed{outline:2px solid #b4493e;background:#fff0ec}
+
+
+/* Separate stacked switches and the control that follows them. */
+.editor-subgroup-content > .editor-toggle { min-height: 32px; }
+.editor-subgroup-content > .editor-toggle + .editor-toggle { margin-top: 10px; }
+.editor-subgroup-content > .editor-toggle + .editor-control { margin-top: 18px; }
+.editor-summary-label { flex: 1; }
+.editor-subgroup > summary::after, .editor-group > summary::after { flex: none; margin-left: 12px; }

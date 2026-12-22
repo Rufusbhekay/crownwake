@@ -1,4 +1,7 @@
 const icons={
+ trail:'<path d="M4 7h8M2 12h9M4 17h8M16 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/>',
+ outline:'<rect x="5" y="3" width="14" height="18" rx="2" stroke-dasharray="3 2"/><rect x="9" y="7" width="6" height="10" rx="1"/>',
+ liquid:'<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z"/><path d="M9 15c.2 1.5 1.2 2.5 2.8 2.8"/>',
  drop:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',
  // Lucide HUD icons · see vendor/lucide-LICENSE.txt
  coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10m2-8h-3a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-3"/>',
@@ -36,8 +39,25 @@ const icons={
 };
 for(const stat of document.querySelectorAll('.horde-stats [data-stat], .horde-overhead [data-stat]'))stat.prepend(makeIcon(stat.dataset.stat));
 for(const button of document.querySelectorAll('.scale-lock'))button.append(makeIcon('unlock'),makeIcon('lock'));
-const names={'Body effect':'glow','Click effect':'target','Health effect':'heart','Damage effect':'combat','Speed drink effect':'charge','Pickups':'drop','Hazards':'shield','Speed drink':'charge','Boost':'charge','Alert marker':'indicator','Horde HUD':'users','Slot management':'save','Drops':'drop','Bounce and spin':'reset','Size and rotation':'move','Bomb':'bomb','Explosion':'target','Smoke and debris':'glow','Animation':'play','General settings':'settings','Model library':'boxes','Blueprints':'layers','CH horde':'users','EN horde':'shield','Counts':'users','Hordes':'users','Loot boxes':'box','Vented Loot Crate':'box','Square Loot Box':'box','Tall Loot Box':'box','Other boxes':'box','Pickup':'heart','Spawning':'clock','Movement':'move','Roam radius':'ring','Roaming and speed':'move','Speed and sway':'move','Combat':'combat','Attack radius':'target','Detection radius':'target','Health':'heart','Shield':'shield','Health bar':'heart','Health and damage':'heart','Appearance':'palette','Size':'move','Rotation offset':'reset','Soldier size':'users','Horde size':'users','Charge':'charge','Enemy indicator':'indicator','Loot box indicator':'indicator','Line':'indicator','Glow':'glow','Rings':'ring','Camera':'camera','Environment':'environment','Debug':'debug','CH soldier':'users','EN soldier':'shield','Coins':'coin'};
+const names={'Motion blur trail':'trail','Outline toggle':'outline','Colour management':'save','Horde colours':'palette','Primary colour':'palette','Secondary colour':'palette','Invincibility':'shield','Invincibility effect':'shield','Shield bar':'shield','Level files':'save','Liquid':'liquid','CH rings':'ring','EN rings':'ring','Body effect':'glow','Click effect':'target','Health effect':'heart','Damage effect':'combat','Speed drink effect':'charge','Pickups':'drop','Hazards':'shield','Speed drink':'charge','Boost':'charge','Alert marker':'indicator','Horde HUD':'users','Slot management':'save','Drops':'drop','Bounce and spin':'reset','Size and rotation':'move','Bomb':'bomb','Explosion':'target','Smoke and debris':'glow','Animation':'play','General settings':'settings','Model library':'boxes','Blueprints':'layers','CH horde':'users','EN horde':'shield','Counts':'users','Hordes':'users','Loot boxes':'box','Vented Loot Crate':'box','Square Loot Box':'box','Tall Loot Box':'box','Other boxes':'box','Pickup':'heart','Spawning':'clock','Movement':'move','Roam radius':'ring','Roaming and speed':'move','Speed and sway':'move','Combat':'combat','Attack radius':'target','Detection radius':'target','Health':'heart','Shield':'shield','Health bar':'heart','Health and damage':'heart','Appearance':'palette','Size':'move','Rotation offset':'reset','Soldier size':'users','Horde size':'users','Charge':'charge','Enemy indicator':'indicator','Loot box indicator':'indicator','Line':'indicator','Glow':'glow','Rings':'ring','Camera':'camera','Environment':'environment','Debug':'debug','CH soldier':'users','EN soldier':'shield','Coins':'coin'};
 function makeIcon(name){const node=document.createElementNS('http://www.w3.org/2000/svg','svg');node.setAttribute('viewBox','0 0 24 24');node.setAttribute('fill','none');node.setAttribute('stroke','currentColor');node.setAttribute('stroke-width','1.8');node.setAttribute('stroke-linecap','round');node.setAttribute('stroke-linejoin','round');node.setAttribute('aria-hidden','true');node.classList.add('editor-icon');node.innerHTML=icons[name];return node}
-for(const summary of document.querySelectorAll('.editor-group > summary,.editor-subgroup > summary')){const label=summary.textContent.trim(),icon=names[label];if(!icon)continue;const wrap=document.createElement('span');wrap.className='editor-summary-label';wrap.append(makeIcon(icon),document.createTextNode(label));summary.replaceChildren(wrap)}
+function decorateSummary(summary){
+ if(summary.querySelector('.editor-summary-label'))return;
+ const label=summary.textContent.trim();
+ const icon=names[label]??(/^Horde [1-8]$/.test(label)?'users':summary.parentElement?.dataset.modelName?'box':'settings');
+ const wrap=document.createElement('span');wrap.className='editor-summary-label';
+ wrap.append(makeIcon(icon),document.createTextNode(label));summary.replaceChildren(wrap);
+}
+const summarySelector='.editor-group > summary,.editor-subgroup > summary';
+document.querySelectorAll(summarySelector).forEach(decorateSummary);
+const editor=document.querySelector('.editor-groups');
+if(editor)new MutationObserver(records=>{
+ for(const record of records)for(const node of record.addedNodes){
+  if(node.nodeType!==1)continue;
+  if(node.matches(summarySelector))decorateSummary(node);
+  node.querySelectorAll(summarySelector).forEach(decorateSummary);
+ }
+}).observe(editor,{childList:true,subtree:true});
 document.getElementById('remove-placement').append(makeIcon('x'));
 for(const [id,icon] of [['editor-done','save'],['editor-reset','reset'],['editor-simulation','play'],['model-import','upload']]){const button=document.getElementById(id);if(button){const node=makeIcon(icon);node.classList.add('editor-button-icon');button.prepend(node)}}
+

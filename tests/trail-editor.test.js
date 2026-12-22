@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+test('Appearance controls restore legacy defaults and round-trip both sides',async()=>{
+ const code=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const elements=new Map();
+ function $(id){
+   assert.equal(html.split('id="'+id+'"').length,2,id);
+   if(!elements.has(id))elements.set(id,{addEventListener(name,handler){this[name]=handler}});
+   return elements.get(id);
+ }
+ const state={$};
+ for(const module of ['blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction']){
+   Object.assign(state,await import('../'+module+'.js'));
+ }
+ const block=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
+ const run=s=>vm.runInContext(s,state);
+ vm.createContext(state);
+ run(block('const HORDE_COLORS=','const playerPickupEffects=')+
+     block('const rotationLockDefaults=','let mapSize=')+
+     block('function loadEditorSettings','const levelKeys=')+
+     block('const trailControls=','function bodyEffectsFor'));
+ const old=run('loadEditorSettings({})');
+ assert.equal(old.chTrailLength,140);
+ assert.equal(old.enTrailBoost,true);
+ run('trailControls.forEach(sync=>sync())');
+ const length=$('editor-ch-trail-length'),boost=$('editor-en-trail-boost');
+ length.value='260';length.input();boost.checked=false;boost.change();
+ assert.equal($('editor-ch-trail-length-value').textContent,'260 ms');
+ assert.equal(run('trailOptions("ch").lifetime'),.26);
+ const saved=run('loadEditorSettings(JSON.parse(JSON.stringify(blueprints)))');
+ assert.equal(saved.chTrailLength,260);
+ assert.equal(saved.enTrailLength,140);
+ assert.equal(saved.chTrailBoost,true);
+ assert.equal(saved.enTrailBoost,false);
+ assert.equal(run('loadEditorSettings({enTrailLength:0})'),null);
+});

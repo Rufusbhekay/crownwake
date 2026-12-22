@@ -91,3 +91,21 @@ test('sustained boost remains bounded at different frame rates and death clears 
    assert.equal(mesh.visible,false);
  }
 });
+
+test('independent CH and EN length, opacity, fade and trigger switches update live',()=>{
+ const {scene,camera,trails}=setup(),ch=actor(0xffaaaa),en=actor(0x334455);
+ const team={enabled:true,lunge:true,boost:false,lifetime:.08,opacity:.3,fade:1};
+ const enemy={enabled:true,lunge:false,boost:true,lifetime:.3,opacity:.12,fade:2};
+ const options={settingsFor:a=>a===ch?team:enemy,isLunging:a=>a===en,isBoosted:a=>a===ch};
+ const step=()=>{ch.position.x+=.1;en.position.z+=.1;trails.update([ch,en],camera,.02,options)};
+ step();step();assert.equal(scene.children.length,0);
+ options.isLunging=a=>a===ch;options.isBoosted=a=>a===en;
+ step();
+ const [a,b]=scene.children;
+ assert.ok(Math.abs(a.material.uniforms.weights.value[0]-.3*.75)<1e-6);
+ assert.ok(Math.abs(b.material.uniforms.weights.value[0]-.12*(1-.02/.3)**2)<1e-6);
+ team.lunge=enemy.boost=false;
+ for(let i=0;i<5;i++)step();
+ assert.equal(a.visible,false);assert.equal(b.visible,true);
+ enemy.enabled=false;step();assert.equal(b.visible,false);
+});

@@ -53,7 +53,7 @@ function createPart(source){
 export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
   const active=new Map(),free=[],previous=new WeakMap();
   const delta=new THREE.Vector3(),inverse=new THREE.Matrix4();
-  const interval=lifetime/samples;
+  const defaults={enabled:true,lunge:true,boost:true,lifetime,opacity:.16,fade:1.6};
   const from=new THREE.Vector3(),to=new THREE.Vector3(),pos=new THREE.Vector3();
   const small=new THREE.Vector3(),large=new THREE.Vector3(),scale=new THREE.Vector3();
   const first=new THREE.Quaternion(),lastRotation=new THREE.Quaternion(),rotation=new THREE.Quaternion();
@@ -90,11 +90,11 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
     active.set(actor,item);
     return item;
   }
-  function update(actors,camera,dt,{enabled=true,reducedMotion=false,isLunging=()=>false,gradientStart=()=>0}={}){
+  function update(actors,camera,dt,{enabled=true,reducedMotion=false,settingsFor=()=>defaults,isLunging=()=>false,isBoosted=()=>false,gradientStart=()=>0}={}){
     const seen=new Set(actors);
     for(const [actor,item] of active){
       if(!seen.has(actor)||!actor.userData.alive||!actor.visible||!enabled||reducedMotion||
-         item.visual.parent!==actor||!item.visual.visible||dt>=lifetime)release(actor,item);
+         item.visual.parent!==actor||!item.visual.visible)release(actor,item);
       if(!seen.has(actor))previous.delete(actor);
     }
     scene.updateWorldMatrix(true,false);
@@ -104,11 +104,19 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
       if(!last){previous.set(actor,actor.position.clone());continue}
       delta.subVectors(actor.position,last);
       last.copy(actor.position);
-      if(!enabled||reducedMotion||!actor.visible||!actor.userData.alive||dt<=0||dt>=lifetime)continue;
+      if(!enabled||reducedMotion||!actor.visible||!actor.userData.alive)continue;
+      const settings=settingsFor(actor);
+      const {lifetime,opacity,fade}=settings;
+      if(!settings.enabled||dt>=lifetime){
+        if(active.has(actor))release(actor,active.get(actor));
+        continue;
+      }
+      if(dt<=0)continue;
+      const interval=lifetime/samples;
       const distance=Math.hypot(delta.x,delta.z);
       let item=active.get(actor);
       if(distance>4){if(item)release(actor,item);continue}
-      const moving=distance>.002&&isLunging(actor);
+      const moving=distance>.002&&((settings.lunge&&isLunging(actor))||(settings.boost&&isBoosted(actor)));
       const fresh=!item;
       if(!item&&moving&&active.size<capacity){
         const visual=actor.children.find(c=>c.userData.characterVisual&&c.visible);
@@ -162,7 +170,7 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
         for(let j=0;j<item.size;j++){
           const slot=(item.head+j)%samples;
           mesh.setMatrixAt(j,poses[slot]);
-          weights[j]=.16*(1-item.ages[slot]/lifetime)**1.6;
+          weights[j]=opacity*(1-item.ages[slot]/lifetime)**fade;
         }
         mesh.count=item.size;
         mesh.visible=true;

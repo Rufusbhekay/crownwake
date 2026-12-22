@@ -1,4 +1,4 @@
-import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=boost1";
+import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=mesh1";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=1";
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
@@ -3966,7 +3966,7 @@ function loop(now){
   updateDestinationMarkers();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   camera.updateMatrixWorld();
-  lungeTrails.update([...followers,...enemyUnits],camera,frame,{enabled:mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag),reducedMotion,isLunging:actor=>actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive)||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
+  lungeTrails.update([...followers,...enemyUnits],camera,frame,{enabled:mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag),reducedMotion,gradientStart:actor=>bodyGradientUniforms[actor.userData.faction==="player"?"ch":"en"].value,isLunging:actor=>actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive)||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
   renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   updateHordeOverhead();
   if(now-fpsAt>500){

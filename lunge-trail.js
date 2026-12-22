@@ -5,53 +5,172 @@ export function speedBoostActive(owner,now,multiplier){
   return multiplier>1&&now<(owner?.energyUntil??0);
 }
 
-// One soft, camera-facing streak per moving attacker; a bounded pool keeps
-// simultaneous combat inexpensive on mobile devices.
-export function createLungeTrails(scene,{capacity=48,lifetime=.12}={}){
-  const geometry=new THREE.PlaneGeometry(1,1),free=[],active=new Map(),previous=new WeakMap();
-  const direction=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3();
-  function create(){
-    const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,
-      uniforms:{tint:{value:new THREE.Color(0xffffff)},alpha:{value:0}},
-      vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader:'varying vec2 vUv; uniform vec3 tint; uniform float alpha; void main(){float longitudinal=smoothstep(0.0,0.72,vUv.x)*(1.0-smoothstep(0.87,1.0,vUv.x));float edge=1.0-smoothstep(0.16,0.5,abs(vUv.y-0.5));gl_FragColor=vec4(tint,alpha*longitudinal*edge);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-    const mesh=new THREE.Mesh(geometry,material);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=20;mesh.raycast=()=>{};scene.add(mesh);return {mesh,remaining:0};
-  }
-  let count=0;
-  function release(actor,item){item.mesh.visible=false;active.delete(actor);free.push(item)}
-  function update(actors,camera,dt,{enabled=true,reducedMotion=false,isLunging=()=>false}={}){
-    const step=Math.max(0,Math.min(dt,.1)),seen=new Set();
-    right.setFromMatrixColumn(camera.matrixWorld,0);up.setFromMatrixColumn(camera.matrixWorld,1);
-    for(const actor of actors){
-      seen.add(actor);
-      let last=previous.get(actor);
-      if(!last){last=actor.position.clone();previous.set(actor,last)}
-      direction.subVectors(actor.position,last);direction.y=0;
-      const distance=direction.length();last.copy(actor.position);
-      let item=active.get(actor);
-      if(enabled&&!reducedMotion&&actor.userData.alive&&isLunging(actor)&&step>0&&distance>.002){
-        if(!item&&free.length)item=free.pop();
-        if(!item&&count<capacity){item=create();count++}
-        if(item){
-          active.set(actor,item);direction.multiplyScalar(1/distance);
-          const speed=distance/step,length=THREE.MathUtils.clamp(speed*.13,.45,1.7);
-          item.remaining=lifetime;item.mesh.visible=true;
-          item.mesh.position.copy(actor.position).addScaledVector(direction,-length*.47);item.mesh.position.y+=.62;
-          item.mesh.quaternion.copy(camera.quaternion);
-          item.mesh.rotateZ(Math.atan2(direction.dot(up),direction.dot(right)));
-          item.mesh.scale.set(length,.8,1);
-          const color=actor.userData.damageMaterials?.[0]?.baseColor;
-          item.mesh.material.uniforms.tint.value.copy(color?.isColor?color:new THREE.Color(0xffffff));
-        }
-      }
+// Sample the actual body along its path. Each part draws its whole history
+// in one instanced call, oldest to newest, behind the opaque soldier.
+const samples=20;
+function createPart(source){
+  const geometry=source.geometry;
+  if(!geometry.boundingBox)geometry.computeBoundingBox();
+  const {min,max}=geometry.boundingBox;
+  const weights=new Float32Array(samples);
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{
+      weights:{value:weights},primary:{value:new THREE.Color()},secondary:{value:new THREE.Color()},
+      bounds:{value:new THREE.Vector2(min.y,Math.max(.0001,max.y-min.y))},start:{value:0}
+    },
+    vertexShader:`
+      uniform float weights[${samples}];
+      uniform vec2 bounds;
+      uniform float start;
+      uniform vec3 primary,secondary;
+      varying vec4 trail;
+      void main(){
+        float height=(position.y-bounds.x)/bounds.y;
+        float t=clamp((height-start)/max(.0001,1.0-start),0.,1.);
+        vec3 n=normalize(mat3(instanceMatrix)*normal);
+        float light=.68+.32*max(0.,dot(n,normalize(vec3(-.4,1.,.3))));
+        trail=vec4(mix(secondary,primary,t)*light,weights[gl_InstanceID]);
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec4 trail;
+      void main(){
+        gl_FragColor=trail;
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new THREE.InstancedMesh(geometry,material,samples);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled=false;
+  mesh.raycast=()=>{};
+  mesh.count=0;
+  return {mesh,weights,previous:new THREE.Matrix4(),current:new THREE.Matrix4(),
+    poses:Array.from({length:samples},()=>new THREE.Matrix4())};
+}
+
+export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
+  const active=new Map(),free=[],previous=new WeakMap();
+  const delta=new THREE.Vector3(),inverse=new THREE.Matrix4();
+  const interval=lifetime/samples;
+  const from=new THREE.Vector3(),to=new THREE.Vector3(),pos=new THREE.Vector3();
+  const small=new THREE.Vector3(),large=new THREE.Vector3(),scale=new THREE.Vector3();
+  const first=new THREE.Quaternion(),lastRotation=new THREE.Quaternion(),rotation=new THREE.Quaternion();
+  function destroy(item){
+    for(const {mesh} of item.parts){
+      scene.remove(mesh);
+      mesh.dispose();
+      mesh.material.dispose(); // geometry belongs to the soldier
     }
+  }
+  function release(actor,item){
+    for(const {mesh} of item.parts){mesh.visible=false;mesh.count=0}
+    item.sources=null;
+    item.visual=null;
+    active.delete(actor);
+    free.push(item);
+  }
+  function acquire(actor,visual){
+    const sources=[];
+    visual.traverseVisible(m=>{if(m.isMesh&&m.geometry.attributes.position)sources.push(m)});
+    if(!sources.length)return;
+    let item=free.pop();
+    if(item&&(item.parts.length!==sources.length||item.parts.some((p,i)=>p.mesh.geometry!==sources[i].geometry))){
+      destroy(item);
+      item=null;
+    }
+    if(!item){
+      item={parts:sources.map(createPart),ages:new Float32Array(samples)};
+      for(const {mesh} of item.parts)scene.add(mesh);
+    }
+    item.visual=visual;
+    item.sources=sources;
+    item.head=item.size=item.elapsed=0;
+    active.set(actor,item);
+    return item;
+  }
+  function update(actors,camera,dt,{enabled=true,reducedMotion=false,isLunging=()=>false,gradientStart=()=>0}={}){
+    const seen=new Set(actors);
     for(const [actor,item] of active){
-      if(!seen.has(actor)||!actor.userData.alive||!enabled||reducedMotion){release(actor,item);continue}
-      item.remaining-=step;
-      if(item.remaining<=0){release(actor,item);continue}
-      item.mesh.material.uniforms.alpha.value=.48*(item.remaining/lifetime);
+      if(!seen.has(actor)||!actor.userData.alive||!actor.visible||!enabled||reducedMotion||
+         item.visual.parent!==actor||!item.visual.visible||dt>=lifetime)release(actor,item);
+      if(!seen.has(actor))previous.delete(actor);
+    }
+    scene.updateWorldMatrix(true,false);
+    inverse.copy(scene.matrixWorld).invert();
+    for(const actor of seen){
+      const last=previous.get(actor);
+      if(!last){previous.set(actor,actor.position.clone());continue}
+      delta.subVectors(actor.position,last);
+      last.copy(actor.position);
+      if(!enabled||reducedMotion||!actor.visible||!actor.userData.alive||dt<=0||dt>=lifetime)continue;
+      const distance=Math.hypot(delta.x,delta.z);
+      let item=active.get(actor);
+      if(distance>4){if(item)release(actor,item);continue}
+      const moving=distance>.002&&isLunging(actor);
+      const fresh=!item;
+      if(!item&&moving&&active.size<capacity){
+        const visual=actor.children.find(c=>c.userData.characterVisual&&c.visible);
+        if(visual)item=acquire(actor,visual);
+      }
+      if(!item)continue;
+      for(let i=0;i<item.size;i++)item.ages[(item.head+i)%samples]+=dt;
+      while(item.size&&item.ages[item.head]>=lifetime){
+        item.head=(item.head+1)%samples;
+        item.size--;
+      }
+      item.visual.updateWorldMatrix(true,true);
+      item.parts.forEach((part,i)=>{
+        part.current.multiplyMatrices(inverse,item.sources[i].matrixWorld);
+        if(fresh){
+          part.previous.copy(part.current);
+          const e=part.previous.elements;
+          e[12]-=delta.x;e[13]-=delta.y;e[14]-=delta.z;
+        }
+      });
+      // Fixed time spacing keeps the density consistent across frame rates.
+      if(moving){
+        const start=item.head+item.size;
+        let added=0;
+        for(let age=dt-item.elapsed;age>1e-8;age-=interval){
+          if(item.size===samples){item.head=(item.head+1)%samples;item.size--}
+          const slot=(item.head+item.size++)%samples;
+          item.ages[slot]=age;
+          added++;
+        }
+        for(const part of item.parts){
+          part.previous.decompose(from,first,small);
+          part.current.decompose(to,lastRotation,large);
+          for(let i=0;i<added;i++){
+            const slot=(start+i)%samples,t=1-item.ages[slot]/dt;
+            pos.lerpVectors(from,to,t);
+            scale.lerpVectors(small,large,t);
+            rotation.slerpQuaternions(first,lastRotation,t);
+            part.poses[slot].compose(pos,rotation,scale);
+          }
+        }
+        item.elapsed=Math.max(0,item.elapsed+added*interval-dt);
+      }else item.elapsed=0;
+      if(!item.size){release(actor,item);continue}
+      item.parts.forEach((part,i)=>{
+        const {mesh,weights,poses}=part,uniforms=mesh.material.uniforms;
+        const source=item.sources[i].material,mat=Array.isArray(source)?source[0]:source;
+        uniforms.primary.value.copy(mat.userData.chPrimaryUniform?.value??mat.color);
+        uniforms.secondary.value.copy(mat.userData.chSecondaryUniform?.value??uniforms.primary.value);
+        uniforms.start.value=gradientStart(actor);
+        for(let j=0;j<item.size;j++){
+          const slot=(item.head+j)%samples;
+          mesh.setMatrixAt(j,poses[slot]);
+          weights[j]=.16*(1-item.ages[slot]/lifetime)**1.6;
+        }
+        mesh.count=item.size;
+        mesh.visible=true;
+        mesh.instanceMatrix.needsUpdate=true;
+        part.previous.copy(part.current);
+      });
     }
   }
-  function dispose(){for(const item of [...free,...active.values()]){scene.remove(item.mesh);item.mesh.material.dispose()}geometry.dispose();free.length=0;active.clear()}
+  function dispose(){for(const item of [...free,...active.values()])destroy(item);free.length=0;active.clear()}
   return {update,dispose};
 }

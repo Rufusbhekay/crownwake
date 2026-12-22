@@ -28,8 +28,14 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
       if(!material?.color||!material.emissive)continue;
       const baseColor=material.color.clone(),baseEmissive=material.emissive.clone().multiplyScalar(baseIntensity??material.emissiveIntensity??1);
       // Reuse the uniform object already held by the compiled WebGL program.
-      let secondaryUniform;
+      let secondaryUniform,primaryUniform;
       if(secondaryColor!==null){
+        // Both base colours remain live even when Three.js reuses a program.
+        primaryUniform=material.userData.chPrimaryUniform;
+        if(!primaryUniform?.value?.isColor){
+          primaryUniform={value:baseColor.clone()};
+          material.userData.chPrimaryUniform=primaryUniform;
+        }else primaryUniform.value.copy(baseColor);
         secondaryUniform=material.userData.chSecondaryUniform;
         if(!secondaryUniform?.value?.isColor){
           secondaryUniform={value:new THREE.Color(secondaryColor)};
@@ -41,7 +47,7 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
         shader.uniforms.bodyGradientBottom={value:bottom};
         shader.uniforms.bodyGradientHeight={value:height};
         shader.uniforms.bodyGradientStart=gradientStart;
-        shader.uniforms.bodyBaseColor={value:baseColor};
+        shader.uniforms.bodyBaseColor=primaryUniform??{value:baseColor};
         if(secondaryUniform)shader.uniforms.bodySecondaryColor=secondaryUniform;
         shader.uniforms.bodyBaseEmissive={value:baseEmissive};
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 bodyGradientMatrix;\nvarying float bodyGradientY;')
@@ -55,10 +61,10 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
         material.onBeforeCompile=shader=>{
           applyGradient(shader);
           shader.fragmentShader=shader.fragmentShader.replace('uniform vec3 bodyBaseColor;','uniform vec3 bodyBaseColor;\nuniform vec3 bodySecondaryColor;')
-            .replace('mix(bodyBaseColor, diffuse, bodyFade)','mix(diffuse, bodySecondaryColor, bodyFade)');
+            .replace('mix(bodyBaseColor, diffuse, bodyFade)','clamp(mix(bodyBaseColor, bodySecondaryColor, bodyFade) + (diffuse - bodyBaseColor) * bodyFade, 0.0, 1.0)');
         };
       }
-      material.customProgramCacheKey=()=> secondaryColor===null?'soldier-body-gradient-v2':'soldier-body-two-colour-gradient-v1';
+      material.customProgramCacheKey=()=> secondaryColor===null?'soldier-body-gradient-v2':'soldier-body-two-colour-gradient-v2';
       material.needsUpdate=true;
     }
   }
@@ -241,6 +247,7 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
     }
   }
 }
+
 
 
 

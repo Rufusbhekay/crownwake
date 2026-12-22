@@ -284,7 +284,7 @@ function updateActorHealthWidgets(dt){
     setWidgetFill(data.main,shown/max,data.width,data.height);
     data.shieldContainer.visible=data.shieldMain.visible=shield>0;
     data.shieldContainer.scale.set(data.baseContainerWidth*multiplier,data.baseContainerHeight*multiplier,1);
-    data.shieldContainer.position.y=data.shieldMain.position.y=-data.baseContainerHeight*multiplier*1.15;
+    data.shieldContainer.position.y=data.shieldMain.position.y=-data.baseContainerHeight*multiplier;
     setWidgetFill(data.shieldMain,shield/max,data.width,data.height);
     if(unit.userData.faction==="player"||unit.userData.horde){if(!healing)data.main.material.color.setHex(blueprints[unit.userData.faction==="player"?"chHealthColor":"enHealthColor"]);data.shieldMain.material.color.setHex(blueprints[unit.userData.faction==="player"?"chShieldColor":"enShieldColor"]);
       if(shield>0&&!reducedMotion)data.shieldMain.material.color.lerp(shieldFlashWhite,bodyEffectPulse(totalTime,unit.userData.shieldPickupAt,3)*.35)}

@@ -2972,7 +2972,7 @@ function openEditor(){
 function closeEditor(keepSettings=false){
   if(mode!=="editor")return;
   colourSlotPreview=null;
-  chosenColourSlot=null;colourLoad.disabled=true;colourStatus.textContent="";
+  chosenColourSlot=null;deleteColourSlotNumber=null;colourLoad.disabled=true;colourStatus.textContent="";
   renderHordeColourSlots();
   selectPlacement(null);
   editorSimulation=false;
@@ -3118,23 +3118,30 @@ function readHordeColourSlots(){
   return slots;
 }
 const colourTarget=$("ch-colour-slot-horde"),colourList=$("ch-colour-slot-list"),colourStatus=$("ch-colour-slot-status");
-const colourLoad=$("ch-colour-slot-apply");
-let chosenColourSlot=null;
+const colourLoad=$("ch-colour-slot-apply"),colourDelete=$("ch-colour-slot-delete");
+let chosenColourSlot=null,deleteColourSlotNumber=null;
 function colourHex(value){return "#"+value.toString(16).padStart(6,"0")}
 function renderHordeColourSlots(){
   colourList.replaceChildren();
+  colourDelete.disabled=!chosenColourSlot;
+  const armed=chosenColourSlot!==null&&deleteColourSlotNumber===chosenColourSlot.number;
+  colourDelete.classList.toggle("is-armed",armed);
+  colourDelete.setAttribute("aria-label",armed?"Confirm delete slot "+chosenColourSlot.number:"Delete selected colour slot");
+  colourDelete.title=armed?"Press again to delete slot "+chosenColourSlot.number:"Delete selected colour slot";
   let slots;
   try{slots=readHordeColourSlots()}catch{colourStatus.textContent="Could not read colour slots.";colourLoad.disabled=true;return}
   if(!slots.length){colourList.textContent="No colour slots saved yet.";colourLoad.disabled=true;return}
   for(const slot of slots){
     const button=document.createElement("button");button.type="button";button.className="horde-colour-saved-slot";
     button.setAttribute("aria-pressed",String(chosenColourSlot?.number===slot.number));
+    button.classList.toggle("delete-armed",deleteColourSlotNumber===slot.number);
     button.setAttribute("aria-label","Slot "+slot.number+", primary "+colourHex(slot.primary)+", secondary "+colourHex(slot.secondary));
     const label=document.createElement("span");label.textContent="Slot "+slot.number;
     const swatches=document.createElement("span");swatches.className="horde-colour-swatches";swatches.setAttribute("aria-hidden","true");
     for(const color of [slot.primary,slot.secondary]){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
     button.append(label,swatches);
     button.onclick=()=>{
+      deleteColourSlotNumber=null;
       chosenColourSlot=slot;
       colourSlotPreview={horde:Number(colourTarget.value),primary:slot.primary,secondary:slot.secondary};
       colourLoad.disabled=false;
@@ -3152,23 +3159,43 @@ $("ch-colour-slot-save").onclick=()=>{
     const number=slots.reduce((max,slot)=>Math.max(max,slot.number),0)+1;
     slots.push({number,primary:blueprints["chHorde"+horde+"Color"],secondary:blueprints["chHorde"+horde+"SecondaryColor"]});
     localStorage.setItem(hordeColourSlotsKey,JSON.stringify(slots));
-    chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;
+    chosenColourSlot=null;deleteColourSlotNumber=null;colourSlotPreview=null;colourLoad.disabled=true;
     colourStatus.textContent="Saved Horde "+horde+" colours to slot "+number+".";
     renderHordeColourSlots();
   }catch{colourStatus.textContent="Could not save colour slot. Check browser storage."}
 };
 colourTarget.onchange=()=>{
+  deleteColourSlotNumber=null;
   chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;colourStatus.textContent="";
   renderHordeColourSlots();refreshEditor();
 };
 colourLoad.onclick=()=>{
   if(!chosenColourSlot)return;
+  deleteColourSlotNumber=null;
   const horde=Number(colourTarget.value);
   blueprints["chHorde"+horde+"Color"]=chosenColourSlot.primary;
   blueprints["chHorde"+horde+"SecondaryColor"]=chosenColourSlot.secondary;
   colourSlotPreview=null;
   colourStatus.textContent="Slot "+chosenColourSlot.number+" loaded for Horde "+horde+". Use the main Save button to keep it.";
   chosenColourSlot=null;colourLoad.disabled=true;renderHordeColourSlots();refreshEditor();
+};
+colourDelete.onclick=()=>{
+  if(!chosenColourSlot)return;
+  const number=chosenColourSlot.number;
+  if(deleteColourSlotNumber!==number){
+    deleteColourSlotNumber=number;
+    colourStatus.textContent="Slot "+number+" selected for deletion. Press the bin again to delete it.";
+    renderHordeColourSlots();
+    return;
+  }
+  try{
+    const slots=readHordeColourSlots(),remaining=slots.filter(slot=>slot.number!==number);
+    if(remaining.length===slots.length)throw new Error("Slot no longer exists");
+    localStorage.setItem(hordeColourSlotsKey,JSON.stringify(remaining));
+    deleteColourSlotNumber=null;chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;
+    colourStatus.textContent="Slot "+number+" deleted.";
+    renderHordeColourSlots();refreshEditor();
+  }catch{colourStatus.textContent="Could not delete the colour slot. Check browser storage."}
 };
 const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dark grey",0x394245],["Black",0x000000],["Red",0xff5533],["Crimson",0xb91c36],["Orange",0xffa33b],["Gold",0xe5ad32],["Yellow",0xffe46b],["Mint green",0x76e6a2],["Emerald green",0x16a86a],["Forest green",0x267044],["Teal",0x20a99b],["PETRONAS turquoise",0x00d2be],["Turquoise bright",0x27f4d2],["Turquoise light",0x80eee0],["Turquoise deep",0x007a72],["Turquoise aqua",0x36cddd],["Turquoise mint",0x9cebd1],["F1 Mercedes turquoise",0x26eacb],["F1 Ferrari red",0xe8002d],["F1 Red Bull navy",0x163764],["F1 McLaren papaya",0xff8000],["F1 Racing Bulls blue",0x6692ff],["F1 Alpine blue",0x0093cc],["F1 Haas light grey",0xdddddd],["F1 Audi red",0xd92535],["F1 Williams blue",0x64c4ff],["F1 Aston Martin green",0x00665e],["Blue",0x4ca9ff],["Sky blue",0x66d8f1],["Deep blue",0x3155b5],["Purple",0xc18cff],["Lavender",0xb69aff],["Royal purple",0x7551d8],["Deep plum",0x5b277f],["Violet",0x803fc4],["Pink",0xef7db4]];
 // Choose a specific shade before applying a palette colour.
@@ -3189,7 +3216,7 @@ document.addEventListener("click",event=>{
  // Choosing a horde swatch immediately applies its base colour. The shade
  // picker stays open so a lighter or darker variant can then be chosen.
  if(/^chHorde[123](?:Secondary)?Color$/.test(key)){
-   colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true;
+   colourSlotPreview=null;chosenColourSlot=null;deleteColourSlotNumber=null;colourLoad.disabled=true;renderHordeColourSlots();
    blueprints[key]=Number(button.dataset.color);
    delete button.dataset.lastShade;
    refreshEditor();
@@ -3836,6 +3863,7 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+
 
 
 

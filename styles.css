@@ -354,3 +354,12 @@ body{position:relative;overflow:visible;height:100dvh}
 .current-colour-value{display:flex;align-items:center;gap:8px}
 .current-colour-value output{padding:4px 7px;border-radius:4px;background:#e4eae0;color:#35524d;font:600 11px system-ui}
 .current-colour-swatch{display:block;width:24px;height:24px;border-radius:50%;border:1px solid #284a4777;box-shadow:0 0 0 2px #fff}
+
+
+.horde-colour-target-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+#ch-colour-slot-horde{max-width:none}
+#ch-colour-slot-delete{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:10px;border:1px solid #c9d6c9;border-radius:6px;background:#fff;color:#35524d;cursor:pointer}
+#ch-colour-slot-delete svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ch-colour-slot-delete:disabled{opacity:.4;cursor:default}
+#ch-colour-slot-delete.is-armed{background:#fbe8e3;border-color:#b4493e;color:#a4322b;box-shadow:0 0 0 2px #c9716655}
+.horde-colour-slot-list .horde-colour-saved-slot.delete-armed{outline:2px solid #b4493e;background:#fff0ec}

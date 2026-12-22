@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
-import {createLungeTrails} from '../lunge-trail.js';
+import {createLungeTrails,speedBoostActive} from '../lunge-trail.js';
+import {applySpeedPickup,pickupEffectOwner} from '../pickup-blueprints.js';
 
 function actor(color){const object=new THREE.Group();object.userData={alive:true,damageMaterials:[{baseColor:new THREE.Color(color)}],lunging:false};return object}
 function setup(capacity=48){const scene=new THREE.Group(),camera=new THREE.PerspectiveCamera();camera.position.set(2,3,4);camera.lookAt(0,0,0);camera.updateMatrixWorld();return {scene,camera,trails:createLungeTrails(scene,{capacity}),options:{isLunging:a=>a.userData.lunging}}}
@@ -28,5 +29,22 @@ test('trail pool is bounded, reused, and hidden for reduced motion or pause',()=
  trails.update([a,b],camera,.016,{...options,reducedMotion:true});assert.equal(scene.children[0].visible,false);
  a.position.x++;trails.update([a,b],camera,.016,options);assert.equal(scene.children.length,1);assert.equal(scene.children[0].visible,true);
  trails.update([a,b],camera,.016,{...options,enabled:false});assert.equal(scene.children[0].visible,false);
+ trails.dispose();
+});
+test('speed pickup enables trails only for the boosted team or enemy horde until expiry',()=>{
+ const {scene,camera,trails}=setup(),ch=actor(0x3355aa),en=actor(0xba2535),other=actor(0x22aa33);
+ const playerEffects={energyUntil:0};ch.userData.faction='player';en.userData.faction=other.userData.faction='enemy';
+ en.userData.horde={};other.userData.horde={};let now=5;
+ const options={isLunging:a=>speedBoostActive(pickupEffectOwner(a,playerEffects),now,1.5)};
+ assert.equal(applySpeedPickup(ch,playerEffects,now,3),true);assert.equal(applySpeedPickup(en,playerEffects,now,2),true);
+ trails.update([ch,en,other],camera,.016,options);ch.position.x++;en.position.x++;other.position.x++;
+ trails.update([ch,en,other],camera,.016,options);assert.equal(scene.children.filter(m=>m.visible).length,2);
+ assert.equal(speedBoostActive(pickupEffectOwner(other,playerEffects),now,1.5),false);
+ now=7;assert.equal(speedBoostActive(pickupEffectOwner(en,playerEffects),now,1.5),false);
+ assert.equal(speedBoostActive(pickupEffectOwner(ch,playerEffects),now,1.5),true);
+ now=8;assert.equal(speedBoostActive(pickupEffectOwner(ch,playerEffects),now,1.5),false);
+ assert.equal(speedBoostActive(playerEffects,6,1),false);
+ ch.position.x++;en.position.x++;trails.update([ch,en,other],camera,.1,options);
+ trails.update([ch,en,other],camera,.1,options);assert.ok(scene.children.every(m=>!m.visible));
  trails.dispose();
 });

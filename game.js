@@ -1,4 +1,4 @@
-import {createLungeTrails} from "./lunge-trail.js?v=1";
+import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=boost1";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=1";
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
@@ -90,7 +90,9 @@ let coinsCollected=0;
 try{coinsCollected=Math.max(0,Number(localStorage.getItem("crownwake.coins"))||0)}catch{}
 const rotationLockDefaults=Object.fromEntries(["health","square","tall","bomb","coin","energy"].map(type=>[type+"RotationLocked",false]));
 const bodyEffectDefaults=Object.fromEntries(["chClick","chDamage","chHealth","chDrink","chInvincible","enDamage","enHealth","enDrink","enInvincible","squareClick","tallClick","originalClick","crateClick"].flatMap(name=>[[name+"BodyIntensity",1],[name+"BodyGlow",1],[name+"BodyDuration",name.endsWith("Health")?3:name.endsWith("Drink")?10:name.endsWith("Invincible")?20:name.endsWith("Damage")?.3:1],[name+"BodyColor",name.endsWith("Drink")?0x4ca9ff:(name.endsWith("Damage")||name.endsWith("Invincible"))?0xff5533:name.endsWith("Health")?0x76e6a2:0xf8fff3]]));
-const blueprintDefaults={chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0x35c9c2,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
+const enColourDefaults=Object.fromEntries(Array.from({length:8},(_,i)=>HORDE_COLORS[i%HORDE_COLORS.length]).flatMap((color,i)=>[["enHorde"+(i+1)+"Color",color],["enHorde"+(i+1)+"SecondaryColor",color]]));
+const chExtraColourDefaults=Object.fromEntries(Array.from({length:5},(_,i)=>i+4).flatMap(i=>[["chHorde"+i+"Color",0xffffff],["chHorde"+i+"SecondaryColor",0xffffff]]));
+const blueprintDefaults={...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0x35c9c2,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
 const defaultEditorSettings={...blueprintDefaults,chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,cameraVerticalOffset:0,hordeHudSize:1,hordeHudOffset:0,showEnemyHordeHud:true,fog:.013,mapSize:9,hordeCount:10,spawnSeparation:20,enRoamInterval:10,enRoamDistance:20,enRoamDistanceMin:12,enChargeDistance:9,enChargeDelay:2.5,enChargeSpeed:16,chChargeDistance:9,chChargeDelay:2.5,chChargeSpeed:16,enSoldierMin:2,enSoldierMax:4,lootBoxHealth:BOX_MAX_HEALTH,lootBoxDelay:5,lootDelayMin:5,lootDelayMax:6,enemyAlertSize:18,enemyAlertWidth:18,enemyAlertHeight:18,enemyAlertText:13,enemyAlertLocked:false,showEnemyAlert:true,indicatorLength:42,indicatorThickness:4,indicatorGlow:1,blobLength:78,indicatorExtent:1,indicatorTiming:2,lootAlertSize:18,lootAlertWidth:18,lootAlertHeight:18,lootAlertText:13,lootAlertLocked:false,lootAlertShow:true,lootIndicatorLength:42,lootIndicatorThickness:4,lootIndicatorGlow:1,lootBlobLength:78,lootIndicatorExtent:1,lootIndicatorTiming:2,lootIndicatorInterval:5,lootPulseMin:5,lootPulseMax:6,enPulseMin:2,enPulseMax:3,lootShowIndicator:true,lootShowIndicatorBlock:true,enRoamSpeed:1,enSeekSpeed:1,enSway:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chSway:1,chDamage:10,chSize:1,chHealth:32,chSoldierCount:4,showRings:true,showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showEvadeRing:true,showNavigation:false,showCollision:false,showIndicator:false,showIndicatorBlock:false};
@@ -141,7 +143,7 @@ function loadEditorSettings(saved){
       if(saved.chRoamSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chRoamSpeed=saved.chSpeed;
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
-    const bounds={chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),energyBoost:[1,3],energyDuration:[1,60],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,20]};
+    const bounds={...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),energyBoost:[1,3],energyDuration:[1,60],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,20]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy"]){
@@ -165,7 +167,7 @@ function loadEditorSettings(saved){
 }
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
-  const settings={chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
@@ -799,12 +801,13 @@ function spawnPendingHordes(initial=[]){
     positions.push(spawn);
     const center=new THREE.Vector3(spawn.x,GROUND_Y,spawn.z);
     const faction=++waveNumber%2?FACTION.CORAL:FACTION.AMBER;
-    const usedColors=new Set(enemyHordes.map(horde=>horde.color));
-    const hordeColor=HORDE_COLORS.find(color=>!usedColors.has(color))??HORDE_COLORS[waveNumber%HORDE_COLORS.length];
+    const usedSlots=new Set(enemyHordes.map(horde=>horde.colourSlot));
+    const colourSlot=Array.from({length:8},(_,i)=>i+1).find(i=>!usedSlots.has(i))??((waveNumber-1)%8+1);
+    const hordeColor=blueprints["enHorde"+colourSlot+"Color"];
     const soldierCount=soldierSettings.enSoldierMin+Math.floor(rand()*(soldierSettings.enSoldierMax-soldierSettings.enSoldierMin+1));
     if(soldierCount===0){hordeRetryAt=totalTime+1;break}
     const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,hordeColor,true);horde.color=hordeColor;
-    horde.debugId=waveNumber;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
+    horde.colourSlot=colourSlot;horde.debugId=waveNumber;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
     const forward=new THREE.Vector3(0,0,-1);
     for(let i=0;i<soldierCount;i++){
       const soldier=makeUnit(faction,hordeColor);
@@ -1388,11 +1391,12 @@ function spawnLootEnemies(position,count,opposingColor){
   if(!count)return;
   const center=position.clone();center.y=GROUND_Y;
   const id=++waveNumber,faction=id%2?FACTION.CORAL:FACTION.AMBER;
-  const used=new Set(enemyHordes.map(horde=>horde.color));
-  const palette=HORDE_COLORS.filter(color=>color!==opposingColor);
-  const color=palette.find(value=>!used.has(value))??palette[id%palette.length];
+  const usedSlots=new Set(enemyHordes.map(horde=>horde.colourSlot));
+  const available=Array.from({length:8},(_,i)=>i+1);
+  const colourSlot=available.find(i=>!usedSlots.has(i)&&blueprints["enHorde"+i+"Color"]!==opposingColor)??available.find(i=>!usedSlots.has(i))??available[(id-1)%8];
+  const color=blueprints["enHorde"+colourSlot+"Color"];
   const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,color,true);
-  horde.color=color;horde.debugId=id;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
+  horde.color=color;horde.colourSlot=colourSlot;horde.debugId=id;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
   addHordeSoldiers(horde,center,count,faction);
 }
 function addHordeSoldiers(horde,center,count,faction){
@@ -2824,8 +2828,15 @@ phoneLandscape.addEventListener("change",handlePhoneRotation);
 addEventListener("keydown",e=>{if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(gizmo.dragging)gizmo.cancel();else if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
 $("return").onclick=closeMap;
 function refreshEditor(){
+  for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
+    const preview=enColourSlotPreview?.horde===i?enColourSlotPreview:null;
+    const value=preview?(part==="primary"?preview.primary:preview.secondary):blueprints["enHorde"+i+(part==="primary"?"Color":"SecondaryColor")];
+    const current=$("en-horde-"+part+"-current-"+i),hex="#"+value.toString(16).padStart(6,"0").toUpperCase();
+    current.querySelector(".current-colour-swatch").style.backgroundColor=hex;current.querySelector("output").textContent=hex;
+    for(const button of $("en-horde-"+part+"-colors-"+i).querySelectorAll(".body-color-slot"))button.setAttribute("aria-pressed",String(Number(button.dataset.lastShade??button.dataset.color)===value));
+  }
   for(const side of ["ch","en"])$("editor-"+side+"-permanent-outline").checked=blueprints[side+"PermanentOutline"];
-  for(let i=1;i<=3;i++)for(const part of ["primary","secondary"]){
+  for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
     const key="chHorde"+i+(part==="primary"?"Color":"SecondaryColor");
     const preview=colourSlotPreview?.horde===i?colourSlotPreview:null;
     const value=preview?(part==="primary"?preview.primary:preview.secondary):blueprints[key];
@@ -2969,10 +2980,11 @@ function openEditor(){
   mode="editor";editorSimulation=false;$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   $("editor-panel").classList.remove("hidden");
-  $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();refreshEditor();$("editor-close").focus();
+  $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
   if(mode!=="editor")return;
+  enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;enColourStatus.textContent="";
   colourSlotPreview=null;
   chosenColourSlot=null;deleteColourSlotNumber=null;colourLoad.disabled=true;colourStatus.textContent="";
   renderHordeColourSlots();
@@ -3081,6 +3093,7 @@ $("editor-coin-animation").onchange=event=>{blueprints.coinAnimation=event.targe
 document.getElementById("editor-panel").addEventListener("click",event=>{
   const summary=event.target.closest("summary"),section=summary?.parentElement;
   if(!section?.classList.contains("editor-subgroup"))return;
+  if(summary.textContent.trim()==="Colour management"){renderHordeColourSlots();renderEnHordeColourSlots()}
   requestAnimationFrame(()=>{
     document.querySelectorAll(".editor-subgroup-active").forEach(item=>item.classList.remove("editor-subgroup-active"));
     const active=section.open?section:section.parentElement?.closest(".editor-subgroup[open]");
@@ -3098,7 +3111,7 @@ for(const side of Object.keys(bodyGradientUniforms)){
 let colourSlotPreview=null;
 function updateCompanyBodyColor(actor){
   const data=actor.userData,id=data.companyId;
-  if(data.faction!=="player"||id<0||id>2||!data.damageMaterials)return;
+  if(data.faction!=="player"||id<0||id>7||!data.damageMaterials)return;
   const preview=colourSlotPreview?.horde===id+1?colourSlotPreview:null;
   const color=preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
   const secondary=preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
@@ -3132,6 +3145,7 @@ function renderHordeColourSlots(){
   colourDelete.title=armed?"Press again to delete slot "+chosenColourSlot.number:"Delete selected colour slot";
   let slots;
   try{slots=readHordeColourSlots()}catch{colourStatus.textContent="Could not read colour slots.";colourLoad.disabled=true;return}
+  if(chosenColourSlot&&!slots.some(slot=>slot.number===chosenColourSlot.number)){chosenColourSlot=null;deleteColourSlotNumber=null;colourSlotPreview=null;colourLoad.disabled=true;colourDelete.disabled=true}
   if(!slots.length){colourList.textContent="No colour slots saved yet.";colourLoad.disabled=true;return}
   for(const slot of slots){
     const button=document.createElement("button");button.type="button";button.className="horde-colour-saved-slot";
@@ -3199,6 +3213,87 @@ colourDelete.onclick=()=>{
     renderHordeColourSlots();refreshEditor();
   }catch{colourStatus.textContent="Could not delete the colour slot. Check browser storage."}
 };
+let enColourSlotPreview=null;
+const enColourTarget=$("en-colour-slot-horde"),enColourList=$("en-colour-slot-list"),enColourStatus=$("en-colour-slot-status");
+const enColourLoad=$("en-colour-slot-apply"),enColourDelete=$("en-colour-slot-delete");
+let chosenEnColourSlot=null,deleteEnColourSlotNumber=null;
+function renderEnHordeColourSlots(){
+  enColourList.replaceChildren();
+  enColourDelete.disabled=!chosenEnColourSlot;
+  const armed=chosenEnColourSlot!==null&&deleteEnColourSlotNumber===chosenEnColourSlot.number;
+  enColourDelete.classList.toggle("is-armed",armed);
+  enColourDelete.setAttribute("aria-label",armed?"Confirm delete slot "+chosenEnColourSlot.number:"Delete selected colour slot");
+  enColourDelete.title=armed?"Press again to delete slot "+chosenEnColourSlot.number:"Delete selected colour slot";
+  let slots;
+  try{slots=readHordeColourSlots()}catch{enColourStatus.textContent="Could not read colour slots.";enColourLoad.disabled=true;return}
+  if(chosenEnColourSlot&&!slots.some(slot=>slot.number===chosenEnColourSlot.number)){chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourSlotPreview=null;enColourLoad.disabled=true;enColourDelete.disabled=true}
+  if(!slots.length){enColourList.textContent="No colour slots saved yet.";enColourLoad.disabled=true;return}
+  for(const slot of slots){
+    const button=document.createElement("button");button.type="button";button.className="horde-colour-saved-slot";
+    button.setAttribute("aria-pressed",String(chosenEnColourSlot?.number===slot.number));
+    button.classList.toggle("delete-armed",deleteEnColourSlotNumber===slot.number);
+    button.setAttribute("aria-label","Slot "+slot.number+", primary "+colourHex(slot.primary)+", secondary "+colourHex(slot.secondary));
+    const label=document.createElement("span");label.textContent="Slot "+slot.number;
+    const swatches=document.createElement("span");swatches.className="horde-colour-swatches";swatches.setAttribute("aria-hidden","true");
+    for(const color of [slot.primary,slot.secondary]){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
+    button.append(label,swatches);
+    button.onclick=()=>{
+      deleteEnColourSlotNumber=null;
+      chosenEnColourSlot=slot;
+      enColourSlotPreview={horde:Number(enColourTarget.value),primary:slot.primary,secondary:slot.secondary};
+      enColourLoad.disabled=false;
+      enColourStatus.textContent="Previewing slot "+slot.number+". Select Load to apply it.";
+      renderEnHordeColourSlots();
+      refreshEditor();
+    };
+    enColourList.append(button);
+  }
+}
+$("en-colour-slot-save").onclick=()=>{
+  const horde=Number(enColourTarget.value);
+  try{
+    const slots=readHordeColourSlots();
+    const number=slots.reduce((max,slot)=>Math.max(max,slot.number),0)+1;
+    slots.push({number,primary:blueprints["enHorde"+horde+"Color"],secondary:blueprints["enHorde"+horde+"SecondaryColor"]});
+    localStorage.setItem(hordeColourSlotsKey,JSON.stringify(slots));
+    chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourSlotPreview=null;enColourLoad.disabled=true;
+    enColourStatus.textContent="Saved Horde "+horde+" colours to slot "+number+".";
+    renderEnHordeColourSlots();
+  }catch{enColourStatus.textContent="Could not save colour slot. Check browser storage."}
+};
+enColourTarget.onchange=()=>{
+  deleteEnColourSlotNumber=null;
+  chosenEnColourSlot=null;enColourSlotPreview=null;enColourLoad.disabled=true;enColourStatus.textContent="";
+  renderEnHordeColourSlots();refreshEditor();
+};
+enColourLoad.onclick=()=>{
+  if(!chosenEnColourSlot)return;
+  deleteEnColourSlotNumber=null;
+  const horde=Number(enColourTarget.value);
+  blueprints["enHorde"+horde+"Color"]=chosenEnColourSlot.primary;
+  blueprints["enHorde"+horde+"SecondaryColor"]=chosenEnColourSlot.secondary;
+  enColourSlotPreview=null;
+  enColourStatus.textContent="Slot "+chosenEnColourSlot.number+" loaded for Horde "+horde+". Use the main Save button to keep it.";
+  chosenEnColourSlot=null;enColourLoad.disabled=true;renderEnHordeColourSlots();refreshEditor();
+};
+enColourDelete.onclick=()=>{
+  if(!chosenEnColourSlot)return;
+  const number=chosenEnColourSlot.number;
+  if(deleteEnColourSlotNumber!==number){
+    deleteEnColourSlotNumber=number;
+    enColourStatus.textContent="Slot "+number+" selected for deletion. Press the bin again to delete it.";
+    renderEnHordeColourSlots();
+    return;
+  }
+  try{
+    const slots=readHordeColourSlots(),remaining=slots.filter(slot=>slot.number!==number);
+    if(remaining.length===slots.length)throw new Error("Slot no longer exists");
+    localStorage.setItem(hordeColourSlotsKey,JSON.stringify(remaining));
+    deleteEnColourSlotNumber=null;chosenEnColourSlot=null;enColourSlotPreview=null;enColourLoad.disabled=true;
+    enColourStatus.textContent="Slot "+number+" deleted.";
+    renderEnHordeColourSlots();refreshEditor();
+  }catch{enColourStatus.textContent="Could not delete the colour slot. Check browser storage."}
+};
 const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dark grey",0x394245],["Black",0x000000],["Red",0xff5533],["Crimson",0xb91c36],["Orange",0xffa33b],["Gold",0xe5ad32],["Yellow",0xffe46b],["Mint green",0x76e6a2],["Emerald green",0x16a86a],["Forest green",0x267044],["Teal",0x20a99b],["PETRONAS turquoise",0x00d2be],["Turquoise bright",0x27f4d2],["Turquoise light",0x80eee0],["Turquoise deep",0x007a72],["Turquoise aqua",0x36cddd],["Turquoise mint",0x9cebd1],["F1 Mercedes turquoise",0x26eacb],["F1 Ferrari red",0xe8002d],["F1 Red Bull navy",0x163764],["F1 McLaren papaya",0xff8000],["F1 Racing Bulls blue",0x6692ff],["F1 Alpine blue",0x0093cc],["F1 Haas light grey",0xdddddd],["F1 Audi red",0xd92535],["F1 Williams blue",0x64c4ff],["F1 Aston Martin green",0x00665e],["Blue",0x4ca9ff],["Sky blue",0x66d8f1],["Deep blue",0x3155b5],["Purple",0xc18cff],["Lavender",0xb69aff],["Royal purple",0x7551d8],["Deep plum",0x5b277f],["Violet",0x803fc4],["Pink",0xef7db4]];
 // Choose a specific shade before applying a palette colour.
 let activeShadePopup=null;
@@ -3211,13 +3306,15 @@ document.addEventListener("click",event=>{
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
  let key=holder?holder.dataset.bodyEffect+"BodyColor":null;
- if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([123])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
+ if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
+ if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
  if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
  if(!key)return;
+ if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;blueprints[key]=Number(button.dataset.color);renderEnHordeColourSlots();refreshEditor()}
  // Choosing a horde swatch immediately applies its base colour. The shade
  // picker stays open so a lighter or darker variant can then be chosen.
- if(/^chHorde[123](?:Secondary)?Color$/.test(key)){
+ if(/^chHorde[1-8](?:Secondary)?Color$/.test(key)){
    colourSlotPreview=null;chosenColourSlot=null;deleteColourSlotNumber=null;colourLoad.disabled=true;renderHordeColourSlots();
    blueprints[key]=Number(button.dataset.color);
    delete button.dataset.lastShade;
@@ -3229,7 +3326,8 @@ document.addEventListener("click",event=>{
  for(let i=0;i<shades.length;i++){
    const shade=document.createElement("button");shade.type="button";shade.className="color-shade";shade.style.backgroundColor="#"+shades[i].toString(16).padStart(6,"0");shade.title=button.title+" shade "+(i+1);shade.setAttribute("aria-label",shade.title);
    shade.onclick=()=>{
-     if(/^chHorde[123](?:Secondary)?Color$/.test(key)){colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true}
+     if(/^chHorde[1-8](?:Secondary)?Color$/.test(key)){colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true}
+     if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;enColourLoad.disabled=true}
      blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()
    };popup.append(shade);
  }
@@ -3238,7 +3336,7 @@ document.addEventListener("click",event=>{
  popup.style.top=(rect.top>=height+8?rect.top-height-6:Math.min(viewHeight-height-8,rect.bottom+6))+"px";
  activeShadePopup=popup;
 },true);
-for(let i=1;i<=3;i++)for(const part of ["primary","secondary"]){
+for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
   const group=$("ch-horde-"+part+"-colors-"+i),key="chHorde"+i+(part==="primary"?"Color":"SecondaryColor");
   for(const [name,color] of [["Original white",0xffffff],...bodyColors]){
     const button=document.createElement("button");button.type="button";button.className="body-color-slot";
@@ -3248,6 +3346,19 @@ for(let i=1;i<=3;i++)for(const part of ["primary","secondary"]){
     button.onclick=()=>{blueprints[key]=color;refreshEditor()};
     group.append(button);
   }
+}
+for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
+ const group=$("en-horde-"+part+"-colors-"+i),key="enHorde"+i+(part==="primary"?"Color":"SecondaryColor");
+ for(const [name,color] of bodyColors){const button=document.createElement("button");button.type="button";button.className="body-color-slot";button.style.backgroundColor=colourHex(color);button.title=name;button.setAttribute("aria-label","EN Horde "+i+" "+part+" "+name);button.dataset.color=String(color);button.onclick=()=>{blueprints[key]=color;refreshEditor()};group.append(button)}
+}
+function updateEnemyBodyColor(actor){
+ const data=actor.userData,slot=data.horde?.colourSlot;if(!slot||!data.damageMaterials)return;
+ const preview=enColourSlotPreview?.horde===slot?enColourSlotPreview:null;
+ const primary=preview?.primary??blueprints["enHorde"+slot+"Color"],secondary=preview?.secondary??blueprints["enHorde"+slot+"SecondaryColor"];
+ if(data.appliedEnPrimary===primary&&data.appliedEnSecondary===secondary&&data.appliedEnMaterials===data.damageMaterials)return;
+ for(const entry of data.damageMaterials){entry.baseColor?.setHex(primary);entry.material.color?.setHex(primary)}
+ prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.en,.12,secondary);
+ data.appliedEnPrimary=primary;data.appliedEnSecondary=secondary;data.appliedEnMaterials=data.damageMaterials;data.hordeColor=primary;data.horde.color=primary;
 }
 let copiedBodyEffect=null;
 const bodyEffectPasteButtons=[];
@@ -3850,12 +3961,12 @@ function loop(now){
     updateCompanyBodyColor(actor);
     updateSoldierFeedback(actor,selected,totalTime,camera,viewHeight,soldierSettings.chSize,bodyEffectsFor(actor));
   }
-  for(const actor of enemyUnits)updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,soldierSettings.enSize,bodyEffectsFor(actor));
+  for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,soldierSettings.enSize,bodyEffectsFor(actor))}
   if(selectedPlacement)gizmo.update();
   updateDestinationMarkers();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   camera.updateMatrixWorld();
-  lungeTrails.update([...followers,...enemyUnits],camera,frame,{enabled:mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag),reducedMotion,isLunging:actor=>actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive)});
+  lungeTrails.update([...followers,...enemyUnits],camera,frame,{enabled:mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag),reducedMotion,isLunging:actor=>actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive)||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
   renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   updateHordeOverhead();
   if(now-fpsAt>500){

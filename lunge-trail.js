@@ -1,5 +1,10 @@
 import * as THREE from './vendor/three.module.js';
 
+// Match the speed drink's active window and its actual speed multiplier.
+export function speedBoostActive(owner,now,multiplier){
+  return multiplier>1&&now<(owner?.energyUntil??0);
+}
+
 // One soft, camera-facing streak per moving attacker; a bounded pool keeps
 // simultaneous combat inexpensive on mobile devices.
 export function createLungeTrails(scene,{capacity=48,lifetime=.12}={}){

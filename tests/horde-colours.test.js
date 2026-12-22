@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import * as THREE from '../vendor/three.module.js';
+import {prepareBodyGradient} from '../soldier-feedback.js';
+
+const code=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
+function functionSource(start,end){const a=code.indexOf(start),b=code.indexOf(end,a);assert.ok(a>=0&&b>a);return code.slice(a,b)}
+const body={ch:{value:0},en:{value:0}};
+const state={blueprints:{},bodyGradientUniforms:body,prepareBodyGradient,colourSlotPreview:null,enColourSlotPreview:null};
+for(let i=1;i<=8;i++)for(const side of ['ch','en']){state.blueprints[`${side}Horde${i}Color`]=0x123400+i;state.blueprints[`${side}Horde${i}SecondaryColor`]=0x567800+i}
+vm.createContext(state);
+vm.runInContext(functionSource('function updateCompanyBodyColor(actor){','const hordeColourSlotsKey='),state);
+vm.runInContext(functionSource('function updateEnemyBodyColor(actor){','let copiedBodyEffect='),state);
+function soldier(side,i){
+  const material=new THREE.MeshStandardMaterial({color:0xffffff});
+  const visual=new THREE.Group();visual.userData.characterVisual=true;visual.add(new THREE.Mesh(new THREE.BoxGeometry(.4,1.2,.4),material));
+  const actor=new THREE.Group();actor.add(visual);
+  actor.userData={faction:side==='ch'?'player':'enemy',companyId:i-1,horde:{colourSlot:i},damageMaterials:[{material,baseColor:material.color.clone()}]};
+  return actor;
+}
+test('all eight CH and EN hordes use their own live primary and secondary colours',()=>{
+  for(const side of ['ch','en'])for(let i=1;i<=8;i++){
+    const actor=soldier(side,i),update=side==='ch'?state.updateCompanyBodyColor:state.updateEnemyBodyColor;
+    update(actor);
+    const mat=actor.userData.damageMaterials[0].material;
+    assert.equal(mat.color.getHex(),state.blueprints[`${side}Horde${i}Color`]);
+    assert.equal(mat.userData.chSecondaryUniform.value.getHex(),state.blueprints[`${side}Horde${i}SecondaryColor`]);
+    state.blueprints[`${side}Horde${i}Color`]=0xa00000+i;
+    state.blueprints[`${side}Horde${i}SecondaryColor`]=0xb00000+i;
+    update(actor);
+    assert.equal(mat.color.getHex(),0xa00000+i);
+    assert.equal(mat.userData.chSecondaryUniform.value.getHex(),0xb00000+i);
+  }
+});
+test('saved-colour previews affect only the selected horde and can be cleared',()=>{
+  for(const side of ['ch','en']){
+    const actor=soldier(side,8),other=soldier(side,7),update=side==='ch'?state.updateCompanyBodyColor:state.updateEnemyBodyColor;
+    const key=side==='ch'?'colourSlotPreview':'enColourSlotPreview';
+    state[key]={horde:8,primary:0xffcc00,secondary:0x70787a};
+    update(actor);update(other);
+    assert.equal(actor.userData.damageMaterials[0].material.color.getHex(),0xffcc00);
+    assert.equal(other.userData.damageMaterials[0].material.color.getHex(),state.blueprints[`${side}Horde7Color`]);
+    state[key]=null;update(actor);
+    assert.equal(actor.userData.damageMaterials[0].material.color.getHex(),state.blueprints[`${side}Horde8Color`]);
+  }
+});

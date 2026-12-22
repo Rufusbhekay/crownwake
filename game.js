@@ -2824,7 +2824,12 @@ $("return").onclick=closeMap;
 function refreshEditor(){
   for(const side of ["ch","en"])$("editor-"+side+"-permanent-outline").checked=blueprints[side+"PermanentOutline"];
   for(let i=1;i<=3;i++)for(const part of ["primary","secondary"]){
-    const key="chHorde"+i+(part==="primary"?"Color":"SecondaryColor"),value=blueprints[key];
+    const key="chHorde"+i+(part==="primary"?"Color":"SecondaryColor");
+    const preview=colourSlotPreview?.horde===i?colourSlotPreview:null;
+    const value=preview?(part==="primary"?preview.primary:preview.secondary):blueprints[key];
+    const current=$("ch-horde-"+part+"-current-"+i),hex="#"+value.toString(16).padStart(6,"0").toUpperCase();
+    current.querySelector(".current-colour-swatch").style.backgroundColor=hex;
+    current.querySelector("output").textContent=hex;
     for(const button of $("ch-horde-"+part+"-colors-"+i).querySelectorAll(".body-color-slot")){
       button.setAttribute("aria-pressed",String(Number(button.dataset.lastShade??button.dataset.color)===value));
     }
@@ -2962,13 +2967,13 @@ function openEditor(){
   mode="editor";editorSimulation=false;$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   $("editor-panel").classList.remove("hidden");
-  $("hud").classList.add("editing");sounds.music.pause();refreshEditor();$("editor-close").focus();
+  $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
   if(mode!=="editor")return;
   colourSlotPreview=null;
   chosenColourSlot=null;colourLoad.disabled=true;colourStatus.textContent="";
-  if(!colourList.hidden)renderHordeColourSlots();
+  renderHordeColourSlots();
   selectPlacement(null);
   editorSimulation=false;
   if(keepSettings!==true)applyEditorSettings(savedEditorSettings);refreshEditor();
@@ -3135,6 +3140,7 @@ function renderHordeColourSlots(){
       colourLoad.disabled=false;
       colourStatus.textContent="Previewing slot "+slot.number+". Select Load to apply it.";
       renderHordeColourSlots();
+      refreshEditor();
     };
     colourList.append(button);
   }
@@ -3151,16 +3157,9 @@ $("ch-colour-slot-save").onclick=()=>{
     renderHordeColourSlots();
   }catch{colourStatus.textContent="Could not save colour slot. Check browser storage."}
 };
-$("ch-colour-slot-show").onclick=()=>{
-  const show=colourList.hidden;
-  colourList.hidden=!show;
-  $("ch-colour-slot-show").setAttribute("aria-expanded",String(show));
-  if(show)renderHordeColourSlots();
-  else{chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;colourStatus.textContent=""}
-};
 colourTarget.onchange=()=>{
   chosenColourSlot=null;colourSlotPreview=null;colourLoad.disabled=true;colourStatus.textContent="";
-  if(!colourList.hidden)renderHordeColourSlots();
+  renderHordeColourSlots();refreshEditor();
 };
 colourLoad.onclick=()=>{
   if(!chosenColourSlot)return;
@@ -3829,6 +3828,7 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+
 
 
 

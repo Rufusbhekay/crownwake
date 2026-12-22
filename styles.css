@@ -343,3 +343,14 @@ body{position:relative;overflow:visible;height:100dvh}
 .horde-colour-swatches i{display:block;width:20px;height:20px;border-radius:50%;border:1px solid #284a4777;box-shadow:0 0 0 2px #fff}
 #ch-colour-slot-horde{max-width:55%;padding:5px 8px;border:1px solid #c9d6c9;border-radius:5px;background:#fff;color:#294e4b}
 #ch-colour-slot-apply:disabled{opacity:.45;cursor:default}
+
+
+.horde-colour-target{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 18px}
+.horde-colour-actions{display:grid;gap:10px;margin:0 0 16px}
+.horde-colour-actions button{width:100%;min-height:42px;border:1px solid #c9d6c9;border-radius:6px;background:#fff;color:#35524d;padding:10px 12px;font:600 12px system-ui;cursor:pointer}
+.horde-colour-actions button:disabled{opacity:.45;cursor:default}
+.horde-colour-slot-list{display:grid;gap:8px;margin:0 0 16px}
+.horde-current-colour{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px;font-size:12px;font-weight:650}
+.current-colour-value{display:flex;align-items:center;gap:8px}
+.current-colour-value output{padding:4px 7px;border-radius:4px;background:#e4eae0;color:#35524d;font:600 11px system-ui}
+.current-colour-swatch{display:block;width:24px;height:24px;border-radius:50%;border:1px solid #284a4777;box-shadow:0 0 0 2px #fff}

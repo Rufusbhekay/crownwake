@@ -27,13 +27,22 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
     for(const material of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
       if(!material?.color||!material.emissive)continue;
       const baseColor=material.color.clone(),baseEmissive=material.emissive.clone().multiplyScalar(baseIntensity??material.emissiveIntensity??1);
+      // Reuse the uniform object already held by the compiled WebGL program.
+      let secondaryUniform;
+      if(secondaryColor!==null){
+        secondaryUniform=material.userData.chSecondaryUniform;
+        if(!secondaryUniform?.value?.isColor){
+          secondaryUniform={value:new THREE.Color(secondaryColor)};
+          material.userData.chSecondaryUniform=secondaryUniform;
+        }else secondaryUniform.value.setHex(secondaryColor);
+      }
       material.onBeforeCompile=shader=>{
         shader.uniforms.bodyGradientMatrix={value:matrix};
         shader.uniforms.bodyGradientBottom={value:bottom};
         shader.uniforms.bodyGradientHeight={value:height};
         shader.uniforms.bodyGradientStart=gradientStart;
         shader.uniforms.bodyBaseColor={value:baseColor};
-        if(secondaryColor!==null)shader.uniforms.bodySecondaryColor={value:new THREE.Color(secondaryColor)};
+        if(secondaryUniform)shader.uniforms.bodySecondaryColor=secondaryUniform;
         shader.uniforms.bodyBaseEmissive={value:baseEmissive};
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 bodyGradientMatrix;\nvarying float bodyGradientY;')
           .replace('#include <begin_vertex>','#include <begin_vertex>\nbodyGradientY = (bodyGradientMatrix * vec4(transformed, 1.0)).y;');
@@ -232,5 +241,6 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
     }
   }
 }
+
 
 

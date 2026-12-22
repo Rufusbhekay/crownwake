@@ -7,7 +7,7 @@ import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js";
 import { chooseObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js";
 import { TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=spawn2";
-import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=outline1";
+import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=live-colour1";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=edge3";
 import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js";
@@ -3186,6 +3186,14 @@ document.addEventListener("click",event=>{
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
  if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
  if(!key)return;
+ // Choosing a horde swatch immediately applies its base colour. The shade
+ // picker stays open so a lighter or darker variant can then be chosen.
+ if(/^chHorde[123](?:Secondary)?Color$/.test(key)){
+   colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true;
+   blueprints[key]=Number(button.dataset.color);
+   delete button.dataset.lastShade;
+   refreshEditor();
+ }
  const base=new THREE.Color(Number(button.dataset.color)),white=new THREE.Color(0xffffff),black=new THREE.Color(0x000000);
  const shades=[base.clone().lerp(white,.72),base.clone().lerp(white,.38),base.clone(),base.clone().lerp(black,.22),base.clone().lerp(black,.45),base.clone().lerp(black,.65)].map(c=>c.getHex());
  const popup=document.createElement("div");popup.className="color-shades-popup";popup.setAttribute("role","group");popup.setAttribute("aria-label",button.title+" shades, light to dark");
@@ -3828,6 +3836,7 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
+
 
 
 

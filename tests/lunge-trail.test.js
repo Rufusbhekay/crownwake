@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../vendor/three.module.js';
+import {createLungeTrails} from '../lunge-trail.js';
+
+function actor(color){const object=new THREE.Group();object.userData={alive:true,damageMaterials:[{baseColor:new THREE.Color(color)}],lunging:false};return object}
+function setup(capacity=48){const scene=new THREE.Group(),camera=new THREE.PerspectiveCamera();camera.position.set(2,3,4);camera.lookAt(0,0,0);camera.updateMatrixWorld();return {scene,camera,trails:createLungeTrails(scene,{capacity}),options:{isLunging:a=>a.userData.lunging}}}
+test('CH and EN streaks follow only lunges and fade after motion stops',()=>{
+ const {scene,camera,trails,options}=setup(),ch=actor(0x3355aa),en=actor(0xba2535);
+ trails.update([ch,en],camera,.016,options);ch.position.x+=1;en.position.x-=1;
+ trails.update([ch,en],camera,.016,options);assert.equal(scene.children.length,0);
+ ch.userData.lunging=en.userData.lunging=true;ch.position.x+=1;en.position.x-=1;
+ trails.update([ch,en],camera,.016,options);assert.equal(scene.children.length,2);
+ assert.ok(scene.children.every(m=>m.visible&&m.material.uniforms.alpha.value>0));
+ assert.equal(scene.children[0].material.uniforms.tint.value.getHex(),0x3355aa);
+ assert.equal(scene.children[1].material.uniforms.tint.value.getHex(),0xba2535);
+ const alpha=scene.children[0].material.uniforms.alpha.value;
+ ch.userData.lunging=en.userData.lunging=false;trails.update([ch,en],camera,.05,options);
+ assert.ok(scene.children[0].material.uniforms.alpha.value<alpha);
+ trails.update([ch,en],camera,.1,options);assert.ok(scene.children.every(m=>!m.visible));
+ trails.dispose();assert.equal(scene.children.length,0);
+});
+test('trail pool is bounded, reused, and hidden for reduced motion or pause',()=>{
+ const {scene,camera,trails,options}=setup(1),a=actor(0xffaa00),b=actor(0x00aaff);
+ a.userData.lunging=b.userData.lunging=true;trails.update([a,b],camera,.016,options);
+ a.position.x++;b.position.x++;trails.update([a,b],camera,.016,options);
+ assert.equal(scene.children.length,1);assert.equal(scene.children.filter(m=>m.visible).length,1);
+ trails.update([a,b],camera,.016,{...options,reducedMotion:true});assert.equal(scene.children[0].visible,false);
+ a.position.x++;trails.update([a,b],camera,.016,options);assert.equal(scene.children.length,1);assert.equal(scene.children[0].visible,true);
+ trails.update([a,b],camera,.016,{...options,enabled:false});assert.equal(scene.children[0].visible,false);
+ trails.dispose();
+});

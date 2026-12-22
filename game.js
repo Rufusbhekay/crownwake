@@ -1,3 +1,4 @@
+import {createLungeTrails} from "./lunge-trail.js?v=1";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=1";
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
@@ -72,6 +73,7 @@ const COLORS = { player: 0x35c9c2, playerDark: 0x4383bd, coral: 0xef6d78, amber:
 const GROUND_Y=.015;
 const battle = new THREE.Group(), overview = new THREE.Group();
 scene.add(battle, overview); overview.visible = false;
+const lungeTrails=createLungeTrails(battle);
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 const spawnProjection=new THREE.Matrix4(),spawnFrustum=new THREE.Frustum(),spawnSphere=new THREE.Sphere(new THREE.Vector3(),1.5);
 const hoverable = [];
@@ -3852,6 +3854,8 @@ function loop(now){
   if(selectedPlacement)gizmo.update();
   updateDestinationMarkers();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
+  camera.updateMatrixWorld();
+  lungeTrails.update([...followers,...enemyUnits],camera,frame,{enabled:mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag),reducedMotion,isLunging:actor=>actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive)});
   renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   updateHordeOverhead();
   if(now-fpsAt>500){

@@ -14,23 +14,26 @@ function createPart(source){
   const {min,max}=geometry.boundingBox;
   const weights=new Float32Array(samples);
   const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,
+    transparent:true,depthWrite:false,stencilWrite:true,stencilWriteMask:0,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,
     uniforms:{
-      weights:{value:weights},primary:{value:new THREE.Color()},secondary:{value:new THREE.Color()},
+      weights:{value:weights},primary:{value:new THREE.Color()},secondary:{value:new THREE.Color()},effect:{value:new THREE.Color()},emission:{value:new THREE.Color()},gradientMatrix:{value:new THREE.Matrix4()},
       bounds:{value:new THREE.Vector2(min.y,Math.max(.0001,max.y-min.y))},start:{value:0}
     },
     vertexShader:`
       uniform float weights[${samples}];
       uniform vec2 bounds;
       uniform float start;
-      uniform vec3 primary,secondary;
+      uniform vec3 primary,secondary,effect,emission;
+      uniform mat4 gradientMatrix;
       varying vec4 trail;
       void main(){
-        float height=(position.y-bounds.x)/bounds.y;
+        float height=((gradientMatrix*vec4(position,1.)).y-bounds.x)/bounds.y;
         float t=clamp((height-start)/max(.0001,1.0-start),0.,1.);
         vec3 n=normalize(mat3(instanceMatrix)*normal);
         float light=.68+.32*max(0.,dot(n,normalize(vec3(-.4,1.,.3))));
-        trail=vec4(mix(secondary,primary,t)*light,weights[gl_InstanceID]);
+        float bodyFade=1.-t;
+        vec3 tint=clamp(mix(secondary,primary,t)+(effect-primary)*bodyFade,0.,1.);
+        trail=vec4(tint*light+emission*bodyFade,weights[gl_InstanceID]);
         gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
@@ -46,7 +49,9 @@ function createPart(source){
   mesh.frustumCulled=false;
   mesh.raycast=()=>{};
   mesh.count=0;
-  return {mesh,weights,previous:new THREE.Matrix4(),current:new THREE.Matrix4(),
+  const mask=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp}));
+  mask.userData.trailDepthMask=true;mask.renderOrder=-1;mask.raycast=()=>{};mask.castShadow=false;mask.receiveShadow=false;
+  return {mesh,mask,weights,previous:new THREE.Matrix4(),current:new THREE.Matrix4(),
     poses:Array.from({length:samples},()=>new THREE.Matrix4())};
 }
 
@@ -58,14 +63,15 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
   const small=new THREE.Vector3(),large=new THREE.Vector3(),scale=new THREE.Vector3();
   const first=new THREE.Quaternion(),lastRotation=new THREE.Quaternion(),rotation=new THREE.Quaternion();
   function destroy(item){
-    for(const {mesh} of item.parts){
+    for(const {mesh,mask} of item.parts){
+      mask.removeFromParent();mask.material.dispose();
       scene.remove(mesh);
       mesh.dispose();
       mesh.material.dispose(); // geometry belongs to the soldier
     }
   }
   function release(actor,item){
-    for(const {mesh} of item.parts){mesh.visible=false;mesh.count=0}
+    for(const {mesh,mask} of item.parts){mesh.visible=false;mesh.count=0;mask.removeFromParent()}
     item.sources=null;
     item.visual=null;
     active.delete(actor);
@@ -73,7 +79,7 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
   }
   function acquire(actor,visual){
     const sources=[];
-    visual.traverseVisible(m=>{if(m.isMesh&&m.geometry.attributes.position)sources.push(m)});
+    visual.traverseVisible(m=>{if(m.isMesh&&!m.userData.trailDepthMask&&m.geometry.attributes.position)sources.push(m)});
     if(!sources.length)return;
     let item=free.pop();
     if(item&&(item.parts.length!==sources.length||item.parts.some((p,i)=>p.mesh.geometry!==sources[i].geometry))){
@@ -86,6 +92,7 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
     }
     item.visual=visual;
     item.sources=sources;
+    item.parts.forEach((part,i)=>sources[i].add(part.mask));
     item.head=item.size=item.elapsed=0;
     active.set(actor,item);
     return item;
@@ -166,6 +173,11 @@ export function createLungeTrails(scene,{capacity=48,lifetime=.14}={}){
         const source=item.sources[i].material,mat=Array.isArray(source)?source[0]:source;
         uniforms.primary.value.copy(mat.userData.chPrimaryUniform?.value??mat.color);
         uniforms.secondary.value.copy(mat.userData.chSecondaryUniform?.value??uniforms.primary.value);
+        uniforms.effect.value.copy(mat.color??uniforms.primary.value);
+        if(mat.emissive)uniforms.emission.value.copy(mat.emissive).multiplyScalar(mat.emissiveIntensity??0);else uniforms.emission.value.setRGB(0,0,0);
+        const gradient=item.sources[i].userData.bodyGradientBounds;
+        if(gradient){uniforms.bounds.value.set(gradient.bottom,gradient.height);uniforms.gradientMatrix.value.copy(item.sources[i].userData.bodyGradientMatrix)}
+        else{uniforms.gradientMatrix.value.identity();const bounds=item.sources[i].geometry.boundingBox;uniforms.bounds.value.set(bounds.min.y,Math.max(.0001,bounds.max.y-bounds.min.y))}
         uniforms.start.value=gradientStart(actor);
         for(let j=0;j<item.size;j++){
           const slot=(item.head+j)%samples;

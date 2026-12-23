@@ -24,6 +24,7 @@ export function prepareBodyGradient(visual,gradientStart={value:0},baseIntensity
   if(bounds.isEmpty())return;
   const bottom=bounds.min.y,height=Math.max(.0001,bounds.max.y-bottom);
   for(const {mesh,matrix} of meshes){
+    mesh.userData.bodyGradientMatrix=matrix;mesh.userData.bodyGradientBounds={bottom,height};
     for(const material of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
       if(!material?.color||!material.emissive)continue;
       const baseColor=material.color.clone(),baseEmissive=material.emissive.clone().multiplyScalar(baseIntensity??material.emissiveIntensity??1);
@@ -74,6 +75,15 @@ export function bodyEffectPulse(now,start,duration){
   if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)return 0;
   const age=now-start;if(age<0||age>=duration)return 0;
   return (.5+.5*Math.cos(age*Math.PI*2))*Math.min(1,(duration-age)/.2);
+}
+export function prioritizedBodyEffect(now,{damageAt,damage,healthAt,health,invincibleActive,invincible,drinkActive,drink,clickActive,click,clickStrength=0}){
+  const active=(start,config)=>Number.isFinite(start)&&Number.isFinite(config?.duration)&&now>=start&&now-start<config.duration;
+  if(active(damageAt,damage))return {config:damage,amount:bodyEffectPulse(now,damageAt,damage.duration)*.32};
+  if(active(healthAt,health))return {config:health,amount:bodyEffectPulse(now,healthAt,health.duration)*.35};
+  if(invincibleActive)return {config:invincible,amount:.35};
+  if(drinkActive)return {config:drink,amount:.35};
+  if(clickActive)return {config:click,amount:clickStrength*.35};
+  return null;
 }
 let labelTexture;
 
@@ -225,20 +235,21 @@ export function updateSoldierFeedback(actor,selected,now,camera,viewportHeight,s
   if(selected&&!data.bodyWasSelected)data.bodyClickAt=now;
   data.bodyWasSelected=selected;
   const clickStrength=joining?strength:selected?bodyEffectPulse(now,data.bodyClickAt,click.duration):0;
-  const healStrength=bodyEffectPulse(now,data.bodyHealAt,health.duration);
-  const drinkStrength=bodyEffectPulse(now,effects.drinkAt,drink.duration);
-  const hit=bodyEffectPulse(now,data.bodyDamageAt,damage.duration);
   const invincible=effects.invincible??defaults.damage;
-  const invincibleStrength=effects.invincibleActive?(.5+.5*Math.sin(now*5)):0;
-  const blended=[{config:click,amount:clickStrength*.35},{config:damage,amount:hit*.32},{config:health,amount:healStrength*.35},{config:drink,amount:drinkStrength*.35},{config:invincible,amount:invincibleStrength*.35}];
+  const effect=effects.preview??prioritizedBodyEffect(now,{
+    damageAt:data.bodyDamageAt,damage,healthAt:data.bodyHealAt,health,
+    invincibleActive:effects.invincibleActive,invincible,
+    drinkActive:effects.drinkPreview||effects.drinkActive,drink,
+    clickActive:joining||selected,click,clickStrength
+  });
   for(const {material,baseColor,baseEmissive} of data.damageMaterials){
     if(baseColor){
       material.color.copy(baseColor);
-      for(const effect of blended)if(effect.amount>0)material.color.lerp(effectColor(effect.config.color),Math.min(1,effect.amount*effect.config.intensity));
+      if(effect?.amount>0)material.color.lerp(effectColor(effect.config.color),Math.min(1,effect.amount*effect.config.intensity));
     }
     if(baseEmissive){
       material.emissive.copy(baseEmissive);let emission=.12;
-      for(const effect of blended)if(effect.amount>0){
+      if(effect?.amount>0){
         const amount=Math.min(1,effect.amount*effect.config.glow);
         material.emissive.lerp(effectColor(effect.config.color),amount);
         emission+=amount*2;

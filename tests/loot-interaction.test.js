@@ -91,3 +91,11 @@ test("new move orders clear loot assignments and stale routes",()=>{
  assert.equal(isAssignedLootAttacker(anchor,worker),false);assert.equal(worker.userData.lootSlam,null);
  assert.equal(worker.userData.lootStrikeTarget,null);assert.equal(worker.userData.obstacleRoute,null);
 });
+
+test("loot charge speed controls distance travelled before impact",async()=>{
+  const {advanceLootSlam}=await import("../loot-interaction.js");
+  const pos={x:0,z:0},box={minX:10,maxX:12,minZ:-1,maxZ:1},half={x:.2,z:.2};
+  const slow=advanceLootSlam({phase:"charge"},pos,box,half,.1,[],7);
+  const fast=advanceLootSlam({phase:"charge"},pos,box,half,.1,[],14);
+  assert.ok(fast.x>slow.x);assert.equal(fast.hit,false);assert.equal(slow.hit,false);
+});

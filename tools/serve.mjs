@@ -1,3 +1,4 @@
+import { serveLobby } from "./lobby.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -44,6 +45,7 @@ function send(response, status, body, contentType = "text/plain; charset=utf-8")
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? "/", `http://${request.headers.host ?? host}`);
+    if (url.pathname === "/api/room") return await serveLobby(request, (status, body, type) => send(response, status, body, type));
     const relativePath = decodeURIComponent(url.pathname === "/" ? "index.html" : url.pathname.slice(1));
     let filePath = resolve(projectRoot, relativePath);
 
@@ -74,7 +76,7 @@ server.on("error", error => {
 });
 
 server.listen(port, host, () => {
-  console.log(`Crownwake is running at http://${host}:${port}/`);
+  console.log(`Horde is running at http://${host}:${port}/`);
   console.log("Press Ctrl+C to stop the local server.");
 });
 

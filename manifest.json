@@ -1,13 +1,13 @@
 {
-  "name": "Crownwake",
-  "short_name": "Crownwake",
+  "name": "Horde",
+  "short_name": "Horde",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#adc4c7",
-  "theme_color": "#adc4c7",
+  "background_color": "#0e2b35",
+  "theme_color": "#0e2b35",
   "icons": [
-    { "src": "./assets/favicon.png", "sizes": "2048x2048", "type": "image/png" }
+    { "src": "./assets/horde-icon.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

@@ -21,7 +21,7 @@ export function installLevel(storage,level,backup){
 
 export function validateLevel(data,builtins,parseSettings){
   const fail=message=>{throw new Error(message)};
-  if(data?.format!=="crownwake-level"||data.version!==1)fail("Unsupported Crownwake level.");
+  if(data?.format!=="crownwake-level"||data.version!==1)fail("Unsupported Horde level.");
   const {settings,models,scene}=data;
   if(!settings||typeof settings!=="object"||Array.isArray(settings)||!Object.keys(settings).length)fail("Missing editor settings.");
   const parsed=parseSettings(settings);

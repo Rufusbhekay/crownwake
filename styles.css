@@ -371,3 +371,318 @@ body{position:relative;overflow:visible;height:100dvh}
 .editor-subgroup-content > .editor-toggle + .editor-control { margin-top: 18px; }
 .editor-summary-label { flex: 1; }
 .editor-subgroup > summary::after, .editor-group > summary::after { flex: none; margin-left: 12px; }
+
+.preview-performance:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0;padding:12px;background:#e4eae0;border:1px solid #c9d6c9;border-radius:6px;font:12px system-ui}.preview-performance strong{font-size:16px;color:#294e4b}.preview-performance small{flex-basis:100%;color:#63736f}.preview-performance button{margin-left:auto;border:1px solid #c9d6c9;border-radius:4px;background:#fff;padding:7px;cursor:pointer}
+
+
+/* Horde — shared roster, field guide and two-player lobby */
+#title-screen {
+  --teal:#057a73;--ink:#1c3041;--gray:#586a7c;--orange:#df671c;--line:#1f4a6824;
+  --side:clamp(248px,22vw,345px);--pad:clamp(20px,3vw,66px);
+  display:block;text-align:left;padding:0;isolation:isolate;overscroll-behavior:contain;
+  font:500 15px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse at 51% 21%,#fff 2%,transparent 65%),linear-gradient(125deg,#dde6e7,#f4f3f7 48%,#dfe6ec);
+  backdrop-filter:none;scrollbar-width:thin;
+}
+#title-screen [hidden]{display:none!important}
+#title-screen::before {
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#4c7f8d10 1px,transparent 1px),linear-gradient(#4c7f8d10 1px,transparent 1px);
+  background-size:52px 52px;mask-image:linear-gradient(120deg,#000,transparent 56%,#000);
+}
+#title-screen button {
+  border:0;padding:0;margin:0;background:none;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:transform .14s cubic-bezier(.23,1,.32,1),background-color .16s,box-shadow .16s;
+}
+#title-screen button:disabled {cursor:default}
+#title-screen :focus-visible {outline:3px solid var(--teal);outline-offset:3px}
+#title-screen :is(i[data-symbol],span[data-symbol]){display:inline-flex;justify-content:center;align-items:center}
+#title-screen :is([data-symbol],.hq-tools,#menu-horde-stats) svg {
+  width:1.35em;height:1.35em;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;
+}
+#title-screen :is(h1,h2,h3,p){margin:0;text-shadow:none;max-width:none}
+#title-screen :is(h1,h2,h3,.hq-action,.hq-roster strong) {
+  font-family:"Bahnschrift","Arial Narrow",system-ui,sans-serif;font-weight:800;text-transform:uppercase;
+}
+.hq-top {
+  height:clamp(72px,9.5vh,96px);padding:env(safe-area-inset-top) var(--pad) 0;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  border-bottom:1px solid var(--line);background:#ffffffad;
+}
+#title-screen #title {font-size:clamp(26px,2.3vw,40px);letter-spacing:.06em;display:flex;align-items:center;gap:11px;line-height:1}
+#title svg {width:1.18em;fill:var(--teal)}
+.hq-top nav,.hq-tools,.hq-balance,.hq-actions {display:flex;align-items:center}
+.hq-top nav{height:100%;gap:clamp(18px,3vw,65px)}
+#title-screen nav button {
+  position:relative;height:100%;display:flex;align-items:center;gap:10px;
+  color:var(--gray);font-weight:700;font-size:clamp(14px,1.06vw,18px);
+}
+#title-screen nav button[aria-pressed=true]{color:var(--teal)}
+#title-screen nav button[aria-pressed=true]::after {
+  content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--teal);
+}
+.hq-tools {gap:8px;justify-self:end}
+#title-screen .hq-tools button,#title-screen #spin-stage {
+  color:#314859;display:grid;place-items:center;border:1px solid var(--line);
+  border-radius:10px;background:#fdfefed9;width:42px;height:42px;
+}
+.hq-balance {gap:9px;padding-right:18px;margin-right:9px;border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+.hq-balance i{width:19px;height:19px;border-radius:50%;border:2px solid #d99120;box-shadow:0 2px #b4792b,inset 0 0 0 2px #ffeb8c;background:linear-gradient(135deg,#ffe76a,#efa215)}
+.hq-body {
+  position:relative;display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);
+  grid-template-rows:1fr auto;align-items:center;
+  min-height:calc(100% - clamp(72px,9.5vh,96px));
+  padding:clamp(24px,4vh,60px) var(--pad) max(5vh,env(safe-area-inset-bottom));
+  margin:auto;max-width:1920px;
+}
+.hq-label,.hq-count,.hq-roster small,.hq-player small,#title-screen .hq-card h3 {
+  text-transform:uppercase;font:700 11px/1.3 "Bahnschrift",system-ui,sans-serif;letter-spacing:.16em;
+}
+.hq-roster{position:relative;z-index:1}
+#title-screen .hq-roster h2 {
+  color:var(--teal);font-size:clamp(24px,1.95vw,34px);line-height:1.12;letter-spacing:.095em;
+  display:flex;align-items:center;gap:11px;
+}
+#title-screen .hq-roster h2 svg{width:1.05em;height:1.05em}
+#title-screen .hq-roster>p {color:var(--gray);margin:6px 0 clamp(16px,3.4vh,42px) clamp(37px,2.9vw,50px)}
+#horde-choices {display:grid;gap:clamp(8px,1.45vh,20px)}
+#title-screen #horde-choices button,.hq-card,.hq-count {
+  background:linear-gradient(104deg,#fffffffa,#ffffff9e);
+  border:1px solid #fff;box-shadow:0 8px 24px #1b3b5010,0 1px 2px #1b3b5014;border-radius:13px;
+}
+#title-screen #horde-choices button {
+  display:flex;align-items:center;gap:clamp(10px,1.1vw,20px);padding:8px 12px 8px 9px;
+  min-height:clamp(70px,11.6vh,112px);text-align:left;position:relative;
+}
+#title-screen #horde-choices button[aria-pressed=true] {
+  border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange),0 8px 20px #d6852621;background:#fff;
+}
+.hq-roster strong,.hq-player strong {font-size:clamp(16px,1.22vw,22px);letter-spacing:.045em;display:block}
+.hq-roster small,.hq-player small {display:flex;color:var(--gray);align-items:center;gap:6px;font-size:10px;margin-top:4px}
+.hq-roster small:before {content:"";width:7px;height:7px;background:var(--tint);border-radius:50%}
+#horde-choices button>i {display:none}
+#horde-choices [aria-pressed=true]>i {
+  display:block;margin-left:auto;writing-mode:vertical-rl;background:var(--teal);color:white;
+  font:750 9px/1 system-ui;letter-spacing:.13em;text-transform:uppercase;padding:8px 4px;border-radius:4px;
+}
+.hq-count {display:flex;align-items:center;gap:10px;padding:11px 14px;margin-top:clamp(12px,2.3vh,28px);font-size:10px;color:var(--gray);border-radius:8px}
+.hq-code {margin-left:auto;width:45px;height:13px;background:repeating-linear-gradient(90deg,#34455480 0 2px,transparent 2px 3px,#34455480 3px 4px,transparent 4px 7px,#34455480 7px 8px,transparent 8px 10px)}
+#horde-choices button[value="1"],.hq-squad[data-id="1"]{--tint:#dc2446}
+#horde-choices button[value="2"],.hq-squad[data-id="2"]{--tint:#00a9ad}
+#horde-choices button[value="3"],.hq-squad[data-id="3"]{--tint:#7958db}
+#horde-choices button[value="4"],.hq-squad[data-id="4"]{--tint:#eb8325}
+.hq-squad {
+  --tint:#acc1c7;position:relative;display:block;font-size:clamp(52px,min(5vw,9.5vh),80px);width:1.12em;height:1em;
+  background:linear-gradient(150deg,#fff,color-mix(in srgb,var(--tint) 13%,#e1eaeb));border-radius:7px;flex:none;
+}
+.hq-squad i {
+  position:absolute;display:block;width:.185em;height:.49em;
+  background:linear-gradient(to top,#667071,transparent 90%),linear-gradient(90deg,var(--tint) 59%,color-mix(in srgb,var(--tint),#13152b 35%) 59%);
+  clip-path:polygon(0 8%,42% 0,100% 8%,100% 93%,60% 100%,0 93%);
+}
+.hq-squad i:after {content:"";position:absolute;inset:0 0 84%;background:color-mix(in srgb,var(--tint),white 25%);clip-path:polygon(0 45%,42% 0,100% 50%,60% 100%)}
+.hq-squad i:nth-child(1){left:33%;top:10%}
+.hq-squad i:nth-child(2){left:57%;top:15%}
+.hq-squad i:nth-child(3){left:12%;top:29%}
+.hq-squad i:nth-child(4){left:70%;top:36%}
+.hq-squad i:nth-child(5){left:40%;top:43%}
+.hq-preview {text-align:center;min-width:0}
+.hq-caption{position:relative;z-index:1}
+#selected-horde-tag {display:inline-flex;align-items:center;gap:12px;color:#ad4f16;letter-spacing:.23em}
+#selected-horde-tag:before,#selected-horde-tag:after {content:"";width:32px;height:1px;background:#de8347}
+#title-screen #selected-horde-name {font-size:clamp(34px,min(4.2vw,6.6vh),80px);letter-spacing:.01em;line-height:1.1;margin:6px 0 3px}
+#selected-horde-description{font-size:clamp(14px,1.1vw,18px);color:var(--gray)}
+.hq-stage {position:relative;height:clamp(260px,50vh,740px);margin:0 -1%;isolation:isolate}
+.hq-stage:before {
+  content:"";position:absolute;inset:38% 1% 5%;z-index:-1;
+  background:radial-gradient(ellipse,#1f39447a,transparent 66%);filter:blur(13px);
+}
+#menu-stage {width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+#menu-stage:active{cursor:grabbing}
+#title-screen .hq-stage button {
+  position:absolute;top:40%;display:grid;place-items:center;
+  width:42px;height:42px;border-radius:50%;background:#fffe;color:var(--teal);box-shadow:0 3px 14px #172e431a;
+}
+#title-screen #prev-horde{left:3%}
+#title-screen #next-horde{right:3%}
+#title-screen #spin-stage{right:6%;bottom:2%;top:auto;border-radius:50%}
+#hq-index {display:flex;gap:7px;justify-content:center}
+#hq-index i {height:4px;width:22px;background:#c8d3d7;border-radius:8px}
+#hq-index .current {background:var(--orange)}
+.hq-actions {grid-column:2;gap:12px;justify-content:center;padding-top:clamp(16px,2.8vh,38px)}
+#title-screen .hq-action {
+  display:inline-flex;justify-content:center;align-items:center;gap:11px;min-height:54px;padding:0 25px;
+  background:#087973;color:#fff;border-radius:10px;letter-spacing:.055em;border:1px solid #006761;
+  box-shadow:0 4px #075653,0 10px 20px #1546431c;white-space:nowrap;font-size:clamp(14px,1.07vw,19px);
+}
+#title-screen .hq-hot {background:linear-gradient(#ffb44b,#ff9835);color:#332619;border-color:#e68b2d;box-shadow:0 4px #bf601d,0 10px 20px #b35c221f}
+.hq-card {padding:clamp(18px,1.8vw,34px);min-width:0;position:relative}
+#hq-info{width:80%;box-sizing:border-box;justify-self:end}
+#title-screen .hq-card h3{font-size:12px;color:var(--teal);display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.hq-card h3:after {content:"";height:1px;background:var(--line);flex:1}
+#menu-horde-stats {display:grid;gap:clamp(12px,2.35vh,28px)}
+#menu-horde-stats>div {display:grid;align-items:center;grid-template-columns:23px 1fr auto;gap:5px 7px;font-size:15px;font-weight:650}
+#menu-horde-stats svg{grid-row:span 2;color:var(--teal)}
+#menu-horde-stats strong {font-size:17px;font-variant-numeric:tabular-nums}
+#menu-horde-stats small {font-size:11px;color:var(--gray)}
+.hq-meter{height:6px;grid-column:2/4;background:#dbe3e6;mask:repeating-linear-gradient(90deg,black 0 calc(10% - 3px),transparent calc(10% - 3px) 10%)}
+.hq-meter b {height:100%;display:block;background:linear-gradient(90deg,#087b73,#31b2a2)}
+.hq-items {margin-top:clamp(22px,4vh,50px)}
+#item-choices {display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#title-screen #item-choices button {background:#e9edef;border-radius:10px;display:grid;place-items:center;aspect-ratio:1;position:relative;border:1px solid #d9e2e6}
+#title-screen #item-choices button[aria-pressed=true]{background:#fff;border-color:var(--orange);box-shadow:0 0 0 1px var(--orange)}
+#item-choices svg {width:65%;transform:rotate(13deg);filter:drop-shadow(1px 2px 1px #19375240)}
+#item-info {margin-top:14px;min-height:76px}
+#title-screen .hq-card p {font-size:14px;color:var(--gray);line-height:1.45;margin-top:4px}
+.hq-row,.hq-player {display:flex;align-items:center;gap:13px;text-align:left}
+.hq-row {margin-top:19px}
+.hq-row i {color:var(--teal);width:30px;flex:none;font-size:18px}
+#title-screen .hq-player{width:100%;margin-bottom:17px}
+.hq-player>i{margin-left:auto;color:var(--teal)}
+.hq-player .hq-squad{font-size:43px}
+#room-form{display:grid;gap:13px}
+#room-code{width:100%;color:var(--ink);border:1px solid #aec3c4;background:#fff;border-radius:8px;font:bold 23px/1.1 monospace;text-transform:uppercase;text-align:center;letter-spacing:.26em;padding:13px}
+#title-screen #room-menu .hq-action{width:100%;font-size:14px;min-height:46px}
+#title-screen #room-status{margin-top:19px;font-size:13px}
+#title-screen #copy-room{font:bold 24px monospace;letter-spacing:.16em;display:flex;align-items:center;color:var(--teal);margin:5px 0 18px;gap:8px}
+#copy-room i{font-size:15px}
+#title-screen.in-room :is(#prev-horde,#next-horde,#room-change>i,#hq-index){visibility:hidden}
+@media(hover:hover) and (pointer:fine) {
+  #title-screen button:enabled:hover {transform:translateY(-2px);filter:brightness(1.04)}
+  #title-screen nav button:hover {color:var(--teal)}
+}
+#title-screen button:enabled:active {transform:scale(.97)}
+@media(max-width:1100px),(max-height:710px) {
+  #title-screen {--pad:20px;--side:228px}
+  .hq-body {padding-block:18px 26px}
+  #title-screen .hq-action{min-height:48px;padding-inline:18px}
+  #title-screen #horde-choices button{min-height:64px;padding:6px 8px}
+  .hq-squad {font-size:46px}
+  .hq-card {padding:16px}
+  #menu-horde-stats {gap:13px}
+  .hq-items{margin-top:20px}
+  #title-screen .hq-card h3{margin-bottom:15px}
+  .hq-roster strong{font-size:15px}
+  .hq-stage{height:min(48vh,44vw)}
+  #title-screen .hq-roster>p{margin-bottom:13px}
+  #title-screen #horde-choices button>i{font-size:8px;padding:6px 4px}
+  .hq-count{margin-top:12px}
+  #menu-horde-stats>div{font-size:14px;gap:3px}
+  #title-screen .hq-card p {font-size:13px}
+}
+@media(max-width:900px),(max-aspect-ratio:1/1) {
+  #title-screen {--pad:clamp(13px,4vw,24px);--dock:calc(66px + env(safe-area-inset-bottom));padding-bottom:var(--dock)}
+  .hq-top {display:flex;justify-content:space-between;height:calc(57px + env(safe-area-inset-top))}
+  #title-screen #title {font-size:23px;gap:7px}
+  #title-screen .hq-tools button {width:36px;height:36px;border-radius:8px}
+  .hq-balance {gap:5px;padding-right:9px;margin-right:0;font-size:14px}
+  .hq-top nav {
+    position:fixed;z-index:4;left:0;right:0;bottom:0;height:var(--dock);padding-bottom:env(safe-area-inset-bottom);
+    background:#f9fcfd;border-top:1px solid var(--line);justify-content:space-evenly;gap:0;
+  }
+  #title-screen nav button {flex:1;flex-direction:column;justify-content:center;gap:4px;font-size:12px}
+  #title-screen nav button[aria-pressed=true]{background:#0c9e9210}
+  #title-screen nav button[aria-pressed=true]:after {top:0;bottom:auto}
+  #title-screen nav button svg {font-size:15px}
+  .hq-body {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:space-evenly;max-width:630px;
+    min-height:calc(100% - 57px - env(safe-area-inset-top));padding:10px var(--pad) 16px;gap:12px;
+  }
+  .hq-preview {order:-1}
+  #title-screen .hq-roster :is(h2,p,.hq-count),#horde-choices button>i,
+  #title-screen #horde-choices [aria-pressed=true]>i,#hq-index,#hq-info>h3{display:none}
+  #title-screen #selected-horde-name {font-size:clamp(23px,3.65vh,36px);margin:2px 0}
+  #selected-horde-tag{font-size:10px}
+  #selected-horde-description{font-size:13px}
+  .hq-stage {height:clamp(162px,30dvh,390px);margin:0 -3%}
+  #title-screen .hq-stage button {height:36px;width:36px}
+  #title-screen #spin-stage{width:32px;height:32px;right:4%}
+  #horde-choices {grid-template-columns:repeat(4,1fr);gap:6px}
+  #title-screen #horde-choices button {flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 1px}
+  .hq-squad {font-size:clamp(35px,5.4dvh,60px);background:transparent}
+  .hq-roster strong{font-size:clamp(10px,2.75vw,14px);letter-spacing:.02em}
+  .hq-roster small{display:none}
+  #menu-horde-stats {grid-template-columns:1fr 1fr;gap:12px 21px}
+  #menu-horde-stats>div {font-size:13px;grid-template-columns:18px 1fr auto}
+  #menu-horde-stats strong{font-size:13px}
+  #menu-horde-stats strong small{font-size:10px}
+  #menu-horde-stats svg{width:16px}
+  .hq-meter{height:5px}
+  .hq-card{padding:13px}
+  #hq-info{align-self:center}
+  .hq-actions {padding-top:1px}
+  #title-screen .hq-actions .hq-action{flex:1;min-height:47px;font-size:clamp(12px,3.25vw,16px);gap:7px;padding:0}
+  .hq-items{display:none}
+  #title-screen:not([data-view="play"]) .hq-roster{display:none}
+  #title-screen:not([data-view="play"]) .hq-stage{height:clamp(118px,22dvh,260px)}
+  #title-screen:not([data-view="play"]) #selected-horde-description{display:none}
+  #room-form {grid-template-columns:1fr 1fr}
+  #room-form :is(input,label){grid-column:1/-1}
+  #room-menu .hq-player{margin-bottom:10px}
+  #title-screen #room-status{margin-top:13px}
+  #title-screen .hq-card h3{margin-bottom:10px}
+  .hq-row{margin-top:10px;gap:8px}
+  #title-screen .hq-card .hq-row p{margin:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #title-screen button{transition:none}
+  #title-screen button:enabled:is(:hover,:active){transform:none}
+}
+
+#title-screen[data-view=guide] #horde-select {display:none}
+#title-screen[data-view=guide] #hq-info {grid-row:1;grid-column:3}
+#title-screen[data-view=guide] #hq-info>h3,#title-screen[data-view=guide] #menu-horde-stats {display:none}
+#title-screen[data-view=guide] .hq-items {display:block;margin-top:0}
+#title-screen[data-view=guide] #menu-guide {grid-column:1;grid-row:1}
+#title-screen[data-view=guide] .hq-preview {grid-column:2}
+#title-screen[data-view=guide] #item-choices {grid-template-columns:1fr 1fr;gap:12px}
+#title-screen[data-view=guide] #item-choices svg {width:51%}
+#title-screen[data-view=guide] :is(#prev-horde,#next-horde,#hq-index){display:none}
+#title-screen[data-view=guide] #item-info {min-height:90px}
+#title-screen[data-view=guide] #item-info b {font-size:20px}
+#title-screen[data-view=room] .hq-caption h2 {font-size:clamp(26px,3.2vw,46px)}
+#title-screen.in-room .hq-roster{opacity:.7}
+#title-screen.in-room #selected-horde-name {font-size:clamp(20px,2.7vw,48px)}
+@media(max-width:900px),(max-aspect-ratio:1/1) {
+  #title-screen[data-view=guide] #item-choices {display:flex;gap:9px}
+  #title-screen[data-view=guide] #item-choices button {width:clamp(38px,12vw,60px)}
+  #title-screen[data-view=guide] #item-choices svg {width:67%}
+  #title-screen[data-view=guide] #item-info{min-height:0;margin-top:9px}
+  #title-screen[data-view=guide] #item-info b{font-size:15px}
+  #title-screen[data-view=guide] #menu-guide {order:0}
+  #title-screen[data-view=guide] #hq-info {order:1}
+  #title-screen[data-view=guide] .hq-actions{order:2}
+  #title-screen[data-view=guide] #menu-stage{touch-action:pan-y}
+  #title-screen[data-view=guide] .hq-stage{height:clamp(112px,19dvh,220px)}
+  #title-screen[data-view=guide] .hq-row {gap:6px;font-size:14px}
+  #title-screen[data-view=guide] .hq-row b{margin-right:6px}
+  #title-screen[data-view=guide] .hq-row p {display:inline}
+  #title-screen #room-menu .hq-action{font-size:12px;padding-inline:8px}
+  #title-screen .hq-top nav{z-index:6}
+  #title-screen[data-view=play] .hq-actions{gap:9px}
+}
+@media(max-width:900px) and (max-height:700px){
+  #title-screen {--dock:calc(56px + env(safe-area-inset-bottom))}
+  .hq-body{gap:7px;padding-block:5px 12px}
+  .hq-stage{height:27vh}
+  #title-screen .hq-stage button{height:30px;width:30px}
+  #title-screen .hq-actions .hq-action{min-height:41px}
+  .hq-card{padding:10px}
+  #menu-horde-stats{gap:7px 14px}
+  #title-screen #selected-horde-description{display:none}
+  #title-screen .hq-actions .hq-action{padding:0 5px;letter-spacing:.01em}
+}
+
+/* Segmented stat meters */
+#menu-horde-stats .hq-meter{position:relative;width:160px;height:26px;overflow:hidden;mask:none;transform:skewX(-12deg);border:3px solid #12202b;background:#123b55;box-shadow:0 2px 0 #809196}
+#menu-horde-stats .hq-meter b{display:block;height:100%;background:linear-gradient(#40e9f1 0 48%,#078bd8 49% 100%);transition:width 450ms cubic-bezier(.22,1,.36,1)}
+#menu-horde-stats [data-stat=attack] .hq-meter{background:#651d2b}
+#menu-horde-stats [data-stat=attack] .hq-meter b{background:linear-gradient(#ff4c63 0 48%,#f01728 49% 100%)}
+#menu-horde-stats [data-stat=health] .hq-meter{background:#145526}
+#menu-horde-stats [data-stat=health] .hq-meter b{background:linear-gradient(#42ed42 0 48%,#05b51f 49% 100%)}
+#menu-horde-stats [data-stat=range] .hq-meter{background:#43285f}
+#menu-horde-stats [data-stat=range] .hq-meter b{background:linear-gradient(#c793ff 0 48%,#7f42d3 49% 100%)}
+#menu-horde-stats .hq-meter:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(14.2857% - 1px),#17252ca8 calc(14.2857% - 1px) 14.2857%)}
+@media(max-width:900px),(max-aspect-ratio:1/1){#menu-horde-stats .hq-meter{width:133px;height:19px;border-width:2px}}
+@media(prefers-reduced-motion:reduce){#menu-horde-stats .hq-meter b{transition:none}}

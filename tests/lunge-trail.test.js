@@ -109,3 +109,28 @@ test('independent CH and EN length, opacity, fade and trigger switches update li
  assert.equal(a.visible,false);assert.equal(b.visible,true);
  enemy.enabled=false;step();assert.equal(b.visible,false);
 });
+
+test('trail follows the current body effect and live gradient colours',()=>{
+ const {scene,camera,trails,options}=setup(),a=actor(0x445566),body=a.children[0];
+ body.material.userData.chPrimaryUniform={value:new THREE.Color(0x445566)};
+ body.material.userData.chSecondaryUniform={value:new THREE.Color(0x223344)};
+ a.userData.lunging=true;trails.update([a],camera,.016,options);
+ a.position.x=.2;trails.update([a],camera,.016,options);
+ const uniforms=scene.children[0].material.uniforms;
+ body.material.color.setHex(0x0099ff);
+ body.material.userData.chSecondaryUniform.value.setHex(0x00ff88);
+ a.position.x=.4;trails.update([a],camera,.016,options);
+ assert.equal(uniforms.effect.value.getHex(),0x0099ff);
+ assert.equal(uniforms.secondary.value.getHex(),0x00ff88);
+});
+
+test('trails mask the soldier body without adding visible geometry and release the mask',()=>{
+ const {scene,camera,trails,options}=setup(),a=actor(0x3355aa),body=a.children[0];
+ a.userData.lunging=true;trails.update([a],camera,.016,options);
+ a.position.x=.2;trails.update([a],camera,.016,options);
+ const mask=body.children.find(child=>child.userData.trailDepthMask);
+ assert.ok(mask);assert.equal(mask.material.colorWrite,false);assert.equal(mask.material.depthWrite,false);assert.equal(mask.material.stencilWrite,true);assert.equal(mask.material.stencilZPass,THREE.ReplaceStencilOp);assert.equal(scene.children[0].material.stencilFunc,THREE.NotEqualStencilFunc);
+ trails.update([a],camera,.016,{...options,enabled:false});
+ assert.equal(body.children.includes(mask),false);
+ trails.dispose();
+});

@@ -1,6 +1,8 @@
 const baseUrl = process.env.CROWNWAKE_URL ?? "http://127.0.0.1:4173";
 const checks = [
   ["/", "text/html"],
+  ["/horde-menu.js", "text/javascript"],
+  ["/horde-stage.js", "text/javascript"],
   ["/game.js", "text/javascript"],
   ["/sim-runtime-20260724g.js", "text/javascript"],
   ["/Models/CH_Servant.glb", "model/gltf-binary"],
@@ -21,4 +23,4 @@ if (!gameSource.includes('from "./sim-runtime-20260724g.js"')) {
   throw new Error("The served game does not import the current immutable simulation runtime");
 }
 
-console.log(`Crownwake localhost smoke test passed at ${baseUrl}/`);
+console.log(`Horde localhost smoke test passed at ${baseUrl}/`);

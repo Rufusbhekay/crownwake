@@ -14,7 +14,7 @@ export function boxApproach(position,box,standOff=.6){
   return {distance,point:{x:x+dx*standOff,z:z+dz*standOff}};
 }
 // Advance a continuous back-and-forth charge. Damage is signalled only on contact.
-export function advanceLootSlam(state,position,box,half,dt,otherBoxes=[]){
+export function advanceLootSlam(state,position,box,half,dt,otherBoxes=[],chargeSpeed=7){
   const near=boxApproach(position,box,0).point;
   const dx=near.x-position.x,dz=near.z-position.z,distance=Math.hypot(dx,dz);
   if(distance<1e-8)return {x:position.x,z:position.z,hit:false};
@@ -34,7 +34,7 @@ export function advanceLootSlam(state,position,box,half,dt,otherBoxes=[]){
     if(r.progress>=1||blocked.blocked){state.phase="charge";state.retreat=null}
     return result;
   }
-  const end={x:position.x+nx*7*dt,z:position.z+nz*7*dt};
+  const end={x:position.x+nx*chargeSpeed*dt,z:position.z+nz*chargeSpeed*dt};
   const target=chargeImpact(position,end,[],[box],radius),blocked=chargeImpact(position,end,[],otherBoxes,radius);
   const hit=target.blocked&&(!blocked.blocked||target.fraction<=blocked.fraction);
   const fraction=Math.max(0,Math.min(target.fraction,blocked.fraction)-(target.blocked||blocked.blocked?.001:0));

@@ -676,3 +676,11 @@ test("recruit revival lasts roughly five to six seconds", () => {
   const bright=advanceRevival({elapsed:2.3,...recruitRevivalTiming(0),dt:.24});
   assert.equal(bright.phase,"rising");assert.ok(bright.intensity>=.12&&bright.intensity<=8);
 });
+
+test("loot health delay catches up faster while soldier defaults remain unchanged",()=>{
+  const data={current:20,lag:50,hold:0,visibleTimer:1,dt:.1};
+  const soldier=advanceLaggingHealthBar(data);
+  const loot=advanceLaggingHealthBar({...data,rate:150});
+  assert.equal(soldier.lag,45.5);
+  assert.equal(loot.lag,35);
+});

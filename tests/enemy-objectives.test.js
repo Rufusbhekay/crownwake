@@ -80,3 +80,17 @@ test("outnumbered EN flees only below the specified health or horde thresholds",
  assert.equal(shouldFleeHorde([unit(100),unit(100)],10,3),true);
  assert.equal(shouldFleeHorde([unit(100),unit(100),unit(100)],10,4),false);
 });
+
+test("fleeing hordes prioritize health, keep a target and fall back to loot",async()=>{
+ const {chooseRecoveryObjective}=await import("../enemy-objectives.js");
+ const enemy={position:{x:0,z:0},soldiers:[{userData:{alive:true,hp:5,maxHp:20}}]};
+ const health={userData:{alive:true,healthPickup:true}},box={userData:{alive:true,interactable:true}};
+ const signals=[{source:box,position:{x:2,z:0}},{source:health,position:{x:10,z:0}}];
+ assert.equal(chooseRecoveryObjective(enemy,signals).source,health);
+ enemy.objective={source:box};
+ assert.equal(chooseRecoveryObjective(enemy,signals).source,box);
+ box.userData.alive=false;
+ assert.equal(chooseRecoveryObjective(enemy,signals).source,health);
+ health.userData.alive=false;
+ assert.equal(chooseRecoveryObjective(enemy,signals),null);
+});

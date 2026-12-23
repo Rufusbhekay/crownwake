@@ -1,0 +1,92 @@
+const panel=document.querySelector(".editor-groups");
+const summaries=scope=>[...scope.children].filter(el=>el.tagName==="DETAILS");
+const name=el=>el.querySelector(":scope > summary")?.textContent.trim();
+const content=el=>el.querySelector(":scope > .editor-subgroup-content, :scope > .editor-content");
+const find=(scope,label)=>summaries(scope).find(el=>name(el)===label);
+const group=(label,children=[])=>{
+  const el=document.createElement("details");el.className="editor-subgroup";
+  const title=document.createElement("summary");title.textContent=label;
+  const body=document.createElement("div");body.className="editor-subgroup-content";
+  body.append(...children);el.append(title,body);return el;
+};
+const wrapControls=(parent,startId,endId,title)=>{
+  const start=parent.querySelector(':scope > label[for="'+startId+'"]');
+  const end=parent.querySelector(':scope > input#'+endId);
+  if(!start||!end)return;
+  const elements=[];let node=start;
+  while(node){const next=node.nextElementSibling;elements.push(node);if(node===end){if(next?.matches("p.editor-help"))elements.push(next);break}node=next}
+  const box=group(title);start.before(box);content(box).append(...elements);
+};
+const wrapTransform=parent=>{
+  const size=find(parent,"Size"),rotation=find(parent,"Rotation offset");
+  if(!size||!rotation)return;
+  const box=group("Transform");size.before(box);content(box).append(size,rotation);
+};
+const blueprints=find(panel,"Blueprints"),bp=blueprints&&content(blueprints);
+if(bp){
+  const first=find(bp,"Pickups"),ch=find(bp,"CH horde"),en=find(bp,"EN horde");
+  if(first&&ch&&en){first.before(ch);first.before(en)}
+  for(const side of ["CH horde","EN horde"]){
+    const horde=find(bp,side),root=horde&&content(horde),appearance=root&&find(root,"Appearance");
+    if(!appearance)continue;
+    const body=content(appearance),size=find(body,"Horde size");
+    const colours=find(root,"Horde colours");
+    if(colours){colours.name=side==="CH horde"?"editor-ch-appearance-subgroups":"editor-en-appearance-subgroups";body.prepend(colours)}
+    if(size){size.name=side==="CH horde"?"editor-ch-horde-groups":"editor-en-horde-groups";root.prepend(size)}
+    const indicator=find(body,"Enemy indicator");
+    if(indicator){indicator.name="editor-en-horde-groups";appearance.after(indicator)}
+    const soldier=find(body,"Soldier size");
+    if(!soldier){
+      const label=body.querySelector(':scope > label[for="editor-ch-size"]');
+      if(label)wrapControls(body,"editor-ch-size","editor-ch-size","Soldier size");
+    }
+  }
+  const pickups=find(bp,"Pickups"),pickupsBody=pickups&&content(pickups);
+  if(pickupsBody){
+    for(const [label,start,end] of [["Shield","editor-shield-amount","editor-shield-amount"],["Invincibility","editor-invincible-duration","editor-invincible-radius"]]){
+      const item=find(pickupsBody,label),body=item&&content(item);if(!body)continue;
+      wrapControls(body,start,end,"Effect");
+      const id=label==="Shield"?"editor-shield-count":"editor-invincible-count";
+      wrapControls(body,id,id,"Spawning");
+      const effect=find(body,"Effect"),liquid=find(body,"Liquid"),spawn=find(body,"Spawning");
+      if(liquid)liquid.querySelector(":scope > summary").textContent="Appearance";
+      if(effect)body.prepend(effect);if(spawn)effect?.after(spawn);
+    }
+    for(const label of ["Health","Speed drink"]){const item=find(pickupsBody,label),body=item&&content(item);if(!body)continue;
+      const effect=find(body,label==="Health"?"Pickup":"Boost"),spawn=find(body,"Spawning"),appearance=find(body,"Liquid");
+      if(effect){effect.querySelector(":scope > summary").textContent="Effect";body.prepend(effect)}
+      if(spawn)effect?.after(spawn);
+      if(appearance)appearance.querySelector(":scope > summary").textContent="Appearance";
+      wrapTransform(body);
+    }
+  }
+  const hazards=find(bp,"Hazards"),bomb=hazards&&find(content(hazards),"Bomb");if(bomb)wrapTransform(content(bomb));
+  const boxes=find(bp,"Loot boxes"),boxRoot=boxes&&content(boxes);
+  if(boxRoot){
+    const combat=group("Loot combat");
+    content(combat).innerHTML='<label class="editor-control" for="editor-loot-charge-speed"><span>Charge speed</span><output id="editor-loot-charge-speed-value"></output></label><input id="editor-loot-charge-speed" type="range" min="4" max="30" step="1"><p class="editor-help">CH and EN charge speed when attacking loot boxes.</p>';
+    boxRoot.prepend(combat);
+  }
+  if(boxRoot)for(const label of ["Square Loot Box","Tall Loot Box","Vented Loot Crate","Other boxes"]){
+    const box=find(boxRoot,label),body=box&&content(box);if(!body)continue;
+    const bar=find(body,"Health bar");
+    if(bar){
+      const healthLabel=[...body.children].find(el=>el.tagName==="LABEL"&&el.textContent.includes("Health"));
+      const wrapper=group("Health");bar.before(wrapper);
+      if(healthLabel){const input=healthLabel.nextElementSibling,help=input?.nextElementSibling;content(wrapper).append(healthLabel);if(input)content(wrapper).append(input);if(help?.matches("p.editor-help"))content(wrapper).append(help)}
+      content(wrapper).append(bar);
+    }
+    wrapTransform(body);
+  }
+}
+
+const performancePanel=document.getElementById("preview-performance");
+if(panel&&performancePanel){
+  const section=document.createElement("details");
+  section.className="editor-group";section.name="editor-sections";
+  const title=document.createElement("summary");title.textContent="Performance";
+  const body=document.createElement("div");body.className="editor-content";
+  const heading=document.createElement("h3");heading.textContent="Performance";
+  body.append(heading,performancePanel);section.append(title,body);panel.append(section);
+  performancePanel.hidden=false;
+}

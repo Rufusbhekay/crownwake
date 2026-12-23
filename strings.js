@@ -1,7 +1,7 @@
 export const STR = {
-  title: "CROWNWAKE",
+  title: "HORDE",
   subtitle: "Lead your soldiers through waves of rival armies.",
-  begin: "BEGIN CONQUEST",
+  begin: "LOCAL PLAY",
   continue: "CONTINUE",
   howTo: "Click a company, then choose its ground.",
   howToTouch: "Tap a company, then its destination. Pinch to zoom.",
@@ -20,7 +20,7 @@ export const STR = {
   fullMotion: "FULL MOTION",
   companies: "COMPANIES",
   yourArmy: "YOUR ARMY",
-  companiesHint: "Select any soldier to command their company. Companies with more than twelve soldiers can split into two groups.",
+  companiesHint: "Select any soldier to command your horde.",
   company: "COMPANY",
   soldiers: "SOLDIERS",
   divide: "DIVIDE",

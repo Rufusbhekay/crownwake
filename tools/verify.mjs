@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 
 const root = resolve(".");
 const required = [
+  "horde-menu.js", "tools/lobby.mjs", "horde-stage.js", "assets/horde.svg", "assets/horde-icon.png",
   "index.html", "logic.js", "game.js", "strings.js", "styles.css", "tools/serve.mjs", "tools/smoke-local.mjs",
   "vendor/three.module.js", "vendor/three.core.js", "vendor/loaders/GLTFLoader.js", "vendor/utils/BufferGeometryUtils.js", "src/sim.js", "sim-runtime-20260724g.js", "design/plan.md", "design/gameplay-glossary.md",
   "design/assets.csv", "design/thresholds.md",

@@ -495,9 +495,9 @@ export function shouldReleaseCombatCommitment(combat, livingEnemyCount) {
   return !combat || livingEnemyCount === 0;
 }
 
-export function advanceLaggingHealthBar({ current, lag, hold, visibleTimer, dt }) {
+export function advanceLaggingHealthBar({ current, lag, hold, visibleTimer, dt, rate = 45 }) {
   const nextHold = Math.max(0, hold - dt);
-  const nextLag = nextHold > 0 ? Math.max(current, lag) : Math.max(current, lag - 45 * dt);
+  const nextLag = nextHold > 0 ? Math.max(current, lag) : Math.max(current, lag - rate * dt);
   const nextTimer = Math.max(0, visibleTimer - dt);
   return { current, lag: nextLag, hold: nextHold, visibleTimer: nextTimer, visible: nextTimer > 0 };
 }

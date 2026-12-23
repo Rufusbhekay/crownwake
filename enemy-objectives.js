@@ -70,3 +70,19 @@ export function shouldFleeHorde(soldiers,peakSize,opponents){
   const critical=living.filter(s=>s.userData.hp/s.userData.maxHp<.3).length;
   return critical>living.length/2||living.length<peakSize*.3;
 }
+
+ // Fleeing groups look for recovery resources in the active map.
+export function chooseRecoveryObjective(horde,signals){
+  const injured=horde.soldiers.some(({userData:d})=>d.alive&&d.hp<d.maxHp);
+  const valid=signals.map(({source,position})=>{
+    const d=source.userData;
+    const kind=d?.healthPickup&&injured?"health":d?.shieldPickup?"shield":
+      (d?.invinciblePickup||d?.energyPickup)?"boost":d?.interactable?"loot":null;
+    return d?.alive&&kind?{kind,source,position,distance:distance2(horde.position,position)}:null;
+  }).filter(Boolean);
+  const previous=valid.find(item=>item.source===horde.objective?.source);
+  if(previous)return previous;
+  const priority={health:0,shield:1,boost:2,loot:3};
+  valid.sort((a,b)=>priority[a.kind]-priority[b.kind]||a.distance-b.distance);
+  return valid[0]??null;
+}

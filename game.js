@@ -1,6 +1,6 @@
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=5106c7d78407";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=8c6aa88db922";
-import {mountStage} from "./horde-stage.js?v=baa61f37b470";
+import {mountStage} from "./horde-stage.js?v=95a17224148f";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=690a36d9c6d2";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";

@@ -44,11 +44,16 @@ export function mountStage(canvas, {soldier, grid, loader, boxURL, skyLight, sun
     return mesh;
   }
 
-  // Keep the side walls flush with the grid, including when the board turns.
-  const wall=block(world,width,1,depth,paint(0x417480),0,0,0);
-  const edge=paint(0x48d7c5);
-  edge.emissive.setHex(0x136159);
-  block(world,width,.055,depth,edge,0,-.1675,0);
+  const base=paint(0x293e45), rim=paint(0x52666b), accent=paint(0x38d7c4);
+  const baseWidth=width-.32, baseDepth=depth-.32;
+  block(world,baseWidth,.36,baseDepth,base,0,-.46,0);
+  block(world,width-.15,.2,depth-.15,rim,0,-.21,0);
+  for(const side of [-1,1]){
+    for(const end of [-1,1]){
+      block(world,.8,.09,.035,accent,end*(baseWidth/2-1),-.41,side*baseDepth/2);
+      block(world,.035,.09,.8,accent,side*baseWidth/2,-.41,end*(baseDepth/2-1));
+    }
+  }
   const surface=grid.clone();
   surface.map=grid.map.clone();
   surface.map.repeat.x=width/depth;
@@ -102,36 +107,25 @@ export function mountStage(canvas, {soldier, grid, loader, boxURL, skyLight, sun
   let dirty=true, last=-Infinity, turn=0, target=0, frame, state={};
   const touchDisplay=matchMedia("(pointer:coarse)");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  // Frame the playable surface using its own layout box. Extend only the
-  // lower edge of the camera so the extra wall never shrinks the soldiers.
-  const stage=canvas.parentElement, body=stage.closest(".hq-body");
+  const stage=canvas.parentElement;
   let bufferReady=false;
   function resize(){
-    const w=stage.clientWidth, topHeight=stage.clientHeight;
-    if(!w||!topHeight)return;
-    const h=body.getBoundingClientRect().bottom-stage.getBoundingClientRect().top;
-    if(h<=0)return;
-    canvas.style.height=h+"px";
+    const w=stage.clientWidth, h=stage.clientHeight;
+    if(!w||!h)return;
     // Reallocating a live WebGL buffer on a menu switch can blank it on
     // mobile WebKit. Keep the touch buffer and reframe via the camera below.
     if(!touchDisplay.matches||!bufferReady){
       renderer.setDrawingBufferSize(w,h,Math.min(touchDisplay.matches?1.35:1.75,devicePixelRatio));
       bufferReady=true;
     }
-    const scale=Math.max(17.9/w,10.35/topHeight);
+    const scale=Math.max(17.9/w,10.35/h);
     camera.left=-w*scale/2;camera.right=-camera.left;
-    camera.top=topHeight*scale/2;camera.bottom=camera.top-h*scale;
-    // Account for the far corner and the viewing angle at any rotation.
-    wall.scale.y=(Math.hypot(width,depth)/2-camera.bottom)*1.3;
-    wall.position.y=-.195-wall.scale.y/2;
-    camera.far=50+wall.scale.y;
+    camera.top=h*scale/2;camera.bottom=-camera.top;
     camera.updateProjectionMatrix();
     dirty=true;
   }
   const observer=new ResizeObserver(resize);
   observer.observe(stage);
-  observer.observe(body);
-  observer.observe(stage.parentElement);
   const observerState=new MutationObserver(sync);
   observerState.observe(canvas,{attributes:true,attributeFilter:["data-unit","data-secondary","data-count","data-speed","data-peer","data-view"]});
   function sync(){

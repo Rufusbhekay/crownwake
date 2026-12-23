@@ -376,7 +376,8 @@ body{position:relative;overflow:visible;height:100dvh}
 #selected-horde-tag{color:var(--accent);font-size:clamp(15px,1.9vw,44px);font-weight:900;letter-spacing:.42em;padding-left:.42em;margin-top:.22em}
 #selected-horde-description{display:none}
 .hq-stage{position:relative;height:min(56dvh,28vw);isolation:isolate}
-#menu-stage{position:absolute;top:0;left:0;display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.hq-stage:before{content:"";position:absolute;inset:45% 6% 0;z-index:-1;background:radial-gradient(ellipse,#004859bd,transparent 69%);filter:blur(13px);pointer-events:none}
+#menu-stage{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 #menu-stage:active{cursor:grabbing}
 #title-screen #spin-stage{position:absolute;bottom:3%;right:4%;padding:8px;border-radius:50%;background:#fffb;opacity:0}
 .hq-stage:hover #spin-stage,#title-screen #spin-stage:focus-visible{opacity:1}

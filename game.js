@@ -1,6 +1,6 @@
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=21c6c0f49dbd";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=5106c7d78407";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=8c6aa88db922";
-import {mountStage} from "./horde-stage.js?v=81790e9493af";
+import {mountStage} from "./horde-stage.js?v=baa61f37b470";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=690a36d9c6d2";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
@@ -4011,7 +4011,7 @@ let stage;
 try {
   stage=mountStage($("menu-stage"), {
     soldier:modelTemplates.playerServant, grid:gridGroundMaterial, loader:gltfLoader,
-    boxURL:builtinModels.get(SQUARE_KEY).url, bombURL:builtinModels.get(BOMB_KEY)?.url, skyLight, sun, exposure:renderer.toneMappingExposure
+    boxURL:builtinModels.get(SQUARE_KEY).url, skyLight, sun, exposure:renderer.toneMappingExposure
   });
   $("spin-stage").onclick=()=>stage?.rotate(1);
 } catch(error) {
@@ -4028,21 +4028,15 @@ function start(){
   }
   updateClock(0);
   mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
-$("begin").disabled=false;
 
 $("training").onclick=()=>{start();openEditor();$("editor-live-preview").click()};
 $("begin").onclick=start;
 $("retry").onclick=()=>$("restart").click();
-$("end-home").onclick=()=>{
-  try{sessionStorage.setItem("horde.home","1")}catch{}
-  location.reload();
-};
+$("end-home").onclick=()=>location.reload();
 const lootIndicators=new Map();
 try{
   if(sessionStorage.getItem("crownwake.restart")==="1"){
     sessionStorage.removeItem("crownwake.restart");start();
-  }else if(sessionStorage.getItem("horde.home")){
-    sessionStorage.removeItem("horde.home");$("enter-home").click();
   }
 }catch{}
 
@@ -4393,8 +4387,6 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
-// Support cached pages that still start game.js directly.
-if(!$("retry-start")){$("load-progress").hidden=true;$("enter-home").hidden=false}
 
 
 

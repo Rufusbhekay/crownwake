@@ -11,12 +11,12 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=dceaca93aa08">
+  <link rel="stylesheet" href="./styles.css?v=9c9f9bf94d76">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
   <div id="vignette"></div>
-  <section id="title-screen" class="screen" aria-label="Horde menu" data-view="intro">
+  <section id="title-screen" aria-busy="true" class="screen" aria-label="Horde menu" data-view="home">
     <header class="hq-top">
       <h1 id="title"><button id="open-home" aria-label="Horde home">
         <svg viewBox="0 0 310 100" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
@@ -45,19 +45,16 @@
       <form method="dialog"><button class="hq-action">Close</button></form>
     </dialog>
     <div class="hq-body">
-      <div class="launch-title">HORDE</div>
-      <div class="launch-controls">
-        <div id="load-progress" role="status">Loading<i></i></div>
-        <button id="retry-start" class="hq-action" hidden>Retry</button>
-        <button id="enter-home" class="hq-action hq-hot" hidden><i data-symbol="play"></i>Play</button>
+      <div id="startup-error" hidden>
+        <div id="load-progress" role="alert"></div>
+        <button id="retry-start" class="hq-action">Retry</button>
       </div>
-      <aside id="mode-cards" hidden>
+      <aside id="mode-cards">
         <h2><button id="quick-play" aria-label="Play local game">Play</button></h2>
-        <button id="begin" disabled>Local play</button>
+        <button id="begin">Local play</button>
         <button id="go-multi">Multiplayer</button>
         <button id="training">Training</button>
         <button id="friends">Friends</button>
-        <button id="menu-exit">Exit</button>
       </aside>
       <aside id="horde-select" aria-label="Choose your hero" hidden>
         <div class="roster-head"><h2>Heroes</h2><span>2 / 40 unlocked</span></div>
@@ -70,7 +67,7 @@
           <p id="selected-horde-description"></p>
         </div>
         <div class="hq-stage">
-          <canvas id="menu-stage" data-view="intro" aria-label="3D horde preview. Drag to rotate."></canvas>
+          <canvas id="menu-stage" data-view="home" aria-label="3D horde preview. Drag to rotate."></canvas>
           <button id="spin-stage" title="Rotate preview" aria-label="Rotate preview" data-symbol="rotate"></button>
         </div>
       </main>
@@ -353,22 +350,41 @@
     (function () {
       const status = document.getElementById("load-progress");
       const retry = document.getElementById("retry-start");
-      const play = document.getElementById("enter-home");
+      const home = document.getElementById("title-screen");
+      const failure = document.getElementById("startup-error");
+      // Honour the first menu choice even if made before the 3D game is ready.
+      let pending;
+      function waitForGame(event) {
+        const button = event.target.closest("button");
+        if (!button || button === retry) return;
+        event.stopImmediatePropagation();
+        if (pending) pending.removeAttribute("aria-busy");
+        pending = button;
+        pending.setAttribute("aria-busy", "true");
+      }
+      home.addEventListener("click",waitForGame,true);
+      function releaseMenu() {
+        home.removeEventListener("click",waitForGame,true);
+        home.removeAttribute("aria-busy");
+        if (pending) pending.removeAttribute("aria-busy");
+      }
       const timeout = setTimeout(function () {
         status.textContent = "Still connecting. Wait or retry.";
-        retry.hidden = false;
+        failure.hidden = false;
       }, 18000);
       retry.onclick = function () {
         const url = new URL(location.href);
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=a167b0ac9b4f").then(function () {
+      import("./game.js?v=08a7673d8a61").then(function () {
         clearTimeout(timeout);
-        status.hidden = retry.hidden = true;
-        play.hidden = false;
+        failure.hidden = true;
+        releaseMenu();
+        if (pending) pending.click();
       }, function (error) {
         clearTimeout(timeout);
+        releaseMenu();
         console.error("Horde startup failed", error);
         const message = String(error && error.message || error);
         status.textContent = /WebGL|graphics context/i.test(message)
@@ -377,7 +393,7 @@
           : /fetch|module|network|load failed/i.test(message)
             ? "A game file could not load. Check your connection and retry."
             : "Horde could not start. " + message.slice(0, 110);
-        retry.hidden = false;
+        failure.hidden = false;
       });
     })();
   </script>

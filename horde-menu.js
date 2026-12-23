@@ -40,8 +40,8 @@ function heroTile(profile,preview){
 export function initHordeMenu(settings) {
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
-  const pages={intro:"enter-home",home:"begin",play:"open-hordes",room:"room-code"};
-  let selected=profileFor(progress.choice),view="intro";
+  const pages={home:"begin",play:"open-hordes",room:"room-code"};
+  let selected=profileFor(progress.choice),view="home";
   const room=initRoom(()=>progress.choice);
   for(const profile of hordeProfiles){
     const values=heroValues(settings,profile.id);
@@ -102,7 +102,7 @@ export function initHordeMenu(settings) {
     byId("hq-info").hidden=view!=="play";
     byId("mode-cards").hidden=view!=="home";
     caption();
-    byId("back-home").hidden=view==="home"||view==="intro";
+    byId("back-home").hidden=view==="home";
     screen.scrollTop=0;
     if(view==="play")choices.querySelector('[aria-pressed="true"]').scrollIntoView({block:"nearest"});
     const focusId=view==="room"&&matchMedia("(pointer:coarse)").matches?"room-change":pages[view];
@@ -158,8 +158,7 @@ export function initHordeMenu(settings) {
   byId("quick-play").onclick=()=>byId("begin").click();
   byId("open-hordes").onclick=()=>show("play");
   byId("friends").onclick=byId("go-multi").onclick=()=>show("room");
-  byId("enter-home").onclick=byId("back-home").onclick=byId("open-home").onclick=()=>show("home");
-  byId("menu-exit").onclick=()=>show("intro");
+  byId("back-home").onclick=byId("open-home").onclick=()=>show("home");
   byId("room-change").onclick=()=>{show("play");choices.querySelector('[aria-pressed="true"]').focus()};
   const panel=byId("menu-panel");
   for(const button of screen.querySelectorAll("[data-panel]")){
@@ -185,7 +184,7 @@ export function initHordeMenu(settings) {
   }
   document.addEventListener("keydown",event=>{
     if(screen.classList.contains("hidden")||event.defaultPrevented)return;
-    if(view==="intro"||panel.open)return;
+    if(panel.open)return;
     if(event.key==="Escape")return room.active()?room.leave():show("home");
     if(view!=="play")return;
     if(event.target.tagName==="INPUT"||event.altKey||event.ctrlKey||event.metaKey)return;

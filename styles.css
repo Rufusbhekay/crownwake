@@ -322,11 +322,11 @@ body{position:relative;overflow:visible;height:100dvh}
 
 /* Horde menu */
 #title-screen{
-  --ink:#004656;--accent:#ff8700;--teal:#00877e;--top:clamp(78px,13dvh,150px);
+  --ink:#123d40;--accent:#dd611c;--teal:#106d62;--top:clamp(78px,13dvh,150px);
   --edge:clamp(24px,2.8vw,68px);
   display:block;overflow:auto;overscroll-behavior:contain;padding:0;
   font:500 16px/1.25 "Segoe UI",system-ui,sans-serif;text-align:left;color:var(--ink);
-  background:#e0fbf7 url("./assets/horde-sky.png") center/100% 100% no-repeat;backdrop-filter:none;
+  background:#e7eae8 url("./assets/horde-jade.svg") center/100% 100% no-repeat;backdrop-filter:none;
 }
 #title-screen *,#title-screen *:before,#title-screen *:after{box-sizing:border-box}
 #title-screen [hidden]{display:none!important}
@@ -376,7 +376,7 @@ body{position:relative;overflow:visible;height:100dvh}
 #selected-horde-tag{color:var(--accent);font-size:clamp(15px,1.9vw,44px);font-weight:900;letter-spacing:.42em;padding-left:.42em;margin-top:.22em}
 #selected-horde-description{display:none}
 .hq-stage{position:relative;height:min(56dvh,28vw);isolation:isolate}
-.hq-stage:before{content:"";position:absolute;inset:45% 6% 0;z-index:-1;background:radial-gradient(ellipse,#004859bd,transparent 69%);filter:blur(13px);pointer-events:none}
+.hq-stage:before{content:"";position:absolute;inset:45% 6% 0;z-index:-1;background:radial-gradient(ellipse,#263e394e,transparent 69%);filter:blur(13px);pointer-events:none}
 #menu-stage{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 #menu-stage:active{cursor:grabbing}
 #title-screen #spin-stage{position:absolute;bottom:3%;right:4%;padding:8px;border-radius:50%;background:#fffb;opacity:0}
@@ -385,7 +385,7 @@ body{position:relative;overflow:visible;height:100dvh}
 #title-screen[data-view=home] .hq-caption{margin-bottom:1dvh}
 #title-screen[data-view=home] #selected-horde-tag{display:none}
 #title-screen[data-view=home] #selected-horde-name{font-size:clamp(14px,1.38vw,32px);letter-spacing:.18em}
-#title-screen[data-view=home] #selected-horde-name:before,#title-screen[data-view=home] #selected-horde-name:after{content:"";display:inline-block;background:#10cdb5;width:.4em;height:.4em;border-radius:50%;margin:0 .9em .18em}
+#title-screen[data-view=home] #selected-horde-name:before,#title-screen[data-view=home] #selected-horde-name:after{content:"";display:inline-block;background:#398e80;width:.4em;height:.4em;border-radius:50%;margin:0 .9em .18em}
 /* Hero collection */
 #title-screen[data-view=play] .hq-body{grid-template-columns:30% 48% 22%;padding-bottom:12dvh}
 #horde-select,#hq-info{border-right:1px solid #0465692b;padding-right:1.1vw;min-width:0}
@@ -444,7 +444,7 @@ body{position:relative;overflow:visible;height:100dvh}
 #title-screen .hq-action:hover{background:#057a76}
 #title-screen .hq-action:disabled{opacity:.6}
 @media(max-aspect-ratio: 6/5),(max-width:760px) and (orientation:portrait){
- #title-screen{--edge:4vw;background-size:auto 100%}
+ #title-screen{--edge:4vw}
  #title-screen .hq-top,#title-screen[data-view=home] .hq-top{height:var(--top);display:grid;grid-template-columns:1fr auto;gap:0;padding-top:env(safe-area-inset-top)}
  #title-screen #open-home{width:min(30vw,145px)}
  .hq-tools{grid-row:1;grid-column:2;gap:5vw;font-size:18px}
@@ -499,8 +499,8 @@ body{position:relative;overflow:visible;height:100dvh}
 #round-clock.urgent{color:#ffced0}
 #hud.editing #round-clock,#hud:has(#pause-status:not([hidden])) #round-clock{display:none}
 #end-screen{
-  background:#dffbf7 url("./assets/horde-sky.png") center/cover no-repeat;
-  backdrop-filter:none;color:#004656;font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif;
+  background:#e7eae8 url("./assets/horde-jade.svg") center/100% 100% no-repeat;
+  backdrop-filter:none;color:#123d40;font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif;
 }
 #end-screen .kicker{display:flex;align-items:center;gap:.7em;color:#006964;opacity:1;font-size:clamp(13px,1.35vw,22px);text-transform:uppercase}
 #end-screen .hq-squad{width:13px;height:36px}
@@ -512,7 +512,7 @@ body{position:relative;overflow:visible;height:100dvh}
 #end-results dd{font-size:clamp(25px,3vw,46px);margin:0;font-weight:900}
 .end-actions{display:flex;gap:12px;margin-top:clamp(20px,5dvh,48px)}
 .end-actions button{padding:14px 20px;text-transform:uppercase;letter-spacing:.035em;border-radius:8px;font-size:clamp(13px,1.15vw,18px);background:#005462;color:white;box-shadow:0 3px #003e49}
-.end-actions #end-home{background:#ffffff96;color:#004656;box-shadow:0 3px #00546233}
+.end-actions #end-home{background:#ffffff96;color:#123d40;box-shadow:0 3px #00546233}
 .end-actions button:hover{transform:translateY(-2px)}
 
 @media(max-width:1030px),(pointer:coarse){#round-clock{top:calc(64px + env(safe-area-inset-top));font-size:18px}}

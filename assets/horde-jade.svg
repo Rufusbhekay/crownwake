@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none" width="1920" height="1080">
+  <title>HORDE • Folded jade</title>
+  <defs>
+    <linearGradient id="paper" x2=".28" y2="1">
+      <stop stop-color="#dde3e2"/><stop offset=".56" stop-color="#eef0ee"/><stop offset="1" stop-color="#e4e8e6"/>
+    </linearGradient>
+    <linearGradient id="jade" x2="1" y2=".25">
+      <stop stop-color="#8fcebc"/><stop offset="1" stop-color="#65b5a7"/>
+    </linearGradient>
+    <linearGradient id="fold" x2=".32" y2="1">
+      <stop stop-color="#76bcaf"/><stop offset="1" stop-color="#389689"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#paper)" d="M0 0H1600V900H0Z"/>
+  <path fill="#fff" opacity=".23" d="M0 189 587 0H968L297 738 0 579Z"/>
+  <path fill="#b4c4c2" opacity=".16" d="M0 426 657 900H0Z"/>
+  <path fill="#fff" opacity=".38" d="m297 738 671-738 632 0L506 900Z"/>
+  <path fill="#b7c7c5" opacity=".17" d="M805 0H1600V572Z"/>
+  <path fill="#fff" opacity=".24" d="M1600 0v572l-371-267Z"/>
+  <path fill="#b0c2bf" opacity=".14" d="m506 900 538-443 556 352v91Z"/>
+  <path fill="#fff" opacity=".3" d="M506 900 844 622l333 278Z"/>
+  <style>@media(max-aspect-ratio: 1/1){#header{transform:scale(1,.36)}#footer{transform:translateY(360px) scale(1,.6)}}</style>
+  <g id="header">
+  <path fill="url(#fold)" d="M0 0H752L419 72 385 165 0 179Z"/>
+  <path fill="url(#jade)" d="M0 0H477L385 165 0 179Z"/>
+  <path fill="#b2dfcd" opacity=".44" d="M0 0h200l185 165L0 179Z"/>
+  </g>
+  <g id="footer">
+  <path fill="url(#fold)" d="M811 900 1240 817 1316 849 1600 711V900Z"/>
+  <path fill="url(#jade)" d="M1166 900 1240 817 1316 848 1600 711V900Z"/>
+  <path fill="#4da495" d="M1316 848 1600 711V900Z"/>
+  <path fill="#267c74" d="M1487 900 1600 711V900Z"/>
+  </g>
+</svg>

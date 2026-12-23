@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=mobile9">
+  <link rel="stylesheet" href="./styles.css?v=boot10">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -48,6 +48,7 @@
       <div class="launch-title">HORDE</div>
       <div class="launch-controls">
         <div id="load-progress" role="status">Loading<i></i></div>
+        <button id="retry-start" class="hq-action" hidden>Retry</button>
         <button id="enter-home" class="hq-action hq-hot" hidden><i data-symbol="play"></i>Play</button>
       </div>
       <aside id="mode-cards" hidden>
@@ -346,10 +347,40 @@
     <div class="end-actions"><button id="retry" class="primary"></button><button id="end-home" class="primary">Home</button></div>
   </section>
   <div id="dev"></div>
-  <script type="importmap">
-    {"imports":{"three":"./vendor/three.module.js"}}
+  <script>
+    // Keep recovery independent of the game module graph. A missing module
+    // would otherwise prevent even the error controls from being installed.
+    (function () {
+      const status = document.getElementById("load-progress");
+      const retry = document.getElementById("retry-start");
+      const play = document.getElementById("enter-home");
+      const timeout = setTimeout(function () {
+        status.textContent = "Still connecting. Wait or retry.";
+        retry.hidden = false;
+      }, 18000);
+      retry.onclick = function () {
+        const url = new URL(location.href);
+        url.searchParams.set("reload", Date.now());
+        location.replace(url.href);
+      };
+      import("./game.js?v=boot10").then(function () {
+        clearTimeout(timeout);
+        status.hidden = retry.hidden = true;
+        play.hidden = false;
+      }, function (error) {
+        clearTimeout(timeout);
+        console.error("Horde startup failed", error);
+        const message = String(error && error.message || error);
+        status.textContent = /WebGL|graphics context/i.test(message)
+          ? "3D graphics unavailable. Open Horde in Safari or Chrome with WebGL 2 enabled."
+          : !navigator.onLine ? "Offline. Reconnect and retry."
+          : /fetch|module|network|load failed/i.test(message)
+            ? "A game file could not load. Check your connection and retry."
+            : "Horde could not start. " + message.slice(0, 110);
+        retry.hidden = false;
+      });
+    })();
   </script>
-  <script type="module" src="./game.js?v=mobile9"></script>
 </body>
 </html>
 

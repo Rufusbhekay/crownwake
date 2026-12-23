@@ -8,7 +8,7 @@ export function mountStage(canvas, {soldier, grid, loader, boxURL, bombURL, skyL
   const soldierSpacing=.24*modelScale;
   const crateContact=.38*modelScale;
   const bombContact=.34*modelScale;
-  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:!matchMedia("(pointer: coarse)").matches});
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = true;

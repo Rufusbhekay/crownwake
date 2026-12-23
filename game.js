@@ -1,13 +1,13 @@
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=mobile9";
-import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js";
-import {mountStage} from "./horde-stage.js?v=mobile9";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=boot10";
+import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=boot10";
+import {mountStage} from "./horde-stage.js?v=boot10";
 import {createPerformanceTracker} from "./performance-tracker.js";
 import "./editor-layout.js?v=loot-charge-speed1";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=silhouette-mask1";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=1";
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
-import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
+import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=boot10";
 import "./editor-icons.js?v=subgroup-icons2";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js";
@@ -19,7 +19,7 @@ import { createPlacementGizmo } from "./placement-gizmo.js?v=edge3";
 import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js";
 import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js";
 import * as THREE from "./vendor/three.module.js";
-import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
+import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js";
 import { chargeImpact } from "./charge.js";
@@ -34,7 +34,11 @@ $("divide-company").textContent=`\u2197 ${STR.divide}`;$("divide-company").setAt
 
 
 const canvas = $("game");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true, powerPreference: "high-performance" });
+// Some mobile GPUs decline multisampled buffers under memory pressure.
+const context=canvas.getContext("webgl2",{antialias:true,alpha:false,stencil:true,powerPreference:"high-performance"})
+  ||canvas.getContext("webgl2",{antialias:false,alpha:false,stencil:true});
+if(!context)throw new Error("WebGL 2 unavailable");
+const renderer = new THREE.WebGLRenderer({canvas,context,stencil:true,alpha:false,antialias:context.getContextAttributes()?.antialias});
 // The layout belongs to the HUD. The canvas can paint past its edges.
 const viewport=document.body;
 const extraCamera=new THREE.PerspectiveCamera();
@@ -138,7 +142,7 @@ function bindHero(settings){
   for(const [key,value] of Object.entries(values))heroTarget(activeHeroId,key)[key]=value;
 }
 function heroTarget(id,key){
-  if(id===activeHeroId)return Object.hasOwn(soldierSettings,key)?soldierSettings:blueprints;
+  if(id===activeHeroId)return Object.prototype.hasOwnProperty.call(soldierSettings,key)?soldierSettings:blueprints;
   return id===1?vanguard:blueprints;
 }
 function heroField(id,key){
@@ -228,12 +232,27 @@ const checkLevel=data=>{
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
+// Level and soldier files have built-in fallbacks. Don't hold the menu
+// indefinitely when a mobile connection stalls during a response.
+async function startupAsset(load){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),6000);
+  try{return await load(controller.signal)}
+  finally{clearTimeout(timer)}
+}
 let localLevel={},bundledLevel=null,levelScene=null;
-try{
-  localLevel=readLocalLevel(localStorage);
-  if(!localLevel.settings||!localLevel.models||!localLevel.scene)bundledLevel=await defaultLevel(checkLevel);
-  levelScene=localLevel.scene?JSON.parse(localLevel.scene):bundledLevel?.scene;
-}catch(error){console.warn("Could not open level",error)}
+try{localLevel=readLocalLevel(localStorage)}catch{console.warn("Browser storage unavailable")}
+if(localLevel.scene){
+  try{
+    const scene=JSON.parse(localLevel.scene);
+    if(validScene(scene))levelScene=scene;
+  }catch{console.warn("Ignoring unreadable saved scene")}
+}
+if(!localLevel.settings||!localLevel.models||!levelScene){
+  try{bundledLevel=await startupAsset(signal=>defaultLevel(checkLevel,signal))}
+  catch(error){console.warn("Could not open level",error)}
+  levelScene??=bundledLevel?.scene;
+}
 let savedEditorSettings;
 try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"null"))}catch{}
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
@@ -251,7 +270,7 @@ let selectedCompanyId=null,commandHoverCell=null,lastCommandCompanyId=0;
 const companyAnchors=new Map(),COMMAND_CELL=3.6,COMMAND_GRID_OFFSET=1.8,COMMAND_GRID_RADIUS=6;
 const padPrev = new Set();
 const sounds = {
-  music: Object.assign(new Audio("./assets/battle_music.m4a"), { loop: true, volume: .16, muted: true }),
+  music: Object.assign(new Audio(), { preload:"none",src:"./assets/battle_music.m4a",loop:true,volume:.16,muted:true }),
   move: Object.assign(new Audio("./assets/move_confirm.mp3"), { volume: .28 }),
   death: Object.assign(new Audio("./assets/commander_death.mp3"), { volume: .34 })
 };
@@ -467,7 +486,11 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 function loadCharacterModel([url, targetHeight]) {
-  return gltfLoader.loadAsync(url).then(({ scene: model }) => {
+  return startupAsset(async signal=>{
+    const response=await fetch(url,{signal});
+    if(!response.ok)throw new Error("Could not load "+url);
+    return gltfLoader.parseAsync(await response.arrayBuffer(),new URL(".",new URL(url,document.baseURI)).href);
+  }).then(({ scene: model }) => {
     const bounds = new THREE.Box3().setFromObject(model), size = bounds.getSize(new THREE.Vector3());
     model.scale.multiplyScalar(targetHeight / Math.max(size.y, .001));
     model.updateMatrixWorld(true);
@@ -483,7 +506,13 @@ function loadCharacterModel([url, targetHeight]) {
 }
 await Promise.all(Object.entries(MODEL_SPECS).map(async ([key, spec]) => {
   try { modelTemplates[key] = await loadCharacterModel(spec); }
-  catch (error) { console.warn(`Model fallback active for ${key}`, error); }
+  catch(error){
+    console.warn("Model fallback active for "+key,error);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.42,1.22,.38),mats.warrior);
+    body.position.y=.61;
+    body.castShadow=true;
+    modelTemplates[key]=new THREE.Group().add(body);
+  }
 }));
 function characterVisual(key) {
   const visual = modelTemplates[key]?.clone(true);
@@ -1822,7 +1851,7 @@ function updateBattle(dt){
         if(soldier.userData.orderPending){
           const boxes=placedObstacleBounds(),clearance=Math.max(soldier.userData.collisionHalf.x,soldier.userData.collisionHalf.z)+.1;
           if(boxes.some(box=>pointInsideObstacle(destination,expandedObstacle(box,clearance)))){
-            const route=findObstaclePath(soldier.position,destination,boxes,clearance),endpoint=route.at(-1);
+            const route=findObstaclePath(soldier.position,destination,boxes,clearance),endpoint=route[route.length-1];
             if(endpoint)destination=new THREE.Vector3(endpoint.x,GROUND_Y,endpoint.z);
           }
         }
@@ -4000,10 +4029,7 @@ function start(){
   updateClock(0);
   mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
 $("begin").disabled=false;
-requestAnimationFrame(()=>{
-  $("load-progress").hidden=true;
-  $("enter-home").hidden=false;
-});
+
 $("training").onclick=()=>{start();openEditor();$("editor-live-preview").click()};
 $("begin").onclick=start;
 $("retry").onclick=()=>$("restart").click();
@@ -4367,7 +4393,8 @@ function loop(now){
   frames++;
 }
 requestAnimationFrame(loop);
-
+// Support cached pages that still start game.js directly.
+if(!$("retry-start")){$("load-progress").hidden=true;$("enter-home").hidden=false}
 
 
 

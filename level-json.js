@@ -19,6 +19,13 @@ export function installLevel(storage,level,backup){
   }
 }
 
+const point=p=>p&&[p.x,p.z].every(n=>Number.isFinite(n)&&Math.abs(n)<1e7);
+
+export function validScene(scene){
+  return point(scene?.player)&&Array.isArray(scene.enemies)&&scene.enemies.length<=100&&
+    scene.enemies.every(point)&&[scene.sun,scene.sky].every(n=>Number.isFinite(n)&&n>=0&&n<=100);
+}
+
 export function validateLevel(data,builtins,parseSettings){
   const fail=message=>{throw new Error(message)};
   if(data?.format!=="crownwake-level"||data.version!==1)fail("Unsupported Horde level.");
@@ -26,9 +33,7 @@ export function validateLevel(data,builtins,parseSettings){
   if(!settings||typeof settings!=="object"||Array.isArray(settings)||!Object.keys(settings).length)fail("Missing editor settings.");
   const parsed=parseSettings(settings);
   if(!parsed||Object.keys(parsed).some(k=>typeof settings[k]!==typeof parsed[k]))fail("Invalid or incomplete editor settings.");
-  const point=p=>p&&[p.x,p.z].every(n=>Number.isFinite(n)&&Math.abs(n)<1e7);
-  if(!point(scene?.player)||!Array.isArray(scene.enemies)||scene.enemies.length>100||!scene.enemies.every(point)||
-     ![scene.sun,scene.sky].every(n=>Number.isFinite(n)&&n>=0&&n<=100))fail("Invalid scene or spawn points.");
+  if(!validScene(scene))fail("Invalid scene or spawn points.");
   if(!Array.isArray(models)||models.length>5000)fail("Invalid model list.");
   const files=new Map();
   for(const m of models){
@@ -40,15 +45,15 @@ export function validateLevel(data,builtins,parseSettings){
     }
     if(m.adjustment!==undefined){
       const a=readAdjustment(m.adjustment);
-      if(!a||typeof m.adjustment!=="object"||Array.isArray(m.adjustment)||Object.keys(m.adjustment).some(k=>!Object.hasOwn(a,k)))fail("Invalid rotation or scale.");
+      if(!a||typeof m.adjustment!=="object"||Array.isArray(m.adjustment)||Object.keys(m.adjustment).some(k=>!Object.prototype.hasOwnProperty.call(a,k)))fail("Invalid rotation or scale.");
     }
     if([m.hp,m.maxHp].some(v=>v!==undefined&&(!Number.isFinite(v)||v<=0)))fail("Invalid object health.");
   }
   return {format:data.format,version:1,settings:parsed,models,scene};
 }
 
-export async function defaultLevel(validate){
-  const response=await fetch("./levels/current-level.json",{cache:"no-store"});
+export async function defaultLevel(validate,signal){
+  const response=await fetch("./levels/current-level.json",{cache:"no-store",signal});
   if(response.status===404)return null;
   if(!response.ok)throw new Error("Could not load the default level.");
   const data=await response.json();

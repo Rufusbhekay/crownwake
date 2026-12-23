@@ -358,7 +358,9 @@ body{position:relative;overflow:visible;height:100dvh}
 #title-screen[data-view=intro] .hq-top,#title-screen:not([data-view=intro]) :is(.launch-controls,.launch-title),#title-screen[data-view=intro] .hq-caption{display:none}
 #title-screen[data-view=intro] .hq-body{height:100dvh;min-height:0;display:flex;flex-direction:column;justify-content:center;padding-block:2vh;gap:2vh}
 .launch-title{font-size:min(15vw,16vh);line-height:1;letter-spacing:-.065em;border-bottom:5px solid #10b6a4}
-.launch-controls{height:60px;display:grid;place-items:center}
+.launch-controls{min-height:60px;display:grid;place-items:center;gap:12px}
+.launch-controls:has(#retry-start:not([hidden])) #load-progress{max-width:min(85vw,380px);line-height:1.4;text-transform:none;letter-spacing:normal;font-size:15px;overflow-wrap:anywhere}
+#title-screen[data-view=intro]:has(#retry-start:not([hidden])) .hq-stage{height:22dvh}
 #load-progress{text-align:center;text-transform:uppercase;letter-spacing:.16em;font-weight:700;font-size:12px}
 #load-progress i{display:block;width:180px;height:6px;margin-top:10px;background:linear-gradient(90deg,#087973 30%,#83f4db,#087973 70%) 0 0/200% 100%;animation:loadingHorde 1s infinite linear}
 @keyframes loadingHorde{to{background-position:200% 0}}

@@ -44,16 +44,6 @@ export function mountStage(canvas, {soldier, grid, loader, boxURL, skyLight, sun
     return mesh;
   }
 
-  const base=paint(0x293e45), rim=paint(0x52666b), accent=paint(0x38d7c4);
-  const baseWidth=width-.32, baseDepth=depth-.32;
-  block(world,baseWidth,.36,baseDepth,base,0,-.46,0);
-  block(world,width-.15,.2,depth-.15,rim,0,-.21,0);
-  for(const side of [-1,1]){
-    for(const end of [-1,1]){
-      block(world,.8,.09,.035,accent,end*(baseWidth/2-1),-.41,side*baseDepth/2);
-      block(world,.035,.09,.8,accent,side*baseWidth/2,-.41,end*(baseDepth/2-1));
-    }
-  }
   const surface=grid.clone();
   surface.map=grid.map.clone();
   surface.map.repeat.x=width/depth;

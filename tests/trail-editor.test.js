@@ -12,8 +12,8 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    if(!elements.has(id))elements.set(id,{addEventListener(name,handler){this[name]=handler}});
    return elements.get(id);
  }
- const state={$};
- for(const module of ['blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction']){
+ const state={$,ENVIRONMENT:(await import("../src/sim.js")).environmentGrade()};
+ for(const module of ['blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster']){
    Object.assign(state,await import('../'+module+'.js'));
  }
  const block=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));

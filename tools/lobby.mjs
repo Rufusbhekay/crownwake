@@ -13,7 +13,7 @@ export function createLobbies(now = Date.now) {
       if (!players.size) rooms.delete(key);
     }
     if (action === "create" || action === "join") {
-      if (![1,2,3,4].includes(horde)) return {error:"Choose a horde first."};
+      if (!Number.isInteger(horde)||horde<1||horde>40) return {error:"Choose a horde first."};
       if (action === "create") {
         if (rooms.size >= 128) return {error:"All rooms are busy. Try again later."};
         do { code = newCode(); } while (rooms.has(code));

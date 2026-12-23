@@ -1,5 +1,6 @@
-import {initHordeMenu} from "./horde-menu.js?v=horde-ui4";
-import {mountStage} from "./horde-stage.js?v=2";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=mobile9";
+import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js";
+import {mountStage} from "./horde-stage.js?v=mobile9";
 import {createPerformanceTracker} from "./performance-tracker.js";
 import "./editor-layout.js?v=loot-charge-speed1";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=silhouette-mask1";
@@ -7,7 +8,7 @@ import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=edge4";
 import {battlefieldTouches, framing} from "./battlefield-input.js";
 import {readLocalLevel,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js";
-import "./editor-icons.js?v=subgroup-icons1";
+import "./editor-icons.js?v=subgroup-icons2";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js";
@@ -31,7 +32,7 @@ for (const [id, key] of [["pause-status","paused"],["return","closeMap"],["army-
 
 $("divide-company").textContent=`\u2197 ${STR.divide}`;$("divide-company").setAttribute("aria-label",STR.divide);
 
-initHordeMenu();
+
 const canvas = $("game");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true, powerPreference: "high-performance" });
 // The layout belongs to the HUD. The canvas can paint past its edges.
@@ -39,8 +40,14 @@ const viewport=document.body;
 const extraCamera=new THREE.PerspectiveCamera();
 let viewWidth=viewport.clientWidth,viewHeight=viewport.clientHeight;
 let surfaceWidth=canvas.clientWidth,leftExtension=-canvas.offsetLeft;
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.setSize(surfaceWidth,viewHeight,false);
+const touchDisplay=matchMedia("(pointer:coarse)");
+function battlePixelRatio(width,height){
+  // Bound GPU fill cost on high-density touchscreens. Keep CSS coordinates
+  // unchanged for taps, indicators, the editor and two-finger zoom.
+  if(!touchDisplay.matches)return Math.min(devicePixelRatio,1.5);
+  return Math.min(devicePixelRatio,1.25,Math.max(1,Math.sqrt(960000/(width*height))));
+}
+renderer.setDrawingBufferSize(surfaceWidth,viewHeight,battlePixelRatio(surfaceWidth,viewHeight));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -92,7 +99,7 @@ const editorSettingsKey="crownwake.editorSettings";
 const blueprintTypes=["health","square","tall","bomb","coin","energy"];
 const playerPickupEffects={energyUntil:0};
 let coinsCollected=0;
-try{coinsCollected=Math.max(0,Number(localStorage.getItem("crownwake.coins"))||0)}catch{}
+
 const rotationLockDefaults=Object.fromEntries(["health","square","tall","bomb","coin","energy"].map(type=>[type+"RotationLocked",false]));
 const bodyEffectDefaults=Object.fromEntries(["chClick","chDamage","chHealth","chDrink","chInvincible","enDamage","enHealth","enDrink","enInvincible","squareClick","tallClick","originalClick","crateClick"].flatMap(name=>[[name+"BodyIntensity",1],[name+"BodyGlow",1],[name+"BodyDuration",name.endsWith("Health")?3:name.endsWith("Drink")?10:name.endsWith("Invincible")?20:name.endsWith("Damage")?.3:1],[name+"BodyColor",name.endsWith("Drink")?0x4ca9ff:(name.endsWith("Damage")||name.endsWith("Invincible"))?0xff5533:name.endsWith("Health")?0x76e6a2:0xf8fff3]]));
 const enColourDefaults=Object.fromEntries(Array.from({length:8},(_,i)=>HORDE_COLORS[i%HORDE_COLORS.length]).flatMap((color,i)=>[["enHorde"+(i+1)+"Color",color],["enHorde"+(i+1)+"SecondaryColor",color]]));
@@ -112,7 +119,8 @@ function trailOptions(side){
   return {enabled:blueprints[key+"Enabled"],lunge:blueprints[key+"Lunge"],boost:blueprints[key+"Boost"],
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
-const blueprintDefaults={...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
+const floorDefaults={floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor};
+const blueprintDefaults={...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
 const defaultEditorSettings={...blueprintDefaults,chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,cameraVerticalOffset:0,hordeHudSize:1,hordeHudOffset:0,showEnemyHordeHud:true,fog:.013,mapSize:9,hordeCount:10,spawnSeparation:20,enRoamInterval:10,enRoamDistance:20,enRoamDistanceMin:12,enChargeDistance:9,enChargeDelay:2.5,enChargeSpeed:16,chChargeDistance:9,chChargeDelay:2.5,chChargeSpeed:16,enSoldierMin:2,enSoldierMax:4,lootBoxHealth:BOX_MAX_HEALTH,lootBoxDelay:5,lootDelayMin:5,lootDelayMax:6,enemyAlertSize:18,enemyAlertWidth:18,enemyAlertHeight:18,enemyAlertText:13,enemyAlertLocked:false,showEnemyAlert:true,indicatorLength:42,indicatorThickness:4,indicatorGlow:1,blobLength:78,indicatorExtent:1,indicatorTiming:2,lootAlertSize:18,lootAlertWidth:18,lootAlertHeight:18,lootAlertText:13,lootAlertLocked:false,lootAlertShow:true,lootIndicatorLength:42,lootIndicatorThickness:4,lootIndicatorGlow:1,lootBlobLength:78,lootIndicatorExtent:1,lootIndicatorTiming:2,lootIndicatorInterval:5,lootPulseMin:5,lootPulseMax:6,enPulseMin:2,enPulseMax:3,lootShowIndicator:true,lootShowIndicatorBlock:true,enRoamSpeed:1,enSeekSpeed:1,enSway:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chSway:1,chDamage:10,chSize:1,chHealth:32,chSoldierCount:4,showRings:true,showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showEvadeRing:true,showNavigation:false,showCollision:false,showIndicator:false,showIndicatorBlock:false};
@@ -120,6 +128,28 @@ let mapSize=9,hordeCount=10,spawnSeparation=20,enRoamInterval=10,enRoamDistance=
 let lootIndicatorSettings={},pulseRanges={};
 let ringVisibility={showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showEvadeRing:true};
 let soldierSettings={},showRings=true,showNavigation=false,showCollision=false,showIndicator=false,showIndicatorBlock=false,enemyAlertSize=18,enemyAlertWidth=18,enemyAlertHeight=18,enemyAlertText=13,enemyAlertLocked=false,showEnemyAlert=true,indicatorLength=42,indicatorThickness=4,indicatorGlow=1,blobLength=78,indicatorExtent=1,indicatorTiming=2;
+// Keep original CH controls bound to the equipped hero. Serialize these
+// live controls back to their own slot, preserving Vanguard's legacy keys.
+let vanguard,activeHeroId;
+function bindHero(settings){
+  vanguard=heroValues(settings,1);
+  activeHeroId=progress.choice;
+  const values=heroValues(settings,activeHeroId);
+  for(const [key,value] of Object.entries(values))heroTarget(activeHeroId,key)[key]=value;
+}
+function heroTarget(id,key){
+  if(id===activeHeroId)return Object.hasOwn(soldierSettings,key)?soldierSettings:blueprints;
+  return id===1?vanguard:blueprints;
+}
+function heroField(id,key){
+  return id===activeHeroId?key:heroKey(id,key);
+}
+function rosterPatch(){
+  if(activeHeroId===1)return {};
+  const patch={...vanguard};
+  for(const [key] of attributes)patch[heroKey(activeHeroId,key)]=heroTarget(activeHeroId,key)[key];
+  return patch;
+}
 function applyEditorSettings(settings){
   for(const key of Object.keys(blueprints))blueprints[key]=settings[key];
   for(const side of Object.keys(bodyGradientUniforms))bodyGradientUniforms[side].value=blueprints[side+"BodyGradient"]/100;
@@ -131,9 +161,10 @@ function applyEditorSettings(settings){
   pulseRanges={lootPulseMin:settings.lootPulseMin,lootPulseMax:settings.lootPulseMax,enPulseMin:settings.enPulseMin,enPulseMax:settings.enPulseMax};
   ringVisibility={showRoamRing:settings.showRoamRing,showChRoamRing:settings.showChRoamRing,showEnRoamRing:settings.showEnRoamRing,showAttackRing:settings.showAttackRing,showDetectionRing:settings.showDetectionRing,showEvadeRing:settings.showEvadeRing};
   soldierSettings={enRoamSpeed:settings.enRoamSpeed,enSeekSpeed:settings.enSeekSpeed,enSway:settings.enSway,enSoldierMin:settings.enSoldierMin,enSoldierMax:settings.enSoldierMax,enDamage:settings.enDamage,enSize:settings.enSize,enHealth:settings.enHealth,chRoamSpeed:settings.chRoamSpeed,chSeekSpeed:settings.chSeekSpeed,chSway:settings.chSway,chDamage:settings.chDamage,chSize:settings.chSize,chHealth:settings.chHealth,chSoldierCount:settings.chSoldierCount};
+  bindHero(settings);
 }
 function currentEditorSettings(){
-  return {...blueprints,chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:cameraZoom,cameraVerticalOffset,hordeHudSize,hordeHudOffset,showEnemyHordeHud,fog:scene.fog.density,mapSize,hordeCount,spawnSeparation,enRoamInterval,enRoamDistance,enRoamDistanceMin,enChargeDistance,enChargeDelay,enChargeSpeed,chChargeDistance,chChargeDelay,chChargeSpeed,lootBoxHealth,lootBoxDelay,lootDelayMin,lootDelayMax,showRings,showNavigation,showCollision,showIndicator,showIndicatorBlock,enemyAlertSize,enemyAlertWidth,enemyAlertHeight,enemyAlertText,enemyAlertLocked,showEnemyAlert,indicatorLength,indicatorThickness,indicatorGlow,blobLength,indicatorExtent,indicatorTiming,...lootIndicatorSettings,...pulseRanges,...ringVisibility,...soldierSettings};
+  return {...blueprints,chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:cameraZoom,cameraVerticalOffset,hordeHudSize,hordeHudOffset,showEnemyHordeHud,fog:scene.fog.density,mapSize,hordeCount,spawnSeparation,enRoamInterval,enRoamDistance,enRoamDistanceMin,enChargeDistance,enChargeDelay,enChargeSpeed,chChargeDistance,chChargeDelay,chChargeSpeed,lootBoxHealth,lootBoxDelay,lootDelayMin,lootDelayMax,showRings,showNavigation,showCollision,showIndicator,showIndicatorBlock,enemyAlertSize,enemyAlertWidth,enemyAlertHeight,enemyAlertText,enemyAlertLocked,showEnemyAlert,indicatorLength,indicatorThickness,indicatorGlow,blobLength,indicatorExtent,indicatorTiming,...lootIndicatorSettings,...pulseRanges,...ringVisibility,...soldierSettings,...rosterPatch()};
 }
 function loadEditorSettings(saved){
   try{
@@ -164,7 +195,7 @@ function loadEditorSettings(saved){
       if(saved.chRoamSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chRoamSpeed=saved.chSpeed;
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
-    const bounds={...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,20]};
+    const bounds={...heroBounds,floorColor:[0,0xffffff],gridColor:[0,0xffffff],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy"]){
@@ -176,6 +207,7 @@ function loadEditorSettings(saved){
       const min=type+"PulseMin",max=type+"PulseMax";
       if(stored[min]>=stored[max]){stored[max]=Math.min(10,stored[min]+1);stored[min]=Math.min(stored[min],stored[max]-1)}
     }
+    if(!Number.isInteger(stored.roundSeconds)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
     const blueprintFlags={chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
@@ -192,7 +224,7 @@ function loadEditorSettings(saved){
 }
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
-  const settings={lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
@@ -207,6 +239,7 @@ try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"nu
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
+initHordeMenu(savedEditorSettings);
 const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_Y,levelScene.player.z):pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
@@ -237,16 +270,22 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
-function makeGridGroundMaterial(){
-  const size=1024,canvas=document.createElement("canvas");canvas.width=canvas.height=size;
+function paintGrid(canvas){
+  const size=canvas.width;
   const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
-  ctx.fillStyle=`#${ENVIRONMENT.groundColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
-  ctx.strokeStyle=`#${ENVIRONMENT.gridColor.toString(16).padStart(6,"0")}`;ctx.lineWidth=2;
+  ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
+  ctx.strokeStyle=`#${blueprints.gridColor.toString(16).padStart(6,"0")}`;ctx.lineWidth=2;
   for(let i=0;i<ENVIRONMENT.gridCells;i++){
     const p=Math.round(i*step)+.5;
     ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,size);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(size,p);ctx.stroke();
   }
+  canvas.dataset.palette=blueprints.floorColor+":"+blueprints.gridColor;
+}
+function makeGridGroundMaterial(){
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=1024;
+  paintGrid(canvas);
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
   texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
@@ -1099,7 +1138,8 @@ function damageSoldier(attacker,victim,amount,pushback=2.25){
   return true;
 }
 function attackSpeedMultiplier(unit){
-  return speedBoostActive(pickupEffectOwner(unit,playerPickupEffects),totalTime,blueprints.energyBoost)?blueprints.energyBoost:1;
+  const rate=unit.userData.faction==="player"?blueprints.chAttackRate:1;
+  return rate*(speedBoostActive(pickupEffectOwner(unit,playerPickupEffects),totalTime,blueprints.energyBoost)?blueprints.energyBoost:1);
 }
 function updateDuel(unit,foe,dt){
   const data=unit.userData;
@@ -1363,7 +1403,7 @@ function resolveBattle(){
   const defeatedEncounter=activeEncounter;
   defeatedEncounter.done=true;clearTacticalSelection();
   setTimeout(()=>{
-    if(activeEncounter!==defeatedEncounter)return;
+    if(mode==="end"||activeEncounter!==defeatedEncounter)return;
     if(emptyArmyByChoice||followers.some(unit=>unit.userData.alive)){
       defeatedEncounter.done=false;
       return;
@@ -1451,7 +1491,7 @@ function updateLootSlam(soldier,target,bounds,allies,dt){
   const otherBoxes=placedModels.filter(model=>model!==target&&model.userData.obstacle).map(model=>{
     const o=model.userData.obstacle;return {minX:model.position.x-o.halfX,maxX:model.position.x+o.halfX,minZ:model.position.z-o.halfZ,maxZ:model.position.z+o.halfZ};
   });
-  const step=advanceLootSlam(state,soldier.position,bounds,data.collisionHalf,dt,otherBoxes,blueprints.lootChargeSpeed);
+  const step=advanceLootSlam(state,soldier.position,bounds,data.collisionHalf,dt*(data.faction==="player"?blueprints.chAttackRate:1),otherBoxes,blueprints.lootChargeSpeed);
   soldier.position.set(step.x,GROUND_Y,step.z);data.velocity.set(0,0,0);data.orderPending=false;data.hordeTravel=false;
   if(step.hit){
     const previous=target.userData.hp;
@@ -2383,9 +2423,10 @@ function updateCoinPickups(dt){
         if(distance<=blueprints.coinPickupRange){
           const value=data.coinValue??blueprints.coinValue;
           target.userData.carriedCoins+=value;
-          if(target.userData.faction==="player"){
+          if(target.userData.faction==="player"&&mode==="playing"){
             coinsCollected+=value;
-            try{localStorage.setItem("crownwake.coins",String(coinsCollected))}catch{}
+            earnCoins(value);
+            updateMenuCoins();
           }
           if(!data.automaticLoot)save=true;removePickup(coin);updateStats();continue;
         }
@@ -2922,22 +2963,73 @@ function togglePause(forcePaused){
     if(audioOn)sounds.music.play().catch(()=>{});
   }
 }
-// Pause only a game that was playing when the phone was turned.
-const phoneLandscape=matchMedia("(orientation: landscape) and (pointer: coarse)");
-let pausedByRotation=false;
-function handlePhoneRotation(){
-  if(phoneLandscape.matches&&mode==="playing"){
-    pausedByRotation=true;
-    togglePause(true);
-  }else if(!phoneLandscape.matches&&pausedByRotation){
-    pausedByRotation=false;
-    if(mode==="paused")togglePause(false);
+// Freeze the round when a mobile browser sends the page to the background.
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    touches.cancel();
+    if(mode==="playing")togglePause(true);
   }
-}
-phoneLandscape.addEventListener("change",handlePhoneRotation);
+});
 addEventListener("keydown",e=>{if(mode==="title")return;if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(gizmo.dragging)gizmo.cancel();else if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
 $("return").onclick=closeMap;
+const heroSelect=$("editor-hero");
+for(const hero of heroes){
+  const label="CH "+String(hero.id).padStart(2,"0")+" - "+hero.name.slice(4);
+  heroSelect.add(new Option(label,hero.id));
+}
+function markActiveHero(){
+  heroSelect.value=activeHeroId;
+  for(const option of heroSelect.options){
+    option.text=option.text.replace(" (active)","")+(Number(option.value)===activeHeroId?" (active)":"");
+  }
+}
+markActiveHero();
+const heroControls=attributes.slice(0,5).map(([key,name,min,max,step])=>{
+  const control=document.createElement("input"),label=document.createElement("label");
+  const output=document.createElement("output"),span=document.createElement("span");
+  Object.assign(control,{type:"range",id:"hero-"+key,min,max,step});
+  label.className="editor-control";
+  label.htmlFor=control.id;
+  span.textContent=name;
+  label.append(span,output);
+  $("hero-controls").append(label,control);
+  control.oninput=()=>{
+    const id=Number(heroSelect.value);
+    heroTarget(id,key)[heroField(id,key)]=control.valueAsNumber;
+    if(id===activeHeroId)refreshEditor();
+    else refreshHeroControls();
+  };
+  return {key,control,output};
+});
+function refreshHeroControls(){
+  const id=Number(heroSelect.value);
+  for(const {key,control,output} of heroControls){
+    const value=heroTarget(id,key)[heroField(id,key)];
+    control.value=value;
+    output.textContent=value+(key==="chSeekSpeed"||key==="chAttackRate"?"\u00d7":"");
+  }
+  $("editor-round-seconds").value=blueprints.roundSeconds;
+  $("editor-round-seconds-value").textContent=formatTime(blueprints.roundSeconds);
+}
+heroSelect.onchange=refreshHeroControls;
+$("editor-round-seconds").oninput=event=>{
+  blueprints.roundSeconds=event.target.valueAsNumber;
+  refreshHeroControls();
+};
 function refreshEditor(){
+  refreshHeroControls();
+  const texture=gridGroundMaterial.map;
+  if(texture.image.dataset.palette!==blueprints.floorColor+":"+blueprints.gridColor){
+    paintGrid(texture.image);
+    texture.needsUpdate=true;
+  }
+  for(const group of document.querySelectorAll("[data-floor-key]")){
+    const current=blueprints[group.dataset.floorKey];
+    for(const button of group.children){
+      button.setAttribute("aria-pressed",String(Number(button.dataset.color)===current));
+    }
+    group.previousElementSibling.querySelector("output").textContent=colourHex(current);
+  }
   for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
     const preview=enColourSlotPreview?.horde===i?enColourSlotPreview:null;
     const value=preview?(part==="primary"?preview.primary:preview.secondary):blueprints["enHorde"+i+(part==="primary"?"Color":"SecondaryColor")];
@@ -3447,6 +3539,22 @@ enColourDelete.onclick=()=>{
 };
 const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dark grey",0x394245],["Black",0x000000],["Red",0xff5533],["Crimson",0xb91c36],["Orange",0xffa33b],["Gold",0xe5ad32],["Yellow",0xffe46b],["Mint green",0x76e6a2],["Emerald green",0x16a86a],["Forest green",0x267044],["Teal",0x20a99b],["PETRONAS turquoise",0x00d2be],["Turquoise bright",0x27f4d2],["Turquoise light",0x80eee0],["Turquoise deep",0x007a72],["Turquoise aqua",0x36cddd],["Turquoise mint",0x9cebd1],["F1 Mercedes turquoise",0x26eacb],["F1 Ferrari red",0xe8002d],["F1 Red Bull navy",0x163764],["F1 McLaren papaya",0xff8000],["F1 Racing Bulls blue",0x6692ff],["F1 Alpine blue",0x0093cc],["F1 Haas light grey",0xdddddd],["F1 Audi red",0xd92535],["F1 Williams blue",0x64c4ff],["F1 Aston Martin green",0x00665e],["Blue",0x4ca9ff],["Sky blue",0x66d8f1],["Deep blue",0x3155b5],["Purple",0xc18cff],["Lavender",0xb69aff],["Royal purple",0x7551d8],["Deep plum",0x5b277f],["Violet",0x803fc4],["Pink",0xef7db4]];
 // Choose a specific shade before applying a palette colour.
+for(const group of document.querySelectorAll("[data-floor-key]")){
+  const key=group.dataset.floorKey;
+  const palette=[
+    ["Default",floorDefaults[key]],["Sage",0x74806e],["Moss",0x767b60],
+    ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
+  ];
+  for(const [name,base] of palette){
+    const color=key==="gridColor"&&name!=="Default"?new THREE.Color(base).multiplyScalar(.46).getHex():base;
+    const button=document.createElement("button");
+    button.type="button";button.className="body-color-slot";
+    button.dataset.color=color;button.style.backgroundColor=colourHex(color);
+    button.title=name;button.setAttribute("aria-label",name+" "+colourHex(color));
+    button.setAttribute("aria-pressed",String(blueprints[key]===color));
+    group.append(button);
+  }
+}
 let activeShadePopup=null;
 function closeShadePopup(){if(activeShadePopup){activeShadePopup.remove();activeShadePopup=null}}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activeShadePopup){event.stopImmediatePropagation();closeShadePopup()}},true);
@@ -3456,7 +3564,8 @@ document.addEventListener("click",event=>{
  if(button.title==="Original"){closeShadePopup();return}
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
- let key=holder?holder.dataset.bodyEffect+"BodyColor":null;
+ let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey;
+ if(group.dataset.floorKey){blueprints[key]=Number(button.dataset.color);refreshEditor()}
  if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
@@ -3472,7 +3581,9 @@ document.addEventListener("click",event=>{
    refreshEditor();
  }
  const base=new THREE.Color(Number(button.dataset.color)),white=new THREE.Color(0xffffff),black=new THREE.Color(0x000000);
- const shades=[base.clone().lerp(white,.72),base.clone().lerp(white,.38),base.clone(),base.clone().lerp(black,.22),base.clone().lerp(black,.45),base.clone().lerp(black,.65)].map(c=>c.getHex());
+ const shades=group.dataset.floorKey
+   ?[.22,.10,0,-.16,-.30,-.45].map(amount=>base.clone().lerp(amount>0?white:black,Math.abs(amount)).getHex())
+   :[base.clone().lerp(white,.72),base.clone().lerp(white,.38),base.clone(),base.clone().lerp(black,.22),base.clone().lerp(black,.45),base.clone().lerp(black,.65)].map(c=>c.getHex());
  const popup=document.createElement("div");popup.className="color-shades-popup";popup.setAttribute("role","group");popup.setAttribute("aria-label",button.title+" shades, light to dark");
  for(let i=0;i<shades.length;i++){
    const shade=document.createElement("button");shade.type="button";shade.className="color-shade";shade.style.backgroundColor="#"+shades[i].toString(16).padStart(6,"0");shade.title=button.title+" shade "+(i+1);shade.setAttribute("aria-label",shade.title);
@@ -3840,14 +3951,38 @@ function updateStats(){
   $("ch-max-hp").textContent=Math.round(health*10)/10;
   $("coin-count").textContent=coinsCollected;
 }
-function win(){mode="end";$("end-title").textContent=STR.victory;$("end-screen").classList.remove("hidden");$("hud").classList.add("hidden")}
-function resetRunProgress(){coinsCollected=0;chKills=0;try{localStorage.setItem("crownwake.coins","0")}catch{}updateStats()}
+let roundElapsed=0,lastDisplayedSecond=-1;
+function formatTime(seconds){
+  return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+}
+function updateClock(dt){
+  roundElapsed+=dt;
+  const remaining=Math.max(0,Math.ceil(blueprints.roundSeconds-roundElapsed));
+  if(lastDisplayedSecond===remaining)return;
+  lastDisplayedSecond=remaining;
+  $("round-clock").textContent=formatTime(remaining);
+  $("round-clock").classList.toggle("urgent",remaining<=10);
+  if(remaining>0)return;
+  mode="end";
+  sounds.music.pause();
+  clearTacticalSelection();
+  $("end-title").textContent="Time's up";
+  $("end-hero").textContent=heroes[activeHeroId-1].name;
+  $("end-screen").querySelector(".hq-squad").style.setProperty("--tint","#"+blueprints.chHorde1Color.toString(16).padStart(6,"0"));
+  $("end-kills").textContent=chKills;
+  $("end-earned").textContent="+"+coinsCollected.toLocaleString("en-US");
+  $("end-balance").textContent=progress.coins.toLocaleString("en-US");
+  $("end-screen").classList.remove("hidden");
+  $("hud").classList.add("hidden");
+  $("end-home").focus();
+}
+function resetRunProgress(){coinsCollected=0;chKills=0;updateStats()}
 let stage;
-$("menu-coins").textContent=coinsCollected.toLocaleString();
+
 try {
   stage=mountStage($("menu-stage"), {
     soldier:modelTemplates.playerServant, grid:gridGroundMaterial, loader:gltfLoader,
-    boxURL:builtinModels.get(SQUARE_KEY).url, skyLight, sun, exposure:renderer.toneMappingExposure
+    boxURL:builtinModels.get(SQUARE_KEY).url, bombURL:builtinModels.get(BOMB_KEY)?.url, skyLight, sun, exposure:renderer.toneMappingExposure
   });
   $("spin-stage").onclick=()=>stage?.rotate(1);
 } catch(error) {
@@ -3857,13 +3992,31 @@ try {
 }
 function start(){
   stage?.dispose();stage=null;
+  if(activeHeroId!==progress.choice){
+    bindHero(savedEditorSettings);
+    markActiveHero();
+    resetPlayerArmyAfterDefeat();
+  }
+  updateClock(0);
   mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
 $("begin").disabled=false;
-$("begin").onclick=start;$("retry").onclick=()=>{resetRunProgress();location.reload()};
+requestAnimationFrame(()=>{
+  $("load-progress").hidden=true;
+  $("enter-home").hidden=false;
+});
+$("training").onclick=()=>{start();openEditor();$("editor-live-preview").click()};
+$("begin").onclick=start;
+$("retry").onclick=()=>$("restart").click();
+$("end-home").onclick=()=>{
+  try{sessionStorage.setItem("horde.home","1")}catch{}
+  location.reload();
+};
 const lootIndicators=new Map();
 try{
   if(sessionStorage.getItem("crownwake.restart")==="1"){
     sessionStorage.removeItem("crownwake.restart");start();
+  }else if(sessionStorage.getItem("horde.home")){
+    sessionStorage.removeItem("horde.home");$("enter-home").click();
   }
 }catch{}
 
@@ -4102,8 +4255,8 @@ function resize(){
   viewport.classList.toggle("full-game-frame",usesFullGameFrame(screen.width,screen.height));
   const span=Math.max(screen.width,screen.height)+"px";
   if(viewport.style.getPropertyValue("--screen-span")!==span)viewport.style.setProperty("--screen-span",span);
-  const width=viewport.clientWidth,height=viewport.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
-  const paintWidth=canvas.clientWidth;
+  const width=viewport.clientWidth,height=viewport.clientHeight;
+  const paintWidth=canvas.clientWidth,dpr=battlePixelRatio(paintWidth,height);
   leftExtension=-canvas.offsetLeft;
   // A rotation can change the scroll origin even if the frame size is unchanged.
   alignGameFrame();
@@ -4135,11 +4288,12 @@ if(showViewport){
 const dev=new URLSearchParams(location.search).has("dev");if(dev)$("dev").style.display="block";
 let frames=0,fps=0,fpsAt=performance.now(),acc=0,last=performance.now();const STEP=1/60;
 function loop(now){
-  if(mode==="title"){last=now;requestAnimationFrame(loop);return}
+  if(document.hidden||mode==="title"||mode==="end"){last=now;requestAnimationFrame(loop);return}
   refreshEffectPreview(now/1000);
   const profile=mode==="editor"&&editorSimulation&&!document.hidden;
   const frameStart=profile?performance.now():0,frameMs=now-last;
   requestAnimationFrame(loop);let frame=Math.min(.05,frameMs/1000);last=now;acc+=frame;if(mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag))totalTime+=frame;
+  if(mode==="playing")updateClock(Math.max(0,frameMs)/1000);
   const gp0=navigator.getGamepads?.()[0], padDown=!!gp0?.buttons?.[0]?.pressed;
   if(padDown&&!padPrev.has(0)&&mode!=="editor"){mode==="map"?closeMap():mode==="playing"&&openMap()} padDown?padPrev.add(0):padPrev.delete(0);
   const simulationStart=profile?performance.now():0;

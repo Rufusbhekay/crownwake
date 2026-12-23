@@ -1,9 +1,5 @@
-export const hordeProfiles=[
-  {id:1,name:"The Vanguard",tag:"Balanced",tint:0xde002c,speed:6,attack:6,health:6,range:6,detail:"Balanced speed, power and health."},
-  {id:2,name:"The Swift",tag:"Fast",tint:0x00b6ba,speed:9,attack:5,health:4,range:6,detail:"Closes gaps quickly but has less health."},
-  {id:3,name:"The Guard",tag:"Resilient",tint:0x7650ed,speed:4,attack:5,health:9,range:5,detail:"Trades speed for extra health."},
-  {id:4,name:"The Strikers",tag:"Powerful",tint:0xf58912,speed:5,attack:9,health:5,range:5,detail:"Hits hardest in close combat."}
-];
+import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js";
+export {hordeProfiles};
 const symbols = {
   rotate:'<path d="M4 9C7 4 20 6 21 12s-10 8-16 4l-2-2m0 5v-5h5M10 9v6l5-3Z"/>',
   edit:'<path d="m3 17 14-14 4 4-14 14H3zm11-11 4 4"/>',
@@ -14,7 +10,7 @@ const symbols = {
   book: '<path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
-  speed: '<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
+  speed: '<circle cx="16" cy="4" r="2"/><path d="M7 9l4-2 4 2 2 3h4M14 9l-4 5 5 2-3 5M10 14l-4 5H2M2 11h4M4 6h3"/>',
   health: '<path d="M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6z"/>',
   range: '<circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/>',
   move: '<path d="m4 3 5 17 3-7 8-3zM15 15l6 6"/>',
@@ -28,19 +24,67 @@ function icon(name) {
 
 const byId = id => document.getElementById(id);
 const profileFor = id => hordeProfiles.find(h => h.id === id);
-const savedKey = "horde.multiplayer.choice";
-
-
-function squadMarkup() {
-  return '<i></i><i></i><i></i><i></i><i></i>';
+export function updateMenuCoins(){
+  byId("menu-coins").textContent=progress.coins.toLocaleString("en-US").replaceAll(","," ");
+}
+function heroTile(profile,preview){
+  const tile=document.createElement("button");
+  tile.value=profile.id;
+  tile.style.setProperty("--tint","#"+profile.tint.toString(16).padStart(6,"0"));
+  tile.innerHTML='<span class="hero-face"><i class="hero-prism"></i><strong></strong><i class="badge"></i></span>';
+  tile.querySelector("strong").textContent=profile.name.slice(4);
+  tile.onclick=()=>preview(profile);
+  return tile;
 }
 
-export function initHordeMenu() {
+export function initHordeMenu(settings) {
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
-  const pages={play:"open-hordes", room:"open-room"};
-  let selected=hordeProfiles[0], view="play";
-  try { selected=profileFor(Number(localStorage.getItem(savedKey))) ?? selected; } catch {}
-  const room=initRoom(()=>selected.id);
+  const action=byId("hero-action"),notice=byId("hero-notice");
+  const pages={intro:"enter-home",home:"begin",play:"open-hordes",room:"room-code"};
+  let selected=profileFor(progress.choice),view="intro";
+  const room=initRoom(()=>progress.choice);
+  for(const profile of hordeProfiles){
+    const values=heroValues(settings,profile.id);
+    Object.assign(profile,{tint:values.chHorde1Color,secondary:values.chHorde1SecondaryColor,
+      speed:values.chSeekSpeed,attack:values.chDamage,health:values.chHealth,count:values.chSoldierCount});
+  }
+  function refreshOwnership(){
+    updateMenuCoins();
+    document.querySelector(".roster-head span").textContent=progress.owned.length+" / "+hordeProfiles.length+" unlocked";
+    for(const tile of choices.children){
+      const id=Number(tile.value),owned=progress.owned.includes(id),chosen=progress.choice===id;
+      tile.setAttribute("aria-label",profileFor(id).name+(chosen?", chosen":owned?", owned":", locked"));
+      const badge=tile.querySelector(".badge");
+      badge.hidden=owned&&!chosen;
+      badge.classList.toggle("chosen",chosen);
+      badge.innerHTML=chosen?
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="4" fill="none"/></svg>':
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="white" stroke-width="3" fill="none"/><rect x="4" y="10" width="16" height="12" rx="2" fill="white"/><path d="M12 14v4" stroke="currentColor" stroke-width="2"/></svg>';
+    }
+  }
+  function updateAction(){
+    const owned=progress.owned.includes(selected.id),chosen=progress.choice===selected.id;
+    const missing=selected.price-progress.coins;
+    action.disabled=chosen||(!owned&&missing>0);
+    action.textContent=chosen?"Chosen":owned?"Choose unit":"Buy";
+    if(!owned){
+      const price=document.createElement("span");
+      price.className="hq-balance";
+      price.innerHTML="<i></i>"+selected.price.toLocaleString("en-US");
+      price.setAttribute("aria-label",selected.price+" coins");
+      action.append(price);
+    }
+    notice.textContent=!owned&&missing>0?missing.toLocaleString("en-US")+" more coins needed":"";
+  }
+  action.onclick=()=>{
+    if(action.disabled||room.busy()||room.active())return;
+    if(!buyOrChoose(selected)){
+      notice.textContent="Could not save. Check browser storage.";
+      return;
+    }
+    refreshOwnership();
+    updateAction();
+  };
   for (const node of screen.querySelectorAll("[data-symbol]")) node.innerHTML=icon(node.dataset.symbol);
 
   function show(next) {
@@ -50,78 +94,105 @@ export function initHordeMenu() {
       byId("room-status").textContent="Leave this room first to change screens.";
       return;
     }
+    select(profileFor(progress.choice));
     view=canvas.dataset.view=screen.dataset.view=next;
-    for(const [page,id] of Object.entries(pages)) byId(id).setAttribute("aria-pressed",String(view===page));
+    byId("open-hordes").setAttribute("aria-pressed",String(view==="play"));
+    byId("horde-select").hidden=view!=="play";
     byId("room-menu").hidden=view!=="room";
-    byId("hq-info").hidden=view==="room";
+    byId("hq-info").hidden=view!=="play";
+    byId("mode-cards").hidden=view!=="home";
     caption();
-    byId("go-multi").hidden=view!=="play";
-    byId("begin").hidden=view==="room";
-    byId("back-home").hidden=view==="play";
+    byId("back-home").hidden=view==="home"||view==="intro";
     screen.scrollTop=0;
-    byId(pages[view]).focus({preventScroll:true});
+    if(view==="play")choices.querySelector('[aria-pressed="true"]').scrollIntoView({block:"nearest"});
+    const focusId=view==="room"&&matchMedia("(pointer:coarse)").matches?"room-change":pages[view];
+    byId(focusId).focus({preventScroll:true});
   }
 
   function caption() {
     const peer=profileFor(Number(canvas.dataset.rival));
     byId("selected-horde-name").textContent=peer?selected.name.slice(4)+" vs "+peer.name.slice(4):selected.name;
     byId("selected-horde-tag").textContent=view==="room"?"Multiplayer":selected.tag;
-    byId("selected-horde-description").textContent=peer?"Two players connected":selected.detail;
+    byId("selected-horde-description").textContent=peer?"Two players connected":"";
   }
   canvas.addEventListener("peerchange",caption);
 
   function select(profile) {
     if(room.busy()||room.active())return;
     selected=profile;
-    for (const button of choices.children) button.setAttribute("aria-pressed",String(Number(button.value)===profile.id));
-    for (const [i,mark] of [...byId("hq-index").children].entries()) mark.classList.toggle("current",i===profile.id-1);
+    for (const button of choices.querySelectorAll("button:enabled")) button.setAttribute("aria-pressed",String(Number(button.value)===profile.id));
+
     caption();
     canvas.dataset.unit=profile.tint;
     byId("room-horde").textContent=profile.name;
-    byId("room-change").firstElementChild.dataset.id=profile.id;
+    const portrait=byId("room-change").firstElementChild;
+    portrait.dataset.id=profile.id;
+    portrait.style.setProperty("--tint","#"+profile.tint.toString(16).padStart(6,"0"));
+    canvas.dataset.count=profile.count;
+    canvas.dataset.secondary=profile.secondary;
+    canvas.dataset.speed=profile.speed;
     const stats=byId("menu-horde-stats");
-
-    for(const [label,key] of [["Speed","speed"],["Attack","attack"],["Health","health"],["Detection","range"]]) {
+    for(const [label,key,symbol,max] of [["Speed","speed","speed",3],["Attack","attack","swords",30],["Health","health","health",100],["Soldiers","count","players",40]]){
       let row=stats.querySelector('[data-stat="'+key+'"]');
-      if(!row){ row=document.createElement("div"); row.dataset.stat=key; stats.append(row); row.innerHTML=icon(key==="attack"?"swords":key)+'<span>'+label+'</span><strong>'+profile[key]+'<small> / 10</small></strong><div class="hq-meter" aria-hidden="true"><b></b></div>'; }
-      row.querySelector('strong').firstChild.nodeValue=profile[key];
-      row.querySelector("b").style.width=profile[key]*10+"%";
+      if(!row){
+        row=document.createElement("div");
+        row.dataset.stat=key;
+        row.setAttribute("role","img");
+        stats.append(row);
+        row.innerHTML=icon(symbol)+'<strong></strong><div class="hq-meter" aria-hidden="true"><b></b></div>';
+      }
+      const display=Number(profile[key].toFixed(2))+(key==="speed"?"\u00d7":"");
+      row.setAttribute("aria-label",row.title=label+" "+display);
+      row.querySelector("strong").textContent=display;
+      row.querySelector("b").style.width=profile[key]/max*100+"%";
     }
-  }
-  function choose(profile){
-    if(room.active()||room.busy())return;
-    select(profile);
-    try {localStorage.setItem(savedKey,profile.id)} catch {}
+    updateAction();
   }
   function cycle(offset) {
     const n=hordeProfiles.length;
-    choose(hordeProfiles[(hordeProfiles.indexOf(selected)+offset+n)%n]);
+    select(hordeProfiles[(hordeProfiles.indexOf(selected)+offset+n)%n]);
   }
-  for(const profile of hordeProfiles) {
-    const button=document.createElement("button");
-    button.value=profile.id;
-    button.innerHTML='<span class="hq-squad" aria-hidden="true"></span><span><strong>'+profile.name.replace(/^The /,"")+'</strong><small>'+profile.tag+'</small></span><i aria-hidden="true">Selected</i>';
-    button.firstElementChild.dataset.id=profile.id;
-    button.onclick=()=>choose(profile);
-    choices.append(button);
-  }
-  for(const node of screen.querySelectorAll(".hq-squad")) node.innerHTML=squadMarkup();
-
+  for(const hero of hordeProfiles)choices.append(heroTile(hero,select));
+  refreshOwnership();
   select(selected);
-  for(const [page,id] of Object.entries(pages))byId(id).onclick=()=>show(page);
-  byId("go-multi").onclick=()=>show("room");
-  byId("back-home").onclick=()=>show("play");
+  byId("quick-play").onclick=()=>byId("begin").click();
+  byId("open-hordes").onclick=()=>show("play");
+  byId("friends").onclick=byId("go-multi").onclick=()=>show("room");
+  byId("enter-home").onclick=byId("back-home").onclick=byId("open-home").onclick=()=>show("home");
+  byId("menu-exit").onclick=()=>show("intro");
   byId("room-change").onclick=()=>{show("play");choices.querySelector('[aria-pressed="true"]').focus()};
-  byId("prev-horde").onclick=()=>cycle(-1);
-  byId("next-horde").onclick=()=>cycle(1);
+  const panel=byId("menu-panel");
+  for(const button of screen.querySelectorAll("[data-panel]")){
+    button.onclick=()=>{
+      const name=button.dataset.panel;
+      if(name==="Shop"){
+        show("play");
+        if(view!=="play")return;
+        select(hordeProfiles.find(hero=>!progress.owned.includes(hero.id))??profileFor(progress.choice));
+        choices.querySelector('[aria-pressed="true"]').focus();
+        return;
+      }
+      const content={
+        Career:profileFor(progress.choice).name+" · " + progress.owned.length + " of 40 heroes unlocked · "+byId("menu-coins").textContent+" coins",
+        Leaderboard:"Rankings are not available yet.",
+        Settings:"Sound"
+      };
+      byId("panel-name").textContent=name;
+      byId("panel-body").textContent=content[name];
+      byId("menu-sound").hidden=name!=="Settings";
+      panel.showModal();
+    };
+  }
   document.addEventListener("keydown",event=>{
     if(screen.classList.contains("hidden")||event.defaultPrevented)return;
-    if(event.key==="Escape")return room.active()?room.leave():show("play");
+    if(view==="intro"||panel.open)return;
+    if(event.key==="Escape")return room.active()?room.leave():show("home");
+    if(view!=="play")return;
     if(event.target.tagName==="INPUT"||event.altKey||event.ctrlKey||event.metaKey)return;
     if(["ArrowLeft","ArrowRight"].includes(event.key)){
       event.preventDefault();
       cycle(event.key==="ArrowLeft"?-1:1);
-      if(choices.contains(document.activeElement))choices.querySelector('[aria-pressed="true"]').focus();
+      choices.querySelector('[aria-pressed="true"]').focus();
     }
   });
 }
@@ -156,7 +227,7 @@ function initRoom(getHorde) {
     canvas.dispatchEvent(new Event("peerchange"));
   }
   function lock(locked) {
-    for (const button of document.querySelectorAll('#horde-choices button, #prev-horde, #next-horde, #room-change')) button.disabled=locked;
+    for (const button of document.querySelectorAll('#room-change')) button.disabled=locked;
     byId("back-home").hidden=locked;
     byId("title-screen").classList.toggle("in-room",locked);
     if (!locked) updatePeer(null);
@@ -187,7 +258,9 @@ function initRoom(getHorde) {
     if (data.error) return reset(data.error);
     const peer = profileFor(data.peer);
     updatePeer(peer);
-    members.querySelector(".hq-squad").dataset.id = peer?.id ?? 0;
+    const peerIcon=members.querySelector(".hq-squad");
+    peerIcon.dataset.id=peer?.id??0;
+    peerIcon.style.setProperty("--tint",peer?"#"+peer.tint.toString(16).padStart(6,"0"):"");
     byId("room-peer").textContent = peer?.name ?? "Waiting for player";
     const message = peer ? "Lobby full. Shared battles are in development." : "Share the code with a player on this server.";
     if (status.textContent !== message) status.textContent = message;

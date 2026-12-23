@@ -20,7 +20,7 @@ test("the two players see each other's chosen horde and can leave", () => {
 test("expired, missing or invalid rooms do not register players", () => {
   let time = 0;
   const lobby = createLobbies(() => time);
-  assert.ok(lobby({action:"create", horde:5}).error);
+  assert.ok(lobby({action:"create", horde:hordeProfiles.length+1}).error);
   for (const {id} of hordeProfiles) {
     const host = lobby({action:"create", horde:id});
     assert.ok(host.code);

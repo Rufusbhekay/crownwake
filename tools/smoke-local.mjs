@@ -19,7 +19,7 @@ for (const [path, expectedType] of checks) {
 }
 
 const gameSource = await (await fetch(`${baseUrl}/game.js`)).text();
-if (!gameSource.includes('from "./sim-runtime-20260724g.js"')) {
+if (!/from "\.\/sim-runtime-20260724g\.js\?v=[0-9a-f]{12}"/.test(gameSource)) {
   throw new Error("The served game does not import the current immutable simulation runtime");
 }
 

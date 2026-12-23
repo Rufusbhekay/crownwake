@@ -1,4 +1,4 @@
-import { chargeImpact } from "./charge.js";
+import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
 export const BOX_MAX_HEALTH=50;
 // Distance and a reachable point outside an axis-aligned footprint.
 export function boxApproach(position,box,standOff=.6){

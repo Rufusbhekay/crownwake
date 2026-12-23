@@ -1,3 +1,4 @@
+import {versionAssets} from "./version-assets.mjs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 await mkdir("vendor", { recursive: true });
 await mkdir("vendor/loaders", { recursive: true });
@@ -12,4 +13,5 @@ for (const file of ["loaders/GLTFLoader.js","utils/BufferGeometryUtils.js"]) {
     .replace("from '../utils/BufferGeometryUtils.js';","from '../utils/BufferGeometryUtils.js?v=relative1';"));
 }
 await copyFile("src/sim.js", "sim-runtime-20260724g.js");
+versionAssets({write:true});
 console.log("Vendored Three.js and generated the immutable simulation runtime.");

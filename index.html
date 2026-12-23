@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=boot10">
+  <link rel="stylesheet" href="./styles.css?v=dceaca93aa08">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -363,7 +363,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=boot10").then(function () {
+      import("./game.js?v=a167b0ac9b4f").then(function () {
         clearTimeout(timeout);
         status.hidden = retry.hidden = true;
         play.hidden = false;

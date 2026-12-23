@@ -1,8 +1,10 @@
+import {versionAssets} from "./version-assets.mjs";
 import { access, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(".");
+versionAssets();
 const required = [
   "horde-menu.js", "horde-roster.js", "tools/lobby.mjs", "horde-stage.js", "assets/horde.svg", "assets/horde-icon.png",
   "index.html", "logic.js", "game.js", "strings.js", "styles.css", "tools/serve.mjs", "tools/smoke-local.mjs",
@@ -20,7 +22,7 @@ const runtimeSimulationSource = await readFile(resolve(root, "sim-runtime-202607
 if (runtimeSimulationSource !== simulationSource) {
   throw new Error("Deployed simulation runtime differs from the tested source module");
 }
-if (!gameSource.includes('from "./sim-runtime-20260724g.js"')) {
+if (!/from "\.\/sim-runtime-20260724g\.js\?v=[0-9a-f]{12}"/.test(gameSource)) {
   throw new Error("Game must import the immutable root simulation runtime");
 }
 if (/\bwater\.material\b/.test(gameSource)) {

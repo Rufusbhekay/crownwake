@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { prepareBodyGradient } from "./soldier-feedback.js?v=effect-preview2";
+import { prepareBodyGradient } from "./soldier-feedback.js?v=070f7903e7c0";
 
 // A menu-only diorama. Geometry and the grid material belong to the game.
 // Keep simulation objects, the game camera and editor settings out of the preview.

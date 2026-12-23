@@ -1,10 +1,10 @@
-import { BOMB_KEY } from "./bomb-blueprint.js";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 
 export const HEALTH_KEY="builtin:health-v2";
 export const SHIELD_KEY="builtin:shield-v9";
 export const INVINCIBLE_KEY="builtin:invincibility-canister";
 export const ENERGY_KEY="builtin:energy-can";
-import { COIN_KEY } from "./coin-blueprint.js";
+import { COIN_KEY } from "./coin-blueprint.js?v=b0bf43dcd8ca";
 export { COIN_KEY };
 export const SQUARE_KEY="builtin:square-box";
 export const TALL_KEY="builtin:tall-box";

@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { chooseHiddenSpawn, hiddenWaveSpawn } from "./sim-runtime-20260724g.js";
+import { chooseHiddenSpawn, hiddenWaveSpawn } from "./sim-runtime-20260724g.js?v=464e77181478";
 
 export const TILE_SIZE=18;
 export const ITEM_MARGIN=4;

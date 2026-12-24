@@ -1,4 +1,5 @@
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=66f6c9fc831c";
+import {campaignMatch} from "./campaign-match.js?v=9351d02dd31d";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=149f3ac638f2";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=8c6aa88db922";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -248,7 +249,7 @@ if(localLevel.scene){
     if(validScene(scene))levelScene=scene;
   }catch{console.warn("Ignoring unreadable saved scene")}
 }
-if(!localLevel.settings||!localLevel.models||!levelScene){
+{
   try{bundledLevel=await startupAsset(signal=>defaultLevel(checkLevel,signal))}
   catch(error){console.warn("Could not open level",error)}
   levelScene??=bundledLevel?.scene;
@@ -1162,7 +1163,6 @@ function damageSoldier(attacker,victim,amount,pushback=2.25){
     victim.userData.carriedCoins=0;
     victim.visible=false;
     if(attacker.userData.faction==="player")chKills++;
-    if(attacker.userData.horde?.remote)attacker.userData.horde.kills++;
     if(victim.userData.faction==="player"||attacker.userData.faction==="player")updateStats();
   }
   return true;
@@ -1426,7 +1426,6 @@ function resolveBattle(){
     removeHordeRings(horde);
     for(const soldier of horde.soldiers)battle.remove(soldier);
     enemyUnits=enemyUnits.filter(soldier=>!horde.soldiers.includes(soldier));
-    if(horde.remote){const {coins,kills}=horde;enemyHordes.splice(index,1);spawnPartner();Object.assign(coop.partner,{coins,kills});continue}
     enemyHordes.splice(index,1);
     pendingHordes++;
   }
@@ -1564,7 +1563,6 @@ function addHordeSoldiers(horde,center,count,faction){
   for(let i=0;i<count;i++){
     const soldier=makeUnit(faction,horde.color),angle=i/count*Math.PI*2;
     soldier.userData.horde=horde;
-    if(horde.remote)Object.assign(soldier.userData,{hp:horde.stats.chHealth,maxHp:horde.stats.chHealth,attack:horde.stats.chDamage});
     const offset=new THREE.Vector3(Math.cos(angle)*.6,0,Math.sin(angle)*.6);
     soldier.position.copy(center).add(offset);
     if(horde.roamDestination)soldier.userData.travelOffset=offset;
@@ -1766,7 +1764,6 @@ function updateBattle(dt){
     .map(source=>({source,position:source.position}));
   for(const horde of enemyHordes){
     const living=horde.soldiers.filter(s=>s.userData.alive);
-    if(horde.remote)continue;
     horde.peakSize=Math.max(horde.peakSize??0,living.length);
     const center=living.length?hordeCenter(living,horde.position):horde.position;
     const foes=[...livingAllies,...livingEnemies.filter(s=>s.userData.horde!==horde)].filter(s=>s.position.distanceToSquared(center)<=EN_DETECTION_RADIUS**2);
@@ -1894,7 +1891,6 @@ function updateBattle(dt){
   const searchBounds=mapBounds(roamCenter,mapSize);
   const searchSignals=signals.filter(signal=>insideMap(signal.position,searchBounds));
   for(const horde of [...enemyHordes]){
-    if(horde.remote){movePartner(horde,livingEnemies,dt,moveIdle);continue}
     if(horde.fleeing||horde.recovering){
       const runners=horde.soldiers.filter(s=>s.userData.alive);
       if(!runners.length){horde.recovering=false;continue}
@@ -2326,12 +2322,16 @@ function pointerWorld(e){
   if(mode==="map"){const hit=raycaster.intersectObjects(hoverable,false)[0];if(hit)chooseRegion(hit.object.userData.region);return}
   const directLoot=pickInteractiveLoot(rect,e.pointerType,true);
   const clickedActor=directLoot?null:pickSoldierAtPointer(rect,e.pointerType);
-  if(coop?.guest){
+  if(coop){
     if(clickedActor?.userData.faction==="player"){selectCompany(0);return}
     clearTacticalSelection();
     const target=directLoot??clickedActor??pickInteractiveLoot(rect,e.pointerType);
     const point=target?.position??editorGroundPoint(e);
-    if(point)coop.order=[++coop.sequence,point.x,point.z,target?.userData.netId??0];
+    if(point){
+      const move=[point.x,point.z].map(n=>Math.max(-450,Math.min(450,Math.round(n*10))));
+      if(coop.solo||coop.session.players.length===1||coop.game.units.some(u=>u.left))coop.moves.push([coop.game.tick+1,coop.session.me,...move]);
+      else coop.pending=move;
+    }
     return;
   }
   if(clickedActor?.userData.faction==="player"){selectCompany(clickedActor.userData.companyId);return}
@@ -2465,8 +2465,7 @@ function updateCoinPickups(dt){
         const offset=target.position.clone().sub(coin.position).setY(0),distance=offset.length();
         if(distance<=blueprints.coinPickupRange){
           const value=data.coinValue??blueprints.coinValue;
-          if(target.userData.horde?.remote)target.userData.horde.coins+=value;
-          else target.userData.carriedCoins+=value;
+          target.userData.carriedCoins+=value;
           if(target.userData.faction==="player"&&mode==="playing"){
             coinsCollected+=value;
             earnCoins(value);
@@ -4072,73 +4071,89 @@ try {
   $("spin-stage").hidden=true;
   $("menu-stage").hidden=true;
 }
-// The first player runs Campaign. The second sends orders and renders that same battle.
+// Both players run the same simulation. The relay owns the clock and command order.
 let coop=null;
+const matchKeys={box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
 function startMultiplayer(session){
   start();
-  if(session.players.length<2)return;
-  const guest=session.me===1;
-  coop={guest,session,sequence:0,credited:0,actors:new Map(),items:new Map(),groups:new Map(),last:performance.now()};
+  const settings=bundledLevel?.settings??defaultEditorSettings;
+  const create=()=>campaignMatch(session.players,session.seed??0,settings);
+  coop={session,create,game:create(),moves:session.moves??[],credited:0,actors:new Map(),items:new Map(),groups:new Map(),
+    base:performance.now()-session.tick*100,last:performance.now(),shown:-1};
   for(const id of ["editor-open","pause","restart","companies","retry"])$(id).hidden=true;
-  if(guest){
-    clearEnemyHordes();
-    for(const s of followers)battle.remove(s);
-    followers=[];
-    for(const m of [...placedModels])removePickup(m);
-    $("pause-status").textContent="Joining campaign…";$("pause-status").hidden=false;
-  }else spawnPartner();
-  addEventListener("pagehide",()=>session.send("leave").catch(()=>{}),{once:true});
-  campaignSync();
-}
-function spawnPartner(){
-  const hero=heroes[coop.session.players[1]-1];
-  const stats=heroValues(savedEditorSettings,hero.id);
-  const point=playerCenter().clone();point.x+=19;
-  const color=hero.id===activeHeroId?(blueprints.chHorde1Color===0x16a8bd?0xde002c:0x16a8bd):stats.chHorde1Color??hero.tint;
-  spawnLootEnemies(point,stats.chSoldierCount||9,color);
-  const h=coop.partner=enemyHordes.at(-1);
-  Object.assign(h,{remote:true,color,stats,coins:0,kills:0});
-  h.soldiers.forEach((s,i)=>{
-    s.position.copy(formationSlot(i,h.soldiers.length,point,new THREE.Vector3(0,0,-1)));
-    Object.assign(s.userData,{attack:stats.chDamage,hp:stats.chHealth,maxHp:stats.chHealth,hordeColor:color});
-    tintCharacter(s,color);
-  });
-}
-function movePartner(h,allies,dt,idle){
-  const live=h.soldiers.filter(s=>s.userData.alive);
-  if(!live.length)return;
-  const center=hordeCenter(live,h.position);
-  if(h.goal?.userData?.alive===false)h.goal=null;
-  const target=h.goal?.position??h.goal;
-  const box=h.goal?.userData?.interactable;
-  if(target&&center.distanceTo(target)<1.6&&!box)h.goal=null;
-  if(box)attackLootBox(h.goal,h,live.slice(0,3),allies,dt);
-  for(const [i,s] of live.entries()){
-    if(box&&i<3)continue;
-    if(h.goal&&(!box||s.position.distanceTo(target)>CH_ROAM_RADIUS)){
-      const dest=formationSlot(i,live.length,target,new THREE.Vector3(0,0,-1));
-      moveSoldier(s,allies,dest,2.65,dt);
-    }else idle(s,allies,box?target:h.position,CH_ROAM_RADIUS);
+  clearEnemyHordes();
+  for(const s of followers)battle.remove(s);
+  followers=[];
+  for(const m of [...placedModels])removePickup(m);
+  blueprints.roundSeconds=coop.game.limit/10;
+  campaignFrame(0);
+  if(session.players.length>1){
+    addEventListener("pagehide",()=>session.send("leave").catch(()=>{}),{once:true});
+    syncOrders();
   }
-  if(target)h.position.copy(center);
-  updateHordeRings(h,center);
 }
-function campaignSnapshot(){
-  const h=coop.partner;
-  const pos=s=>[s.id,Math.round(s.position.x*100),Math.round(s.position.z*100),Math.round(s.position.y*100)];
-  return JSON.stringify({time:roundElapsed,duration:blueprints.roundSeconds,coins:h.coins,kills:h.kills,end:mode==="end",
-    view:[cameraZoom,cameraVerticalOffset,blueprints.floorColor,blueprints.gridColor,mapSize],
-    units:[...followers,...enemyUnits].filter(s=>s.userData.alive).map(s=>{
-      const d=s.userData,g=d.horde;
-      return [...pos(s),g===h?1:g?g.debugId+2:0,d.hp,d.maxHp,d.attack,d.shield||0,g?.color??blueprints.chHorde1Color,Math.round(s.rotation.y*100),Math.round(d.attackAnim*10),Math.round(d.damageAnim*10),Math.max(0,Math.ceil((g??playerPickupEffects).energyUntil-totalTime)||0),Math.max(0,Math.ceil((g??playerPickupEffects).invincibleUntil-totalTime)||0)];
-    }),
-    items:placedModels.filter(m=>m.userData.alive&&builtinModels.has(m.userData.placedModelKey))
-      .map(m=>[...pos(m),m.userData.placedModelKey,m.userData.hp??0])});
+async function syncOrders(){
+  const c=coop,move=c.pending;c.pending=null;
+  const sent=performance.now();
+  try{
+    const reply=await c.session.send("sync",{move,offset:c.moves.length});
+    const now=performance.now();
+    c.base+=(now-(now-sent)/2-reply.tick*100-50-c.base)*.25;
+    if(reply.moves.length){
+      c.moves.push(...reply.moves.filter(m=>m.length!==2||m[1]!==c.session.me));
+      if(reply.moves.some(m=>m.length===2&&m[1]===c.session.me))c.moves.push([reply.tick+3,1-c.session.me]);
+      // Late delivery must produce the same outcome as an on-time order.
+      if(reply.moves[0][0]<=c.game.tick){
+        c.game=c.create();c.shown=-1;
+      }
+    }
+    c.last=now;
+    $("pause-status").hidden=true;
+    if(reply.moves.some(m=>m.length===2)){
+      c.solo=true;
+      if(c.pending)c.moves.push([Math.max(reply.tick+4,c.game.tick+1),c.session.me,...c.pending]);
+      return;
+    }
+  }catch{
+    c.pending??=move;
+    if(performance.now()-c.last>10000){
+      c.solo=true;c.moves.push([c.game.tick+1,1-c.session.me]);
+      if(c.pending)c.moves.push([c.game.tick+1,c.session.me,...c.pending]);
+      $("pause-status").hidden=true;return;
+    }
+    if(performance.now()-c.last>3500){
+      $("pause-status").textContent="Reconnecting…";$("pause-status").hidden=false;
+    }
+  }
+  if(mode!=="end")setTimeout(syncOrders,c.pending?0:65);
+}
+function campaignFrame(dt){
+  const {game,session,moves}=coop,t=Math.floor((performance.now()-coop.base)/100);
+  game.advance(t,moves);
+  if(game.tick!==coop.shown){
+    coop.shown=game.tick;
+    const me=game.units[session.me],units=[],items=[];
+    for(const u of game.units){
+      const mine=u===me;
+      const tint=mine?blueprints.chHorde1Color:u.id===me.id?0x16a8bd:u.color;
+      for(const s of u.members){
+        const strike=game.tick-s.strike<2;
+        units.push([s.id,s.x*10,s.z*10,GROUND_Y*100,mine?1:0,s.hp,s.maxHp,u.damage,s.shield,tint,
+          Math.atan2(s.dx||0,s.dz||1)*100,strike?10:0,game.tick-s.hurt<2?10:0,
+          Math.max(0,u.energyUntil-game.tick)/10,Math.max(0,u.invincibleUntil-game.tick)/10]);
+      }
+    }
+    for(const b of game.items)if(b.alive)items.push([b.id,b.x*10,b.z*10,GROUND_Y*100,matchKeys[b.kind],b.hp]);
+    for(const coin of game.coins)items.push([coin.id,coin.x*10,coin.z*10,GROUND_Y*100+12,COIN_KEY,0]);
+    applySnapshot({units,items,time:game.tick/10,duration:game.limit/10,kills:me.kills,coins:me.earned,end:game.tick>=game.limit});
+  }
+  for(const s of coop.actors.values())s.position.lerp(s.userData.nextPoint,1-Math.exp(-dt*12));
+  updateBlueprintAnimations(dt);updateActorCombatAnimations(dt);updateActorHealthWidgets(dt);updateParticles(dt);
 }
 function applySnapshot(data){
   if(!Array.isArray(data.units)||!Array.isArray(data.items))return;
   const alive=new Set(),items=new Set();
-  const first=!coop.ready;coop.ready=true;$("pause-status").hidden=true;
+  const first=!coop.ready;coop.ready=true;
   for(const [id,x,z,y,team,hp,maxHp,attack,shield,color,yaw,strike,hurt,speed,inv] of data.units){
     alive.add(id);
     let s=coop.actors.get(id);
@@ -4193,12 +4208,6 @@ function applySnapshot(data){
     if(e.model){if(e.model.userData.placedModelKey===BOMB_KEY)spawnBombEffects(e.model.position);removePickup(e.model)}coop.items.delete(id);
   }
   if(first&&followers.length){
-    if(data.view?.length===5&&data.view.every(Number.isFinite)){
-      const [zoom,vertical,floor,grid,size]=data.view;
-      cameraZoom=Math.max(.1,Math.min(5,zoom));cameraVerticalOffset=vertical;mapSize=Math.min(25,Math.max(1,size));
-      blueprints.floorColor=floor;blueprints.gridColor=grid;
-      paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true;applyCameraOffset();
-    }
     gameplayCameraFocus.copy(playerCenter());
     camera.position.copy(gameplayCameraFocus).add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }
@@ -4209,36 +4218,6 @@ function applySnapshot(data){
   roundElapsed=data.end?blueprints.roundSeconds:Math.max(0,data.time);
   updateClock(0);
 }
-function guestFrame(dt){
-  for(const s of coop.actors.values())s.position.lerp(s.userData.nextPoint,1-Math.exp(-dt*12));
-  updateBlueprintAnimations(dt);updateActorCombatAnimations(dt);updateActorHealthWidgets(dt);updateParticles(dt);
-}
-async function campaignSync(){
-  const c=coop;
-  try{
-    const reply=await c.session.send("sync",c.guest?{order:c.order}:{state:campaignSnapshot()});
-    const snapshot=c.guest&&reply.state?JSON.parse(reply.state):null;
-    if(snapshot?.end){applySnapshot(snapshot);return}
-    if(reply.moves?.some(m=>m.length===2&&m[1]!==c.session.me))throw Error("Left");
-    if(snapshot)applySnapshot(snapshot);
-    if(!c.guest&&reply.order&&reply.order[0]>c.sequence){
-      const [seq,x,z,id]=reply.order;c.sequence=seq;
-      const p=playerCenter();
-      const point=clampToMap(new THREE.Vector3(x,GROUND_Y,z),mapBounds(p,mapSize,1));
-      c.partner.goal=[...placedModels,...followers,...enemyUnits].find(m=>m.id===id&&m.userData.alive&&m.userData.horde!==c.partner)??point;
-      for(const s of c.partner.soldiers){s.userData.lootSlam=null;s.userData.roamTarget=null;if(!id){releaseStaleDuel(s);s.userData.charge=null}}
-    }
-    c.last=performance.now();
-  }catch(error){
-    if(error.message==="Left"||performance.now()-c.last>6500){
-      if(!c.guest){c.partner.remote=false;coop=null;for(const id of ["editor-open","pause","restart","companies","retry"])$(id).hidden=false;}
-      else{mode="paused";$("pause-status").textContent="Host disconnected · Tap Home";$("pause-status").hidden=false}
-      return;
-    }
-  }
-  if(mode!=="end")setTimeout(campaignSync,90);
-}
-
 function start(){
   stage?.dispose();stage=null;
   if(activeHeroId!==progress.choice){
@@ -4533,11 +4512,11 @@ function loop(now){
   const profile=mode==="editor"&&editorSimulation&&!document.hidden;
   const frameStart=profile?performance.now():0,frameMs=now-last;
   requestAnimationFrame(loop);let frame=Math.min(.05,frameMs/1000);last=now;acc+=frame;if(mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag))totalTime+=frame;
-  if(mode==="playing"&&!coop?.guest)updateClock(Math.max(0,frameMs)/1000);
+  if(mode==="playing"&&!coop)updateClock(Math.max(0,frameMs)/1000);
   const gp0=navigator.getGamepads?.()[0], padDown=!!gp0?.buttons?.[0]?.pressed;
   if(!coop&&padDown&&!padPrev.has(0)&&mode!=="editor"){mode==="map"?closeMap():mode==="playing"&&openMap()} padDown?padPrev.add(0):padPrev.delete(0);
   const simulationStart=profile?performance.now():0;
-  if(coop?.guest){acc=0;guestFrame(frame)}
+  if(coop){acc=0;campaignFrame(frame)}
   while(acc>=STEP){if(mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag))updateBattle(STEP*tacticalCommandScale(selectedCompanyId!==null));acc-=STEP}
   const simulationMs=profile?performance.now()-simulationStart:0;
   const mapMode=mode==="map";

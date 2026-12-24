@@ -1,0 +1,27 @@
+import {setupField} from "./match-field.js?v=4c68f9ee081e";
+import {heroDefaults,heroValues} from "./horde-roster.js?v=8c6aa88db922";
+
+// The server sequences commands. Each browser advances the same fixed-step field.
+export function campaignMatch(players,seed,settings={}){
+  const roster={...heroDefaults,chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};
+  const units=players.map((id,i)=>{
+    const stats=heroValues(roster,id);
+    const x=i?120:-120,z=0,count=Math.max(1,stats.chSoldierCount);
+    return {id,i,x,z,home:{x,z},bot:false,max:stats.chHealth*count,count,
+      speed:2.65*stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
+      color:stats.chHorde1Color,respawn:0,kills:0};
+  });
+  const game={units,campaign:roster,tick:0,radius:Infinity,drops:[],limit:(settings.roundSeconds||300)*10};
+  const step=setupField(game,false,seed);
+  let cursor=0;
+  game.advance=(until,commands)=>{
+    while(game.tick<Math.min(game.limit,until)){
+      const first=cursor;
+      game.tick++;
+      while(commands[cursor]?.[0]<=game.tick)cursor++;
+      step(commands.slice(first,cursor));
+      for(const u of units)if(!u.hp&&!u.left&&!u.respawn)u.respawn=game.tick+30;
+    }
+  };
+  return game;
+}

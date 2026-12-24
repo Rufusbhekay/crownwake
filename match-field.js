@@ -41,8 +41,23 @@ export function setupField(game,gems,matchSeed){
     ["health",28,108],["health",-28,-108],["speed",-28,108],["speed",28,-108],
     ["invincible",34,0],["invincible",-34,0],["bomb",0,36],["bomb",0,-36]
   ];
-  for(const [kind,x,z] of sites)spawn(kind,gems?x:x*3,gems?z:z*3,true);
-  if(!gems){
+  if(game.campaign){
+    const cfg=game.campaign;
+    for(const [kind,prefix] of Object.entries({box:"square",crate:"crate",tall:"tall",speed:"energy",health:"health",bomb:"bomb",shield:"shield",invincible:"invincible"})){
+      for(let i=0;i<(cfg[prefix+"Count"]??0);i++){
+        let x,z;
+        for(let attempt=0;attempt<40;attempt++){
+          x=Math.round(random()*780-390);z=Math.round(random()*780-390);
+          if(units.every(u=>dist(u,{x,z})>120**2)&&game.items.every(b=>dist(b,{x,z})>55**2))break;
+        }
+        spawn(kind,x,z,true);
+        const item=game.items.at(-1),delay=item.box?"loot":prefix;
+        const min=cfg[delay+"DelayMin"]??5,max=cfg[delay+"DelayMax"]??10;
+        item.alive=false;item.due=Math.round((min+random()*(max-min))*10);
+      }
+    }
+  }else for(const [kind,x,z] of sites)spawn(kind,gems?x:x*3,gems?z:z*3,true);
+  if(!gems&&!game.campaign){
     for(const u of units)spawn("box",Math.round(u.x*.85),Math.round(u.z*.85),true);
     for(const [kind,x,z] of sites)spawn(kind,x,z,true);
   }
@@ -109,7 +124,7 @@ export function setupField(game,gems,matchSeed){
     const values=coinDropValues(rollCoinDropCount(0,3,random),1,s.carried);
     for(const value of values){
       const a=random()*6.283185,r=coinScatterScale(12,values.length)*(.5+random());
-      const coin={value,x:s.x,z:s.z,fromX:s.x,fromZ:s.z,team:u.i,t:game.tick};
+      const coin={id:++serial,value,x:s.x,z:s.z,fromX:s.x,fromZ:s.z,team:u.i,t:game.tick};
       walk(coin,{x:s.x+Math.cos(a)*r,z:s.z+Math.sin(a)*r},100);
       game.coins.push(coin);
     }
@@ -124,7 +139,9 @@ export function setupField(game,gems,matchSeed){
     for(const u of units)if(u.respawn===t)reset(u);
     for(const [,i,x,z] of moves){
       const u=units[i];
-      if(x==null)u.bot=true;
+      if(x==null&&game.campaign){
+        Object.assign(u,{left:true,hp:0,target:null,members:[],respawn:0});
+      }else if(x==null)u.bot=true;
       else if(!u.bot&&u.hp)u.target=choose(u,{x,z});
     }
     const living=units.filter(u=>u.hp);
@@ -139,7 +156,7 @@ export function setupField(game,gems,matchSeed){
       const speed=u.speed*Math.max(boost,t<u.invincibleUntil?1.5:1);
       if(goal){
         if(!goal.members||dist(u,goal)>26**2)walk(u,goal,speed);
-        if(!goal.kind&&!goal.members&&dist(u,goal)<1)u.target=null;
+        if(!goal.kind&&!goal.members&&dist(u,goal)<1){walk(u,goal,1);u.target=null}
       }
       if(goal?.kind&&!goal.box&&dist(u,goal)<1)u.target=null;
       const looting=goal?.box&&dist(u,goal)<26**2;
@@ -165,7 +182,7 @@ export function setupField(game,gems,matchSeed){
           if(enemy&&dist(s,enemy)<30**2&&dist(u,enemy)<48**2){
             if(dist(s,enemy)>8**2)walk(s,enemy,Math.min(speed*1.2,Math.sqrt(dist(s,enemy))-6));
             if(dist(s,enemy)<=13**2&&t>=s.next){
-              impacts.push([enemy,u.damage]);
+              impacts.push([enemy,u.damage]);enemy.hitBy=u.i;enemy.hitAt=t;
               s.next=t+Math.max(2,Math.round(u.rate/boost));
               s.strike=t;s.dx=enemy.x-s.x;s.dz=enemy.z-s.z;
             }
@@ -243,6 +260,7 @@ export function setupField(game,gems,matchSeed){
           s.shield=hit.shield;s.hp-=hit.healthDamage;s.hurt=t;
         }
         if(s.hp>0)return true;
+        if(game.campaign&&s.hitAt===t)units[s.hitBy].kills++;
         spill(s,u);burst(s,"death");return false;
       });
       u.hp=u.members.reduce((sum,s)=>sum+s.hp,0);

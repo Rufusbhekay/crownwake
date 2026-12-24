@@ -2,7 +2,7 @@
 export function createQueue(now=Date.now){
   const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   const rooms=new Set();
-  return ({mode,action,token,hero,move,state,order,offset=0})=>{
+  return ({mode,action,token,hero,move,offset=0})=>{
     const cap=mode==="campaign"?2:mode==="gem"?6:mode==="showdown"?10:0;
     if(!cap||!Number.isInteger(hero)||hero<1||hero>40||!/^[a-f0-9]{32}$/.test(token)||
       !["queue","sync","leave"].includes(action))return null;
@@ -17,7 +17,7 @@ export function createQueue(now=Date.now){
         }
         if(time>=q.end)q.start=q.end;
       }
-      if(!q.players.some(p=>time-p.seen<=12000)||time>q.end+330000){rooms.delete(q);continue}
+      if(!q.players.some(p=>time-p.seen<=12000)||time>q.end+(q.mode==='campaign'?3630000:330000)){rooms.delete(q);continue}
       if(q.mode!==mode)continue;
       if(!q.start)open=q;
       if(q.players.some(p=>p.token===token))room=q;
@@ -40,17 +40,13 @@ export function createQueue(now=Date.now){
     }
     if(start){
       players.forEach((p,i)=>{
-        if(time-p.seen>5500&&!p.bot){p.bot=true;moves.push([tick+1,i])}
+        if(time-p.seen>5500&&!p.bot){p.bot=true;moves.push([tick+(mode==='campaign'?3:1),i])}
       });
       if(action==="sync"&&Array.isArray(move)&&move.length===2&&move.every(n=>Number.isInteger(n)&&Math.abs(n)<=(mode==='gem'?150:450))&&player.last!==tick){
-        player.last=tick;moves.push([tick+1,me,...move]);
+        player.last=tick;moves.push([tick+(mode==='campaign'?3:1),me,...move]);
       }
     }
-    if(start&&mode==="campaign"&&action==="sync"){
-      if(me===0&&typeof state==="string"&&state.length<=110000)room.state=state;
-      if(me===1&&Array.isArray(order)&&order.length===4&&order.every(Number.isFinite))room.order=order;
-    }
-    return {state:me===1?room.state:undefined,order:me===0?room.order:undefined,ai:room.ai,seed:start,me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
+    return {ai:room.ai,seed:start,me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
   };
 }
 const queue=createQueue();
@@ -59,7 +55,7 @@ export async function serveLobby(request,send){
   let body="";
   for await(const chunk of request){
     body+=chunk;
-    if(body.length>131072)return send(413,"Request too large");
+    if(body.length>512)return send(413,"Request too large");
   }
   try{
     const result=queue(JSON.parse(body));

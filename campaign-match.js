@@ -29,7 +29,7 @@ export function campaignMatch(players,seed,settings={},ai=0){
       game.tick++;
       while(commands[cursor]?.[0]<=game.tick)cursor++;
       step(commands.slice(first,cursor));
-      for(const u of units)if(!u.hp&&!u.left&&!u.respawn)u.respawn=game.tick+30;
+
     }
   };
   return game;

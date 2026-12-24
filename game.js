@@ -1,6 +1,6 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=ecc6473579f0";
+import {campaignMatch} from "./campaign-match.js?v=10842f3a2ab1";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=64483c5e8c8d";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -1877,6 +1877,7 @@ function pointerWorld(e){
   const directLoot=pickInteractiveLoot(rect,e.pointerType,true);
   const clickedActor=directLoot?null:pickSoldierAtPointer(rect,e.pointerType);
   if(coop){
+    if(!coop.game.units[coop.session.me]?.hp)return;
     if(clickedActor?.userData.faction==="player"){selectCompany(0);return}
     clearTacticalSelection();
     const target=directLoot??clickedActor??pickInteractiveLoot(rect,e.pointerType);
@@ -3654,6 +3655,7 @@ function startMultiplayer(session){
   applyEditorSettings(settings);
   start();
   const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0);
+  $("spectator-status").hidden=true;
   coop={session,create,game:create(),moves:session.moves??[],credited:0,actors:new Map(),items:new Map(),groups:new Map(),
     base:performance.now()-session.tick*100,last:performance.now(),shown:-1};
   for(const id of ["editor-open","pause","restart","companies","retry"])$(id).hidden=true;
@@ -3737,6 +3739,10 @@ function campaignFrame(dt){
     for(const coin of game.coins)items.push([coin.id,coin.x*10,coin.z*10,(GROUND_Y+(coin.y??0))*100,COIN_KEY,0]);
     applySnapshot({units,items,time:game.tick/10,duration:game.limit/10,kills:me.kills,coins:me.earned,end:game.tick>=game.limit});
   }
+  const spectator=document.getElementById("spectator-status");
+  const localHorde=game.units[session.me],watched=game.units.find(u=>u.hp&&!u.left);
+  spectator.hidden=!!localHorde?.hp;
+  spectator.textContent=watched?"Eliminated · Spectating horde "+(watched.i+1):"All hordes eliminated";
   // Play the six actual Campaign poses between relay updates, including short dashes.
   const phase=Math.max(0,Math.min(6,(clock-game.tick)*6));
   const index=Math.min(5,Math.floor(phase)),k=index*4,alpha=phase-index;
@@ -4169,7 +4175,9 @@ function loop(now){
     focus=gameplayCameraFocus;desired=camera.position.clone();
   }else{
     const focusEase=1-Math.pow(.006,frame);
-    gameplayCameraFocus.lerp(playerCenter(),focusEase);
+    const myHorde=coop?.game.units[coop.session.me];
+    const watched=coop&&!myHorde?.hp?coop.game.units.find(u=>u.hp&&!u.left):null;
+    gameplayCameraFocus.lerp(watched?new THREE.Vector3(watched.x/10,GROUND_Y,watched.z/10):playerCenter(),focusEase);
     focus=gameplayCameraFocus;
     desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }

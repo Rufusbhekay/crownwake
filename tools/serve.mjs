@@ -45,7 +45,7 @@ function send(response, status, body, contentType = "text/plain; charset=utf-8")
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? "/", `http://${request.headers.host ?? host}`);
-    if (url.pathname === "/api/room") return await serveLobby(request, (status, body, type) => send(response, status, body, type));
+    if (url.pathname === "/quick-match.php") return await serveLobby(request, (status, body, type) => send(response, status, body, type));
     const relativePath = decodeURIComponent(url.pathname === "/" ? "index.html" : url.pathname.slice(1));
     let filePath = resolve(projectRoot, relativePath);
 

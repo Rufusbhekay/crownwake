@@ -1,56 +1,58 @@
-import { randomInt, randomUUID } from "node:crypto";
-
-const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newCode = () => Array.from({length:6}, () => alphabet[randomInt(alphabet.length)]).join("");
-
-// Lobby only. No player accounts, persistent storage or battle state.
-export function createLobbies(now = Date.now) {
-  const rooms = new Map();
-  return function handle({action, code, token, horde}) {
-    const time = now();
-    for (const [key, players] of rooms) {
-      for (const [id, player] of players) if (time - player.seen > 60000) players.delete(id);
-      if (!players.size) rooms.delete(key);
-    }
-    if (action === "create" || action === "join") {
-      if (!Number.isInteger(horde)||horde<1||horde>40) return {error:"Choose a horde first."};
-      if (action === "create") {
-        if (rooms.size >= 128) return {error:"All rooms are busy. Try again later."};
-        do { code = newCode(); } while (rooms.has(code));
-        rooms.set(code, new Map());
+// Local development counterpart of quick-match.php on the web host.
+export function createQueue(now=Date.now){
+  const rooms=new Set();
+  return ({mode,action,token,hero,move,offset=0})=>{
+    const cap=mode==="gem"?6:mode==="showdown"?10:0;
+    if(!cap||!Number.isInteger(hero)||hero<1||hero>40||!/^[a-f0-9]{32}$/.test(token)||
+      !["queue","sync","leave"].includes(action))return null;
+    const time=now();
+    let room,open;
+    for(const q of rooms){
+      if(!q.start){
+        q.players=q.players.filter(p=>time-p.seen<=5500);
+        if(time>=q.end)q.start=q.end;
       }
-      const players = rooms.get(code);
-      if (!players) return {error:"Room not found. Check the code or create a room."};
-      if (players.size >= 2) return {error:"This room is full."};
-      token = randomUUID();
-      players.set(token, {horde, seen:time});
+      if(!q.players.some(p=>time-p.seen<=12000)||time>q.end+330000){rooms.delete(q);continue}
+      if(q.mode!==mode)continue;
+      if(!q.start)open=q;
+      if(q.players.some(p=>p.token===token))room=q;
     }
-    const players = rooms.get(code);
-    if (!players?.has(token)) return {error:"Your room expired. Join again or create a new one."};
-    if (action === "leave") {
-      players.delete(token);
-      if (!players.size) rooms.delete(code);
-      return {left:true};
+    if(!room){
+      if(action!=="queue"||(!open&&rooms.size>=64))return null;
+      room=open??{mode,end:time+29000,start:0,players:[],moves:[]};
+      rooms.add(room);
+      room.players.push({token,hero,seen:time});
+      if(room.players.length===cap)room.start=time;
     }
-    players.get(token).seen = time;
-    const peer = [...players.keys()].find(id => id !== token);
-    return {code, token, peer:players.get(peer)?.horde ?? null};
+    const {players,moves,start,end}=room;
+    const me=players.findIndex(p=>p.token===token),player=players[me];
+    player.seen=time;
+    const tick=start?Math.floor((time-start)/100):0;
+    if(action==="leave"){
+      if(!start)players.splice(me,1);
+      else player.seen=-Infinity;
+    }
+    if(start){
+      players.forEach((p,i)=>{
+        if(time-p.seen>5500&&!p.bot){p.bot=true;moves.push([tick+1,i])}
+      });
+      if(action==="sync"&&Array.isArray(move)&&move.length===2&&move.every(n=>Number.isInteger(n)&&Math.abs(n)<=150)&&player.last!==tick){
+        player.last=tick;moves.push([tick+1,me,...move]);
+      }
+    }
+    return {me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
   };
 }
-
-const handle = createLobbies();
-export async function serveLobby(request, send) {
-  const reply = result => send(200, JSON.stringify(result), "application/json");
-  if (request.method !== "POST" || request.headers["content-type"] !== "application/json")
-    return send(405, "Use a JSON POST");
-  let body = "";
-  for await (const chunk of request) {
-    body += chunk;
-    if (body.length > 512) return send(413, "Request too large");
+const queue=createQueue();
+export async function serveLobby(request,send){
+  if(request.method!=="POST"||request.headers["content-type"]!=="application/json")return send(405,"Use JSON POST");
+  let body="";
+  for await(const chunk of request){
+    body+=chunk;
+    if(body.length>512)return send(413,"Request too large");
   }
-  try {
-    const data = JSON.parse(body);
-    if (!["create","join","poll","leave"].includes(data?.action)) return send(400, "Unknown action");
-    reply(handle(data));
-  } catch { send(400, "Invalid room request"); }
+  try{
+    const result=queue(JSON.parse(body));
+    send(result?200:400,JSON.stringify(result),"application/json");
+  }catch{send(400,"Invalid request")}
 }

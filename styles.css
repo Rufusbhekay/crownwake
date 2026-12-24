@@ -367,8 +367,6 @@ body{position:relative;overflow:visible;height:100dvh}
 #title-screen :is(#mode-cards h2,.roster-head h2){position:relative;font-size:clamp(23px,2.65vw,62px);line-height:1.35}
 #title-screen :is(#mode-cards h2,.roster-head h2):before{content:"";position:absolute;left:-.65em;width:.18em;height:100%;background:var(--accent)}
 #title-screen #mode-cards>button{font:350 clamp(18px,2.17vw,54px)/1.18 "Segoe UI",system-ui,sans-serif;letter-spacing:.01em}
-#title-screen #mode-cards #friends{font-size:clamp(15px,1.7vw,42px)}
-#title-screen #friends{margin-top:3.3vh}
 #title-screen #mode-cards button:is(:hover,:focus-visible){color:#007d79;transform:translateX(.24em);text-shadow:.5px 0}
 .hq-preview{display:flex;flex-direction:column;min-width:0;text-align:center}
 .hq-caption{display:flex;flex-direction:column;align-items:center;z-index:1}
@@ -427,10 +425,9 @@ body{position:relative;overflow:visible;height:100dvh}
 #menu-panel{width:min(88vw,420px)}
 #menu-panel::backdrop{background:#032e4255}
 #title-screen :is(#room-title,#panel-name){font-size:24px;font-weight:900;text-transform:uppercase}
-#title-screen :is(#panel-body,#room-status){margin:16px 0}
-#title-screen :is(#menu-sound,#copy-room){display:flex;align-items:center;gap:10px;margin-bottom:20px}
+#title-screen #panel-body{margin:16px 0}
+#title-screen #menu-sound{display:flex;align-items:center;gap:10px;margin-bottom:20px}
 #menu-sound:after{content:attr(aria-label)}
-#room-form{display:grid;gap:12px}
 .hq-player{gap:15px;margin-block:18px!important}
 .hq-player strong{display:block}
 .hq-squad{position:relative;inset:auto;width:16px;height:42px;--tint:#839497}
@@ -438,8 +435,6 @@ body{position:relative;overflow:visible;height:100dvh}
 .hq-squad[data-id="2"]{--tint:#00b6ba}
 .hq-squad[data-id="3"]{--tint:#7650ed}
 .hq-squad[data-id="4"]{--tint:#f58912}
-#room-code{width:100%;padding:12px;border:1px solid #03716d44;border-radius:6px;letter-spacing:.2em;text-transform:uppercase;font:700 22px monospace}
-#title-screen #copy-room{font:700 26px monospace;letter-spacing:.15em}
 #title-screen .hq-action{background:#005462;color:white;justify-content:center;gap:.65em;padding:14px 20px;border-radius:8px;box-shadow:0 3px #003e49}
 #title-screen .hq-action:hover{background:#057a76}
 #title-screen .hq-action:disabled{opacity:.6}
@@ -455,9 +450,7 @@ body{position:relative;overflow:visible;height:100dvh}
  .hq-preview{order:2;width:100%}
  .hq-stage{height:min(25dvh,48vw)}
  #mode-cards{transform:none;width:80%;gap:1.7dvh}
- #title-screen #friends{margin-top:1vh}
  #title-screen #mode-cards>button{font-size:clamp(19px,4vw,28px)}
- #title-screen #mode-cards #friends{font-size:17px}
  #horde-select,#hq-info{width:100%;border:none;padding:0}
  #horde-select{order:1;max-width:66dvh}
  .roster-head{padding-left:15px}
@@ -477,7 +470,6 @@ body{position:relative;overflow:visible;height:100dvh}
  #title-screen nav button,.hq-tools{font-size:1.45vw}
  #title-screen #mode-cards{gap:2dvh;transform:none}
  #title-screen #mode-cards>button{font-size:2.1vw}
- #title-screen #mode-cards #friends{font-size:1.8vw}
  #title-screen .roster-head h2,#title-screen #hq-info h3{font-size:2.1vw}
  .roster-head{font-size:1.1vw}
  #menu-horde-stats>div{font-size:1.5vw;gap:.5em}
@@ -529,18 +521,13 @@ body{position:relative;overflow:visible;height:100dvh}
   #title-screen #back-home{bottom:var(--bottom);padding-inline:6px 14px;text-shadow:0 1px 3px white}
   #title-screen #mode-cards button{min-width:130px;min-height:42px;text-align:left}
   #title-screen #mode-cards{gap:0}
-  #title-screen #friends{margin-top:1dvh}
   #title-screen button:active{opacity:.75}
   #title-screen .hq-action{min-height:44px}
   #title-screen #hero-action{min-height:42px}
   #horde-choices{touch-action:pan-y;scroll-padding-block:4px}
-  #room-code,#editor-hero{font-size:16px}
+  #editor-hero{font-size:16px}
   #room-menu{padding:14px}
-  #room-form{gap:8px;grid-template-columns:1fr 1fr}
-  #room-form :is(label,input){grid-column:1/-1}
-  #room-form .hq-action{padding:8px 4px;font-size:13px}
   #room-menu .hq-player{margin-block:8px!important}
-  #title-screen #room-status{margin:10px 0 0;font-size:13px}
   #room-menu #room-title{font-size:20px}
   .editor-panel{overscroll-behavior:contain}
   .editor-close{height:42px;width:42px}
@@ -599,7 +586,7 @@ body{position:relative;overflow:visible;height:100dvh}
   #title-screen[data-view=home] .hq-body{height:calc(100dvh - var(--top));padding-bottom:max(2dvh,var(--bottom));min-height:260px}
   #title-screen #mode-cards{transform:none}
   #title-screen #mode-cards button{min-height:clamp(37px,11dvh,48px)}
-  #title-screen #mode-cards>button,#title-screen #mode-cards #friends{font-size:clamp(14px,2vw,22px)}
+  #title-screen #mode-cards>button{font-size:clamp(14px,2vw,22px)}
   #title-screen[data-view=home] .hq-stage{height:min(61dvh,39vw)}
   #title-screen[data-view=play] .hq-body{min-height:300px;padding-bottom:calc(42px + var(--bottom))}
   #title-screen #back-home{font-size:14px}
@@ -612,10 +599,8 @@ body{position:relative;overflow:visible;height:100dvh}
   #title-screen[data-view=room] .hq-body{min-height:276px;grid-template-columns:1fr minmax(266px,43%);padding-block:4px max(8px,var(--bottom));gap:2vw}
   #title-screen[data-view=room] .hq-preview{padding-bottom:40px}
   #title-screen[data-view=room] #room-menu{max-height:100%;overflow:auto}
-  #room-code{padding:8px}
   #room-menu{padding:10px 14px}
   #title-screen[data-view=room] .hq-stage{height:min(42dvh,25vw)}
-  #room-form{gap:6px}
   .topbar{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
 }
 @media (aspect-ratio > 6/5) and (pointer:coarse) and (max-height:500px){
@@ -629,3 +614,47 @@ body{position:relative;overflow:visible;height:100dvh}
   #title-screen #horde-select .roster-head h2,#title-screen #hq-info h3{font-size:clamp(15px,2vw,20px)}
   .roster-head{font-size:clamp(9px,1.2vw,12px);padding-left:9px}
 }
+
+/* Quick Match */
+#title-screen #room-menu{background:#f7faf7ef;border:1px solid #fff;padding:clamp(14px,1.6vw,32px);box-shadow:0 14px 50px #183e3917}
+#room-menu p,#match-status{font-size:clamp(12px,1vw,16px);line-height:1.4;text-wrap:pretty}
+#room-menu .hq-player{margin-block:12px!important;font-size:14px;min-height:42px}
+#match-options,#match-search{display:grid;gap:12px}
+#title-screen .match-card{display:grid;grid-template-columns:23% 1fr;align-items:center;gap:6%;padding:6% 5%;min-height:98px;width:100%;text-align:left;color:white;border-radius:12px;background:linear-gradient(130deg,#103f40,#14645b 62%,#288273);box-shadow:0 3px 0 #123d40;transition:transform .15s}
+#title-screen .match-card[data-match=showdown]{background:linear-gradient(130deg,#472f2a,#934326 62%,#bb5929);box-shadow:0 3px 0 #622d20}
+.match-card svg{width:100%;filter:drop-shadow(0 5px 5px #07191844)}
+.match-card b,.match-card small,.match-card span{display:block}
+.match-card small{font-size:11px;letter-spacing:.14em;opacity:.85}
+.match-card b{font-size:clamp(21px,1.85vw,36px);line-height:1.2;letter-spacing:-.025em}
+.match-card span span{font-size:clamp(12px,.95vw,17px);font-weight:500;text-transform:none;margin-top:4px}
+#title-screen .match-card:hover{transform:translateY(-2px)}
+#title-screen .match-card:active{transform:translateY(2px)}
+#match-options p,#match-note{margin-top:5px;color:#43635e}
+#match-status{font-weight:700;color:var(--teal)}
+.match-readout{display:flex;justify-content:space-between;align-items:center;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+#match-time{color:#b64a13;font-size:22px}
+#match-progress{width:100%;height:9px;accent-color:var(--teal)}
+#title-screen #cancel-match{background:var(--ink);box-shadow:none}
+@media(max-height:570px) and (orientation:landscape){
+  #title-screen #room-menu{padding:10px}
+  #title-screen #room-title{font-size:18px}
+  #room-menu .hq-player{margin-block:4px!important}
+  #match-options,#match-search{gap:6px}
+  #title-screen .match-card{min-height:60px;padding:6px 9px;grid-template-columns:16% 1fr;gap:4%}
+  .match-card b{font-size:17px}.match-card small{font-size:9px}.match-card span span{margin:0;font-size:11px}
+}
+
+body.matching #game{inset:0;width:100%;height:100%;transform:none}
+#arena{position:fixed;inset:0;pointer-events:none;z-index:22;color:#133e3c;font-weight:700}
+#arena header{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:16px;white-space:nowrap;background:#f6faf3ef;padding:10px 16px;border-radius:10px;z-index:2;text-transform:uppercase}
+#arena-clock{font-variant-numeric:tabular-nums;color:#ae4217}
+#arena-info,#arena-result{position:absolute;left:50%;transform:translateX(-50%);background:#103e3cee;color:white;padding:10px 16px;border-radius:10px;white-space:nowrap;z-index:2}
+#arena-info{bottom:max(12px,env(safe-area-inset-bottom));font-size:clamp(12px,1.3vw,18px)}
+#arena-result{top:40%;font-size:clamp(26px,5vw,64px);text-transform:uppercase}
+#arena-exit{pointer-events:auto;position:absolute;right:max(8px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));padding:0 12px;height:44px;border:0;background:#f6faf3ef;border-radius:9px;cursor:pointer;z-index:3}
+.arena-tag{position:absolute;transform:translate(-50%,-100%);font-size:clamp(10px,1.12vw,16px);background:#142e30df;color:white;min-width:38px;text-align:center;border-radius:4px;overflow:hidden}
+.arena-tag b{display:block;padding:2px 4px}
+.arena-tag i{display:block;height:3px;background:#7cf5d9}
+.arena-tag.mine{color:#103e3c;background:white;box-shadow:0 0 0 2px #ffa146;z-index:1}
+.arena-tag.mine i{background:#eb6d20}
+@media(max-width:530px){#arena header{font-size:13px;padding:12px 10px;gap:8px}}

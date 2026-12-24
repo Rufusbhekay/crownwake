@@ -37,12 +37,12 @@ function heroTile(profile,preview){
   return tile;
 }
 
-export function initHordeMenu(settings) {
+export function initHordeMenu(settings,launch) {
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
-  const pages={home:"begin",play:"open-hordes",room:"room-code"};
+  const pages={home:"begin",play:"open-hordes",room:"gem-match"};
   let selected=profileFor(progress.choice),view="home";
-  const room=initRoom(()=>progress.choice);
+  const room=initMatch(()=>progress.choice,launch);
   for(const profile of hordeProfiles){
     const values=heroValues(settings,profile.id);
     Object.assign(profile,{tint:values.chHorde1Color,secondary:values.chHorde1SecondaryColor,
@@ -77,7 +77,7 @@ export function initHordeMenu(settings) {
     notice.textContent=!owned&&missing>0?missing.toLocaleString("en-US")+" more coins needed":"";
   }
   action.onclick=()=>{
-    if(action.disabled||room.busy()||room.active())return;
+    if(action.disabled||room.active())return;
     if(!buyOrChoose(selected)){
       notice.textContent="Could not save. Check browser storage.";
       return;
@@ -88,12 +88,8 @@ export function initHordeMenu(settings) {
   for (const node of screen.querySelectorAll("[data-symbol]")) node.innerHTML=icon(node.dataset.symbol);
 
   function show(next) {
-    if (room.busy() || next===view) return;
-    if (room.active()) {
-      byId("leave-room").focus();
-      byId("room-status").textContent="Leave this room first to change screens.";
-      return;
-    }
+    if (next===view) return;
+    if(room.active())room.leave();
     select(profileFor(progress.choice));
     view=canvas.dataset.view=screen.dataset.view=next;
     byId("open-hordes").setAttribute("aria-pressed",String(view==="play"));
@@ -110,15 +106,12 @@ export function initHordeMenu(settings) {
   }
 
   function caption() {
-    const peer=profileFor(Number(canvas.dataset.rival));
-    byId("selected-horde-name").textContent=peer?selected.name.slice(4)+" vs "+peer.name.slice(4):selected.name;
+    byId("selected-horde-name").textContent=selected.name;
     byId("selected-horde-tag").textContent=view==="room"?"Multiplayer":selected.tag;
-    byId("selected-horde-description").textContent=peer?"Two players connected":"";
   }
-  canvas.addEventListener("peerchange",caption);
 
   function select(profile) {
-    if(room.busy()||room.active())return;
+    if(room.active())return;
     selected=profile;
     for (const button of choices.querySelectorAll("button:enabled")) button.setAttribute("aria-pressed",String(Number(button.value)===profile.id));
 
@@ -157,12 +150,13 @@ export function initHordeMenu(settings) {
   select(selected);
   byId("quick-play").onclick=()=>byId("begin").click();
   byId("open-hordes").onclick=()=>show("play");
-  byId("friends").onclick=byId("go-multi").onclick=()=>show("room");
+  byId("go-multi").onclick=()=>show("room");
   byId("back-home").onclick=byId("open-home").onclick=()=>show("home");
   byId("room-change").onclick=()=>{show("play");choices.querySelector('[aria-pressed="true"]').focus()};
   const panel=byId("menu-panel");
   for(const button of screen.querySelectorAll("[data-panel]")){
     button.onclick=()=>{
+      if(room.active())room.leave();
       const name=button.dataset.panel;
       if(name==="Shop"){
         show("play");
@@ -196,113 +190,80 @@ export function initHordeMenu(settings) {
   });
 }
 
-function initRoom(getHorde) {
-  const form = byId("room-form"), input = byId("room-code"), members = byId("room-members");
-  const change = byId("room-change"), status = byId("room-status"), copy = byId("copy-room");
-  const initial = status.textContent;
-  let session = null, timer, pending = false;
-
-  async function request(action, data) {
-    const result = await fetch("./api/room", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action, ...data}), keepalive:action === "leave",
-      signal:AbortSignal.timeout(8000)
-    });
-    if (!result.ok || !result.headers.get("content-type")?.includes("application/json"))
-      throw new Error("This host does not support rooms. Local Play is available.");
-    return result.json();
+function initMatch(getHero,launch){
+  const options=byId("match-options"),search=byId("match-search"),cancel=byId("cancel-match");
+  const title=byId("room-title"),note=byId("match-note"),status=byId("match-status");
+  let current=null;
+  function clear(s){
+    clearTimeout(s.poll);clearInterval(s.timer);clearTimeout(s.deadline);
+    current=null;
   }
-
-  function updatePeer(peer) {
-    const canvas=byId("menu-stage");
-    if (Number(canvas.dataset.rival || 0)===(peer?.id ?? 0)) return;
-    if (peer) {
-      canvas.dataset.rival=peer.id;
-      canvas.dataset.peer=peer.tint;
-    } else {
-      delete canvas.dataset.rival;
-      delete canvas.dataset.peer;
+  function leave(){
+    const s=current;
+    if(!s)return;
+    clear(s);
+    s.send("leave").catch(()=>{});
+    options.hidden=false;search.hidden=true;title.textContent="Multiplayer";
+    byId("room-change").disabled=false;
+    byId("back-home").hidden=false;
+    s.card.focus({preventScroll:true});
+  }
+  function begin(card){
+    if(current)return;
+    const mode=card.dataset.match,hero=getHero(),cap=mode==="gem"?6:10;
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+    const s=current={card,mode,cap,hero};
+    s.send=async(action,extra={})=>{
+      const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),3500);
+      try{
+        const res=await fetch("./quick-match.php",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({mode,token,hero,action,...extra}),signal:ctrl.signal,keepalive:action==="leave"});
+        if(!res.ok)throw Error("Queue unavailable");
+        const data=await res.json();
+        if(!Array.isArray(data.players))throw Error("Invalid queue");
+        return data;
+      }finally{clearTimeout(timeout)}
+    };
+    title.textContent=card.querySelector("b").textContent;
+    options.hidden=true;search.hidden=false;byId("room-change").disabled=true;byId("back-home").hidden=true;
+    cancel.focus({preventScroll:true});
+    let end=Date.now()+30000;
+    function update(n,online){
+      byId("match-count").textContent=n+" / "+cap;
+      status.textContent=online?"Looking for players…":"Reconnecting…";
+      note.textContent=online?"AI will fill any open spots.":"If offline, you’ll play against AI when the timer ends.";
     }
-    canvas.dispatchEvent(new Event("peerchange"));
-  }
-  function lock(locked) {
-    for (const button of document.querySelectorAll('#room-change')) button.disabled=locked;
-    byId("back-home").hidden=locked;
-    byId("title-screen").classList.toggle("in-room",locked);
-    if (!locked) updatePeer(null);
-  }
-  function reset(message) {
-    lock(false);
-    clearTimeout(timer);
-    session = null;
-    change.disabled = form.hidden = false;
-    members.hidden = true;
-    status.textContent = message;
-  }
-
-  function leave() {
-    if (!session) return;
-    request("leave", session).catch(() => {});
-    reset(initial);
-    input.value = "";
-    change.focus();
-  }
-
-  async function poll(current, data) {
-    if (!data) {
-      try { data = await request("poll", current); }
-      catch { data = {error:"Connection lost. Please rejoin the room."}; }
+    function clock(){
+      const seconds=Math.max(0,Math.ceil((end-Date.now())/1000));
+      byId("match-time").textContent="00:"+String(seconds).padStart(2,"0");
+      byId("match-progress").value=seconds;
     }
-    if (current !== session) return;
-    if (data.error) return reset(data.error);
-    const peer = profileFor(data.peer);
-    updatePeer(peer);
-    const peerIcon=members.querySelector(".hq-squad");
-    peerIcon.dataset.id=peer?.id??0;
-    peerIcon.style.setProperty("--tint",peer?"#"+peer.tint.toString(16).padStart(6,"0"):"");
-    byId("room-peer").textContent = peer?.name ?? "Waiting for player";
-    const message = peer ? "Lobby full. Shared battles are in development." : "Share the code with a player on this server.";
-    if (status.textContent !== message) status.textContent = message;
-    timer = setTimeout(() => poll(current), 2000);
-  }
-
-  async function enter(action) {
-    if (pending || session) return;
-    const code = input.value.trim().toUpperCase();
-    if (action === "join" && !/^[A-Z0-9]{6}$/.test(code)) {
-      input.focus();
-      status.textContent = "Enter the six characters from the room host.";
-      return;
+    function start(data){
+      if(s!==current)return;
+      clear(s);
+      if(data.players.length===1)s.send("leave").catch(()=>{});
+      launch({...s,...data});
     }
-    pending = change.disabled = true;
-    for (const field of form.elements) field.disabled = true;
-    status.textContent = "Connecting…";
-    try {
-      const data = await request(action, {code, horde:getHorde()});
-      if (data.error) return reset(data.error);
-      lock(true);
-      session = {code:data.code, token:data.token};
-      form.hidden = true;
-      members.hidden = false;
-      copy.firstElementChild.textContent = data.code;
-      copy.focus();
-      poll(session, data);
-    } catch (error) {
-      reset(error.message);
-    } finally {
-      pending = false;
-      change.disabled = !!session;
-      for (const field of form.elements) field.disabled = false;
+    async function poll(){
+      try{
+        const data=await s.send("queue");
+        if(current!==s)return;
+        if(data.ready)return start(data);
+        end=Math.min(end,Date.now()+data.wait+600);
+        clock();update(data.players.length,true);
+        s.poll=setTimeout(poll,Math.min(850,data.wait+30));
+      }catch{
+        if(current!==s)return;
+        update(1,false);
+        s.poll=setTimeout(poll,1500);
+      }
     }
+    update(1,true);clock();s.timer=setInterval(clock,150);
+    s.deadline=setTimeout(()=>start({me:0,players:[hero],tick:0,moves:[]}),30000);
+    poll();
   }
-
-  form.onsubmit = e => { e.preventDefault(); enter("join"); };
-  byId("create-room").onclick = () => enter("create");
-  byId("leave-room").onclick = leave;
-  copy.onclick = async () => {
-    try { await navigator.clipboard.writeText(session.code); status.textContent = "Room code copied."; }
-    catch { status.textContent = "Select the room code to copy it."; }
-  };
-  window.addEventListener("pagehide", leave);
-  return {active:() => !!session, busy:() => pending, leave};
+  for(const card of options.querySelectorAll("button"))card.onclick=()=>begin(card);
+  cancel.onclick=leave;
+  window.addEventListener("pagehide",leave);
+  return {active:()=>!!current,leave};
 }

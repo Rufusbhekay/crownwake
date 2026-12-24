@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=0cfeb12ad736">
+  <link rel="stylesheet" href="./styles.css?v=d2052212c147">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -50,11 +50,10 @@
         <button id="retry-start" class="hq-action">Retry</button>
       </div>
       <aside id="mode-cards">
-        <h2><button id="quick-play" aria-label="Play local game">Play</button></h2>
-        <button id="begin">Local play</button>
+        <h2><button id="quick-play" aria-label="Play campaign">Play</button></h2>
+        <button id="begin">Campaign</button>
         <button id="go-multi">Multiplayer</button>
         <button id="training">Training</button>
-        <button id="friends">Friends</button>
       </aside>
       <aside id="horde-select" aria-label="Choose your hero" hidden>
         <div class="roster-head"><h2>Heroes</h2><span>2 / 40 unlocked</span></div>
@@ -77,28 +76,36 @@
         <button id="hero-action" class="hq-action"></button>
         <div id="hero-notice" role="status"></div>
       </aside>
-      <section id="room-menu" class="hq-card" aria-labelledby="room-title" hidden>
-        <h3 id="room-title">Two-player room</h3>
-        <button id="room-change" class="hq-player"><span class="hq-squad"></span><span><small>You</small><strong id="room-horde"></strong></span><i data-symbol="edit"></i></button>
-        <form id="room-form">
-        <label for="room-code" class="hq-label">Room code</label>
-        <input type="text" enterkeyhint="go" id="room-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="------" required>
-        <button id="go-room" class="hq-action hq-hot" type="submit">Join room</button>
-        <button id="create-room" class="hq-action" type="button">Create room</button>
-      </form>
-      <div id="room-members" hidden>
-        <div class="hq-player">
-          <span class="hq-squad" aria-hidden="true"></span>
-          <span><span class="hq-label">Other player</span><strong id="room-peer"></strong></span>
+      <section id="room-menu" aria-labelledby="room-title" hidden>
+        <h3 id="room-title">Multiplayer</h3>
+        <button id="room-change" class="hq-player"><span class="hq-squad"></span><strong id="room-horde"></strong><i data-symbol="edit"></i></button>
+        <div id="match-options">
+          <button class="match-card" id="gem-match" data-match="gem">
+            <svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#0d615a" d="M6 29 22 9H58L74 29 40 72Z"/><path fill="#97f8d4" d="M6 29 22 9H58L74 29Z"/><path fill="#42c9a7" d="M6 29H27L40 72Z"/><path fill="#228e80" d="M27 29H54L40 72Z"/><path fill="#f6fff9" d="M27 29 40 9 54 29Z"/><path fill="#58d5b9" d="M40 9H58L54 29Z"/></svg>
+            <span><small>6 players</small><b>Gem Grab</b><span>Hold 10 gems for 15 seconds.</span></span>
+          </button>
+          <button class="match-card" data-match="showdown">
+            <svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="53" rx="35" ry="16" stroke="#f5bc72" stroke-width="4" fill="none"/><path fill="#b44322" d="m12 30 10-5 10 5v31l-10 5-10-5zm36 0 10-5 10 5v31l-10 5-10-5z"/><path fill="#fe8250" d="M12 30l10 5v31l-10-5zm36 0 10 5v31l-10-5z"/><path fill="#ffb571" d="m12 30 10-5 10 5-10 5zm36 0 10-5 10 5-10 5z"/><path fill="#fff4cd" d="m27 14 13-7 13 7-13 7z"/><path fill="#ffa22b" d="m27 14 13 7v41l-13-7z"/><path fill="#df661e" d="m53 14-13 7v41l13-7z"/></svg>
+            <span><small>10 players</small><b>Showdown</b><span>Be the last horde standing.</span></span>
+          </button>
+          <p>Tap a mode to play. AI fills open spots after 30 seconds.</p>
         </div>
-        <p class="hq-label">Share this room code</p>
-        <button id="copy-room" type="button" title="Copy room code"><span></span><i data-symbol="copy"></i></button>
-        <button id="leave-room" class="hq-action" type="button">Leave room</button>
-      </div>
-      <p id="room-status" role="status">Lobby only. Shared battles are in development.</p>
+        <div id="match-search" hidden>
+          <div id="match-status" role="status">Looking for players…</div>
+          <div class="match-readout"><strong id="match-count"></strong><time id="match-time"></time></div>
+          <progress id="match-progress" max="30"></progress>
+          <p id="match-note"></p>
+          <button id="cancel-match" class="hq-action">Cancel</button>
+        </div>
       </section>
       <button id="back-home" hidden><i data-symbol="back"></i>Back</button>
     </div>
+  </section>
+  <section id="arena" hidden>
+    <header><b id="arena-name"></b><time id="arena-clock"></time></header>
+    <button id="arena-exit">Leave</button>
+    <div id="arena-info"></div>
+    <div id="arena-result" role="status" hidden></div>
   </section>
   <section id="hud" class="hidden">
     <time id="round-clock" role="timer" aria-label="Time remaining"></time>
@@ -377,7 +384,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=bad7b0ca8d6d").then(function () {
+      import("./game.js?v=eeda9b0a33f2").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

@@ -1,0 +1,75 @@
+<?php
+// Short-lived public match queues. Keep only anonymous tickets and moves.
+header('Content-Type: application/json');
+header('Cache-Control: no-store');
+function failMatch($code) { http_response_code($code); echo '{"error":true}'; exit; }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json') failMatch(405);
+$data=json_decode(file_get_contents('php://input',false,null,0,513),true);
+$mode=$data['mode'] ?? '';
+$key=$data['token'] ?? '';
+$op=$data['action'] ?? '';
+$hero=$data['hero'] ?? 0;
+if (!in_array($mode,['gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
+    || !in_array($op,['queue','sync','leave'],true) || !is_int($hero) || $hero<1 || $hero>40) failMatch(400);
+$cap=$mode==='gem'?6:10;
+$dir=sys_get_temp_dir().'/horde-'.sha1(__DIR__);
+if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) failMatch(503);
+$file=fopen($dir.'/'.$mode.'.json','c+');
+if (!$file || !flock($file,LOCK_EX)) failMatch(503);
+$rooms=json_decode(stream_get_contents($file),true) ?: [];
+$now=(int)floor(microtime(true)*1000);
+$id=null;
+$open=null;
+foreach($rooms as $i=>&$q){
+    if(!$q['start']){
+        foreach($q['players'] as $k=>$p) if($now-$p['seen']>5500) unset($q['players'][$k]);
+        if($now >= $q['end']) $q['start']=$q['end'];
+    }
+    if(!$q['players'] || $now-max(array_column($q['players'],'seen'))>12000 || $now>$q['end']+330000){
+        unset($rooms[$i]);continue;
+    }
+    if(isset($q['players'][$key])) $id=$i;
+    if(!$q['start']) $open=$i;
+}
+unset($q);
+if($id===null && $op==='queue'){
+    if($open===null){
+        if(count($rooms)>=64) failMatch(503);
+        $rooms[]=['end'=>$now+29000,'start'=>0,'players'=>[],'moves'=>[]];
+        $open=array_key_last($rooms);
+    }
+    $id=$open;
+    $rooms[$id]['players'][$key]=['hero'=>$hero,'seen'=>$now];
+    if(count($rooms[$id]['players'])===$cap) $rooms[$id]['start']=$now;
+}
+if($id===null) failMatch(404);
+$q=&$rooms[$id];
+$me=array_search($key,array_keys($q['players']),true);
+$tick=$q['start']?(int)floor(($now-$q['start'])/100):0;
+$q['players'][$key]['seen']=$now;
+if($op==='leave'){
+    if(!$q['start']) unset($q['players'][$key]);
+    else $q['players'][$key]['seen']=0;
+}
+if($q['start']){
+    foreach($q['players'] as $k=>$p){
+        if($now-$p['seen']>5500 && empty($p['bot'])){
+            $q['players'][$k]['bot']=true;
+            $q['moves'][]=[$tick+1,array_search($k,array_keys($q['players']),true)];
+        }
+    }
+    $m=$data['move']??null;
+    if($op==='sync' && is_array($m) && is_int($m[0]??null) && is_int($m[1]??null)
+        && abs($m[0])<=150 && abs($m[1])<=150 && ($q['players'][$key]['last']??-1)<$tick){
+        $q['players'][$key]['last']=$tick;
+        $q['moves'][]=[$tick+1,$me,$m[0],$m[1]];
+    }
+}
+$offset=max(0,(int)($data['offset']??0));
+$reply=['me'=>$me,'players'=>array_column($q['players'],'hero'),'ready'=>!!$q['start'],
+    'wait'=>max(0,$q['end']-$now),'tick'=>$tick,'moves'=>array_slice($q['moves'],$offset)];
+rewind($file);
+ftruncate($file,0);
+fwrite($file,json_encode(array_values($rooms)));
+fclose($file);
+echo json_encode($reply);

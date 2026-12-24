@@ -1,0 +1,148 @@
+import * as THREE from "./vendor/three.module.js";
+import {createArena} from "./match-sim.js?v=748379428d1b";
+
+export function playMatch(session,{renderer,grid,skyLight,sun,heroes}){
+  const {mode,players,me,send,moves}=session;
+  const game=createArena(mode,players),mine=game.units[me];
+  const gems=mode==="gem",shared=players.length>1;
+  const el=id=>document.getElementById(id);
+  const hud=el("arena"),status=el("arena-info"),canvas=renderer.domElement;
+  hud.hidden=false;
+  document.body.classList.add("matching");
+  el("arena-name").textContent=gems?"Gem Grab":"Showdown";
+  const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-20,20,20,-20,.1,180);
+  cam.position.set(0,60,36);cam.lookAt(0,0,0);
+  const key=new THREE.DirectionalLight(sun.color,sun.intensity);
+  key.position.set(-10,25,8);key.castShadow=true;
+  Object.assign(key.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:70});
+  key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.0005;
+  scene.add(key,skyLight.clone());
+  const mesh=(geo,mat)=>{
+    const m=new THREE.Mesh(geo,mat);scene.add(m);return m;
+  };
+  const flat=color=>new THREE.MeshBasicMaterial({color,toneMapped:false});
+  const ground=grid.clone();ground.map=grid.map.clone();ground.map.repeat.set(7,7);ground.map.needsUpdate=true;
+  const floor=mesh(new THREE.PlaneGeometry(200,200),ground);
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+  const ring=(radius,width,color)=>{
+    const r=mesh(new THREE.RingGeometry(radius-width,radius,96),flat(color));
+    r.rotation.x=-Math.PI/2;r.position.y=.035;return r;
+  };
+  const border=ring(1,.012,gems?0x91f8db:0xff975c),cursor=ring(.64,.09,0xffda83);
+  cursor.visible=false;
+  if(gems)ring(2.6,.08,0x9bfae2);
+  const prism=new THREE.BoxGeometry(.42,1.35,.42);
+  const shade=[];
+  for(let i=0;i<prism.attributes.position.count;i++){
+    const v=prism.attributes.position.getY(i)>0?1:.16;shade.push(v,v,v);
+  }
+  prism.setAttribute("color",new THREE.Float32BufferAttribute(shade,3));
+  const matrix=new THREE.Matrix4(),point=new THREE.Vector3();
+  const teams=game.units.map(u=>{
+    const tint=heroes[u.id-1].tint;
+    const colour=u===mine?tint:game.units.some(v=>(v.i<u.i||v===mine)&&v.id===u.id)?
+      new THREE.Color().setHSL((.06+u.i*.618)%1,.72,.55):tint;
+    const group=new THREE.InstancedMesh(prism,new THREE.MeshStandardMaterial({color:colour,vertexColors:true}),u.count);
+    group.castShadow=true;group.frustumCulled=false;scene.add(group);
+    const tag=document.createElement("div");
+    tag.className="arena-tag"+(u===mine?" mine":"");
+    tag.innerHTML="<b></b><i></i>";hud.append(tag);
+    return {group,tag,x:u.x/10,z:u.z/10};
+  });
+  const jewels=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.72),new THREE.MeshStandardMaterial({color:0x41ffda,emissive:0x05d6ad,flatShading:true}),64);
+  jewels.frustumCulled=false;scene.add(jewels);
+  const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  let pending=null,ended=false,disconnected=false,lastSync=performance.now();
+  const started=lastSync-session.tick*100;
+  function layout(){
+    const w=innerWidth,h=innerHeight,k=Math.max(36/w,34/Math.max(200,h-82));
+    renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,1.5));
+    cam.left=-w*k/2;cam.right=-cam.left;cam.top=h*k/2;cam.bottom=-cam.top;
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  }
+  layout();window.addEventListener("resize",layout);
+  canvas.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||ended||!mine.hp)return;
+    e.stopImmediatePropagation();
+    ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
+    ray.ray.intersectPlane(plane,point);
+    const bound=n=>Math.round(Math.max(-150,Math.min(150,n*10)));
+    pending=[bound(point.x),bound(point.z)];
+    cursor.position.set(pending[0]/10,.05,pending[1]/10);cursor.visible=true;
+    if(!shared){moves.push([game.tick+1,me,...pending]);pending=null}
+  },true);
+  function finish(title){
+    if(ended)return;
+    ended=true;
+    if(shared)send("leave").catch(()=>{});
+    el("arena-result").textContent=title;
+    el("arena-result").hidden=false;
+    el("arena-exit").textContent="Home";
+  }
+  el("arena-exit").onclick=()=>{finish("Left match");location.reload()};
+  window.addEventListener("pagehide",()=>finish("Match ended"),{once:true});
+  async function sync(){
+    if(ended)return;
+    const move=pending;pending=null;
+    try{
+      const data=await send("sync",{move,offset:moves.length});
+      if(ended)return;
+      moves.push(...data.moves);
+      game.advance(data.tick,moves);
+      lastSync=performance.now();disconnected=false;
+    }catch{
+      disconnected=true;
+      pending??=move;
+      if(performance.now()-lastSync>5500)return finish("Connection lost");
+    }
+    setTimeout(sync,170);
+  }
+  game.advance(session.tick,moves);
+  if(shared)sync();
+  let last=started;
+  function render(now){
+    if(ended)return;
+    const ease=1-Math.exp(-Math.max(0,now-last)/95);last=now;
+    if(!shared)game.advance(Math.floor((now-started)/100),moves);
+    border.scale.setScalar(game.radius/10);
+    let alive=0;
+    game.units.forEach((u,i)=>{
+      const row=teams[i],{group,tag}=row;
+      tag.hidden=!u.hp;group.visible=!!u.hp;
+      if(!u.hp)return;
+      alive++;
+      row.x+=(u.x/10-row.x)*ease;row.z+=(u.z/10-row.z)*ease;
+      if(u===mine&&Math.hypot(row.x-cursor.position.x,row.z-cursor.position.z)<.5)cursor.visible=false;
+      const count=group.count=Math.ceil(u.hp/u.max*u.count);
+      for(let j=0;j<count;j++){
+        const a=j*2.4,r=Math.sqrt(j)*.5;
+        matrix.makeTranslation(row.x+Math.sin(a)*r,.68,row.z+Math.cos(a)*r);
+        group.setMatrixAt(j,matrix);
+      }
+      group.instanceMatrix.needsUpdate=true;
+      point.set(row.x,1.9,row.z-Math.sqrt(count)*.35).project(cam);
+      tag.style.left=(point.x+1)*50+"%";tag.style.top=(1-point.y)*50+"%";
+      tag.firstChild.textContent=(u===mine?"YOU":u.bot?"AI":"P"+(i+1))+"  "+(gems?"◆ "+u.gems:count);
+      tag.lastChild.style.width=u.hp/u.max*100+"%";
+    });
+    jewels.count=game.drops.length;
+    game.drops.forEach((g,i)=>{
+      matrix.makeRotationY(now/480+i);matrix.setPosition(g.x/10,.64+.12*Math.sin(now/300+i),g.z/10);
+      jewels.setMatrixAt(i,matrix);
+    });
+    jewels.instanceMatrix.needsUpdate=true;
+    const seconds=Math.ceil((game.limit-game.tick)/10);
+    el("arena-clock").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    const leader=game.units.find(u=>u.hold);
+    const bots=game.units.filter(u=>u.bot).length;
+    status.textContent=disconnected?"Reconnecting…":mine.respawn>game.tick?"Respawning in "+Math.ceil((mine.respawn-game.tick)/10):
+      game.tick<30?(players.length+" online · "+bots+" AI").replace("1 online","You"):
+      gems?(leader?(leader===mine?"Hold":"Stop the leader")+" · "+Math.ceil((150-leader.hold)/10)+"s":"Collect 10 gems · Hold for 15s"):
+      alive+" hordes left · Stay in the circle";
+    renderer.render(scene,cam);
+    if(game.winner!==null)finish(game.winner===me?"Victory":game.winner===-1?"Draw":"Defeat");
+    else if(!gems&&!mine.hp)finish("Eliminated");
+    else requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+}

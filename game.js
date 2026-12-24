@@ -1,4 +1,5 @@
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=5106c7d78407";
+import {playMatch} from "./match-arena.js?v=1ae17841a5a2";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=88396fbe2435";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=8c6aa88db922";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -258,7 +259,11 @@ try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"nu
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
-initHordeMenu(savedEditorSettings);
+initHordeMenu(savedEditorSettings,session=>{
+  stage?.dispose();stage=null;
+  $("title-screen").classList.add("hidden");
+  playMatch(session,{renderer,grid:gridGroundMaterial,skyLight,sun,heroes});
+});
 const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_Y,levelScene.player.z):pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];

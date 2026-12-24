@@ -49,7 +49,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
   .screen{padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
   h1{font-size:clamp(48px,18vw,74px)}.subtitle{font-size:16px}.hint{max-width:270px;line-height:1.5}
   .topbar{left:max(10px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));gap:0}
-  .brand,.stats,.quiet:not(.pause-button){display:none!important}
+  .brand,.stats,.quiet:not(.pause-button):not(:where(#game-home)){display:none!important}
   .actions{margin-left:auto}.map-button,.army-button,.pause-button{min-width:0;min-height:0;padding:8px 9px;font-size:8px;box-shadow:0 4px 0 #70898c,0 8px 18px #40565b2e}.army-button{display:flex}.army-button strong{font-size:13px}.soldier-cube{width:7px;height:17px}
   .divide-company{bottom:calc(18px + env(safe-area-inset-bottom));padding:9px 12px;font-size:8px}
   #tap-marker{display:none}

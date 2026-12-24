@@ -2964,6 +2964,7 @@ canvas.addEventListener("pointermove",event=>{
 });
 canvas.addEventListener("pointerleave",()=>{setHoveredLoot(null);setHoveredEnemy(null)});
 const actionIcons={
+  home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',
   pause:'<path d="M8 5h3v14H8zM14 5h3v14h-3z"/>',
   play:'<path d="M8 4v16l12-8z"/>',
   restart:'<path d="M4 5v5h5"/><path d="M5 10a8 8 0 1 1 2 7"/>',
@@ -2979,6 +2980,7 @@ function setActionIcon(id,icon,label){
   button.setAttribute("aria-label",label);
   button.title=label;
 }
+setActionIcon("game-home","home","Back to Home");
 setActionIcon("restart","restart","Restart game");
 setActionIcon("editor-open","editor","Open editor");
 function syncPauseStatus(){
@@ -4037,7 +4039,7 @@ function start(){
 $("training").onclick=()=>{start();openEditor();$("editor-live-preview").click()};
 $("begin").onclick=start;
 $("retry").onclick=()=>$("restart").click();
-$("end-home").onclick=()=>location.reload();
+$("game-home").onclick=$("end-home").onclick=()=>location.reload();
 const lootIndicators=new Map();
 try{
   if(sessionStorage.getItem("crownwake.restart")==="1"){

@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=d2052212c147">
+  <link rel="stylesheet" href="./styles.css?v=12b6d5f256c5">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -126,6 +126,7 @@
         <span data-stat="coin"><span class="stat-label">Coins collected </span><strong id="coin-count">0</strong></span>
       </div>
       <div class="actions">
+        <button id="game-home" class="quiet"></button>
         <button id="pause" class="quiet pause-button"></button>
         <button id="sound" class="quiet"></button>
         <button id="restart" class="quiet">RESTART</button>
@@ -384,7 +385,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=3a94c5b95b9e").then(function () {
+      import("./game.js?v=2092f2f3cecc").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

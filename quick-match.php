@@ -66,7 +66,7 @@ if($q['start']){
     }
 }
 $offset=max(0,(int)($data['offset']??0));
-$reply=['me'=>$me,'players'=>array_column($q['players'],'hero'),'ready'=>!!$q['start'],
+$reply=['seed'=>$q['start'],'me'=>$me,'players'=>array_column($q['players'],'hero'),'ready'=>!!$q['start'],
     'wait'=>max(0,$q['end']-$now),'tick'=>$tick,'moves'=>array_slice($q['moves'],$offset)];
 rewind($file);
 ftruncate($file,0);

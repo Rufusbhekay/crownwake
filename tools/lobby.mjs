@@ -40,7 +40,7 @@ export function createQueue(now=Date.now){
         player.last=tick;moves.push([tick+1,me,...move]);
       }
     }
-    return {me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
+    return {seed:start,me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
   };
 }
 const queue=createQueue();

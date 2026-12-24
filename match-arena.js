@@ -1,9 +1,11 @@
+import {fieldView} from "./match-view.js?v=37a0ee6e76de";
+import {earnCoins} from "./horde-roster.js?v=8c6aa88db922";
 import * as THREE from "./vendor/three.module.js";
-import {createArena} from "./match-sim.js?v=748379428d1b";
+import {createArena} from "./match-sim.js?v=892b91b18442";
 
-export function playMatch(session,{renderer,grid,skyLight,sun,heroes}){
+export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets}){
   const {mode,players,me,send,moves}=session;
-  const game=createArena(mode,players),mine=game.units[me];
+  const game=createArena(mode,players,session.seed??(players.length===1?Date.now():0)),mine=game.units[me];
   const gems=mode==="gem",shared=players.length>1;
   const el=id=>document.getElementById(id);
   const hud=el("arena"),status=el("arena-info"),canvas=renderer.domElement;
@@ -31,6 +33,11 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes}){
   const border=ring(1,.012,gems?0x91f8db:0xff975c),cursor=ring(.64,.09,0xffda83);
   cursor.visible=false;
   if(gems)ring(2.6,.08,0x9bfae2);
+  const field=fieldView(scene,game,assets);
+  let credited=0;
+  const wallet=document.createElement("span");
+  wallet.style.color="#955606";wallet.textContent="● 0";
+  hud.querySelector("header").append(wallet);
   const prism=new THREE.BoxGeometry(.42,1.35,.42);
   const shade=[];
   for(let i=0;i<prism.attributes.position.count;i++){
@@ -42,7 +49,8 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes}){
     const tint=heroes[u.id-1].tint;
     const colour=u===mine?tint:game.units.some(v=>(v.i<u.i||v===mine)&&v.id===u.id)?
       new THREE.Color().setHSL((.06+u.i*.618)%1,.72,.55):tint;
-    const group=new THREE.InstancedMesh(prism,new THREE.MeshStandardMaterial({color:colour,vertexColors:true}),u.count);
+    const group=new THREE.InstancedMesh(prism,new THREE.MeshStandardMaterial({vertexColors:true}),40);
+    group.userData.base=new THREE.Color(colour);
     group.castShadow=true;group.frustumCulled=false;scene.add(group);
     const tag=document.createElement("div");
     tag.className="arena-tag"+(u===mine?" mine":"");
@@ -105,6 +113,12 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes}){
     const ease=1-Math.exp(-Math.max(0,now-last)/95);last=now;
     if(!shared)game.advance(Math.floor((now-started)/100),moves);
     border.scale.setScalar(game.radius/10);
+    field.draw(now);
+    if(mine.earned>credited){
+      earnCoins(mine.earned-credited);credited=mine.earned;
+      wallet.textContent="● "+credited;
+    }
+    const labels=[];
     let alive=0;
     game.units.forEach((u,i)=>{
       const row=teams[i],{group,tag}=row;
@@ -112,19 +126,31 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes}){
       if(!u.hp)return;
       alive++;
       row.x+=(u.x/10-row.x)*ease;row.z+=(u.z/10-row.z)*ease;
-      if(u===mine&&Math.hypot(row.x-cursor.position.x,row.z-cursor.position.z)<.5)cursor.visible=false;
-      const count=group.count=Math.ceil(u.hp/u.max*u.count);
-      for(let j=0;j<count;j++){
-        const a=j*2.4,r=Math.sqrt(j)*.5;
-        matrix.makeTranslation(row.x+Math.sin(a)*r,.68,row.z+Math.cos(a)*r);
-        group.setMatrixAt(j,matrix);
-      }
-      group.instanceMatrix.needsUpdate=true;
-      point.set(row.x,1.9,row.z-Math.sqrt(count)*.35).project(cam);
-      tag.style.left=(point.x+1)*50+"%";tag.style.top=(1-point.y)*50+"%";
+      if(u===mine&&(!u.target||Math.hypot(row.x-cursor.position.x,row.z-cursor.position.z)<.5))cursor.visible=false;
+      const count=u.members.length;
+      field.soldiers(u,group,ease);
+      const below=row.z>6;
+      point.set(row.x,below?0:1.9,row.z+(below?1:-1)*Math.sqrt(count)*.46).project(cam);
+      const x=Math.max(28,Math.min(innerWidth-28,(point.x+1)*innerWidth/2));
+      const y=(1-point.y)*innerHeight/2+(below?26:0);
+      labels.push({tag,x,y,below,priority:u===mine?2:u.bot?0:1});
       tag.firstChild.textContent=(u===mine?"YOU":u.bot?"AI":"P"+(i+1))+"  "+(gems?"◆ "+u.gems:count);
       tag.lastChild.style.width=u.hp/u.max*100+"%";
     });
+    // Keep the player's marker closest to their formation during crowded fights.
+    labels.sort((a,b)=>b.priority-a.priority);
+    const gap=innerWidth<530?21:28;
+    labels.forEach((label,i)=>{
+      const {x,tag,below}=label;
+      let y=label.y;
+      for(let n=0;n<i;n++){
+        if(!labels.some((v,k)=>k<i&&Math.abs(v.x-x)<gap*2.5&&Math.abs(v.y-y)<gap))break;
+        y+=below?gap:-gap;
+      }
+      label.y=y;
+      tag.style.left=x+"px";tag.style.top=y+"px";
+    });
+    field.flush();
     jewels.count=game.drops.length;
     game.drops.forEach((g,i)=>{
       matrix.makeRotationY(now/480+i);matrix.setPosition(g.x/10,.64+.12*Math.sin(now/300+i),g.z/10);

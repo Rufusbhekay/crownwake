@@ -126,7 +126,7 @@ function trailOptions(side){
   return {enabled:blueprints[key+"Enabled"],lunge:blueprints[key+"Lunge"],boost:blueprints[key+"Boost"],
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
-const floorDefaults={floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={showGridLines:true,floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const blueprintDefaults={...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
@@ -223,7 +223,7 @@ function loadEditorSettings(saved){
     }
     if(!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
-    const blueprintFlags={chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
+    const blueprintFlags={showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
       const key=side+"Trail"+field;
       blueprintFlags[key]=stored[key]!==false;
@@ -317,14 +317,13 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
-let editorGridLines=true;
-function gridPalette(){return blueprints.floorColor+":"+blueprints.gridColor+":"+(mode!=="editor"||editorGridLines)}
+function gridPalette(){return blueprints.floorColor+":"+blueprints.gridColor+":"+blueprints.showGridLines}
 function paintGrid(canvas){
   const size=canvas.width;
   const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
   ctx.strokeStyle=`#${blueprints.gridColor.toString(16).padStart(6,"0")}`;ctx.lineWidth=2;
-  if(mode!=="editor"||editorGridLines)for(let i=0;i<ENVIRONMENT.gridCells;i++){
+  if(blueprints.showGridLines)for(let i=0;i<ENVIRONMENT.gridCells;i++){
     const p=Math.round(i*step)+.5;
     ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,size);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(size,p);ctx.stroke();
@@ -2693,6 +2692,7 @@ $("editor-round-seconds").oninput=event=>{
 };
 function refreshEditor(){
   refreshHeroControls();
+  $("editor-grid-lines").checked=blueprints.showGridLines;
   $("editor-destination-marker-color").value="#"+blueprints.destinationMarkerColor.toString(16).padStart(6,"0");
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -2883,7 +2883,7 @@ function openEditor(){
   if(coop)return;
   if(mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
-  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone()};
+  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom};
   mode="editor";editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   $("editor-panel").classList.remove("hidden");
@@ -2901,7 +2901,7 @@ function closeEditor(keepSettings=false){
   if(editorDrag&&canvas.hasPointerCapture(editorDrag.pointerId))canvas.releasePointerCapture(editorDrag.pointerId);
   editorDrag=null;canvas.classList.remove("editor-panning","editor-dragging");
   gameplayCameraFocus.copy(editorCamera.focusAtOpen);
-  camera.position.copy(editorCamera.position);camera.quaternion.copy(editorCamera.quaternion);
+  camera.position.copy(editorCamera.position).sub(editorCamera.focusAtOpen).multiplyScalar(editorCamera.zoomAtOpen/cameraZoom).add(editorCamera.focusAtOpen);camera.quaternion.copy(editorCamera.quaternion);
   editorCamera=null;
   mode=editorPreviousMode;
   if(gridGroundMaterial.map.image.dataset.palette!==gridPalette()){paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true}
@@ -2974,7 +2974,7 @@ $("editor-load-slots").onclick=()=>{
   $("editor-load-slots").setAttribute("aria-expanded",String(!list.hidden));
   if(!list.hidden)renderEditorSlots();
 };
-$("editor-grid-lines").onchange=event=>{editorGridLines=event.target.checked;refreshEditor()};
+$("editor-grid-lines").onchange=event=>{blueprints.showGridLines=event.target.checked;refreshEditor()};
 $("editor-open").onclick=openEditor;
 $("editor-close").onclick=closeEditor;
 $("editor-done").onclick=()=>{

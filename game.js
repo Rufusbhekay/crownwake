@@ -1,4 +1,4 @@
-import {campaignMatch} from "./campaign-match.js?v=ee8efea67705";
+import {campaignMatch} from "./campaign-match.js?v=1ffbfa37b3b1";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ebcbe4fb90f5";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -4157,7 +4157,7 @@ async function syncOrders(){
 }
 function campaignFrame(dt){
   const {game,session,moves}=coop,t=Math.floor((performance.now()-coop.base)/100);
-  game.advance(t,moves);
+  game.advance(Math.min(t,game.tick+12),moves);
   if(game.tick!==coop.shown){
     coop.shown=game.tick;
     const me=game.units[session.me],units=[],items=[];

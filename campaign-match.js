@@ -1,4 +1,4 @@
-import {setupField} from "./match-field.js?v=4c68f9ee081e";
+import {setupField} from "./match-field.js?v=750705a907a7";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=edb10dfbb523";
 
 // The server sequences commands. Each browser advances the same fixed-step field.

@@ -1,3 +1,4 @@
+import {DUEL_PHASE,advanceDuelState} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=f405a2a2e313";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
@@ -180,13 +181,26 @@ export function setupField(game,gems,matchSeed){
           s.job=null;
           const enemy=freeMove||u.flee?null:nearest(s,goal?.members??targets);
           if(enemy&&dist(s,enemy)<30**2&&dist(u,enemy)<48**2){
-            if(dist(s,enemy)>8**2)walk(s,enemy,Math.min(speed*1.2,Math.sqrt(dist(s,enemy))-6));
-            if(dist(s,enemy)<=13**2&&t>=s.next){
-              impacts.push([enemy,u.damage]);enemy.hitBy=u.i;enemy.hitAt=t;
-              s.next=t+Math.max(2,Math.round(u.rate/boost));
-              s.strike=t;s.dx=enemy.x-s.x;s.dz=enemy.z-s.z;
+            if(game.campaign){
+              const d=Math.sqrt(dist(s,enemy))/10;
+              const state=advanceDuelState({phase:s.phase??DUEL_PHASE.APPROACH,timer:s.duelTimer??0,
+                distance:Math.abs(d-1.05),strikeDistance:d,dt:.1*10/u.rate*boost});
+              s.phase=state.phase;s.duelTimer=state.timer;
+              const gap=state.phase===DUEL_PHASE.LUNGE?7.2:state.phase===DUEL_PHASE.RECOVER?13.7:10.5;
+              if(d*10>gap+.2)walk(s,enemy,Math.min((state.phase===DUEL_PHASE.LUNGE?4.7:2.1)*boost,Math.max(0,d*10-gap)));
+              else if(d*10<gap-.2)walk(s,{x:s.x+(s.x-enemy.x)*100,z:s.z+(s.z-enemy.z)*100},Math.min(2.75*boost,gap-d*10));
+              s.dx=enemy.x-s.x;s.dz=enemy.z-s.z;
+              if(state.strike){impacts.push([enemy,u.damage]);enemy.hitBy=u.i;enemy.hitAt=t;s.strike=t}
+            }else{
+              if(dist(s,enemy)>8**2)walk(s,enemy,Math.min(speed*1.2,Math.sqrt(dist(s,enemy))-6));
+              if(dist(s,enemy)<=13**2&&t>=s.next){
+                impacts.push([enemy,u.damage]);enemy.hitBy=u.i;enemy.hitAt=t;
+                s.next=t+Math.max(2,Math.round(u.rate/boost));
+                s.strike=t;s.dx=enemy.x-s.x;s.dz=enemy.z-s.z;
+              }
             }
           }else{
+            s.phase=DUEL_PHASE.APPROACH;s.duelTimer=0;
             const a=j*2.4+t*.025,r=21+j*.4;
             const dest=looting?{x:goal.x+Math.sin(a)*r,z:goal.z+Math.cos(a)*r}:
               {x:u.x+offset.x,z:u.z+offset.z};

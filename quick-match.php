@@ -23,6 +23,13 @@ $open=null;
 foreach($rooms as $i=>&$q){
     if(!$q['start']){
         foreach($q['players'] as $k=>$p) if($now-$p['seen']>5500) unset($q['players'][$k]);
+        if($mode==='showdown' && isset($q['waves'])){
+            while($q['waves'] && $now >= $q['waves'][0][0]){
+                $wave=array_shift($q['waves']);
+                $q['ai']+=$wave[1];
+            }
+            if(count($q['players'])+$q['ai'] >= $cap) $q['start']=$now;
+        }
         if($now >= $q['end']) $q['start']=$q['end'];
     }
     if(!$q['players'] || $now-max(array_column($q['players'],'seen'))>12000 || $now>$q['end']+330000){
@@ -35,12 +42,13 @@ unset($q);
 if($id===null && $op==='queue'){
     if($open===null){
         if(count($rooms)>=64) failMatch(503);
-        $rooms[]=['end'=>$now+29000,'start'=>0,'players'=>[],'moves'=>[]];
+        $second=$now+random_int(22000,23800);
+        $rooms[]=['ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+29000,'start'=>0,'players'=>[],'moves'=>[]];
         $open=array_key_last($rooms);
     }
     $id=$open;
     $rooms[$id]['players'][$key]=['hero'=>$hero,'seen'=>$now];
-    if(count($rooms[$id]['players'])===$cap) $rooms[$id]['start']=$now;
+    if(count($rooms[$id]['players'])+($rooms[$id]['ai']??0)>=$cap) $rooms[$id]['start']=$now;
 }
 if($id===null) failMatch(404);
 $q=&$rooms[$id];
@@ -60,13 +68,13 @@ if($q['start']){
     }
     $m=$data['move']??null;
     if($op==='sync' && is_array($m) && is_int($m[0]??null) && is_int($m[1]??null)
-        && abs($m[0])<=150 && abs($m[1])<=150 && ($q['players'][$key]['last']??-1)<$tick){
+        && abs($m[0])<=($mode==='gem'?150:450) && abs($m[1])<=($mode==='gem'?150:450) && ($q['players'][$key]['last']??-1)<$tick){
         $q['players'][$key]['last']=$tick;
         $q['moves'][]=[$tick+1,$me,$m[0],$m[1]];
     }
 }
 $offset=max(0,(int)($data['offset']??0));
-$reply=['seed'=>$q['start'],'me'=>$me,'players'=>array_column($q['players'],'hero'),'ready'=>!!$q['start'],
+$reply=['ai'=>($q['ai']??0),'seed'=>$q['start'],'me'=>$me,'players'=>array_column($q['players'],'hero'),'ready'=>!!$q['start'],
     'wait'=>max(0,$q['end']-$now),'tick'=>$tick,'moves'=>array_slice($q['moves'],$offset)];
 rewind($file);
 ftruncate($file,0);

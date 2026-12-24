@@ -1,5 +1,5 @@
-import {playMatch} from "./match-arena.js?v=6e548ce78418";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=88396fbe2435";
+import {playMatch} from "./match-arena.js?v=8e0d99c09ac8";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=cc33cf6ebdbb";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=8c6aa88db922";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -262,7 +262,7 @@ applyEditorSettings(savedEditorSettings);
 initHordeMenu(savedEditorSettings,session=>{
   stage?.dispose();stage=null;
   $("title-screen").classList.add("hidden");
-  playMatch(session,{renderer,grid:gridGroundMaterial,skyLight,sun,heroes,builtinModels,gltfLoader,applyLiquidSettings});
+  playMatch(session,{renderer,grid:gridGroundMaterial,skyLight,sun,heroes,builtinModels,gltfLoader,applyLiquidSettings,camera,cameraZoom,cameraVerticalOffset,TILE_SIZE});
 });
 const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_Y,levelScene.player.z):pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
 let followers=[],enemyUnits=[],enemyHordes=[];

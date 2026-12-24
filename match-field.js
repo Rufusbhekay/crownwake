@@ -7,11 +7,12 @@ const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const nearest=(p,list)=>list.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null);
 const round=n=>Math.round(n*1000)/1000;
 const world=p=>({x:p.x/10,z:p.z/10});
-function walk(p,q,speed){
+function move(p,q,speed,gems){
   const f=Math.min(1,speed/Math.max(.001,Math.sqrt(dist(p,q))));
   p.x=round(p.x+(q.x-p.x)*f);
   p.z=round(p.z+(q.z-p.z)*f);
   const r=Math.sqrt(p.x*p.x+p.z*p.z);
+  if(!gems){p.x=Math.max(-450,Math.min(450,p.x));p.z=Math.max(-450,Math.min(450,p.z));return}
   if(r>150){p.x=round(p.x*150/r);p.z=round(p.z*150/r)}
 }
 const slots=Array.from({length:40},(_,j)=>({
@@ -24,6 +25,7 @@ const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
 export function setupField(game,gems,matchSeed){
   const {units}=game;
+  const walk=(p,q,speed)=>move(p,q,speed,gems);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   game.items=[];game.coins=[];game.bursts=[];
@@ -39,11 +41,16 @@ export function setupField(game,gems,matchSeed){
     ["health",28,108],["health",-28,-108],["speed",-28,108],["speed",28,-108],
     ["invincible",34,0],["invincible",-34,0],["bomb",0,36],["bomb",0,-36]
   ];
-  for(const [kind,x,z] of sites)spawn(kind,x,z,true);
+  for(const [kind,x,z] of sites)spawn(kind,gems?x:x*3,gems?z:z*3,true);
+  if(!gems){
+    for(const u of units)spawn("box",Math.round(u.x*.85),Math.round(u.z*.85),true);
+    for(const [kind,x,z] of sites)spawn(kind,x,z,true);
+  }
   function add(u,count,at){
     for(let j=0;j<count&&u.members.length<40;j++){
       const offset=slots[j];
-      u.members.push({id:++serial,x:at.x+offset.x,z:at.z+offset.z,alive:true,
+      const spread=!gems&&at===u?Math.min(4,62/(5*Math.sqrt(count))):1;
+      u.members.push({id:++serial,x:round(at.x+offset.x*spread),z:round(at.z+offset.z*spread),alive:true,
         hp:u.life,maxHp:u.life,shield:0,next:game.tick+j%5,carried:0});
     }
     u.peak=Math.max(u.peak,u.members.length);
@@ -77,7 +84,7 @@ export function setupField(game,gems,matchSeed){
     return point;
   }
   function botGoal(u,enemy){
-    const safe=p=>gems||p.x*p.x+p.z*p.z<(game.radius-5)**2;
+    const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
     const things=game.items.filter(b=>b.alive&&safe(b)&&b.kind!=="bomb");
     const weak=u.members.length<u.peak*.3||u.members.filter(s=>s.hp<s.maxHp*.3).length>u.members.length/2;
     u.flee=false;
@@ -166,7 +173,16 @@ export function setupField(game,gems,matchSeed){
             const a=j*2.4+t*.025,r=21+j*.4;
             const dest=looting?{x:goal.x+Math.sin(a)*r,z:goal.z+Math.cos(a)*r}:
               {x:u.x+offset.x,z:u.z+offset.z};
-            walk(s,dest,speed*1.25);
+            if(!gems&&!goal){
+              if(!s.roam||t>=s.roam.until){
+                const angle=random()*6.283185,radius=64*Math.sqrt(random());
+                s.roam={x:round(u.x+radius*Math.cos(angle)),z:round(u.z+radius*Math.sin(angle)),until:t+30+Math.floor(random()*45)};
+              }
+              walk(s,s.roam,2);
+            }else{
+              s.roam=null;
+              walk(s,dest,speed*1.25);
+            }
           }
         }
         if(!s.job)for(let k=0;k<j;k++){
@@ -216,13 +232,13 @@ export function setupField(game,gems,matchSeed){
     }
     for(const {position:s,userData:d} of actors){
       s.hp=d.hp;s.shield=d.shield;
-      if(!gems&&s.x*s.x+s.z*s.z>game.radius**2)impacts.push([s,Math.ceil(s.maxHp/55)]);
+      if(!gems&&Math.max(Math.abs(s.x),Math.abs(s.z))>=game.radius)impacts.push([s,Math.ceil(s.maxHp/55)]);
     }
     const damage=new Map();
     for(const [s,amount] of impacts)damage.set(s,(damage.get(s)||0)+amount);
     for(const u of living){
       u.members=u.members.filter(s=>{
-        if(damage.has(s)&&t>=u.invincibleUntil){
+        if(damage.has(s)&&(t>=u.invincibleUntil||game.radius===0)){
           const hit=absorbShieldDamage(s.shield,damage.get(s));
           s.shield=hit.shield;s.hp-=hit.healthDamage;s.hurt=t;
         }

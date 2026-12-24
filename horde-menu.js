@@ -234,9 +234,7 @@ function initMatch(getHero,launch){
       note.textContent=online?"AI will fill any open spots.":"If offline, you’ll play against AI when the timer ends.";
     }
     function clock(){
-      const seconds=Math.max(0,Math.ceil((end-Date.now())/1000));
-      byId("match-time").textContent="00:"+String(seconds).padStart(2,"0");
-      byId("match-progress").value=seconds;
+      byId("match-progress").value=Math.max(0,(end-Date.now())/1000);
     }
     function start(data){
       if(s!==current)return;
@@ -250,7 +248,7 @@ function initMatch(getHero,launch){
         if(current!==s)return;
         if(data.ready)return start(data);
         end=Math.min(end,Date.now()+data.wait+600);
-        clock();update(data.players.length,true);
+        clock();update(Math.min(cap,data.players.length+(data.ai||0)),true);
         s.poll=setTimeout(poll,Math.min(850,data.wait+30));
       }catch{
         if(current!==s)return;

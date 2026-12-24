@@ -1,4 +1,4 @@
-import {setupField} from "./match-field.js?v=ab061a9cc1a5";
+import {setupField} from "./match-field.js?v=bbfd6f9e5dca";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=8c6aa88db922";
 
 // Replay the same ordered commands on every device at ten fixed steps/second.
@@ -11,13 +11,13 @@ export function createArena(mode,players,seed=0){
   const units=Array.from({length:cap},(_,i)=>{
     const id=players[i]??players[i%players.length];
     const stats=id===1?{chSeekSpeed:1.7,chHealth:64,chDamage:11,chAttackRate:1,chSoldierCount:9}:heroValues(heroDefaults,id);
-    const [x,z]=starts[i];
+    const [x,z]=starts[i].map(n=>gems?n:n*3);
     const max=Math.round(stats.chHealth*stats.chSoldierCount);
     return {id,i,x,z,home:{x,z},bot:i>=players.length,hp:max,max,count:stats.chSoldierCount,
       speed:2+stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
       gems:0,hold:0,next:0,respawn:0};
   });
-  const game={units,tick:0,limit:gems?1800:3000,radius:150,drops:[],winner:null};
+  const game={units,tick:0,limit:gems?1800:3000,radius:gems?150:450,drops:[],winner:null};
   const drop=(x,z)=>game.drops.push({x,z});
   const sites=[[0,0],[-53,33],[50,-38],[47,43],[-42,-56],[0,63],[-64,-8],[63,2],[0,-66]];
   if(gems)for(const [x,z] of sites.slice(0,5))drop(x,z);
@@ -26,7 +26,7 @@ export function createArena(mode,players,seed=0){
     if(game.winner!==null)return;
     const t=++game.tick;
     if(gems&&t%16===0&&game.drops.length<24)drop(...sites[(4+t/16)%sites.length]);
-    if(!gems)game.radius=Math.max(5,150-Math.floor(t/19));
+    if(!gems)game.radius=Math.max(0,450-Math.max(0,t-200)*.18);
     fieldStep(moves);
     for(const u of units){
       if(!u.hp&&gems&&!u.respawn){
@@ -43,7 +43,7 @@ export function createArena(mode,players,seed=0){
       });
       for(const u of alive)if(u.gems>=10&&++u.hold>=150)game.winner=u.i;
     }else if(alive.length<=1)game.winner=alive[0]?.i??-1;
-    if(t>=game.limit&&game.winner===null){
+    if(gems&&t>=game.limit&&game.winner===null){
       const score=u=>gems?u.gems:u.hp/u.max;
       const best=Math.max(...units.map(score));
       const top=units.filter(u=>score(u)===best);

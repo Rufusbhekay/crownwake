@@ -1,7 +1,8 @@
-import {fieldView} from "./match-view.js?v=37a0ee6e76de";
+import {framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
+import {fieldView} from "./match-view.js?v=03101de3790e";
 import {earnCoins} from "./horde-roster.js?v=8c6aa88db922";
 import * as THREE from "./vendor/three.module.js";
-import {createArena} from "./match-sim.js?v=892b91b18442";
+import {createArena} from "./match-sim.js?v=af7641874780";
 
 export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets}){
   const {mode,players,me,send,moves}=session;
@@ -12,33 +13,37 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
   hud.hidden=false;
   document.body.classList.add("matching");
   el("arena-name").textContent=gems?"Gem Grab":"Showdown";
-  const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-20,20,20,-20,.1,180);
-  cam.position.set(0,60,36);cam.lookAt(0,0,0);
+  const scene=new THREE.Scene(),cam=assets.camera.clone();
+  const offset=new THREE.Vector3(11,18,18).multiplyScalar(1/assets.cameraZoom);
+  const focus=new THREE.Vector3(mine.x/10,0,mine.z/10);
+  cam.position.copy(focus).add(offset);
+
   const key=new THREE.DirectionalLight(sun.color,sun.intensity);
   key.position.set(-10,25,8);key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:70});
   key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.0005;
-  scene.add(key,skyLight.clone());
+  scene.add(key,key.target,skyLight.clone());
   const mesh=(geo,mat)=>{
     const m=new THREE.Mesh(geo,mat);scene.add(m);return m;
   };
   const flat=color=>new THREE.MeshBasicMaterial({color,toneMapped:false});
-  const ground=grid.clone();ground.map=grid.map.clone();ground.map.repeat.set(7,7);ground.map.needsUpdate=true;
+  const ground=grid.clone();ground.map=grid.map.clone();ground.map.repeat.set(200/assets.TILE_SIZE,200/assets.TILE_SIZE);ground.map.needsUpdate=true;
   const floor=mesh(new THREE.PlaneGeometry(200,200),ground);
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
   const ring=(radius,width,color)=>{
     const r=mesh(new THREE.RingGeometry(radius-width,radius,96),flat(color));
     r.rotation.x=-Math.PI/2;r.position.y=.035;return r;
   };
-  const border=ring(1,.012,gems?0x91f8db:0xff975c),cursor=ring(.64,.09,0xffda83);
+  const border=gems?ring(1,.012,0x91f8db):null,cursor=ring(.64,.09,0xffda83);
   cursor.visible=false;
   if(gems)ring(2.6,.08,0x9bfae2);
   const field=fieldView(scene,game,assets);
+  const edge=gems?null:squareMask(scene,ground);
   let credited=0;
   const wallet=document.createElement("span");
   wallet.style.color="#955606";wallet.textContent="● 0";
   hud.querySelector("header").append(wallet);
-  const prism=new THREE.BoxGeometry(.42,1.35,.42);
+  const prism=new THREE.BoxGeometry(.32,1.08,.32);
   const shade=[];
   for(let i=0;i<prism.attributes.position.count;i++){
     const v=prism.attributes.position.getY(i)>0?1:.16;shade.push(v,v,v);
@@ -63,9 +68,11 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
   let pending=null,ended=false,disconnected=false,lastSync=performance.now();
   const started=lastSync-session.tick*100;
   function layout(){
-    const w=innerWidth,h=innerHeight,k=Math.max(36/w,34/Math.max(200,h-82));
+    const w=innerWidth,h=innerHeight;
     renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,1.5));
-    cam.left=-w*k/2;cam.right=-cam.left;cam.top=h*k/2;cam.bottom=-cam.top;
+    cam.aspect=w/h;cam.zoom=framing(w,h);
+    cam.setViewOffset(w,h,0,assets.cameraVerticalOffset*h,w,h);
+    cam.lookAt(focus.x,.4,focus.z);
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
   }
   layout();window.addEventListener("resize",layout);
@@ -74,7 +81,7 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
     e.stopImmediatePropagation();
     ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
     ray.ray.intersectPlane(plane,point);
-    const bound=n=>Math.round(Math.max(-150,Math.min(150,n*10)));
+    const limit=gems?150:450,bound=n=>Math.round(Math.max(-limit,Math.min(limit,n*10)));
     pending=[bound(point.x),bound(point.z)];
     cursor.position.set(pending[0]/10,.05,pending[1]/10);cursor.visible=true;
     if(!shared){moves.push([game.tick+1,me,...pending]);pending=null}
@@ -112,7 +119,11 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
     if(ended)return;
     const ease=1-Math.exp(-Math.max(0,now-last)/95);last=now;
     if(!shared)game.advance(Math.floor((now-started)/100),moves);
-    border.scale.setScalar(game.radius/10);
+    if(edge)edge.value=game.radius/10;
+    else border.scale.setScalar(game.radius/10);
+    focus.lerp(point.set(mine.x/10,0,mine.z/10),ease*.5);
+    cam.position.copy(focus).add(offset);cam.lookAt(focus.x,.4,focus.z);cam.updateMatrixWorld();
+    key.target.position.copy(focus);key.position.set(focus.x-10,22.5,focus.z+8.75);
     field.draw(now);
     if(mine.earned>credited){
       earnCoins(mine.earned-credited);credited=mine.earned;
@@ -131,6 +142,7 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
       field.soldiers(u,group,ease);
       const below=row.z>6;
       point.set(row.x,below?0:1.9,row.z+(below?1:-1)*Math.sqrt(count)*.46).project(cam);
+      if(Math.abs(point.x)>1||Math.abs(point.y)>1||point.z>1){tag.hidden=true;return}
       const x=Math.max(28,Math.min(innerWidth-28,(point.x+1)*innerWidth/2));
       const y=(1-point.y)*innerHeight/2+(below?26:0);
       labels.push({tag,x,y,below,priority:u===mine?2:u.bot?0:1});
@@ -157,18 +169,48 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
       jewels.setMatrixAt(i,matrix);
     });
     jewels.instanceMatrix.needsUpdate=true;
-    const seconds=Math.ceil((game.limit-game.tick)/10);
+    const seconds=Math.max(0,Math.ceil((game.limit-game.tick)/10));
     el("arena-clock").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
     const leader=game.units.find(u=>u.hold);
     const bots=game.units.filter(u=>u.bot).length;
     status.textContent=disconnected?"Reconnecting…":mine.respawn>game.tick?"Respawning in "+Math.ceil((mine.respawn-game.tick)/10):
       game.tick<30?(players.length+" online · "+bots+" AI").replace("1 online","You"):
       gems?(leader?(leader===mine?"Hold":"Stop the leader")+" · "+Math.ceil((150-leader.hold)/10)+"s":"Collect 10 gems · Hold for 15s"):
-      alive+" hordes left · Stay in the circle";
+      alive+" hordes left · Stay inside the square";
     renderer.render(scene,cam);
     if(game.winner!==null)finish(game.winner===me?"Victory":game.winner===-1?"Draw":"Defeat");
     else if(!gems&&!mine.hp)finish("Eliminated");
     else requestAnimationFrame(render);
   }
   requestAnimationFrame(render);
+}
+// Test each rendered fragment against the same square as the simulation.
+function squareMask(scene,ground){
+  const edge={value:45},seen=new WeakSet();
+  function prepare(obj){
+    if(!obj.isMesh)return;
+    for(const mat of [].concat(obj.material)){
+      if(seen.has(mat)||mat.isShaderMaterial)continue;
+      seen.add(mat);
+      const floor=mat===ground;
+      mat.customProgramCacheKey=()=>floor?"zone-ground":"zone-object";
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.safeEdge=edge;
+        shader.vertexShader="varying vec2 zoneXZ;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
+          vec4 zonePoint=vec4(transformed,1.);
+          #ifdef USE_INSTANCING
+            zonePoint=instanceMatrix*zonePoint;
+          #endif
+          zoneXZ=(modelMatrix*zonePoint).xz;`);
+        shader.fragmentShader="varying vec2 zoneXZ; uniform float safeEdge;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+          float outsideZone=max(abs(zoneXZ.x),abs(zoneXZ.y))-safeEdge;
+          if(outsideZone>=0.) outgoingLight=${floor?"vec3(.115,.075,.085)":"vec3(.38,.38,.38)"};
+          ${floor?"if(abs(outsideZone)<.12) outgoingLight=vec3(1.,.28,.05);":""}
+          #include <opaque_fragment>`);
+      };
+    }
+  }
+  scene.add=function(...objects){for(const obj of objects)obj.traverse(prepare);return THREE.Scene.prototype.add.apply(this,objects)};
+  scene.traverse(prepare);
+  return edge;
 }

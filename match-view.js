@@ -101,15 +101,15 @@ export function fieldView(scene,game,{builtinModels,gltfLoader,applyLiquidSettin
       p.x+=(s.x-p.x)*ease;p.z+=(s.z-p.z)*ease;
       const t=game.tick,f=t-s.strike<2?.045:0;
       const x=p.x/10+(s.dx||0)*f,z=p.z/10+(s.dz||0)*f;
-      matrix.makeTranslation(x,.68,z);group.setMatrixAt(j,matrix);
+      matrix.makeTranslation(x,.54,z);group.setMatrixAt(j,matrix);
       const tint=t-s.hurt<2?0xff5945:t-s.flash<10?colors[s.effect]:t<u.invincibleUntil?colors.invincible:
         t<u.energyUntil?colors.speed:null;
       color.copy(group.userData.base);
       if(tint)color.lerp(effect.setHex(tint),.8);
       else if(s.job)color.lerp(effect.setHex(0xffffff),.4);
       group.setColorAt(j,color);
-      if(s.hp<s.maxHp||s.shield)bar(x,1.56,z,s.hp/s.maxHp,.87,0x56edcc);
-      if(s.shield)bar(x,1.4,z,s.shield/s.maxHp,.87,0xab83ff);
+      if(s.hp<s.maxHp||s.shield)bar(x,1.31,z,s.hp/s.maxHp,.87,0x56edcc);
+      if(s.shield)bar(x,1.15,z,s.shield/s.maxHp,.87,0xab83ff);
     });
     group.instanceColor.needsUpdate=group.instanceMatrix.needsUpdate=true;
   }

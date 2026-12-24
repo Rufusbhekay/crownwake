@@ -632,7 +632,6 @@ body{position:relative;overflow:visible;height:100dvh}
 #match-options p,#match-note{margin-top:5px;color:#43635e}
 #match-status{font-weight:700;color:var(--teal)}
 .match-readout{display:flex;justify-content:space-between;align-items:center;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
-#match-time{color:#b64a13;font-size:22px}
 #match-progress{width:100%;height:9px;accent-color:var(--teal)}
 #title-screen #cancel-match{background:var(--ink);box-shadow:none}
 @media(max-height:570px) and (orientation:landscape){

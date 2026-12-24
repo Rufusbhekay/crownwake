@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=12b6d5f256c5">
+  <link rel="stylesheet" href="./styles.css?v=7e410c6a8016">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -92,8 +92,8 @@
         </div>
         <div id="match-search" hidden>
           <div id="match-status" role="status">Looking for players…</div>
-          <div class="match-readout"><strong id="match-count"></strong><time id="match-time"></time></div>
-          <progress id="match-progress" max="30"></progress>
+          <div class="match-readout"><strong id="match-count"></strong></div>
+          <progress id="match-progress" aria-label="Match search time remaining" max="30"></progress>
           <p id="match-note"></p>
           <button id="cancel-match" class="hq-action">Cancel</button>
         </div>
@@ -385,7 +385,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=2092f2f3cecc").then(function () {
+      import("./game.js?v=f142db0dbfc6").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

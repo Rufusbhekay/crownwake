@@ -1,7 +1,7 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
 import {campaignMatch} from "./campaign-match.js?v=710a24902ccf";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=02f150d15bb2";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -268,7 +268,7 @@ try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"nu
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
-initHordeMenu(savedEditorSettings,startMultiplayer);
+initHordeMenu(savedEditorSettings,startMultiplayer,()=>savedEditorSettings.multiplayerHordeCount??10);
 const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},

@@ -75,3 +75,15 @@ for(const cap of [2,4,7,10]){
     assert.equal(reply.ai,0);
   });
 }
+
+test("the first player sets the room capacity and later players join that room",()=>{
+  let now=10000;
+  const q=createQueue(()=>now,()=>10);
+  const ask=(i,capacity)=>q({mode:"campaign",action:"queue",token:i.toString(16).padStart(32,"0"),hero:1,capacity});
+  const a=ask(1,4),b=ask(2,8);
+  assert.equal(a.cap,4);assert.equal(b.cap,4);
+  assert.deepEqual(b.players,[1,1]);
+  let end=b;
+  for(let i=0;i<100&&!end.ready;i++){now+=250;ask(1,4);end=ask(2,8)}
+  assert.equal(end.cap,4);assert.equal(end.players.length+end.ai,4);
+});

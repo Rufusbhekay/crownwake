@@ -3,8 +3,8 @@ import {readFileSync} from "node:fs";
 export function createQueue(now=Date.now,getCampaignCap=()=>10){
   const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   const rooms=new Set();
-  return ({mode,action,token,hero,move,offset=0})=>{
-    const configured=getCampaignCap();
+  return ({mode,action,token,hero,move,capacity,offset=0})=>{
+    const configured=Number.isInteger(capacity)&&capacity>=2&&capacity<=10?capacity:getCampaignCap();
     let cap=mode==="campaign"?(Number.isInteger(configured)&&configured>=2&&configured<=10?configured:10):mode==="gem"?6:mode==="showdown"?10:0;
     if(!cap||!Number.isInteger(hero)||hero<1||hero>40||!/^[a-f0-9]{32}$/.test(token)||
       !["queue","sync","leave"].includes(action))return null;
@@ -26,7 +26,7 @@ export function createQueue(now=Date.now,getCampaignCap=()=>10){
       }
       if(!q.players.some(p=>time-p.seen<=12000)||time>q.end+(q.mode==='campaign'?3630000:330000)){rooms.delete(q);continue}
       if(q.mode!==mode)continue;
-      if(!q.start&&q.cap===cap)open=q;
+      if(!q.start&&q.players.length+q.ai<q.cap)open=q;
       if(q.players.some(p=>p.token===token))room=q;
     }
     if(!room){
@@ -34,6 +34,7 @@ export function createQueue(now=Date.now,getCampaignCap=()=>10){
       const second=time+roll(7000,8800)+15000;
       room=open??{mode,cap,ai:0,waves:[[time+15000,roll(2,3)],[second,roll(2,4)],[second+roll(5000,time+28900-second),roll(1,3)]],end:time+(mode==="campaign"?25000:29000),start:0,players:[],moves:[]};
       rooms.add(room);
+      cap=room.cap;
       room.players.push({token,hero,seen:time});
       if(mode==="campaign"){
         room.waves=[];

@@ -12,7 +12,8 @@ $hero=$data['hero'] ?? 0;
 if (!in_array($mode,['campaign','gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
     || !in_array($op,['queue','sync','leave'],true) || !is_int($hero) || $hero<1 || $hero>40) failMatch(400);
 $level=json_decode(@file_get_contents(__DIR__.'/levels/current-level.json'),true);
-$configured=$level['settings']['multiplayerHordeCount']??10;
+$requested=$data['capacity']??null;
+$configured=is_int($requested)&&$requested>=2&&$requested<=10?$requested:($level['settings']['multiplayerHordeCount']??10);
 $cap=$mode==='campaign'?(is_int($configured)&&$configured>=2&&$configured<=10?$configured:10):($mode==='gem'?6:10);
 $dir=sys_get_temp_dir().'/horde-count-v2-'.sha1(__DIR__);
 if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) failMatch(503);
@@ -43,7 +44,7 @@ foreach($rooms as $i=>&$q){
         unset($rooms[$i]);continue;
     }
     if(isset($q['players'][$key])) $id=$i;
-    if(!$q['start'] && $q['cap']===$cap) $open=$i;
+    if(!$q['start'] && count($q['players'])+$q['ai']<$q['cap']) $open=$i;
 }
 unset($q);
 if($id===null && $op==='queue'){
@@ -54,6 +55,7 @@ if($id===null && $op==='queue'){
         $open=array_key_last($rooms);
     }
     $id=$open;
+    $cap=$rooms[$id]['cap'];
     $rooms[$id]['players'][$key]=['hero'=>$hero,'seen'=>$now];
     if($mode==='campaign'){
         $r=&$rooms[$id];

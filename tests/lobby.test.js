@@ -53,3 +53,25 @@ test("Gem Grab needs fifteen continuous seconds at ten gems",()=>{
   game.advance(149,[]);assert.equal(game.winner,null);
   game.advance(150,[]);assert.equal(game.winner,0);
 });
+
+for(const cap of [2,4,7,10]){
+  test("Campaign match respects "+cap+" total hordes",()=>{
+    let now=10000;
+    const queue=createQueue(()=>now,()=>cap);
+    const ask=i=>queue({mode:"campaign",action:"queue",token:i.toString(16).padStart(32,"0"),hero:1});
+    let reply=ask(1);
+    for(let t=0;t<100&&!reply.ready;t++){now+=250;reply=ask(1)}
+    assert.equal(reply.ready,true);
+    assert.equal(reply.cap,cap);
+    assert.equal(reply.players.length+reply.ai,cap);
+    assert.ok(now<=35000);
+  });
+  test("Campaign starts when "+cap+" human players join",()=>{
+    const queue=createQueue(()=>10000,()=>cap);
+    let reply;
+    for(let i=1;i<=cap;i++)reply=queue({mode:"campaign",action:"queue",token:i.toString(16).padStart(32,"0"),hero:1});
+    assert.equal(reply.ready,true);
+    assert.equal(reply.players.length,cap);
+    assert.equal(reply.ai,0);
+  });
+}

@@ -1,8 +1,8 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=10842f3a2ab1";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=64483c5e8c8d";
-import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
+import {campaignMatch} from "./campaign-match.js?v=710a24902ccf";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=02f150d15bb2";
+import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=690a36d9c6d2";
@@ -220,7 +220,7 @@ function loadEditorSettings(saved){
       const min=type+"PulseMin",max=type+"PulseMax";
       if(stored[min]>=stored[max]){stored[max]=Math.min(10,stored[min]+1);stored[min]=Math.min(stored[min],stored[max]-1)}
     }
-    if(!Number.isInteger(stored.roundSeconds)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
+    if(!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
     const blueprintFlags={chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
@@ -237,7 +237,7 @@ function loadEditorSettings(saved){
 }
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
-  const settings={coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
@@ -2662,10 +2662,13 @@ function refreshHeroControls(){
     control.value=value;
     output.textContent=value+(key==="chSeekSpeed"||key==="chAttackRate"?"\u00d7":"");
   }
+  $("editor-multiplayer-horde-count").value=blueprints.multiplayerHordeCount;
+  $("editor-multiplayer-horde-count-value").textContent=blueprints.multiplayerHordeCount;
   $("editor-round-seconds").value=blueprints.roundSeconds;
   $("editor-round-seconds-value").textContent=formatTime(blueprints.roundSeconds);
 }
 heroSelect.onchange=refreshHeroControls;
+$("editor-multiplayer-horde-count").oninput=event=>{blueprints.multiplayerHordeCount=event.target.valueAsNumber;refreshEditor()};
 $("editor-round-seconds").oninput=event=>{
   blueprints.roundSeconds=event.target.valueAsNumber;
   refreshHeroControls();

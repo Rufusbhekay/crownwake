@@ -1,4 +1,4 @@
-import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=edb10dfbb523";
+import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=3bbf06a7ef9b";
 export {hordeProfiles};
 const symbols = {
   rotate:'<path d="M4 9C7 4 20 6 21 12s-10 8-16 4l-2-2m0 5v-5h5M10 9v6l5-3Z"/>',
@@ -210,7 +210,8 @@ function initMatch(getHero,launch){
   }
   function begin(card){
     if(current)return;
-    const mode=card.dataset.match,hero=getHero(),cap=10;
+    const mode=card.dataset.match,hero=getHero();
+    let cap=10;
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
     const s=current={card,mode,cap,hero};
     s.send=async(action,extra={})=>{
@@ -221,6 +222,7 @@ function initMatch(getHero,launch){
         if(!res.ok)throw Error("Queue unavailable");
         const data=await res.json();
         if(!Array.isArray(data.players))throw Error("Invalid queue");
+        if(Number.isInteger(data.cap)&&data.cap>=2&&data.cap<=10){cap=data.cap;s.cap=cap}
         return data;
       }finally{clearTimeout(timeout)}
     };
@@ -258,7 +260,7 @@ function initMatch(getHero,launch){
         s.poll=setTimeout(poll,1500);
       }
     }
-    s.deadline=setTimeout(()=>start({me:0,players:[hero],seed:Date.now(),ai:9,tick:0,moves:[]}),25000);
+    s.deadline=setTimeout(()=>start({me:0,players:[hero],seed:Date.now(),ai:cap-1,tick:0,moves:[]}),25000);
     update(1,true);clock();s.timer=setInterval(clock,150);
 
     poll();

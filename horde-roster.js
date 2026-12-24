@@ -26,8 +26,8 @@ export const attributes = [
   ["chHorde1SecondaryColor","Secondary",0,0xffffff,1]
 ];
 export const heroKey=(id,key)=>id===1?key:"hero"+id+"_"+key;
-export const heroDefaults={roundSeconds:300,chAttackRate:1};
-export const heroBounds={roundSeconds:[5,3600],chAttackRate:[.5,3]};
+export const heroDefaults={roundSeconds:300,chAttackRate:1,multiplayerHordeCount:10};
+export const heroBounds={roundSeconds:[5,3600],chAttackRate:[.5,3],multiplayerHordeCount:[2,10]};
 
 // Stable variation, independent of the game's random number stream.
 // Match effective strength = count * sqrt(hp * damage * rate * speed / 1.7)

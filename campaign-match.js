@@ -1,5 +1,5 @@
-import {behaviourDefaults} from "./soldier-logic.js?v=6f8c9a45b689";
-import {setupField} from "./match-field.js?v=fa7c2a384344";
+import {behaviourDefaults} from "./soldier-logic.js?v=c9062ff90e87";
+import {setupField} from "./match-field.js?v=15e97c21f69c";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=edb10dfbb523";
 
 // The server sequences commands. Each browser advances the same fixed-step field.

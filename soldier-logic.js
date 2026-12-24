@@ -97,11 +97,47 @@ export function soldierLogic(ctx){
     if(a.userData.faction==="player"||b.userData.faction==="player")return a.userData.faction!==b.userData.faction;
     return !!a.userData.horde&&!!b.userData.horde&&a.userData.horde!==b.userData.horde;
   }
-  function assignEngagements(allies,enemies,attackCenters){
+  // Use the same moving centre for both human players, regardless of relay seat.
+  const centers=new Map();
+  function prepareCompanies(companies){
+    centers.clear();
+    for(const company of companies){
+      const anchor=ctx.ensureCompanyAnchor(company.groupIndex);
+      if(!company.soldiers.length)continue;
+      const body=company.soldiers.filter(s=>!s.userData.rejoining);
+      if(!body.length){
+        anchor.position.copy(hordeCenter(company.soldiers,anchor.position));
+        for(const s of company.soldiers)s.userData.rejoining=false;
+      }
+      const focus=anchor.lootTarget?.userData.alive&&anchor.lootRoamCenter
+        ?anchor.lootRoamCenter:anchor.moving?hordeCenter(body,anchor.position):anchor.position;
+      for(const s of company.soldiers)if(s.userData.rejoining&&s.position.distanceToSquared(focus)<=ctx.CH_ROAM_RADIUS**2)s.userData.rejoining=false;
+      centers.set(company.groupIndex,focus);
+    }
+  }
+
+  // Idle defenders can meet an opponent halfway, but cannot follow a retreat
+  // beyond their formation. A direct attack moves the formation with them.
+  function supported(unit,foe,charging=false){
+    const d=unit.userData;
+    if(d.faction!=="player")return true;
+    const center=centers.get(d.companyId);
+    if(!center)return false;
+    const radius=ctx.CH_ROAM_RADIUS;
+    const p=unit.position,q=foe.position;
+    if(p.distanceToSquared(center)>(radius+(charging?0:1.15))**2)return false;
+    if(charging)return q.distanceToSquared(center)<=(radius+.5)**2;
+    if(p.distanceToSquared(q)<=1.15**2)return true;
+    const x=(p.x+q.x)*.5-center.x,z=(p.z+q.z)*.5-center.z;
+    return x*x+z*z<=(radius+.5)**2;
+  }
+  function assignEngagements(allies,enemies){
     const availableAllies=new Set(allies),availableEnemies=new Set(enemies);
     for(const soldier of [...allies,...enemies]){
       const foe=soldier.userData.lockedTarget;
-      if(foe&&(!foe.userData.alive||foe.userData.lockedTarget!==soldier))resetDuel(soldier);
+      if(!foe)continue;
+      if(!foe.userData.alive||foe.userData.lockedTarget!==soldier)resetDuel(soldier);
+      else if(!supported(soldier,foe)||!supported(foe,soldier))releaseStaleDuel(soldier);
     }
     for(const soldier of allies)if(soldier.userData.lockedTarget||soldier.userData.charge||isAssignedLootAttacker(ctx.companyAnchors.get(soldier.userData.companyId),soldier))availableAllies.delete(soldier);
     for(const soldier of enemies){
@@ -114,12 +150,11 @@ export function soldierLogic(ctx){
         if(ctx.busy?.(ally))continue;
         const companyAnchor=ctx.companyAnchors.get(ally.userData.companyId);
         if(ally.userData.orderPending&&!companyAnchor?.lootTarget?.userData.alive&&!companyAnchor?.commandTargetHorde)continue;
-        const center=ally.userData.rejoining?ally.position:attackCenters.get(ally.userData.companyId);
-        if(!center)continue;
         for(const enemy of availableEnemies){
           if(!ally.userData.alive||!enemy.userData.alive)continue;
           if(enemy.userData.horde?.evadedCompany===ally.userData.companyId)continue;
           if(ally.position.distanceToSquared(enemy.position)>ctx.CH_ATTACK_RADIUS**2)continue;
+          if(!supported(ally,enemy)||!supported(enemy,ally))continue;
           if((ally.userData.avoidOpponent===enemy&&ctx.totalTime<ally.userData.avoidUntil)||
              (enemy.userData.avoidOpponent===ally&&ctx.totalTime<enemy.userData.avoidUntil))continue;
           const cost=engagementPathCost(ally,enemy,actors);
@@ -281,6 +316,10 @@ export function soldierLogic(ctx){
   }
   function roamDestination(soldier,center,roamRadius,dt){
     const data=soldier.userData;
+    if(data.regroupAfterCharge){
+      if(soldier.position.distanceToSquared(center)>(roamRadius*.6)**2)return center.clone();
+      data.regroupAfterCharge=false;
+    }
     if(soldier.position.distanceToSquared(center)>roamRadius**2)return center.clone();
     if(!data.roamTarget||soldier.position.distanceToSquared(data.roamTarget)<.04){
       data.roamWait=(data.roamWait??0)-dt;
@@ -317,7 +356,7 @@ export function soldierLogic(ctx){
     }
     const player=soldier.userData.faction==="player";
     const speedMultiplier=(roaming
-      ? (player?ctx.soldierSettings.chRoamSpeed:ctx.soldierSettings.enRoamSpeed)
+      ? (player?(soldier.userData.stats?.chRoamSpeed??ctx.soldierSettings.chRoamSpeed):ctx.soldierSettings.enRoamSpeed)
       : (player?(soldier.userData.stats?.chSeekSpeed??ctx.soldierSettings.chSeekSpeed):(soldier.userData.horde?.stats?.chSeekSpeed??ctx.soldierSettings.enSeekSpeed)))*Math.max(ctx.totalTime<((soldier.userData.effects??pickupEffectOwner(soldier,ctx.playerPickupEffects))?.energyUntil??0)?ctx.blueprints.energyBoost:1,ctx.totalTime<((soldier.userData.effects??pickupEffectOwner(soldier,ctx.playerPickupEffects))?.invincibleUntil??0)?ctx.blueprints.invincibleSpeed:1);
     destination=routeAroundPlacedModels(soldier,destination);
     steerTowards(soldier,destination,speed*speedMultiplier,acceleration*speedMultiplier,dt);
@@ -380,12 +419,18 @@ export function soldierLogic(ctx){
       if(!charger&&horde.chargeCooldown===0){
         let target=null,best=ctx.chChargeDistance**2;
         for(const unit of company.soldiers){
-          if(!unit.userData.alive||unit.userData.lockedTarget)continue;
-          for(const ally of enemies){const d=unit.position.distanceToSquared(ally.position);if(ally.userData.alive&&d>=Math.min(2.5,ctx.chChargeDistance*.5)**2&&d<=best){best=d;target=ally;charger=unit}}
+          if(!unit.userData.alive||unit.userData.lockedTarget||unit.userData.rejoining)continue;
+          if(unit.userData.regroupAfterCharge){
+            if(unit.position.distanceToSquared(centers.get(company.groupIndex))>(ctx.CH_ROAM_RADIUS*.6)**2)continue;
+            unit.userData.regroupAfterCharge=false;
+          }
+          for(const ally of enemies){const d=unit.position.distanceToSquared(ally.position);if(ally.userData.alive&&supported(unit,ally,true)&&d>=Math.min(2.5,ctx.chChargeDistance*.5)**2&&d<=best){best=d;target=ally;charger=unit}}
         }
         if(charger&&target){
           const data=charger.userData,direction=target.position.clone().sub(charger.position).setY(0).normalize();
-          data.charge={phase:"windup",timer:ctx.blueprints.chargeWindup,direction,distance:ctx.chChargeDistance,travelled:0,elapsed:0,duration:Math.max(.12,ctx.chChargeDistance/ctx.chChargeSpeed)};
+          const distance=Math.sqrt(best);
+          data.charge={phase:"windup",target,timer:ctx.blueprints.chargeWindup,direction,distance,
+            travelled:0,elapsed:0,duration:Math.max(.12,distance/ctx.chChargeSpeed)};
           data.hordeTravel=false;data.velocity.set(0,0,0);
         }
       }
@@ -393,7 +438,18 @@ export function soldierLogic(ctx){
       const unit=charger,data=unit.userData,charge=data.charge;
       if(charge.phase==="windup"){
         data.velocity.set(0,0,0);turnSoldier(unit,Math.atan2(charge.direction.x,charge.direction.z),dt);
-        if((charge.timer-=dt)<=0){charge.phase="dash";data.attackAnim=1}
+        if((charge.timer-=dt)<=0){
+          const target=charge.target;
+          if(!target.userData.alive||!enemies.includes(target)||!supported(unit,target,true)||
+              unit.position.distanceToSquared(target.position)>ctx.chChargeDistance**2){
+            data.charge=null;horde.chargeCooldown=ctx.chChargeDelay;continue;
+          }
+          charge.direction.copy(target.position).sub(unit.position).setY(0);
+          charge.distance=charge.direction.length();
+          charge.direction.normalize();
+          charge.duration=Math.max(.12,charge.distance/ctx.chChargeSpeed);
+          charge.phase="dash";data.attackAnim=1;
+        }
       }else if(charge.phase==="dash"){
         charge.elapsed=Math.min(charge.duration,charge.elapsed+dt);
         const t=charge.elapsed/charge.duration,eased=1-Math.pow(1-t,3);
@@ -404,7 +460,10 @@ export function soldierLogic(ctx){
         if(impact.blocked||impact.actor||t>=1){charge.phase="recover";charge.timer=ctx.blueprints.chargeRecovery;data.velocity.set(0,0,0)}
       }else{
         data.velocity.set(0,0,0);
-        if((charge.timer-=dt)<=0){data.charge=null;horde.chargeCooldown=ctx.chChargeDelay}
+        if((charge.timer-=dt)<=0){
+          data.charge=null;horde.chargeCooldown=ctx.chChargeDelay;
+          data.regroupAfterCharge=true;data.roamTarget=null;
+        }
       }
     }
   }
@@ -418,7 +477,7 @@ export function soldierLogic(ctx){
       if(foe?.userData.lockedTarget===member)resetDuel(foe);
       resetDuel(member);
       if(member.userData.charge){member.userData.charge=null;anchor.chargeCooldown=ctx.chChargeDelay}
-      member.userData.roamTarget=null;
+      member.userData.regroupAfterCharge=false;member.userData.roamTarget=null;
       if(lootOrder)member.userData.velocity.set(0,0,0);
       const offset=lootOrder?new THREE.Vector3():member.position.clone().sub(startCenter).setY(0);
       const maxOffset=Math.max(.3,Math.min(ctx.CH_ROAM_RADIUS-.2,1.4));
@@ -428,10 +487,15 @@ export function soldierLogic(ctx){
     }
   }
   function orderLoot(anchor,members,target,startCenter){
+    for(const member of members)if(member.userData.charge){
+      member.userData.charge=null;
+      member.userData.velocity.setScalar(0);
+      anchor.chargeCooldown=ctx.chChargeDelay;
+    }
     anchor.lootRoamCenter=startCenter.clone();
     anchor.commandTargetHorde=null;anchor.lootTarget=target;anchor.lootTeamTarget=null;anchor.lootTeam=[];anchor.position.copy(target.position);anchor.moving=true;
     for(const soldier of members){
-      soldier.userData.roamTarget=null;soldier.userData.orderOffset=null;
+      soldier.userData.regroupAfterCharge=false;soldier.userData.roamTarget=null;soldier.userData.orderOffset=null;
       soldier.userData.orderPending=true;soldier.userData.lootAttackCooldown=0;soldier.userData.lootSlam=null;
     }
   }
@@ -464,7 +528,13 @@ export function soldierLogic(ctx){
       const soldiers=company.soldiers;
       if(anchor.commandTargetHorde){
         const targets=anchor.commandTargetHorde.soldiers.filter(soldier=>soldier.userData.alive&&soldier.visible);
-        if(targets.length){anchor.position.copy(hordeCenter(targets,anchor.commandTargetHorde.position));anchor.moving=true}
+        if(targets.length){
+          anchor.position.copy(hordeCenter(targets,anchor.commandTargetHorde.position));
+          anchor.moving=true;
+          for(const soldier of soldiers){
+            if(soldier.position.distanceToSquared(anchor.position)>ctx.CH_ROAM_RADIUS**2)soldier.userData.orderPending=true;
+          }
+        }
         else{anchor.commandTargetHorde=null;anchor.moving=false;for(const soldier of soldiers){soldier.userData.orderPending=false;soldier.userData.orderOffset=null}}
       }
       if(anchor.lootTarget?.userData.alive){
@@ -501,7 +571,7 @@ export function soldierLogic(ctx){
           if(soldier.userData.orderPending)moveSoldier(soldier,livingAllies,destination,ctx.blueprints.orderSpeed,dt);
           else moveIdle(soldier,livingAllies,anchor.position,ctx.CH_ROAM_RADIUS);
         }
-        if(soldiers.every(soldier=>!soldier.userData.orderPending))anchor.moving=false;
+        if(!anchor.commandTargetHorde&&soldiers.every(soldier=>!soldier.userData.orderPending))anchor.moving=false;
       }else soldiers.forEach(soldier=>moveIdle(soldier,livingAllies,anchor.position,ctx.CH_ROAM_RADIUS));
       ctx.updateHordeRings(anchor,anchor.moving?mainBodyCenter(soldiers,anchor.position):anchor.position,soldiers.length>0);
     }
@@ -514,5 +584,5 @@ export function soldierLogic(ctx){
     }
     resolvePlacedModelCollisions();
   }
-  return {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,reserveLoot,idleMotion,moveCompanies,collide};
+  return {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide};
 }

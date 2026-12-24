@@ -1,5 +1,5 @@
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6f8c9a45b689";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=c9062ff90e87";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
 
@@ -97,9 +97,10 @@ export function matchSoldiers(game,rand,breakBox){
     for(let frame=0;frame<6;frame++){
       ctx.totalTime=(game.tick-1)/10+frame*dt;
       const idle=new Map(),moveIdle=sim.idleMotion(dt,idle);
+      sim.prepareCompanies(companies);
       sim.reserveLoot(companies);
       for(const c of companies)sim.updatePlayerCharges(dt,[c],c.soldiers===ctx.followers?ctx.enemyUnits:ctx.followers);
-      sim.assignEngagements(ctx.followers,ctx.enemyUnits,anchors);
+      sim.assignEngagements(ctx.followers,ctx.enemyUnits);
       for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
       sim.collide(idle);
       for(const a of active){

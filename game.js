@@ -1,5 +1,5 @@
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6f8c9a45b689";
-import {campaignMatch} from "./campaign-match.js?v=aa9cd5504dc7";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=c9062ff90e87";
+import {campaignMatch} from "./campaign-match.js?v=a5deb8561287";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ebcbe4fb90f5";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -267,7 +267,7 @@ savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
 initHordeMenu(savedEditorSettings,startMultiplayer);
-const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
+const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},
   get CH_ROAM_RADIUS(){return CH_ROAM_RADIUS},
@@ -1351,23 +1351,12 @@ function updateBattle(dt){
     for(const state of spawnStates)updateItemSpawns(state);
   }
   spawnPendingHordes();
-  const companies=ensureCompanyLayout(),attackCenters=new Map(),idleSoldiers=new Map();
+  const companies=ensureCompanyLayout(),idleSoldiers=new Map();
   supportActiveBattles(companies);
   const livingAllies=followers.filter(soldier=>soldier.userData.alive);
   const livingEnemies=enemyUnits.filter(soldier=>soldier.userData.alive);
   const moveIdle=idleMotion(dt,idleSoldiers);
-  for(const company of companies){
-    const anchor=ensureCompanyAnchor(company.groupIndex);
-    if(!company.soldiers.length)continue;
-    const body=company.soldiers.filter(s=>!s.userData.rejoining);
-    if(!body.length){
-      anchor.position.copy(hordeCenter(company.soldiers,anchor.position));
-      for(const s of company.soldiers)s.userData.rejoining=false;
-    }
-    const focus=anchor.moving?hordeCenter(body,anchor.position):anchor.position;
-    for(const s of company.soldiers)if(s.userData.rejoining&&s.position.distanceToSquared(focus)<=CH_ROAM_RADIUS**2)s.userData.rejoining=false;
-    attackCenters.set(company.groupIndex,focus);
-  }
+  prepareCompanies(companies);
   reserveLoot(companies);
   const signals=placedModels.filter(m=>m.userData.alive&&(m.userData.healthPickup||m.userData.shieldPickup||m.userData.energyPickup||m.userData.invinciblePickup||m.userData.coinPickup||m.userData.interactable))
     .map(source=>({source,position:source.position}));
@@ -1427,7 +1416,7 @@ function updateBattle(dt){
     }
     updateEnemyCharges(dt,livingAllies,livingEnemies);
     updatePlayerCharges(dt,companies,livingEnemies);
-    assignEngagements(livingAllies,livingEnemies,attackCenters);
+    assignEngagements(livingAllies,livingEnemies);
     assignEnemyEngagements(livingEnemies);
   }
   moveCompanies(companies,livingAllies,dt,moveIdle);

@@ -90,3 +90,33 @@ test("assigned Campaign looters land repeated hits and release a destroyed box",
   assert.equal(box.hp,0);
   assert.ok(g.units[0].members.every(s=>!s.job));
 });
+
+for(const seat of [0,1]){
+  test("idle defenders hold formation when a rival approaches and retreats, seat "+seat,()=>{
+    const g=campaignMatch(seat?[2,1]:[1,2],8,{...published,bombCount:0});
+    const defenders=g.units[seat],dir=seat?-1:1;
+    const moves=[[1,1-seat,-20*dir,0],[31,1-seat,260*dir,0]];
+    let engaged=false;
+    for(let tick=1;tick<=130;tick++){
+      g.advance(tick,moves);
+      for(const s of defenders.members){
+        const distance=Math.hypot(s.x-defenders.home.x,s.z-defenders.home.z)/10;
+        assert.ok(distance<=published.chRoam+1.5,"pursued a retreating player at "+distance);
+        if(s.locked)engaged=true;
+        if(tick>=95){
+          assert.ok(!s.locked);
+          assert.ok(distance<=published.chRoam+.1);
+        }
+      }
+    }
+    assert.ok(engaged,"defenders should engage a nearby horde");
+  });
+}
+
+test("separate idle spawns cannot start a duel through two roaming edges",()=>{
+  const g=campaignMatch([1,2],10,{...published,bombCount:0});
+  for(let tick=1;tick<=160;tick++){
+    g.advance(tick,[]);
+    for(const u of g.units)assert.ok(u.members.every(s=>!s.locked&&s.strike==null));
+  }
+});

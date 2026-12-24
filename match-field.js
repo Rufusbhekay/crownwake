@@ -1,4 +1,4 @@
-import {matchSoldiers} from "./match-soldiers.js?v=346ed9f29507";
+import {matchSoldiers} from "./match-soldiers.js?v=fbfc326742a8";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=f405a2a2e313";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";

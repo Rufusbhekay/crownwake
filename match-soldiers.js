@@ -1,11 +1,13 @@
+import {triggerBomb} from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=789c43114aa9";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=c9062ff90e87";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=3a6ea7789df1";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
-export function matchSoldiers(game,rand,breakBox){
+export function matchSoldiers(game,rand,breakBox,remove,burst){
   const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
   const point=p=>new Vector3(p.x/10,0,p.z/10);
   const noop=()=>{};
@@ -14,7 +16,7 @@ export function matchSoldiers(game,rand,breakBox){
     chChargeSpeed:cfg.chChargeSpeed??16,chChargeDelay:cfg.chChargeDelay??0,chChargeDistance:cfg.chChargeDistance??5,
     soldierSettings:{chRoamSpeed:cfg.chRoamSpeed??1},blueprints:cfg,
     companyAnchors:anchors,ensureCompanyAnchor:i=>anchors.get(i),rand,
-    showActorHealth:noop,spawnBoxHitDebris:noop,savePlacedModels:noop,updateHordeRings:noop,
+    showActorHealth:noop,spawnBoxHitDebris:(box,attacker)=>{box.item.attacker=attacker.id},savePlacedModels:noop,updateHordeRings:noop,
     destroyLootBox:(box,actor)=>{box.userData.alive=false;breakBox(actor.owner,box.item)},
     opposing:(a,b)=>a.owner!==b.owner,
     busy(s){
@@ -23,7 +25,7 @@ export function matchSoldiers(game,rand,breakBox){
     },
     dealDamage(a,b){
       const d=b.userData;
-      if(!a.userData.alive||!d.alive||game.tick<b.owner.invincibleUntil)return false;
+      if(!a.userData.alive||!d.alive||ctx.totalTime<d.effects.invincibleUntil)return false;
       applySoldierHit(a,b,a.userData.attack);
       a.userData.attackAnim=1;
       Object.assign(b.record,{hitBy:a.owner.i,hitAt:game.tick,hurt:game.tick});
@@ -35,7 +37,7 @@ export function matchSoldiers(game,rand,breakBox){
   function actor(s,u){
     if(!actors.has(s)){
       actors.set(s,{id:s.id,record:s,owner:u,visible:true,position:point(s),rotation:{y:0},scale:new Vector3(1,1,1),
-        userData:{alive:true,companyId:u.i,faction:"player",horde:u,attack:u.damage,stats:u.stats,effects:{},
+        userData:{matchTeam:u.i,alive:true,companyId:u.i,faction:"player",horde:u,attack:u.damage,stats:u.stats,effects:{},
           velocity:new Vector3(),collisionHalf:actorCollisionProfile("soldier"),maxHp:s.maxHp}});
     }
     const a=actors.get(s);
@@ -51,15 +53,42 @@ export function matchSoldiers(game,rand,breakBox){
     Object.assign(m.userData,{hp:b.hp,alive:b.alive});
     return m;
   }
-  function blast(b,s,amount,push){
-    const a=actors.get(s);
-    if(!a||!a.userData.alive)return;
-    applySoldierHit({position:point(b)},a,amount,push);
-    const d=a.userData;
-    d.alive=d.hp>0;
-    Object.assign(s,{hp:d.hp,shield:d.shield,alive:d.alive,hurt:game.tick});
+  // Check the same world-space pickup radii after every movement step. A dash
+  // may traverse a small trigger completely between two relay messages.
+  function interact(soldiers,now){
+    const tick=game.tick;
+    for(const kind of ["bomb","health","shield","speed","invincible"]){
+      for(const b of game.items){
+        if(!b.alive||b.kind!==kind||now<b.collectAt)continue;
+        const model={position:point(b),userData:b};
+        if(kind==="bomb"){
+          if(!triggerBomb(model,soldiers,cfg,(source,a,amount,push)=>{
+            if(now<a.userData.effects.invincibleUntil)return;
+            applySoldierHit(source,a,amount,push);
+            a.userData.alive=a.userData.hp>0;
+            a.record.hurt=tick;
+          }))continue;
+          burst(b,"bomb");
+        }else if(kind==="health"||kind==="shield"){
+          const collect=kind==="health"?collectHealth:collectShield;
+          if(!collect(model,soldiers,cfg,a=>{a.record[kind+"At"]=tick}))continue;
+        }else{
+          const radius=kind==="speed"?cfg.energyRadius:cfg.invincibleRadius;
+          const a=soldiers.find(s=>s.userData.alive&&s.position.distanceToSquared(model.position)<=radius**2);
+          if(!a)continue;
+          const owner=a.owner;
+          if(kind==="speed")applySpeedPickup(a,owner,now*10,cfg.energyDuration*10);
+          else owner.invincibleUntil=(now+cfg.invincibleDuration)*10;
+          for(const s of soldiers)if(s.owner===owner){
+            s.userData.effects.energyUntil=owner.energyUntil/10;
+            s.userData.effects.invincibleUntil=owner.invincibleUntil/10;
+          }
+        }
+        remove(b);
+      }
+    }
   }
-  return {blast,advance};
+  return {advance};
   function advance(living,boxes,moves){
     const companies=living.map(u=>{
       const soldiers=u.members.map(s=>actor(s,u));
@@ -71,7 +100,7 @@ export function matchSoldiers(game,rand,breakBox){
       if(anchor.lootTarget&&!anchor.lootTarget.userData.alive){clearLootAssignment(anchor,soldiers);anchor.moving=false}
       return {groupIndex:u.i,soldiers};
     });
-    const active=new Set(companies.flatMap(c=>c.soldiers));
+    const soldiers=companies.flatMap(c=>c.soldiers),active=new Set(soldiers);
     for(const a of active)if(a.userData.lockedTarget&&!active.has(a.userData.lockedTarget))sim.resetDuel(a);
     for(const [i,a] of anchors)if(!living.some(u=>u.i===i))a.soldiers=[];
     ctx.followers=companies[0]?.soldiers??[];ctx.enemyUnits=companies[1]?.soldiers??[];
@@ -82,7 +111,7 @@ export function matchSoldiers(game,rand,breakBox){
       const loot=!!a.lootTarget;
       clearLootAssignment(a,a.soldiers);
       a.commandTargetHorde=null;
-      if(goal.box)sim.orderLoot(a,a.soldiers,model(goal),center);
+      if(goal.box){goal.clicked=game.tick;sim.orderLoot(a,a.soldiers,model(goal),center)}
       else{
         const p=point(goal);
         sim.orderCompany(a,a.soldiers,p,center,!!goal.kind,p,loot);
@@ -103,6 +132,7 @@ export function matchSoldiers(game,rand,breakBox){
       sim.assignEngagements(ctx.followers,ctx.enemyUnits);
       for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
       sim.collide(idle);
+      interact(soldiers,ctx.totalTime);
       for(const a of active){
         const d=a.userData,samples=a.record.motion,k=(frame+1)*4;
         samples[k]=a.position.x;samples[k+1]=a.position.z;samples[k+2]=a.rotation.y;
@@ -120,7 +150,7 @@ export function matchSoldiers(game,rand,breakBox){
       const d=a.userData,s=a.record;
       if(d.attackAnim){s.strike=game.tick;d.attackAnim=0}
       Object.assign(s,{x:a.position.x*10,z:a.position.z*10,yaw:a.rotation.y,hp:d.hp,alive:d.alive,shield:d.shield,
-        phase:d.duelPhase,locked:d.lockedTarget?.id,job:d.lootSlam?.target?.id});
+        phase:d.duelPhase,locked:d.lockedTarget?.id,job:isAssignedLootAttacker(anchors.get(a.owner.i),a)?anchors.get(a.owner.i).lootTarget.id:undefined});
     }
     for(const u of living){
       const a=anchors.get(u.i),center=sim.hordeCenter(a.soldiers,a.position);

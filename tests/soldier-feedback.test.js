@@ -98,28 +98,29 @@ function healingSoldier(faction,hp){
   return actor;
 }
 
-test("CH and EN canister glow is confined to healed bars and fades after 3.5 seconds",()=>{
+test("CH and EN healing blinks the existing bar fill for five seconds without an edge halo",()=>{
   for(const faction of ["player","amber"]){
     const a=healingSoldier(faction,25),b=healingSoldier(faction,5),full=healingSoldier(faction,32);
     const members=[a,b,full],horde={};
     for(const unit of members)unit.userData.horde=horde;
     const widget=a.userData.healthWidget,bar=widget.userData;
-    const base=bar.main.material.color.clone();
+    const base=bar.main.material.color.clone(),layers=widget.children.length;
     collectHealth({position:a.position,userData:{alive:true}},members,{healAmount:10,pickupRadius:1},unit=>markHealed(unit,10));
     assert.equal(bar.current,32);
     assert.equal(b.userData.healthWidget.userData.current,15);
     assert.equal(full.userData.healthWidget.userData.heal,undefined);
     assert.equal(widget.visible,true);
     assert.equal(updateHealingGlow(a,10,false),true);
-    const halo=bar.heal.halo,peak=halo.material.opacity;
-    assert.equal(halo.parent,widget);
-    assert.ok(peak>0&&peak<1);
+    assert.equal(widget.children.length,layers);
     assert.ok(bar.main.material.color.g>base.g);
-    assert.ok(a.children[0].material.emissiveIntensity===1);
-    assert.equal(updateHealingGlow(a,13.3,false),true);
-    assert.ok(halo.material.opacity<peak*.2);
-    assert.equal(updateHealingGlow(a,13.5,false),false);
-    assert.equal(halo.parent,null);
+    assert.equal(a.children[0].material.emissiveIntensity,1);
+    updateHealingGlow(a,10.2,false);
+    const peak=bar.main.material.color.g;
+    updateHealingGlow(a,10.6,false);
+    assert.ok(bar.main.material.color.g<peak);
+    assert.equal(updateHealingGlow(a,14.9,false),true);
+    assert.equal(updateHealingGlow(a,15,false),false);
+    assert.equal(widget.children.length,layers);
     assert.ok(bar.main.material.color.equals(base));
   }
 });
@@ -127,16 +128,16 @@ test("CH and EN canister glow is confined to healed bars and fades after 3.5 sec
 test("a second heal refreshes the same glow and death clears it",()=>{
   const a=healingSoldier("player",12),bar=a.userData.healthWidget.userData;
   markHealed(a,0);
-  const halo=bar.heal.halo;
+  const heal=bar.heal;
   updateHealingGlow(a,1,true);
-  const opacity=halo.material.opacity;
+  assert.ok(bar.main.material.color.equals(heal.base));
   markHealed(a,2);
-  assert.equal(bar.heal.halo,halo);
-  assert.equal(updateHealingGlow(a,4,true),true);
-  assert.equal(halo.material.opacity,opacity);
+  assert.equal(bar.heal,heal);
+  assert.equal(updateHealingGlow(a,6,true),true);
+  assert.ok(bar.main.material.color.equals(heal.base));
   a.userData.alive=false;
-  assert.equal(updateHealingGlow(a,4.1,true),false);
-  assert.equal(halo.parent,null);
+  assert.equal(updateHealingGlow(a,6.1,true),false);
+  assert.equal(bar.heal,undefined);
 });
 
 test("pickup HP is instant while the bar delays, fills smoothly and refreshes from its visible value",()=>{
@@ -146,11 +147,11 @@ test("pickup HP is instant while the bar delays, fills smoothly and refreshes fr
   pickup(1);
   assert.equal(unit.userData.hp,15);
   assert.equal(displayedHealth(bar,1.25),5);
-  assert.ok(Math.abs(displayedHealth(bar,2.3)-10)<1e-6);
-  pickup(2.3);
+  assert.ok(Math.abs(displayedHealth(bar,3.55)-10)<1e-6);
+  pickup(3.55);
   assert.equal(unit.userData.hp,25);
-  assert.ok(Math.abs(displayedHealth(bar,2.5)-10)<1e-6);
-  assert.equal(displayedHealth(bar,4.7),25);
+  assert.ok(Math.abs(displayedHealth(bar,3.75)-10)<1e-6);
+  assert.equal(displayedHealth(bar,8.36),25);
 });
 
 test("EN health bar respects custom timing and never fills past fresh damage",()=>{

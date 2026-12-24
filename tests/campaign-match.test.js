@@ -120,3 +120,54 @@ test("separate idle spawns cannot start a duel through two roaming edges",()=>{
     for(const u of g.units)assert.ok(u.members.every(s=>!s.locked&&s.strike==null));
   }
 });
+
+for(const seat of [0,1])test("Campaign pickup radii, timing and ownership for seat "+seat,()=>{
+  const g=campaignMatch([1,2],31,{...published,healAmount:8,shieldAmount:12,
+    energyDuration:3,invincibleDuration:4,healthDelayMin:6,healthDelayMax:6});
+  const u=g.units[seat],other=g.units[1-seat];
+  for(const s of u.members)s.hp-=10;
+  for(const kind of ["health","shield","speed","invincible","bomb"]){
+    const b=g.items.find(b=>b.kind===kind);
+    Object.assign(b,{alive:true,x:u.x,z:u.z,collectAt:kind==="bomb"?.1:0});
+  }
+  g.advance(1,[]);
+  assert.equal(u.energyUntil,30);
+  assert.equal(u.invincibleUntil,40);
+  assert.equal(other.energyUntil,0);
+  assert.equal(other.invincibleUntil,0);
+  assert.ok(other.members.every(s=>s.shield===0));
+  assert.ok(u.members.every(s=>s.shield===12&&s.hp===s.maxHp-2&&s.shieldAt===1&&s.healthAt===1));
+  for(const b of g.items.filter(b=>["shield","health","invincible"].includes(b.kind)))assert.equal(b.due,61);
+  g.advance(2,[]);
+  assert.ok(g.bursts.some(b=>b.kind==="bomb"));
+  assert.ok(u.members.every(s=>s.shield===12&&s.hp===s.maxHp-2));
+});
+
+test("movement checks small pickups between relay messages",()=>{
+  const g=campaignMatch([1],4,{chSoldierCount:1,chSeekSpeed:3,orderSpeed:6,energyCount:1,energyRadius:.25});
+  const u=g.units[0],moves=[[1,0,200,0]];
+  g.advance(12,moves);
+  const b=g.items[0];
+  Object.assign(b,{alive:true,x:u.members[0].x+9,z:u.members[0].z});
+  g.advance(13,moves);
+  assert.ok(u.energyUntil>13);
+  assert.equal(b.alive,false);
+});
+
+test("coin launch uses Campaign bounce height, rate, magnet and pickup range",()=>{
+  const drop=height=>{
+    const g=campaignMatch([1,1],17,{chSoldierCount:1,coinDropMin:1,coinDropMax:1,
+      coinDropSpacing:0,coinBounceHeight:height,coinBounceRate:1,coinBounceCount:0,
+      coinMagnetRange:0,coinPickupRange:2});
+    g.units[0].members[0].hp=0;
+    g.advance(1,[]);
+    return g;
+  };
+  const a=drop(.2),b=drop(2);
+  assert.ok(a.coins[0].y>0&&a.coins[0].y<b.coins[0].y);
+  a.advance(9,[]);
+  assert.equal(a.coins[0].flight,null);
+  Object.assign(a.coins[0],{x:a.units[1].members[0].x,z:a.units[1].members[0].z});
+  a.advance(10,[]);
+  assert.equal(a.units[1].earned,1);
+});

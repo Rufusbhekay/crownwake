@@ -1,6 +1,7 @@
-import {matchSoldiers} from "./match-soldiers.js?v=fbfc326742a8";
+import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
+import {matchSoldiers} from "./match-soldiers.js?v=e07a88dc75e7";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=f405a2a2e313";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=789c43114aa9";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=b0bf43dcd8ca";
 
@@ -28,16 +29,18 @@ export function setupField(game,gems,matchSeed){
   const {units}=game;
   const cfg=game.campaign;
   const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
-  const bombSettings=cfg?{bombRadius:(cfg.bombRadius??1.4)*10,bombBlastRadius:(cfg.bombBlastRadius??3.8)*10,
-    bombDamage:cfg.bombDamage??29,bombPushback:cfg.bombPushback??4.5}:blast;
-  const pickup=cfg?{pickupRadius:(cfg.pickupRadius??1.3)*10,healAmount:cfg.healAmount??76,shieldAmount:cfg.shieldAmount??100}:grant;
   const walk=(p,q,speed)=>move(p,q,speed,gems);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   game.items=[];game.coins=[];game.bursts=[];
+  function delayTicks(b){
+    const key=b.box?"loot":b.kind==="speed"?"energy":b.kind==="bomb"?"bomb":"health";
+    const min=cfg[key+"DelayMin"]??5,max=cfg[key+"DelayMax"]??10;
+    return Math.round((min+random()*(max-min))*10);
+  }
   function spawn(kind,x,z,renew=false){
     const box=["box","crate","tall"].includes(kind);
-    game.items.push({kind,x,z,box,renew,id:++serial,alive:true,hp:box?boxHp(kind):0,
+    game.items.push({kind,x,z,box,renew,collectAt:cfg&&!renew?game.tick/10+.4:0,id:++serial,alive:true,hp:box?boxHp(kind):0,
       placedModelKey:kind==="bomb"?BOMB_KEY:null});
   }
   const sites=[
@@ -57,9 +60,8 @@ export function setupField(game,gems,matchSeed){
           if(units.every(u=>dist(u,{x,z})>120**2)&&game.items.every(b=>dist(b,{x,z})>55**2))break;
         }
         spawn(kind,x,z,true);
-        const item=game.items.at(-1),delay=item.box?"loot":prefix;
-        const min=cfg[delay+"DelayMin"]??5,max=cfg[delay+"DelayMax"]??10;
-        item.alive=false;item.due=Math.round((min+random()*(max-min))*10);
+        const item=game.items.at(-1);
+        item.alive=false;item.due=delayTicks(item);
       }
     }
   }else for(const [kind,x,z] of sites)spawn(kind,gems?x:x*3,gems?z:z*3,true);
@@ -85,7 +87,7 @@ export function setupField(game,gems,matchSeed){
   const burst=(p,kind)=>game.bursts.push({x:p.x,z:p.z,kind,t:game.tick});
   function remove(item){
     item.alive=false;
-    item.due=game.tick+80+Math.floor(random()*50);
+    item.due=game.tick+(cfg?delayTicks(item):80+Math.floor(random()*50));
   }
   function breakBox(u,b){
     remove(b);burst(b,"box");
@@ -95,7 +97,7 @@ export function setupField(game,gems,matchSeed){
       const owner=result.faction==="player"?u:nearest(b,units.filter(v=>v!==u&&v.hp));
       if(owner)add(owner,result.count,b);
     }
-    if(b.kind==="tall"&&result.pickup!=="health")spawn("health",b.x,b.z);
+    if(b.kind==="tall"&&(cfg||result.pickup!=="health"))spawn("health",b.x,b.z);
   }
   function choose(u,point){
     const item=nearest(point,game.items.filter(b=>b.alive));
@@ -136,19 +138,26 @@ export function setupField(game,gems,matchSeed){
   function spill(s,u){
     const values=coinDropValues(rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
     for(const value of values){
+      if(cfg){
+        const angle=random()*Math.PI*2,scatter=coinScatterScale(cfg.coinDropSpacing,values.length);
+        const distance=Math.sqrt(random())*7*scatter;
+        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:0,
+          team:u.i,t:game.tick,flight:coinLaunch(cfg,angle,scatter,random)});
+        continue;
+      }
       const a=random()*6.283185,r=coinScatterScale((cfg?.coinDropSpacing??1.2)*10,values.length)*(.5+random());
       const coin={id:++serial,value,x:s.x,z:s.z,fromX:s.x,fromZ:s.z,team:u.i,t:game.tick};
       walk(coin,{x:s.x+Math.cos(a)*r,z:s.z+Math.sin(a)*r},100);
       game.coins.push(coin);
     }
   }
-  const campaignStep=cfg?matchSoldiers(game,random,breakBox):null;
+  const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst):null;
   function step(moves){
     const t=game.tick;
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
     for(const b of game.items)if(!b.alive&&t>=b.due&&!units.some(u=>u.hp&&dist(u,b)<38**2)){
-      b.alive=true;b.id=++serial;if(b.box)b.hp=boxHp(b.kind);
+      b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}
     }
     for(const u of units)if(u.respawn===t)reset(u);
     for(const [,i,x,z] of moves){
@@ -236,44 +245,36 @@ export function setupField(game,gems,matchSeed){
         }
       });
     }
-    // Campaign pickup functions use the same position/userData shape as scene actors.
-    const actors=living.flatMap(u=>u.members.map(s=>({position:s,userData:{...s,horde:u}})));
-    if(campaignStep)for(const b of game.items){
-      if(!b.alive||b.kind!=="bomb")continue;
-      if(triggerBomb({position:b,userData:b},actors,bombSettings,(_,actor,amount,push)=>{
-        if(t<actor.userData.horde.invincibleUntil)return;
-        campaignStep.blast(b,actor.position,amount,push);
-        Object.assign(actor.userData,{hp:actor.position.hp,shield:actor.position.shield,alive:actor.position.alive});
-      })){remove(b);burst(b,"bomb")}
-    }
-    for(const b of game.items){
-      if(!b.alive||b.box)continue;
-      const model={position:b,userData:b};
-      if(b.kind==="bomb"){
-        if(campaignStep)continue;
-        if(triggerBomb(model,actors,bombSettings,(_,actor,amount,push)=>{
-          const s=actor.position;
-          if(t<actor.userData.horde.invincibleUntil)return;
-          impacts.push([s,amount]);
-          walk(s,{x:s.x+(s.x-b.x)*100,z:s.z+(s.z-b.z)*100},push);
-        })){remove(b);burst(b,"bomb")}
-        continue;
+    if(!campaignStep){
+      const actors=living.flatMap(u=>u.members.map(s=>({position:s,userData:{...s,horde:u}})));
+      for(const b of game.items){
+        if(!b.alive||b.box)continue;
+        const model={position:b,userData:b};
+        if(b.kind==="bomb"){
+          if(triggerBomb(model,actors,blast,(_,actor,amount,push)=>{
+            const s=actor.position;
+            if(t<actor.userData.horde.invincibleUntil)return;
+            impacts.push([s,amount]);
+            walk(s,{x:s.x+(s.x-b.x)*100,z:s.z+(s.z-b.z)*100},push);
+          })){remove(b);burst(b,"bomb")}
+          continue;
+        }
+        if(b.kind==="health"||b.kind==="shield"){
+          const collect=b.kind==="health"?collectHealth:collectShield;
+          if(collect(model,actors,grant,a=>{a.position.flash=t;a.position.effect=b.kind}))remove(b);
+        }else{
+          const s=nearest(b,actors.filter(a=>a.userData.alive).map(a=>a.position));
+          if(!s||dist(b,s)>grant.pickupRadius**2)continue;
+          const a=actors.find(a=>a.position===s);
+          if(b.kind==="speed")applySpeedPickup(a,null,t,250);
+          else a.userData.horde.invincibleUntil=t+200;
+          remove(b);
+        }
       }
-      if(b.kind==="health"||b.kind==="shield"){
-        const collect=b.kind==="health"?collectHealth:collectShield;
-        if(collect(model,actors,pickup,a=>{a.position.flash=t;a.position.effect=b.kind}))remove(b);
-      }else{
-        const s=nearest(b,actors.filter(a=>a.userData.alive).map(a=>a.position));
-        if(!s||dist(b,s)>((cfg?.[b.kind==="speed"?"energyRadius":"invincibleRadius"]??1.3)*10)**2)continue;
-        const a=actors.find(a=>a.position===s);
-        if(b.kind==="speed")applySpeedPickup(a,null,t,(cfg?.energyDuration??25)*10);
-        else a.userData.horde.invincibleUntil=t+(cfg?.invincibleDuration??20)*10;
-        remove(b);
+      for(const {position:s,userData:d} of actors){
+        s.hp=d.hp;s.shield=d.shield;
+        if(!gems&&Math.max(Math.abs(s.x),Math.abs(s.z))>=game.radius)impacts.push([s,Math.ceil(s.maxHp/55)]);
       }
-    }
-    for(const {position:s,userData:d} of actors){
-      s.hp=d.hp;s.shield=d.shield;
-      if(!gems&&Math.max(Math.abs(s.x),Math.abs(s.z))>=game.radius)impacts.push([s,Math.ceil(s.maxHp/55)]);
     }
     const damage=new Map();
     for(const [s,amount] of impacts)damage.set(s,(damage.get(s)||0)+amount);
@@ -294,21 +295,37 @@ export function setupField(game,gems,matchSeed){
     for(const u of living)if(u.target?.members&&!u.target.hp)u.target=null;
     game.coins=game.coins.filter(c=>{
       const age=t-c.t;
-      if(age<6)return true;
+      if(!cfg&&age<6)return true;
       if(age>=(cfg?.coinLifetime??180)*10)return false;
-      let best=null,owner,min=((cfg?.coinMagnetRange??3)*10)**2;
+      if(c.flight){
+        const p={x:c.x/10,y:c.y,z:c.z/10};
+        const path=c.path??=new Float64Array(21);
+        for(let i=0;i<=6;i++){
+          if(i&&c.flight)c.flight=advanceCoin(p,c.flight,0,cfg.coinBounceCount,1/60);
+          path[3*i]=p.x;path[3*i+1]=p.y;path[3*i+2]=p.z;
+        }
+        c.x=p.x*10;c.z=p.z*10;c.y=p.y;
+        return true;
+      }
+      c.path=null;
+      const range=Math.max(cfg?.coinMagnetRange??3,cfg?.coinPickupRange??.5)*10;
+      let best=null,owner,min=Infinity;
       for(const u of living){
-        if(u.i===c.team)continue;
+        if(!cfg&&u.i===c.team)continue;
         for(const s of u.members){
           const d=dist(s,c);
-          if(d<min){min=d;best=s;owner=u}
+          if(d<=range**2&&d<min){min=d;best=s;owner=u}
         }
       }
-      if(!best)return true;
-      walk(c,best,cfg?.coinMagnetSpeed??10);
+      if(!best){if(cfg)c.y=0;return true}
+      if(cfg){
+        const distance=Math.sqrt(min),fraction=Math.min(1,cfg.coinMagnetSpeed/Math.max(distance,.00001));
+        c.x+=(best.x-c.x)*fraction;c.z+=(best.z-c.z)*fraction;
+        c.y=.08+Math.min(.24,distance*.0025);
+      }else walk(c,best,10);
       if(dist(c,best)>((cfg?.coinPickupRange??.5)*10)**2)return true;
-      if(owner.bot)best.carried+=c.value;
-      else owner.earned+=c.value;
+      if(owner.bot||cfg)best.carried+=c.value;
+      if(!owner.bot)owner.earned+=c.value;
       return false;
     });
   }

@@ -44,7 +44,7 @@ export function nearestInjured(soldiers,point,radius=Infinity){
 // CH companies share a team; unrelated EN hordes remain opponents.
 function groupKey(unit){
   const data=unit.userData;
-  return data.faction==="player"?"player":(data.horde??unit);
+  return data.matchTeam??(data.faction==="player"?"player":(data.horde??unit));
 }
 
 export function pickupEffectOwner(unit,playerEffects){

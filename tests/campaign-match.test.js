@@ -227,3 +227,17 @@ test("two players replay a randomized arrow volley with matching damage",()=>{
   assert.equal(games[0].arrows.length,0);
   assert.ok(games[0].units[1].hp<200,"arrows damage the targeted horde");
 });
+
+test("missed arrows stay at the landing point, expire and cause no damage",()=>{
+  const game=campaignMatch([1,1],123,{chSoldierCount:2,chHealth:100,arrowSpeed:30,arrowStagger:0});
+  const command=[[1,0,120,0,1,1]];
+  game.advance(1,command);
+  for(const arrow of game.arrows)arrow.to.x=40;
+  game.advance(20,command);
+  assert.equal(game.arrows.length,0);
+  assert.equal(game.embeddedArrows.length,2);
+  assert.ok(game.embeddedArrows.every(a=>a.to.x===40));
+  assert.equal(game.units[1].hp,200);
+  game.advance(110,command);
+  assert.equal(game.embeddedArrows.length,0);
+});

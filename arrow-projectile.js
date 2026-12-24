@@ -1,3 +1,4 @@
+export const embeddedSeconds=8,embeddedLimit=80;
 export const arrowDefaults={arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
 export const arrowBounds={arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
 

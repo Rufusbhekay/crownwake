@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint} from "./arrow-projectile.js?v=b39e901db5f1";
+import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=72fbe2bcd118";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=86fa0a1eaf18";
+import {campaignMatch} from "./campaign-match.js?v=8244d6550744";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -291,7 +291,7 @@ const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assig
 const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_Y,levelScene.player.z):pointOnCircle(new THREE.Vector3(),Math.random()*Math.PI*2,Math.sqrt(Math.random())*7);
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
-const arrowProjectiles=[];
+const arrowProjectiles=[],embeddedArrows=[];
 const arrowGeometry=new THREE.CylinderGeometry(.035,.035,.72,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
 let attackChoice=null;
@@ -523,6 +523,17 @@ const MODEL_SPECS = {
 };
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
+let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V2.glb",.72]).then(model=>{
+  model.position.y-=.36;
+  arrowTemplate=new THREE.Group().add(model);
+}).catch(error=>console.warn("Arrow model fallback",error));
+function createArrow(){
+  const mesh=arrowTemplate.clone();
+  mesh.traverse(child=>{child.raycast=()=>{};child.castShadow=false});
+  battle.add(mesh);
+  return mesh;
+}
 function loadCharacterModel([url, targetHeight]) {
   return startupAsset(async signal=>{
     const response=await fetch(url,{signal});
@@ -542,7 +553,7 @@ function loadCharacterModel([url, targetHeight]) {
     return model;
   });
 }
-await Promise.all(Object.entries(MODEL_SPECS).map(async ([key, spec]) => {
+await Promise.all([arrowReady,...Object.entries(MODEL_SPECS).map(async ([key, spec]) => {
   try { modelTemplates[key] = await loadCharacterModel(spec); }
   catch(error){
     console.warn("Model fallback active for "+key,error);
@@ -551,7 +562,7 @@ await Promise.all(Object.entries(MODEL_SPECS).map(async ([key, spec]) => {
     body.castShadow=true;
     modelTemplates[key]=new THREE.Group().add(body);
   }
-}));
+})]);
 function characterVisual(key) {
   const visual = modelTemplates[key]?.clone(true);
   if (visual) visual.userData.characterVisual = true;
@@ -1192,6 +1203,8 @@ function resetPlayerArmyAfterDefeat(center=STARTING_POSITION){
 }
 
 function clearEnemyHordes(){
+  for(const shot of embeddedArrows)battle.remove(shot.mesh);
+  embeddedArrows.length=0;
   for(const shot of arrowProjectiles)battle.remove(shot.mesh);
   arrowProjectiles.length=0;
   for(const horde of enemyHordes)removeHordeRings(horde);
@@ -1869,13 +1882,25 @@ function launchArrowVolley(horde,chosen){
     const from=shooter.position.clone().add(new THREE.Vector3(0,.7,0));
     const to=enemy.position.clone().add(new THREE.Vector3(Math.cos(angle)*spread,.45,Math.sin(angle)*spread));
     const duration=Math.max(.25,from.distanceTo(to)/blueprints.arrowSpeed);
-    const mesh=new THREE.Mesh(arrowGeometry,arrowMaterial);mesh.visible=false;mesh.raycast=()=>{};battle.add(mesh);
+    const mesh=createArrow();mesh.visible=false;
     arrowProjectiles.push({mesh,shooter,horde,from,to,duration,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,damage:blueprints.arrowDamage});
   }
   clearTacticalSelection();
 }
 const arrowAxis=new THREE.Vector3(0,1,0);
+function embedArrow(mesh,shot){
+  const point=arrowPoint(shot,Infinity);
+  const dir=new THREE.Vector3(point.dx,point.dy,point.dz);
+  // Keep shallow shots pitched down enough for the feathers to clear the floor.
+  dir.y=Math.min(dir.y,-.6*Math.hypot(dir.x,dir.z),-.01);
+  dir.normalize();
+  mesh.visible=true;
+  mesh.quaternion.setFromUnitVectors(arrowAxis,dir);
+  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-.27);
+}
 function updateArrows(dt){
+  for(const shot of embeddedArrows)shot.remaining-=dt;
+  while(embeddedArrows[0]?.remaining<=0)battle.remove(embeddedArrows.shift().mesh);
   for(let i=arrowProjectiles.length-1;i>=0;i--){
     const a=arrowProjectiles[i];a.elapsed+=dt;
     if(a.elapsed<a.delay)continue;
@@ -1887,8 +1912,15 @@ function updateArrows(dt){
       const candidates=a.horde.soldiers.filter(s=>s.userData.alive&&s.visible);
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
-      if(victim&&landingDistanceSq(victim)<2.25)damageSoldier(a.shooter,victim,a.damage,0);
-      battle.remove(a.mesh);arrowProjectiles.splice(i,1);
+      if(victim&&landingDistanceSq(victim)<2.25){
+        damageSoldier(a.shooter,victim,a.damage,0);
+        battle.remove(a.mesh);
+      }else{
+        embedArrow(a.mesh,a);
+        embeddedArrows.push({mesh:a.mesh,remaining:embeddedSeconds});
+        if(embeddedArrows.length>embeddedLimit)battle.remove(embeddedArrows.shift().mesh);
+      }
+      arrowProjectiles.splice(i,1);
     }
   }
 }
@@ -3851,10 +3883,11 @@ function campaignFrame(dt){
   spectator.hidden=!!localHorde?.hp;
   spectator.textContent=watched?"Eliminated · Spectating horde "+(watched.i+1):"All hordes eliminated";
   const liveArrows=new Set();
-  for(const shot of game.arrows??[]){
+  for(const shot of [...(game.arrows??[]),...(game.embeddedArrows??[])]){
     liveArrows.add(shot.id);
     let mesh=coop.arrows.get(shot.id);
-    if(!mesh){mesh=new THREE.Mesh(arrowGeometry,arrowMaterial);mesh.raycast=()=>{};battle.add(mesh);coop.arrows.set(shot.id,mesh)}
+    if(!mesh){mesh=createArrow();coop.arrows.set(shot.id,mesh)}
+    if(shot.expires){embedArrow(mesh,shot);continue}
     const point=arrowPoint(shot,Math.max(0,(clock-shot.born)/10));
     mesh.visible=point.visible;mesh.position.set(point.x,point.y+GROUND_Y,point.z);
     const direction=new THREE.Vector3(point.dx,point.dy,point.dz);

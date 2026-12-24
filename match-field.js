@@ -1,4 +1,4 @@
-import {arrowPoint} from "./arrow-projectile.js?v=b39e901db5f1";
+import {arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=72fbe2bcd118";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=06fd9caa1b22";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
@@ -33,7 +33,7 @@ export function setupField(game,gems,matchSeed){
   const walk=(p,q,speed)=>move(p,q,speed,gems);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  game.items=[];game.coins=[];game.bursts=[];game.arrows=[];
+  game.items=[];game.coins=[];game.bursts=[];game.arrows=[];game.embeddedArrows=[];
   function delayTicks(b){
     const key=b.box?"loot":b.kind==="speed"?"energy":b.kind==="bomb"?"bomb":"health";
     const min=cfg[key+"DelayMin"]??5,max=cfg[key+"DelayMax"]??10;
@@ -303,11 +303,16 @@ export function setupField(game,gems,matchSeed){
         if(!gems&&Math.max(Math.abs(s.x),Math.abs(s.z))>=game.radius)impacts.push([s,Math.ceil(s.maxHp/55)]);
       }
     }
+    while(game.embeddedArrows[0]?.expires<=t)game.embeddedArrows.shift();
     game.arrows=game.arrows.filter(a=>{
       const point=arrowPoint(a,(t-a.born)/10);
       if(!point.done)return true;
       const owner=units[a.target],victim=owner&&nearest({x:a.to.x*10,z:a.to.z*10},owner.members.filter(s=>s.hp>0));
       if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage]);victim.hitBy=a.attacker;victim.hitAt=t}
+      else {
+        game.embeddedArrows.push({...a,expires:t+embeddedSeconds*10});
+        if(game.embeddedArrows.length>embeddedLimit)game.embeddedArrows.shift();
+      }
       return false;
     });
     const damage=new Map();

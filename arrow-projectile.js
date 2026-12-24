@@ -1,6 +1,6 @@
 export const embeddedSeconds=8,embeddedLimit=80;
-export const arrowDefaults={arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
-export const arrowBounds={arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
+export const arrowDefaults={arrowScale:2,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
+export const arrowBounds={arrowScale:[.25,5],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
 
 // Coordinates and arc height use world units, time uses seconds.
 export function arrowPoint(shot,elapsed){

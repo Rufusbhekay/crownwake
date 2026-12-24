@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=72fbe2bcd118";
+import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=0a5dedba3203";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=8244d6550744";
+import {campaignMatch} from "./campaign-match.js?v=361f7a5fdd50";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -530,6 +530,7 @@ const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V2.glb",.72]).then(mo
 }).catch(error=>console.warn("Arrow model fallback",error));
 function createArrow(){
   const mesh=arrowTemplate.clone();
+  mesh.scale.setScalar(blueprints.arrowScale);
   mesh.traverse(child=>{child.raycast=()=>{};child.castShadow=false});
   battle.add(mesh);
   return mesh;
@@ -1896,7 +1897,7 @@ function embedArrow(mesh,shot){
   dir.normalize();
   mesh.visible=true;
   mesh.quaternion.setFromUnitVectors(arrowAxis,dir);
-  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-.27);
+  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-.27*mesh.scale.y);
 }
 function updateArrows(dt){
   for(const shot of embeddedArrows)shot.remaining-=dt;
@@ -2801,6 +2802,12 @@ $("editor-round-seconds").oninput=event=>{
   refreshHeroControls();
 };
 function refreshEditor(){
+  for(const {mesh} of arrowProjectiles)mesh.scale.setScalar(blueprints.arrowScale);
+  for(const {mesh} of embeddedArrows){
+    // Keep the ground contact point fixed as the shaft changes length.
+    mesh.translateY(.27*(mesh.scale.y-blueprints.arrowScale));
+    mesh.scale.setScalar(blueprints.arrowScale);
+  }
   refreshHeroControls();
   $("editor-grid-lines").checked=blueprints.showGridLines;
   $("editor-destination-marker-color").value="#"+blueprints.destinationMarkerColor.toString(16).padStart(6,"0");
@@ -3490,7 +3497,7 @@ addSettingsCopyPaste(["ch","en"].map(side=>[side+"Trail",$("editor-"+side+"-trai
 addSettingsCopyPaste(["health","shield","invincible"].map(side=>[side,$("editor-"+side+"-liquid-glow")?.closest(".editor-subgroup-content")]),["LiquidGlow","AuraIntensity","AuraSize","LiquidColor"],"liquid appearance");
 $("editor-destination-marker-color").oninput=event=>{blueprints.destinationMarkerColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
 const blueprintFields=[
-  ["arrow-speed","arrowSpeed",""],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
+  ["arrow-scale","arrowScale","×"],["arrow-speed","arrowSpeed",""],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

@@ -1,6 +1,6 @@
-import {campaignMatch} from "./campaign-match.js?v=9351d02dd31d";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=149f3ac638f2";
-import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=8c6aa88db922";
+import {campaignMatch} from "./campaign-match.js?v=ee8efea67705";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ebcbe4fb90f5";
+import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=690a36d9c6d2";
@@ -181,6 +181,12 @@ function loadEditorSettings(saved){
       if(saved.lootAlertWidth===undefined&&Number.isFinite(saved.lootAlertSize)){stored.lootAlertWidth=saved.lootAlertSize;stored.lootAlertHeight=saved.lootAlertSize;stored.lootAlertText=Math.max(6,Math.round(saved.lootAlertSize*.72))}
       if(saved.tallHealth===undefined)stored.tallHealth=stored.lootBoxHealth;
       if(Number.isInteger(stored.healthCount))stored.healthCount=Math.min(10,stored.healthCount);
+      // Replace the generated legacy shade while preserving custom hero colours.
+      for(let id=2;id<=40;id++){
+        const key=heroKey(id,"chHorde1SecondaryColor");
+        if(saved[key]===undefined||saved[key]===0x636a69)
+          stored[key]=stored.chHorde1SecondaryColor;
+      }
       // Older bombs used the detection radius for damage too.
       if(saved.bombBlastRadius===undefined)stored.bombBlastRadius=stored.bombRadius;
       if(Number.isFinite(saved.healFillTime)&&saved.healFillTime<4)stored.healFillTime=4.5;

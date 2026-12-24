@@ -1,4 +1,4 @@
-import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=8c6aa88db922";
+import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=edb10dfbb523";
 export {hordeProfiles};
 const symbols = {
   rotate:'<path d="M4 9C7 4 20 6 21 12s-10 8-16 4l-2-2m0 5v-5h5M10 9v6l5-3Z"/>',

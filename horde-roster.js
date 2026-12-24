@@ -47,7 +47,7 @@ for(const hero of heroes){
   const damage=Math.min(30,Math.max(Math.ceil(product/100),
     ({2:9,3:10,4:18})[id]??Math.round(Math.sqrt(product/5)*(.82+.5*random()))));
   const health=Math.round(10*product/damage)/10;
-  const values=[speed,health,damage,rate,count,Math.min(3,speed+.2),tint,0x636a69];
+  const values=[speed,health,damage,rate,count,Math.min(3,speed+.2),tint,0xa9a9a9];
   hero.tag=["Balanced","Fast","Resilient","Powerful"][id-1]??
     (speed>=2.4?"Fast":rate>=1.55?"Rapid":health>=65?"Resilient":damage>=14?"Powerful":"Balanced");
   if(id===1)continue;

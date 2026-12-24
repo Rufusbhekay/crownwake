@@ -316,17 +316,19 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
+let editorGridLines=true;
+function gridPalette(){return blueprints.floorColor+":"+blueprints.gridColor+":"+(mode!=="editor"||editorGridLines)}
 function paintGrid(canvas){
   const size=canvas.width;
   const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
   ctx.strokeStyle=`#${blueprints.gridColor.toString(16).padStart(6,"0")}`;ctx.lineWidth=2;
-  for(let i=0;i<ENVIRONMENT.gridCells;i++){
+  if(mode!=="editor"||editorGridLines)for(let i=0;i<ENVIRONMENT.gridCells;i++){
     const p=Math.round(i*step)+.5;
     ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,size);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(size,p);ctx.stroke();
   }
-  canvas.dataset.palette=blueprints.floorColor+":"+blueprints.gridColor;
+  canvas.dataset.palette=gridPalette();
 }
 function makeGridGroundMaterial(){
   const canvas=document.createElement("canvas");
@@ -2689,7 +2691,7 @@ function refreshEditor(){
   refreshHeroControls();
   $("editor-destination-marker-color").value="#"+blueprints.destinationMarkerColor.toString(16).padStart(6,"0");
   const texture=gridGroundMaterial.map;
-  if(texture.image.dataset.palette!==blueprints.floorColor+":"+blueprints.gridColor){
+  if(texture.image.dataset.palette!==gridPalette()){
     paintGrid(texture.image);
     texture.needsUpdate=true;
   }
@@ -2897,7 +2899,9 @@ function closeEditor(keepSettings=false){
   gameplayCameraFocus.copy(editorCamera.focusAtOpen);
   camera.position.copy(editorCamera.position);camera.quaternion.copy(editorCamera.quaternion);
   editorCamera=null;
-  mode=editorPreviousMode;updateStats();syncPauseStatus();updateFloorTiles();$("editor-panel").classList.add("hidden");$("hud").classList.remove("editing");
+  mode=editorPreviousMode;
+  if(gridGroundMaterial.map.image.dataset.palette!==gridPalette()){paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true}
+  updateStats();syncPauseStatus();updateFloorTiles();$("editor-panel").classList.add("hidden");$("hud").classList.remove("editing");
   if(mode!=="paused"&&audioOn)sounds.music.play().catch(()=>{});
   $("editor-open").focus();
 }
@@ -2966,6 +2970,7 @@ $("editor-load-slots").onclick=()=>{
   $("editor-load-slots").setAttribute("aria-expanded",String(!list.hidden));
   if(!list.hidden)renderEditorSlots();
 };
+$("editor-grid-lines").onchange=event=>{editorGridLines=event.target.checked;refreshEditor()};
 $("editor-open").onclick=openEditor;
 $("editor-close").onclick=closeEditor;
 $("editor-done").onclick=()=>{

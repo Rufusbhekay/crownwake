@@ -2452,8 +2452,8 @@ function updateCoinPickups(dt){
     if(data.coinAge>=blueprints.coinLifetime){if(!data.automaticLoot)save=true;removePickup(coin);continue}
     if(data.coinShadow){
       const altitude=Math.max(0,coin.position.y-GROUND_Y);
-      const size=Math.max(.015,Math.max(blueprints.coinSizeX,blueprints.coinSizeZ)/6*.85);
-      data.coinShadow.position.y=GROUND_Y-coin.position.y+.025;
+      const size=Math.max(.015,Math.max(blueprints.coinSizeX,blueprints.coinSizeZ)/6*1.6);
+      data.coinShadow.position.set(size*.35,GROUND_Y-coin.position.y+.04,size*.25);
       data.coinShadow.scale.setScalar(size*(1+Math.min(altitude,2)*.14));
     }
     const flight=data.coinFlight;
@@ -2733,7 +2733,7 @@ async function createPlacedModel(modelKey,point,drop=false){
     applyBlueprintSettings(group);
     if(drop){
       if(!coinShadowGeometry){
-        const points=[0,0,0],colors=[0,0,0,.24];
+        const points=[0,0,0],colors=[0,0,0,.54];
         for(let i=0;i<=20;i++){const a=i*Math.PI*2/20;points.push(Math.cos(a),0,Math.sin(a));colors.push(0,0,0,0)}
         const indices=[];for(let i=1;i<=20;i++)indices.push(0,i,i+1);
         coinShadowGeometry=new THREE.BufferGeometry();
@@ -2743,7 +2743,7 @@ async function createPlacedModel(modelKey,point,drop=false){
         coinShadowMaterial=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
       }
       const shadow=new THREE.Mesh(coinShadowGeometry,coinShadowMaterial);
-      shadow.position.y=.025;
+      shadow.position.set(blueprints.coinSizeX/6*.4,.04,blueprints.coinSizeZ/6*.3);
       shadow.scale.setScalar(Math.max(.015,Math.max(blueprints.coinSizeX,blueprints.coinSizeZ)/6*.85));
       shadow.raycast=()=>{};shadow.renderOrder=1;group.add(shadow);group.userData.coinShadow=shadow;
     }

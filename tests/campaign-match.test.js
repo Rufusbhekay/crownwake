@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {behaviourDefaults} from "../soldier-logic.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createQueue} from "../tools/lobby.mjs";
@@ -36,4 +38,55 @@ test("a solo Campaign queue has no extra hordes",()=>{
   g.advance(400,[]);
   assert.equal(g.units.length,1);
   assert.equal(g.items.length,2);
+});
+
+
+const published=JSON.parse(readFileSync(new URL("../levels/current-level.json",import.meta.url))).settings;
+
+test("the exported Campaign profile drives multiplayer steering at six poses per relay tick",()=>{
+  for(const key of Object.keys(behaviourDefaults))assert.ok(Number.isFinite(published[key]),key);
+  const play=orderSpeed=>{
+    const g=campaignMatch([1],123,{...published,chSoldierCount:1,orderSpeed});
+    g.advance(15,[[1,0,200,0]]);
+    return g.units[0].members[0];
+  };
+  const slow=play(.5),fast=play(3);
+  assert.ok(fast.x>slow.x+10);
+  assert.equal(fast.motion.length,28);
+  assert.ok(fast.motion.every(Number.isFinite));
+  assert.ok(fast.motion[24]>fast.motion[0]);
+});
+
+test("the same published battle replays across different poll rates and both sides attack",()=>{
+  const a=campaignMatch([1,2],51,published),b=campaignMatch([1,2],51,published);
+  const commands=[[1,0,120,0],[1,1,-120,0]];
+  const hits=[new Set(),new Set()];
+  let paired=false;
+  for(let tick=1;tick<=150;tick++){
+    a.advance(tick,commands);
+    if(tick%10===0)b.advance(tick,commands);
+    for(const u of a.units)for(const s of u.members){
+      if(s.hurt===tick)hits[u.i].add(tick);
+      if(s.locked)paired=true;
+    }
+  }
+  assert.ok(paired);
+  assert.ok(hits.every(side=>side.size>1));
+  assert.deepEqual(a.units,b.units);
+  assert.deepEqual(a.coins,b.coins);
+  assert.deepEqual(a.items,b.items);
+});
+
+test("assigned Campaign looters land repeated hits and release a destroyed box",()=>{
+  const g=campaignMatch([1],5,{squareCount:1,lootDelayMin:0,lootDelayMax:0});
+  const box=g.items[0],moves=[[2,0,box.x,box.z]];
+  const hits=new Set();
+  for(let t=1;t<=200;t++){
+    g.advance(t,moves);
+    if(box.hit===t)hits.add(t);
+    if(!box.alive)break;
+  }
+  assert.ok(hits.size>1);
+  assert.equal(box.hp,0);
+  assert.ok(g.units[0].members.every(s=>!s.job));
 });

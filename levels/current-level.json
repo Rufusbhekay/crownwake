@@ -2,6 +2,13 @@
   "format": "crownwake-level",
   "version": 1,
   "settings": {
+    "orderSpeed": 2.65,
+    "idleSpeed": 0.85,
+    "duelApproachSpeed": 2.1,
+    "duelLungeSpeed": 4.7,
+    "duelRecoverSpeed": 2.75,
+    "chargeWindup": 0.22,
+    "chargeRecovery": 0.45,
     "chPermanentOutline": false,
     "enPermanentOutline": false,
     "healthRotationLocked": false,

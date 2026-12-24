@@ -13,7 +13,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    return elements.get(id);
  }
  const state={$,ENVIRONMENT:(await import("../src/sim.js")).environmentGrade()};
- for(const module of ['blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster']){
+ for(const module of ['blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
    Object.assign(state,await import('../'+module+'.js'));
  }
  const block=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
@@ -24,6 +24,8 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('function loadEditorSettings','const levelKeys=')+
      block('const trailControls=','function bodyEffectsFor'));
  const old=run('loadEditorSettings({})');
+ assert.equal(old.orderSpeed,2.65);
+ assert.equal(run('loadEditorSettings({orderSpeed:3.25})').orderSpeed,3.25);
  assert.equal(old.enHealthColor,0xe53935);
  assert.equal(old.chHealthColor,0x35c9c2);
  const migrated=run('loadEditorSettings({enHealthColor:0x35c9c2})');

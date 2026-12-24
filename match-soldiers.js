@@ -1,0 +1,130 @@
+import {Vector3} from "./vendor/three.module.js";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6f8c9a45b689";
+import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
+import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
+
+// Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
+// Stable actors retain path, turn, velocity and attack state between commands.
+export function matchSoldiers(game,rand,breakBox){
+  const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
+  const point=p=>new Vector3(p.x/10,0,p.z/10);
+  const noop=()=>{};
+  const ctx={
+    GROUND_Y:0,CH_ROAM_RADIUS:cfg.chRoam??2.6,CH_ATTACK_RADIUS:cfg.attack??4,
+    chChargeSpeed:cfg.chChargeSpeed??16,chChargeDelay:cfg.chChargeDelay??0,chChargeDistance:cfg.chChargeDistance??5,
+    soldierSettings:{chRoamSpeed:cfg.chRoamSpeed??1},blueprints:cfg,
+    companyAnchors:anchors,ensureCompanyAnchor:i=>anchors.get(i),rand,
+    showActorHealth:noop,spawnBoxHitDebris:noop,savePlacedModels:noop,updateHordeRings:noop,
+    destroyLootBox:(box,actor)=>{box.userData.alive=false;breakBox(actor.owner,box.item)},
+    opposing:(a,b)=>a.owner!==b.owner,
+    busy(s){
+      const a=anchors.get(s.owner.i);
+      return isAssignedLootAttacker(a,s)||s.userData.orderPending&&!a.commandTargetHorde&&!a.lootTarget;
+    },
+    dealDamage(a,b){
+      const d=b.userData;
+      if(!a.userData.alive||!d.alive||game.tick<b.owner.invincibleUntil)return false;
+      applySoldierHit(a,b,a.userData.attack);
+      a.userData.attackAnim=1;
+      Object.assign(b.record,{hitBy:a.owner.i,hitAt:game.tick,hurt:game.tick});
+      if(d.hp<=0){d.alive=false;d.velocity.setScalar(0)}
+      return true;
+    }
+  };
+  const sim=soldierLogic(ctx);
+  function actor(s,u){
+    if(!actors.has(s)){
+      actors.set(s,{id:s.id,record:s,owner:u,visible:true,position:point(s),rotation:{y:0},scale:new Vector3(1,1,1),
+        userData:{alive:true,companyId:u.i,faction:"player",horde:u,attack:u.damage,stats:u.stats,effects:{},
+          velocity:new Vector3(),collisionHalf:actorCollisionProfile("soldier"),maxHp:s.maxHp}});
+    }
+    const a=actors.get(s);
+    a.position.copy(point(s));
+    Object.assign(a.userData,{hp:s.hp,shield:s.shield,alive:s.hp>0});
+    Object.assign(a.userData.effects,{energyUntil:u.energyUntil/10,invincibleUntil:u.invincibleUntil/10});
+    return a;
+  }
+  function model(b){
+    if(!models.has(b)||models.get(b).id!==b.id)models.set(b,{id:b.id,item:b,position:point(b),
+      userData:{automaticLoot:true,obstacle:{halfX:.8,halfZ:.8}}});
+    const m=models.get(b);
+    Object.assign(m.userData,{hp:b.hp,alive:b.alive});
+    return m;
+  }
+  function blast(b,s,amount,push){
+    const a=actors.get(s);
+    if(!a||!a.userData.alive)return;
+    applySoldierHit({position:point(b)},a,amount,push);
+    const d=a.userData;
+    d.alive=d.hp>0;
+    Object.assign(s,{hp:d.hp,shield:d.shield,alive:d.alive,hurt:game.tick});
+  }
+  return {blast,advance};
+  function advance(living,boxes,moves){
+    const companies=living.map(u=>{
+      const soldiers=u.members.map(s=>actor(s,u));
+      if(!anchors.has(u.i)||anchors.get(u.i).generation!==u.generation){
+        anchors.set(u.i,{position:point(u),forward:new Vector3(),generation:u.generation});
+      }
+      const anchor=anchors.get(u.i);
+      anchor.soldiers=soldiers;
+      if(anchor.lootTarget&&!anchor.lootTarget.userData.alive){clearLootAssignment(anchor,soldiers);anchor.moving=false}
+      return {groupIndex:u.i,soldiers};
+    });
+    const active=new Set(companies.flatMap(c=>c.soldiers));
+    for(const a of active)if(a.userData.lockedTarget&&!active.has(a.userData.lockedTarget))sim.resetDuel(a);
+    for(const [i,a] of anchors)if(!living.some(u=>u.i===i))a.soldiers=[];
+    ctx.followers=companies[0]?.soldiers??[];ctx.enemyUnits=companies[1]?.soldiers??[];
+    ctx.placedModels=boxes.map(model);ctx.obstacleRevision=boxes.map(b=>b.id).join(",");
+    for(const u of living){
+      if(!moves.some(m=>m[1]===u.i)||!u.target)continue;
+      const a=anchors.get(u.i),goal=u.target,center=sim.hordeCenter(a.soldiers,a.position);
+      const loot=!!a.lootTarget;
+      clearLootAssignment(a,a.soldiers);
+      a.commandTargetHorde=null;
+      if(goal.box)sim.orderLoot(a,a.soldiers,model(goal),center);
+      else{
+        const p=point(goal);
+        sim.orderCompany(a,a.soldiers,p,center,!!goal.kind,p,loot);
+        if(goal.members)a.commandTargetHorde=anchors.get(goal.i);
+      }
+    }
+    const dt=SOLDIER_STEP;
+    for(const a of active){
+      const samples=a.record.motion??=new Float64Array(28);
+      samples[0]=a.position.x;samples[1]=a.position.z;samples[2]=a.rotation.y;samples[3]=0;
+    }
+    for(let frame=0;frame<6;frame++){
+      ctx.totalTime=(game.tick-1)/10+frame*dt;
+      const idle=new Map(),moveIdle=sim.idleMotion(dt,idle);
+      sim.reserveLoot(companies);
+      for(const c of companies)sim.updatePlayerCharges(dt,[c],c.soldiers===ctx.followers?ctx.enemyUnits:ctx.followers);
+      sim.assignEngagements(ctx.followers,ctx.enemyUnits,anchors);
+      for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
+      sim.collide(idle);
+      for(const a of active){
+        const d=a.userData,samples=a.record.motion,k=(frame+1)*4;
+        samples[k]=a.position.x;samples[k+1]=a.position.z;samples[k+2]=a.rotation.y;
+        samples[k+3]=Number(d.charge?.phase==="dash"||d.duelPhase===DUEL_PHASE.LUNGE);
+      }
+      for(const m of ctx.placedModels)if(m.item.hp!==m.userData.hp){
+        m.item.hp=m.userData.hp;m.item.hit=game.tick;
+        if(!m.userData.alive){
+          for(const a of anchors.values())if(a.lootTarget===m){clearLootAssignment(a,a.soldiers);a.moving=false}
+          ctx.placedModels=ctx.placedModels.filter(b=>b!==m);ctx.obstacleRevision+="!";
+        }
+      }
+    }
+    for(const a of active){
+      const d=a.userData,s=a.record;
+      if(d.attackAnim){s.strike=game.tick;d.attackAnim=0}
+      Object.assign(s,{x:a.position.x*10,z:a.position.z*10,yaw:a.rotation.y,hp:d.hp,alive:d.alive,shield:d.shield,
+        phase:d.duelPhase,locked:d.lockedTarget?.id,job:d.lootSlam?.target?.id});
+    }
+    for(const u of living){
+      const a=anchors.get(u.i),center=sim.hordeCenter(a.soldiers,a.position);
+      u.x=center.x*10;u.z=center.z*10;
+      if(!a.moving&&!a.lootTarget){u.target=null;u.x=a.position.x*10;u.z=a.position.z*10}
+    }
+  };
+}

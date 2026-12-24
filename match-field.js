@@ -1,4 +1,4 @@
-import {DUEL_PHASE,advanceDuelState} from "./sim-runtime-20260724g.js?v=464e77181478";
+import {matchSoldiers} from "./match-soldiers.js?v=346ed9f29507";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=f405a2a2e313";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
@@ -26,13 +26,18 @@ const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
 export function setupField(game,gems,matchSeed){
   const {units}=game;
+  const cfg=game.campaign;
+  const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
+  const bombSettings=cfg?{bombRadius:(cfg.bombRadius??1.4)*10,bombBlastRadius:(cfg.bombBlastRadius??3.8)*10,
+    bombDamage:cfg.bombDamage??29,bombPushback:cfg.bombPushback??4.5}:blast;
+  const pickup=cfg?{pickupRadius:(cfg.pickupRadius??1.3)*10,healAmount:cfg.healAmount??76,shieldAmount:cfg.shieldAmount??100}:grant;
   const walk=(p,q,speed)=>move(p,q,speed,gems);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   game.items=[];game.coins=[];game.bursts=[];
   function spawn(kind,x,z,renew=false){
     const box=["box","crate","tall"].includes(kind);
-    game.items.push({kind,x,z,box,renew,id:++serial,alive:true,hp:box?200:0,
+    game.items.push({kind,x,z,box,renew,id:++serial,alive:true,hp:box?boxHp(kind):0,
       placedModelKey:kind==="bomb"?BOMB_KEY:null});
   }
   const sites=[
@@ -72,7 +77,7 @@ export function setupField(game,gems,matchSeed){
     u.peak=Math.max(u.peak,u.members.length);
   }
   function reset(u){
-    Object.assign(u,u.home,{members:[],target:null,peak:0,energyUntil:0,invincibleUntil:0,respawn:0});
+    Object.assign(u,u.home,{generation:(u.generation??0)+1,members:[],target:null,peak:0,energyUntil:0,invincibleUntil:0,respawn:0});
     add(u,u.count,u);
     u.hp=u.max=u.life*u.count;
   }
@@ -94,7 +99,14 @@ export function setupField(game,gems,matchSeed){
   }
   function choose(u,point){
     const item=nearest(point,game.items.filter(b=>b.alive));
-    const rival=nearest(point,units.filter(v=>v!==u&&v.hp));
+    const opponents=units.filter(v=>v!==u&&v.hp);
+    if(cfg){
+      const candidates=opponents.map(v=>({unit:v,soldier:nearest(point,v.members)})).filter(v=>v.soldier);
+      const closest=nearest(point,candidates.map(v=>v.soldier));
+      if(closest&&dist(point,closest)<=12**2&&(!item||dist(point,closest)<dist(point,item)))
+        return candidates.find(v=>v.soldier===closest).unit;
+    }
+    const rival=nearest(point,opponents);
     if(item&&dist(item,point)<=15**2&&(!rival||dist(point,item)<=dist(point,rival)))return item;
     if(rival&&dist(rival,point)<=18**2)return rival;
     return point;
@@ -122,20 +134,21 @@ export function setupField(game,gems,matchSeed){
     return nearest(u,[...things.filter(b=>b.box),...game.drops])||enemy;
   }
   function spill(s,u){
-    const values=coinDropValues(rollCoinDropCount(0,3,random),1,s.carried);
+    const values=coinDropValues(rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
     for(const value of values){
-      const a=random()*6.283185,r=coinScatterScale(12,values.length)*(.5+random());
+      const a=random()*6.283185,r=coinScatterScale((cfg?.coinDropSpacing??1.2)*10,values.length)*(.5+random());
       const coin={id:++serial,value,x:s.x,z:s.z,fromX:s.x,fromZ:s.z,team:u.i,t:game.tick};
       walk(coin,{x:s.x+Math.cos(a)*r,z:s.z+Math.sin(a)*r},100);
       game.coins.push(coin);
     }
   }
+  const campaignStep=cfg?matchSoldiers(game,random,breakBox):null;
   function step(moves){
     const t=game.tick;
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
     for(const b of game.items)if(!b.alive&&t>=b.due&&!units.some(u=>u.hp&&dist(u,b)<38**2)){
-      b.alive=true;b.id=++serial;if(b.box)b.hp=200;
+      b.alive=true;b.id=++serial;if(b.box)b.hp=boxHp(b.kind);
     }
     for(const u of units)if(u.respawn===t)reset(u);
     for(const [,i,x,z] of moves){
@@ -148,7 +161,8 @@ export function setupField(game,gems,matchSeed){
     const living=units.filter(u=>u.hp);
     const boxes=game.items.filter(b=>b.box&&b.alive);
     const impacts=[];
-    for(const u of living){
+    if(campaignStep)campaignStep.advance(living,boxes,moves);
+    else for(const u of living){
       const rivals=living.filter(v=>v!==u);
       if(u.bot)u.target=botGoal(u,nearest(u,rivals));
       if(u.target?.alive===false||u.target?.members&&!u.target.hp)u.target=null;
@@ -181,26 +195,13 @@ export function setupField(game,gems,matchSeed){
           s.job=null;
           const enemy=freeMove||u.flee?null:nearest(s,goal?.members??targets);
           if(enemy&&dist(s,enemy)<30**2&&dist(u,enemy)<48**2){
-            if(game.campaign){
-              const d=Math.sqrt(dist(s,enemy))/10;
-              const state=advanceDuelState({phase:s.phase??DUEL_PHASE.APPROACH,timer:s.duelTimer??0,
-                distance:Math.abs(d-1.05),strikeDistance:d,dt:.1*10/u.rate*boost});
-              s.phase=state.phase;s.duelTimer=state.timer;
-              const gap=state.phase===DUEL_PHASE.LUNGE?7.2:state.phase===DUEL_PHASE.RECOVER?13.7:10.5;
-              if(d*10>gap+.2)walk(s,enemy,Math.min((state.phase===DUEL_PHASE.LUNGE?4.7:2.1)*boost,Math.max(0,d*10-gap)));
-              else if(d*10<gap-.2)walk(s,{x:s.x+(s.x-enemy.x)*100,z:s.z+(s.z-enemy.z)*100},Math.min(2.75*boost,gap-d*10));
-              s.dx=enemy.x-s.x;s.dz=enemy.z-s.z;
-              if(state.strike){impacts.push([enemy,u.damage]);enemy.hitBy=u.i;enemy.hitAt=t;s.strike=t}
-            }else{
               if(dist(s,enemy)>8**2)walk(s,enemy,Math.min(speed*1.2,Math.sqrt(dist(s,enemy))-6));
               if(dist(s,enemy)<=13**2&&t>=s.next){
                 impacts.push([enemy,u.damage]);enemy.hitBy=u.i;enemy.hitAt=t;
                 s.next=t+Math.max(2,Math.round(u.rate/boost));
                 s.strike=t;s.dx=enemy.x-s.x;s.dz=enemy.z-s.z;
               }
-            }
           }else{
-            s.phase=DUEL_PHASE.APPROACH;s.duelTimer=0;
             const a=j*2.4+t*.025,r=21+j*.4;
             const dest=looting?{x:goal.x+Math.sin(a)*r,z:goal.z+Math.cos(a)*r}:
               {x:u.x+offset.x,z:u.z+offset.z};
@@ -237,11 +238,20 @@ export function setupField(game,gems,matchSeed){
     }
     // Campaign pickup functions use the same position/userData shape as scene actors.
     const actors=living.flatMap(u=>u.members.map(s=>({position:s,userData:{...s,horde:u}})));
+    if(campaignStep)for(const b of game.items){
+      if(!b.alive||b.kind!=="bomb")continue;
+      if(triggerBomb({position:b,userData:b},actors,bombSettings,(_,actor,amount,push)=>{
+        if(t<actor.userData.horde.invincibleUntil)return;
+        campaignStep.blast(b,actor.position,amount,push);
+        Object.assign(actor.userData,{hp:actor.position.hp,shield:actor.position.shield,alive:actor.position.alive});
+      })){remove(b);burst(b,"bomb")}
+    }
     for(const b of game.items){
       if(!b.alive||b.box)continue;
       const model={position:b,userData:b};
       if(b.kind==="bomb"){
-        if(triggerBomb(model,actors,blast,(_,actor,amount,push)=>{
+        if(campaignStep)continue;
+        if(triggerBomb(model,actors,bombSettings,(_,actor,amount,push)=>{
           const s=actor.position;
           if(t<actor.userData.horde.invincibleUntil)return;
           impacts.push([s,amount]);
@@ -251,13 +261,13 @@ export function setupField(game,gems,matchSeed){
       }
       if(b.kind==="health"||b.kind==="shield"){
         const collect=b.kind==="health"?collectHealth:collectShield;
-        if(collect(model,actors,grant,a=>{a.position.flash=t;a.position.effect=b.kind}))remove(b);
+        if(collect(model,actors,pickup,a=>{a.position.flash=t;a.position.effect=b.kind}))remove(b);
       }else{
-        const s=nearest(b,actors.map(a=>a.position));
-        if(!s||dist(b,s)>grant.pickupRadius**2)continue;
+        const s=nearest(b,actors.filter(a=>a.userData.alive).map(a=>a.position));
+        if(!s||dist(b,s)>((cfg?.[b.kind==="speed"?"energyRadius":"invincibleRadius"]??1.3)*10)**2)continue;
         const a=actors.find(a=>a.position===s);
-        if(b.kind==="speed")applySpeedPickup(a,null,t,250);
-        else a.userData.horde.invincibleUntil=t+200;
+        if(b.kind==="speed")applySpeedPickup(a,null,t,(cfg?.energyDuration??25)*10);
+        else a.userData.horde.invincibleUntil=t+(cfg?.invincibleDuration??20)*10;
         remove(b);
       }
     }
@@ -285,8 +295,8 @@ export function setupField(game,gems,matchSeed){
     game.coins=game.coins.filter(c=>{
       const age=t-c.t;
       if(age<6)return true;
-      if(age>=1800)return false;
-      let best=null,owner,min=30**2;
+      if(age>=(cfg?.coinLifetime??180)*10)return false;
+      let best=null,owner,min=((cfg?.coinMagnetRange??3)*10)**2;
       for(const u of living){
         if(u.i===c.team)continue;
         for(const s of u.members){
@@ -295,8 +305,8 @@ export function setupField(game,gems,matchSeed){
         }
       }
       if(!best)return true;
-      walk(c,best,10);
-      if(dist(c,best)>5**2)return true;
+      walk(c,best,cfg?.coinMagnetSpeed??10);
+      if(dist(c,best)>((cfg?.coinPickupRange??.5)*10)**2)return true;
       if(owner.bot)best.carried+=c.value;
       else owner.earned+=c.value;
       return false;

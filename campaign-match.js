@@ -1,13 +1,14 @@
-import {setupField} from "./match-field.js?v=750705a907a7";
+import {behaviourDefaults} from "./soldier-logic.js?v=6f8c9a45b689";
+import {setupField} from "./match-field.js?v=fa7c2a384344";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=edb10dfbb523";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
 export function campaignMatch(players,seed,settings={}){
-  const roster={...heroDefaults,chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};
+  const roster={...behaviourDefaults,...heroDefaults,energyBoost:1.7,invincibleSpeed:1.5,lootChargeSpeed:20,chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};
   const units=players.map((id,i)=>{
     const stats=heroValues(roster,id);
     const x=i?120:-120,z=0,count=Math.max(1,stats.chSoldierCount);
-    return {id,i,x,z,home:{x,z},bot:false,max:stats.chHealth*count,count,
+    return {id,i,stats,x,z,home:{x,z},bot:false,max:stats.chHealth*count,count,
       speed:2.65*stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
       color:stats.chHorde1Color,respawn:0,kills:0};
   });

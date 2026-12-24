@@ -540,7 +540,7 @@ body{position:relative;overflow:visible;height:100dvh}
   #round-clock{top:calc(60px + env(safe-area-inset-top))}
   #game{filter:none}
 }
-.actions>button[hidden]{display:none!important}
+.actions>button[hidden],.actions>#restart[hidden]{display:none!important}
 @media (max-width:374px){
   .actions>.army-button{padding-inline:6px}
 }

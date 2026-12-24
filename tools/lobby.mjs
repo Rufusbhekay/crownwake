@@ -2,8 +2,8 @@
 export function createQueue(now=Date.now){
   const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   const rooms=new Set();
-  return ({mode,action,token,hero,move,offset=0})=>{
-    const cap=mode==="gem"?6:mode==="showdown"?10:0;
+  return ({mode,action,token,hero,move,state,order,offset=0})=>{
+    const cap=mode==="campaign"?2:mode==="gem"?6:mode==="showdown"?10:0;
     if(!cap||!Number.isInteger(hero)||hero<1||hero>40||!/^[a-f0-9]{32}$/.test(token)||
       !["queue","sync","leave"].includes(action))return null;
     const time=now();
@@ -46,7 +46,11 @@ export function createQueue(now=Date.now){
         player.last=tick;moves.push([tick+1,me,...move]);
       }
     }
-    return {ai:room.ai,seed:start,me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
+    if(start&&mode==="campaign"&&action==="sync"){
+      if(me===0&&typeof state==="string"&&state.length<=110000)room.state=state;
+      if(me===1&&Array.isArray(order)&&order.length===4&&order.every(Number.isFinite))room.order=order;
+    }
+    return {state:me===1?room.state:undefined,order:me===0?room.order:undefined,ai:room.ai,seed:start,me,players:players.map(p=>p.hero),ready:!!start,wait:Math.max(0,end-time),tick,moves:moves.slice(Math.max(0,offset))};
   };
 }
 const queue=createQueue();
@@ -55,7 +59,7 @@ export async function serveLobby(request,send){
   let body="";
   for await(const chunk of request){
     body+=chunk;
-    if(body.length>512)return send(413,"Request too large");
+    if(body.length>131072)return send(413,"Request too large");
   }
   try{
     const result=queue(JSON.parse(body));

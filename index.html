@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=7e410c6a8016">
+  <link rel="stylesheet" href="./styles.css?v=dc27946f0b50">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -80,15 +80,11 @@
         <h3 id="room-title">Multiplayer</h3>
         <button id="room-change" class="hq-player"><span class="hq-squad"></span><strong id="room-horde"></strong><i data-symbol="edit"></i></button>
         <div id="match-options">
-          <button class="match-card" id="gem-match" data-match="gem">
-            <svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#0d615a" d="M6 29 22 9H58L74 29 40 72Z"/><path fill="#97f8d4" d="M6 29 22 9H58L74 29Z"/><path fill="#42c9a7" d="M6 29H27L40 72Z"/><path fill="#228e80" d="M27 29H54L40 72Z"/><path fill="#f6fff9" d="M27 29 40 9 54 29Z"/><path fill="#58d5b9" d="M40 9H58L54 29Z"/></svg>
-            <span><small>6 players</small><b>Gem Grab</b><span>Hold 10 gems for 15 seconds.</span></span>
-          </button>
-          <button class="match-card" data-match="showdown">
+          <button class="match-card" id="campaign-match" data-match="campaign">
             <svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="53" rx="35" ry="16" stroke="#f5bc72" stroke-width="4" fill="none"/><path fill="#b44322" d="m12 30 10-5 10 5v31l-10 5-10-5zm36 0 10-5 10 5v31l-10 5-10-5z"/><path fill="#fe8250" d="M12 30l10 5v31l-10-5zm36 0 10 5v31l-10-5z"/><path fill="#ffb571" d="m12 30 10-5 10 5-10 5zm36 0 10-5 10 5-10 5z"/><path fill="#fff4cd" d="m27 14 13-7 13 7-13 7z"/><path fill="#ffa22b" d="m27 14 13 7v41l-13-7z"/><path fill="#df661e" d="m53 14-13 7v41l13-7z"/></svg>
-            <span><small>10 players</small><b>Showdown</b><span>Be the last horde standing.</span></span>
+            <span><small>2 players</small><b>Campaign</b><span>Lead your horde on the same battlefield.</span></span>
           </button>
-          <p>Tap a mode to play. AI fills open spots after 30 seconds.</p>
+          <p>Find another player or start with AI after 30 seconds.</p>
         </div>
         <div id="match-search" hidden>
           <div id="match-status" role="status">Looking for players…</div>
@@ -385,7 +381,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=aa13dc6c8a36").then(function () {
+      import("./game.js?v=619b0e401b71").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

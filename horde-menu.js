@@ -40,7 +40,7 @@ function heroTile(profile,preview){
 export function initHordeMenu(settings,launch) {
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
-  const pages={home:"begin",play:"open-hordes",room:"gem-match"};
+  const pages={home:"begin",play:"open-hordes",room:"campaign-match"};
   let selected=profileFor(progress.choice),view="home";
   const room=initMatch(()=>progress.choice,launch);
   for(const profile of hordeProfiles){
@@ -210,7 +210,7 @@ function initMatch(getHero,launch){
   }
   function begin(card){
     if(current)return;
-    const mode=card.dataset.match,hero=getHero(),cap=mode==="gem"?6:10;
+    const mode=card.dataset.match,hero=getHero(),cap=2;
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
     const s=current={card,mode,cap,hero};
     s.send=async(action,extra={})=>{

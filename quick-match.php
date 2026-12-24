@@ -4,14 +4,14 @@ header('Content-Type: application/json');
 header('Cache-Control: no-store');
 function failMatch($code) { http_response_code($code); echo '{"error":true}'; exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json') failMatch(405);
-$data=json_decode(file_get_contents('php://input',false,null,0,513),true);
+$data=json_decode(file_get_contents('php://input',false,null,0,131073),true);
 $mode=$data['mode'] ?? '';
 $key=$data['token'] ?? '';
 $op=$data['action'] ?? '';
 $hero=$data['hero'] ?? 0;
-if (!in_array($mode,['gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
+if (!in_array($mode,['campaign','gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
     || !in_array($op,['queue','sync','leave'],true) || !is_int($hero) || $hero<1 || $hero>40) failMatch(400);
-$cap=$mode==='gem'?6:10;
+$cap=$mode==='campaign'?2:($mode==='gem'?6:10);
 $dir=sys_get_temp_dir().'/horde-'.sha1(__DIR__);
 if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) failMatch(503);
 $file=fopen($dir.'/'.$mode.'.json','c+');
@@ -66,6 +66,11 @@ if($q['start']){
             $q['moves'][]=[$tick+1,array_search($k,array_keys($q['players']),true)];
         }
     }
+    if($mode==='campaign' && $op==='sync'){
+        if($me===0 && is_string($data['state']??null) && strlen($data['state'])<=110000) $q['state']=$data['state'];
+        if($me===1 && is_array($data['order']??null) && count($data['order'])===4 && count(array_filter($data['order'],'is_numeric'))===4)
+            $q['order']=array_map('floatval',array_values($data['order']));
+    }
     $m=$data['move']??null;
     if($op==='sync' && is_array($m) && is_int($m[0]??null) && is_int($m[1]??null)
         && abs($m[0])<=($mode==='gem'?150:450) && abs($m[1])<=($mode==='gem'?150:450) && ($q['players'][$key]['last']??-1)<$tick){
@@ -76,6 +81,10 @@ if($q['start']){
 $offset=max(0,(int)($data['offset']??0));
 $reply=['ai'=>($q['ai']??0),'seed'=>$q['start'],'me'=>$me,'players'=>array_column($q['players'],'hero'),'ready'=>!!$q['start'],
     'wait'=>max(0,$q['end']-$now),'tick'=>$tick,'moves'=>array_slice($q['moves'],$offset)];
+if($mode==='campaign'){
+    if($me===0)$reply['order']=$q['order']??null;
+    else $reply['state']=$q['state']??null;
+}
 rewind($file);
 ftruncate($file,0);
 fwrite($file,json_encode(array_values($rooms)));

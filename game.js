@@ -673,7 +673,7 @@ function updateActorCombatAnimations(dt){
     actor.userData.travelSway=(actor.userData.travelSway??0)+(swayTarget-(actor.userData.travelSway??0))*(1-Math.exp(-4*dt));
     const phase=totalTime*(1.4+(actor.id%5)*.13)+actor.id*2.17;
     visual.position.x+=(Math.sin(phase)+.35*Math.sin(phase*.57+actor.id))*.375*actor.userData.travelSway;
-    const size=actor.userData.faction==="player"?soldierSettings.chSize:soldierSettings.enSize;
+    const size=actor.userData.matchSkin||actor.userData.faction==="player"?soldierSettings.chSize:soldierSettings.enSize;
     visual.scale.set(baseScale.x*pose.scaleX*size,baseScale.y*pose.scaleY*size,baseScale.z*pose.scaleZ*size);
     const target=actor.userData.lootStrikeTarget;
     if(target&&actor.userData.attackAnim>0&&target.userData.alive&&target.userData.obstacle){
@@ -860,12 +860,12 @@ function makeBanner(color) {
   const shape=new THREE.Shape(); shape.moveTo(0,0); shape.lineTo(.88,.08); shape.lineTo(.68,.34); shape.lineTo(.9,.62); shape.lineTo(0,.55);
   const flag=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(color)); flag.position.set(.03,1.55,0); flag.rotation.y=-.18; flag.userData.flag=true; flags.push(flag); g.add(flag); return g;
 }
-function makeUnit(faction="player",hordeColor=COLORS.amber) {
-  const g=new THREE.Group(), key=faction==="player"?"playerServant":"enemyServant";
+function makeUnit(faction="player",hordeColor=COLORS.amber,matchSkin=null) {
+  const g=new THREE.Group(), key=matchSkin||faction==="player"?"playerServant":"enemyServant";
   setCharacterVisual(g,key,()=>{const body=roundedBox(.42,1.22,.38,mats.warrior,.1);body.position.y=.03;return body});
   const player=faction==="player",maxHp=player?soldierSettings.chHealth:soldierSettings.enHealth,attack=player?soldierSettings.chDamage:soldierSettings.enDamage;
-  g.userData={faction,carriedCoins:0,hp:maxHp,maxHp,attack,alive:true,companyId:0,collisionHalf:actorCollisionProfile("soldier"),velocity:new THREE.Vector3(),hitPulse:0,attackAnim:0,damageAnim:0};
-  if(!player){g.userData.hordeColor=hordeColor;tintCharacter(g,hordeColor)}
+  g.userData={faction,matchSkin,carriedCoins:0,hp:maxHp,maxHp,attack,alive:true,companyId:0,collisionHalf:actorCollisionProfile("soldier"),velocity:new THREE.Vector3(),hitPulse:0,attackAnim:0,damageAnim:0};
+  if(!player){g.userData.hordeColor=hordeColor;if(!matchSkin)tintCharacter(g,hordeColor)}
   const half=g.userData.collisionHalf;
   const outline=new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-half.x,0,-half.z),new THREE.Vector3(half.x,1.22,half.z)),0xffbd4a);
   outline.material.depthTest=false;outline.visible=false;outline.renderOrder=49;outline.raycast=()=>{};g.add(outline);g.userData.collisionDebug=outline;
@@ -3017,10 +3017,10 @@ for(const side of Object.keys(bodyGradientUniforms)){
 let colourSlotPreview=null;
 function updateCompanyBodyColor(actor){
   const data=actor.userData,id=data.companyId;
-  if(data.faction!=="player"||id<0||id>7||!data.damageMaterials)return;
+  if((!data.matchSkin&&data.faction!=="player")||id<0||id>7||!data.damageMaterials)return;
   const preview=colourSlotPreview?.horde===id+1?colourSlotPreview:null;
-  const color=preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
-  const secondary=preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
+  const color=data.matchSkin?.chHorde1Color??preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
+  const secondary=data.matchSkin?.chHorde1SecondaryColor??preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
   if(data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
   for(const entry of data.damageMaterials){
     entry.baseColor?.setHex(color);
@@ -3277,6 +3277,7 @@ for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
  for(const [name,color] of bodyColors){const button=document.createElement("button");button.type="button";button.className="body-color-slot";button.style.backgroundColor=colourHex(color);button.title=name;button.setAttribute("aria-label","EN Horde "+i+" "+part+" "+name);button.dataset.color=String(color);button.onclick=()=>{blueprints[key]=color;refreshEditor()};group.append(button)}
 }
 function updateEnemyBodyColor(actor){
+ if(actor.userData.matchSkin)return updateCompanyBodyColor(actor);
  const data=actor.userData,slot=data.horde?.colourSlot;if(!slot||!data.damageMaterials)return;
  const preview=enColourSlotPreview?.horde===slot?enColourSlotPreview:null;
  const primary=preview?.primary??blueprints["enHorde"+slot+"Color"],secondary=preview?.secondary??blueprints["enHorde"+slot+"SecondaryColor"];
@@ -3725,10 +3726,10 @@ function campaignFrame(dt){
     const me=game.units[session.me],units=[],items=[];
     for(const u of game.units){
       const mine=u===me;
-      const tint=mine?blueprints.chHorde1Color:u.id===me.id?0x16a8bd:u.color;
+      // Appearance follows the queued hero. Ownership only controls team behaviour.
       for(const s of u.members){
         const strike=game.tick-s.strike<2;
-        units.push([s.id,s.x*10,s.z*10,GROUND_Y*100,mine?1:0,s.hp,s.maxHp,u.damage,s.shield,tint,
+        units.push([s.id,s.x*10,s.z*10,GROUND_Y*100,mine?1:0,s.hp,s.maxHp,u.damage,s.shield,u.stats,
           (s.yaw??0)*100,strike?10:0,game.tick-s.hurt<2?10:0,
           Math.max(0,u.energyUntil-game.tick)/10,Math.max(0,u.invincibleUntil-game.tick)/10]);
       }
@@ -3755,12 +3756,12 @@ function applySnapshot(data){
   if(!Array.isArray(data.units)||!Array.isArray(data.items))return;
   const alive=new Set(),items=new Set();
   const first=!coop.ready;coop.ready=true;
-  for(const [id,x,z,y,team,hp,maxHp,attack,shield,color,yaw,strike,hurt,speed,inv] of data.units){
+  for(const [id,x,z,y,team,hp,maxHp,attack,shield,skin,yaw,strike,hurt,speed,inv] of data.units){
     alive.add(id);
     let s=coop.actors.get(id);
     if(!s){
-      const tint=team===0&&color===blueprints.chHorde1Color?(color===0x16a8bd?0xde002c:0x16a8bd):color;
-      s=makeUnit(team===1?"player":FACTION.CORAL,tint);
+      const color=skin.chHorde1Color;
+      s=makeUnit(team===1?"player":FACTION.CORAL,color,skin);
       if(team===1){followers.push(s);updateCompanyBodyColor(s)}
       else{
         if(!coop.groups.has(team)){
@@ -4160,7 +4161,7 @@ function loop(now){
     updateCompanyBodyColor(actor);
     updateSoldierFeedback(actor,selected,totalTime,camera,viewHeight,soldierSettings.chSize,bodyEffectsFor(actor));
   }
-  for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,soldierSettings.enSize,bodyEffectsFor(actor))}
+  for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,actor.userData.matchSkin?soldierSettings.chSize:soldierSettings.enSize,bodyEffectsFor(actor))}
   if(selectedPlacement)gizmo.update();
   updateDestinationMarkers();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();

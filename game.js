@@ -1852,11 +1852,18 @@ function updateAttackChoice(){
   const living=attackChoice.horde.soldiers.filter(s=>s.userData.alive&&s.visible);
   if(!living.length||!(mode==="playing"||mode==="editor"&&editorSimulation)){hideAttackChoice();return}
   const now=performance.now();
-  if(attackChoice.positionUpdate&&now<attackChoice.positionUpdate)return;
-  attackChoice.positionUpdate=now+400;
+  const el=$("attack-choice");
+  // Hold the initial target steady, then pause tracking while aiming or pressing.
+  if(attackChoice.positionUpdate&&attackChoice.width===viewWidth&&attackChoice.height===viewHeight&&
+    (now<attackChoice.positionUpdate||el.querySelector("button:active,button:focus-visible")||
+      (window.matchMedia("(hover: hover)").matches&&el.matches(":hover"))))return;
+  attackChoice.positionUpdate=now+(attackChoice.positionUpdate?400:1200);
+  attackChoice.width=viewWidth;attackChoice.height=viewHeight;
   const point=hordeCenter(living,attackChoice.horde.position);point.y+=2.2;point.project(camera);
-  const el=$("attack-choice");el.hidden=point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
-  el.style.left=((point.x+1)*viewWidth/2)+"px";el.style.top=((1-point.y)*viewHeight/2)+"px";
+  el.hidden=point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
+  const halfWidth=el.offsetWidth/2;
+  el.style.left=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,halfWidth,viewWidth-halfWidth)+"px";
+  el.style.top=THREE.MathUtils.clamp((1-point.y)*viewHeight/2,el.offsetHeight,viewHeight)+"px";
 }
 $("attack-choice-melee").onclick=()=>{const choice=attackChoice;hideAttackChoice();if(choice){if(coop)sendNetworkAttack(choice.horde,false);else commandEnemyHorde(choice.horde,choice.chosen)}};
 $("attack-choice-arrow").onclick=()=>{const choice=attackChoice;hideAttackChoice();if(choice){if(coop)sendNetworkAttack(choice.horde,true);else launchArrowVolley(choice.horde,choice.chosen)}};

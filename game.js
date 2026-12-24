@@ -2362,9 +2362,10 @@ function removePickup(model){
   const index=placedModels.indexOf(model);
   if(index>=0)placedModels.splice(index,1);
   if(model.userData.obstacle)obstacleRevision++;
-  // Each placed GLB is loaded independently.
+  // Cached geometry and the drop material live for the session.
   model.traverse(child=>{
-    if(!child.isSprite&&child.geometry!==soldierBarGeometry)child.geometry?.dispose();
+    if(child.material===dropTemplate?.children[0].material&&child.isMesh)return;
+    if(!sharedGeometry.has(child.geometry)&&!child.isSprite&&child.geometry!==soldierBarGeometry)child.geometry?.dispose();
     const materials=Array.isArray(child.material)?child.material:[child.material];
     for(const material of materials)material?.dispose();
   });
@@ -2393,7 +2394,7 @@ function spawnSoldierCoins(position,carried=0){
   for(let i=0;i<values.length;i++){
     const angle=rand()*Math.PI*2,distance=Math.sqrt(rand())*.7*scatter;
     const point=new THREE.Vector3(position.x+Math.cos(angle)*distance,GROUND_Y,position.z+Math.sin(angle)*distance);
-    createPlacedModel(COIN_KEY,point).then(coin=>{
+    createPlacedModel(COIN_KEY,point,true).then(coin=>{
       coin.userData.automaticLoot=true;coin.userData.coinAge=0;coin.userData.coinValue=values[i];
       const bounceRate=blueprints.coinBounceRate,gravity=12*bounceRate*bounceRate;
       const height=blueprints.coinBounceHeight*(.75+rand()*.5);
@@ -2632,10 +2633,43 @@ function applyLiquidSettings(root){
     material.needsUpdate=true;
   }});
 }
-async function createPlacedModel(modelKey,point){
+const builtinTemplates=new Map(),sharedGeometry=new WeakSet();
+let dropTemplate,loadingModels=0,completedModels=0;
+function droppedCoin(){
+  if(!dropTemplate){
+    // Match the authored tilt and rim at gameplay scale. One draw per drop.
+    const profile=[[0,-.19],[.75,-.19],[.81,-.24],[.98,-.24],[1.07,-.15],[1.07,.15],[.98,.24],[.81,.24],[.75,.19],[0,.19]];
+    const geometry=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),24);
+    const colors=[],palette=[0xe39013,0xffba22,0xffdf65,0xffb514,0x773900,0x773900,0xffdf61,0xffef90,0xe79007,0xffc22a];
+    for(let i=0;i<geometry.attributes.position.count;i++)colors.push(...new THREE.Color(palette[i%profile.length]).toArray());
+    geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    sharedGeometry.add(geometry);
+    dropTemplate=new THREE.Group();
+    const disc=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.12}));
+    disc.rotation.z=-.51;
+    dropTemplate.add(disc);
+  }
+  return dropTemplate.clone();
+}
+async function builtinInstance(url){
+  if(!builtinTemplates.has(url)){
+    loadingModels++;
+    builtinTemplates.set(url,gltfLoader.loadAsync(url).then(({scene})=>{
+      scene.traverse(m=>{if(m.isMesh)sharedGeometry.add(m.geometry)});
+      completedModels++;
+      return scene;
+    }).catch(error=>{builtinTemplates.delete(url);throw error}).finally(()=>loadingModels--));
+  }
+  const instance=(await builtinTemplates.get(url)).clone();
+  instance.traverse(m=>{
+    if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(mat=>mat.clone()):m.material.clone();
+  });
+  return instance;
+}
+async function createPlacedModel(modelKey,point,drop=false){
   let result;
   const builtin=builtinModels.get(modelKey);
-  if(builtin)result=await gltfLoader.loadAsync(builtin.url);
+  if(builtin)result={scene:drop?droppedCoin():await builtinInstance(builtin.url)};
   else if(modelKey.startsWith("imported:")){
     const model=importedModels.get(modelKey.slice(9));
     if(!model)throw new Error("The imported model is no longer in the library.");
@@ -2653,7 +2687,7 @@ async function createPlacedModel(modelKey,point){
   const bounds=new THREE.Box3().setFromObject(content),center=bounds.getCenter(new THREE.Vector3());
   if(bounds.isEmpty())throw new Error("This model has no visible geometry.");
   content.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z));
-  content.traverse(child=>{if(child.isMesh){child.castShadow=true;child.receiveShadow=true}});
+  content.traverse(child=>{if(child.isMesh){child.castShadow=!drop;child.receiveShadow=!drop}});
   const visual=new THREE.Group(),bounceGroup=new THREE.Group();
   visual.add(content);bounceGroup.add(visual);group.add(bounceGroup);
   group.position.set(point.x,GROUND_Y,point.z);
@@ -3213,6 +3247,7 @@ function refreshEditor(){
 }
 let editorPreviousMode="playing",editorSimulation=false,debugActive=false;
 const performanceTracker=createPerformanceTracker();
+let previousFrame=null;
 let trailPreview=null,trailPreviewSide=null,trailPreviewTime=0;
 function updateTrailPreview(dt){
   const section=["ch","en"].find(side=>{
@@ -3267,7 +3302,7 @@ function closeEditor(keepSettings=false){
 }
 $("editor-live-preview").onclick=()=>{
   editorSimulation=!editorSimulation;
-  if(editorSimulation)performanceTracker.start(performance.now());
+  if(editorSimulation){previousFrame=null;performanceTracker.start(performance.now())}
   $("preview-performance").hidden=false;
   if(!editorSimulation)$("preview-performance-fps").textContent="Paused";
   $("editor-live-preview").textContent=editorSimulation?"Pause preview":"Preview battle";
@@ -4374,7 +4409,7 @@ function loop(now){
   const renderMs=profile?performance.now()-renderStart:0;
   updateHordeOverhead();
   if(profile&&frameMs>=40){
-    const frameData={frameMs:+frameMs.toFixed(1),simulationMs:+simulationMs.toFixed(1),
+    const frameData={previousFrame,loadingModels,completedModels,coins:placedModels.filter(m=>m.userData.coinPickup).length,frameMs:+frameMs.toFixed(1),simulationMs:+simulationMs.toFixed(1),
       renderSubmitMs:+renderMs.toFixed(1),cpuFrameMs:+(performance.now()-frameStart).toFixed(1),
       ch:followers.filter(s=>s.userData.alive).length,en:enemyUnits.filter(s=>s.userData.alive).length,
       enemyHordes:enemyHordes.length,items:placedModels.length,
@@ -4384,6 +4419,7 @@ function loop(now){
     performanceTracker.record(now,frameData);
     $("preview-performance-drops").textContent=performanceTracker.count+" slow frames recorded";
   }
+  if(profile)previousFrame={cpuMs:Math.round(performance.now()-frameStart),simulationMs:Math.round(simulationMs),renderSubmitMs:Math.round(renderMs),completedModels,triangles:renderer.info.render.triangles};
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
     if(profile)$("preview-performance-fps").textContent=fps+" FPS";

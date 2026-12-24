@@ -2372,7 +2372,7 @@ function removePickup(model){
   if(model.userData.obstacle)obstacleRevision++;
   // Cached geometry and the drop material live for the session.
   model.traverse(child=>{
-    if(child.material===dropTemplate?.children[0].material&&child.isMesh)return;
+    if((child.material===dropTemplate?.children[0].material||child.material===coinShadowMaterial)&&child.isMesh)return;
     if(!sharedGeometry.has(child.geometry)&&!child.isSprite&&child.geometry!==soldierBarGeometry)child.geometry?.dispose();
     const materials=Array.isArray(child.material)?child.material:[child.material];
     for(const material of materials)material?.dispose();
@@ -2444,6 +2444,12 @@ function updateCoinPickups(dt){
   for(const coin of coins){
     const data=coin.userData;data.coinAge=(data.coinAge??0)+dt;
     if(data.coinAge>=blueprints.coinLifetime){if(!data.automaticLoot)save=true;removePickup(coin);continue}
+    if(data.coinShadow){
+      const altitude=Math.max(0,coin.position.y-GROUND_Y);
+      const size=Math.max(.015,Math.max(blueprints.coinSizeX,blueprints.coinSizeZ)/6*.85);
+      data.coinShadow.position.y=GROUND_Y-coin.position.y+.025;
+      data.coinShadow.scale.setScalar(size*(1+Math.min(altitude,2)*.14));
+    }
     const flight=data.coinFlight;
     if(flight){
       flight.elapsed+=dt;flight.verticalVelocity-=flight.gravity*dt;
@@ -2642,7 +2648,7 @@ function applyLiquidSettings(root){
   }});
 }
 const builtinTemplates=new Map(),sharedGeometry=new WeakSet();
-let dropTemplate,loadingModels=0,completedModels=0;
+let dropTemplate,coinShadowGeometry,coinShadowMaterial,loadingModels=0,completedModels=0;
 function droppedCoin(){
   if(!dropTemplate){
     // Match the authored tilt and rim at gameplay scale. One draw per drop.
@@ -2719,6 +2725,22 @@ async function createPlacedModel(modelKey,point,drop=false){
   if(modelKey===COIN_KEY){
     Object.assign(group.userData,{coinPickup:true,alive:true,coinAge:0});
     applyBlueprintSettings(group);
+    if(drop){
+      if(!coinShadowGeometry){
+        const points=[0,0,0],colors=[0,0,0,.24];
+        for(let i=0;i<=20;i++){const a=i*Math.PI*2/20;points.push(Math.cos(a),0,Math.sin(a));colors.push(0,0,0,0)}
+        const indices=[];for(let i=1;i<=20;i++)indices.push(0,i,i+1);
+        coinShadowGeometry=new THREE.BufferGeometry();
+        coinShadowGeometry.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+        coinShadowGeometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,4));
+        coinShadowGeometry.setIndex(indices);sharedGeometry.add(coinShadowGeometry);
+        coinShadowMaterial=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+      }
+      const shadow=new THREE.Mesh(coinShadowGeometry,coinShadowMaterial);
+      shadow.position.y=.025;
+      shadow.scale.setScalar(Math.max(.015,Math.max(blueprints.coinSizeX,blueprints.coinSizeZ)/6*.85));
+      shadow.raycast=()=>{};shadow.renderOrder=1;group.add(shadow);group.userData.coinShadow=shadow;
+    }
   }
   if(modelKey===ENERGY_KEY){group.userData.energyPickup=true;group.userData.alive=true;applyBlueprintSettings(group)}
   if(modelKey===INVINCIBLE_KEY){group.userData.invinciblePickup=true;group.userData.alive=true;applyBlueprintSettings(group)}

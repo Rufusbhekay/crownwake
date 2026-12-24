@@ -1,19 +1,22 @@
 import {bombDefaults} from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {setupField} from "./match-field.js?v=a4e42b662e9d";
+import {setupField} from "./match-field.js?v=737ef51cb5ae";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=edb10dfbb523";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
-export function campaignMatch(players,seed,settings={}){
+export function campaignMatch(players,seed,settings={},ai=0){
   const roster={...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
     healAmount:76,shieldAmount:100,pickupRadius:1.5,energyRadius:1.5,invincibleRadius:1.5,
     energyDuration:25,invincibleDuration:20,energyBoost:1.7,invincibleSpeed:1.5,lootChargeSpeed:20,
     chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};
-  const units=players.map((id,i)=>{
+  const bots=Array.from({length:ai},(_,i)=>1+((Math.imul(seed+i,2654435761)>>>0)%6));
+  const seats=players.concat(bots);
+  const units=seats.map((id,i)=>{
     const stats=heroValues(roster,id);
-    const x=i?120:-120,z=0,count=Math.max(1,stats.chSoldierCount);
-    return {id,i,stats,x,z,home:{x,z},bot:false,max:stats.chHealth*count,count,
+    const angle=i*2*Math.PI/seats.length;
+    const x=seats.length>2?Math.round(340*Math.cos(angle)):i?120:-120,z=seats.length>2?Math.round(340*Math.sin(angle)):0,count=Math.max(1,stats.chSoldierCount);
+    return {id,i,stats,x,z,home:{x,z},bot:i>=players.length,max:stats.chHealth*count,count,
       speed:2.65*stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
       color:stats.chHorde1Color,respawn:0,kills:0};
   });

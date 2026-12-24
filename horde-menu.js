@@ -210,7 +210,7 @@ function initMatch(getHero,launch){
   }
   function begin(card){
     if(current)return;
-    const mode=card.dataset.match,hero=getHero(),cap=2;
+    const mode=card.dataset.match,hero=getHero(),cap=10;
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
     const s=current={card,mode,cap,hero};
     s.send=async(action,extra={})=>{
@@ -227,11 +227,11 @@ function initMatch(getHero,launch){
     title.textContent=card.querySelector("b").textContent;
     options.hidden=true;search.hidden=false;byId("room-change").disabled=true;byId("back-home").hidden=true;
     cancel.focus({preventScroll:true});
-    let end=Date.now()+30000;
+    let end=Date.now()+25000;
     function update(n,online){
       byId("match-count").textContent=n+" / "+cap;
       status.textContent=online?"Looking for players…":"Reconnecting…";
-      note.textContent=online?"Waiting for a second player.":"You can keep playing solo if nobody joins.";
+      note.textContent=online?"AI hordes fill open spots.":"Connecting to the lobby…";
     }
     function clock(){
       byId("match-progress").value=Math.max(0,(end-Date.now())/1000);
@@ -247,17 +247,19 @@ function initMatch(getHero,launch){
         const data=await s.send("queue");
         if(current!==s)return;
         if(data.ready)return start(data);
-        end=Math.min(end,Date.now()+data.wait+600);
+        if(data.players.length>1)clearTimeout(s.deadline);
+        end=Math.min(end,Date.now()+data.wait);
         clock();update(Math.min(cap,data.players.length+(data.ai||0)),true);
-        s.poll=setTimeout(poll,Math.min(850,data.wait+30));
+        s.poll=setTimeout(poll,Math.min(300,data.wait+5));
       }catch{
         if(current!==s)return;
         update(1,false);
         s.poll=setTimeout(poll,1500);
       }
     }
+    s.deadline=setTimeout(()=>start({me:0,players:[hero],seed:Date.now(),ai:9,tick:0,moves:[]}),25000);
     update(1,true);clock();s.timer=setInterval(clock,150);
-    s.deadline=setTimeout(()=>start({me:0,players:[hero],tick:0,moves:[]}),30000);
+
     poll();
   }
   for(const card of options.querySelectorAll("button"))card.onclick=()=>begin(card);

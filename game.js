@@ -1,7 +1,7 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=2e5a022acf2b";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ebcbe4fb90f5";
+import {campaignMatch} from "./campaign-match.js?v=ecc6473579f0";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7120797e0580";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -1883,7 +1883,7 @@ function pointerWorld(e){
     const point=target?.position??editorGroundPoint(e);
     if(point){
       const move=[point.x,point.z].map(n=>Math.max(-450,Math.min(450,Math.round(n*10))));
-      if(coop.solo||coop.session.players.length===1||coop.game.units.some(u=>u.left))coop.moves.push([coop.game.tick+1,coop.session.me,...move]);
+      if(coop.solo||coop.session.players.length===1)coop.moves.push([coop.game.tick+1,coop.session.me,...move]);
       else coop.pending=move;
     }
     return;
@@ -3653,7 +3653,7 @@ function startMultiplayer(session){
   const settings=bundledLevel?.settings??defaultEditorSettings;
   applyEditorSettings(settings);
   start();
-  const create=()=>campaignMatch(session.players,session.seed??0,settings);
+  const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0);
   coop={session,create,game:create(),moves:session.moves??[],credited:0,actors:new Map(),items:new Map(),groups:new Map(),
     base:performance.now()-session.tick*100,last:performance.now(),shown:-1};
   for(const id of ["editor-open","pause","restart","companies","retry"])$(id).hidden=true;
@@ -3679,7 +3679,7 @@ async function syncOrders(){
     c.base+=(now-(now-sent)/2-reply.tick*100-50-c.base)*.25;
     if(reply.moves.length){
       c.moves.push(...reply.moves.filter(m=>m.length!==2||m[1]!==c.session.me));
-      if(reply.moves.some(m=>m.length===2&&m[1]===c.session.me))c.moves.push([reply.tick+3,1-c.session.me]);
+
       // Late delivery must produce the same outcome as an on-time order.
       if(reply.moves[0][0]<=c.game.tick){
         if(!c.replay||reply.moves[0][0]<=c.replay.tick)c.replay=c.create();
@@ -3687,7 +3687,7 @@ async function syncOrders(){
     }
     c.last=now;
     $("pause-status").hidden=true;
-    if(reply.moves.some(m=>m.length===2)){
+    if(reply.moves.some(m=>m.length===2&&m[1]===c.session.me)){
       c.solo=true;
       if(c.pending)c.moves.push([Math.max(reply.tick+4,c.game.tick+1),c.session.me,...c.pending]);
       return;
@@ -3695,7 +3695,7 @@ async function syncOrders(){
   }catch{
     c.pending??=move;
     if(performance.now()-c.last>10000){
-      c.solo=true;c.moves.push([c.game.tick+1,1-c.session.me]);
+      c.solo=true;
       if(c.pending)c.moves.push([c.game.tick+1,c.session.me,...c.pending]);
       $("pause-status").hidden=true;return;
     }
@@ -3728,7 +3728,7 @@ function campaignFrame(dt){
       // Appearance follows the queued hero. Ownership only controls team behaviour.
       for(const s of u.members){
         const strike=s.strike>previous;
-        units.push([s.id,s.x*10,s.z*10,GROUND_Y*100,mine?1:0,s.hp,s.maxHp,u.damage,s.shield,u.stats,
+        units.push([s.id,s.x*10,s.z*10,GROUND_Y*100,mine?1:u.i+2,s.hp,s.maxHp,u.damage,s.shield,u.stats,
           (s.yaw??0)*100,strike?10:0,s.hurt>previous?10:0,
           Math.max(0,u.energyUntil-game.tick)/10,Math.max(0,u.invincibleUntil-game.tick)/10,s.job,s.shieldAt>previous,s.healthAt>previous]);
       }

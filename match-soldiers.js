@@ -103,7 +103,9 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
     const soldiers=companies.flatMap(c=>c.soldiers),active=new Set(soldiers);
     for(const a of active)if(a.userData.lockedTarget&&!active.has(a.userData.lockedTarget))sim.resetDuel(a);
     for(const [i,a] of anchors)if(!living.some(u=>u.i===i))a.soldiers=[];
-    ctx.followers=companies[0]?.soldiers??[];ctx.enemyUnits=companies[1]?.soldiers??[];
+    ctx.followers=companies[0]?.soldiers??[];ctx.enemyUnits=companies.slice(1).flatMap(c=>c.soldiers);
+    const rivals=companies.map(c=>soldiers.filter(s=>s.owner.i!==c.groupIndex));
+    const later=companies.map((_,i)=>companies.slice(i+1).flatMap(c=>c.soldiers));
     ctx.placedModels=boxes.map(model);ctx.obstacleRevision=boxes.map(b=>b.id).join(",");
     for(const u of living){
       if(!moves.some(m=>m[1]===u.i)||!u.target)continue;
@@ -128,8 +130,8 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
       const idle=new Map(),moveIdle=sim.idleMotion(dt,idle);
       sim.prepareCompanies(companies);
       sim.reserveLoot(companies);
-      for(const c of companies)sim.updatePlayerCharges(dt,[c],c.soldiers===ctx.followers?ctx.enemyUnits:ctx.followers);
-      sim.assignEngagements(ctx.followers,ctx.enemyUnits);
+      companies.forEach((c,i)=>sim.updatePlayerCharges(dt,[c],rivals[i]));
+      companies.forEach((c,i)=>{if(later[i].length)sim.assignEngagements(c.soldiers,later[i])});
       for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
       sim.collide(idle);
       interact(soldiers,ctx.totalTime);

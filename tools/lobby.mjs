@@ -3,7 +3,7 @@ export function createQueue(now=Date.now){
   const roll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
   const rooms=new Set();
   return ({mode,action,token,hero,move,offset=0})=>{
-    const cap=mode==="campaign"?2:mode==="gem"?6:mode==="showdown"?10:0;
+    const cap=mode==="campaign"?10:mode==="gem"?6:mode==="showdown"?10:0;
     if(!cap||!Number.isInteger(hero)||hero<1||hero>40||!/^[a-f0-9]{32}$/.test(token)||
       !["queue","sync","leave"].includes(action))return null;
     const time=now();
@@ -15,6 +15,11 @@ export function createQueue(now=Date.now){
           while(q.waves.length&&time>=q.waves[0][0])q.ai+=q.waves.shift()[1];
           if(q.players.length+q.ai>=10)q.start=time;
         }
+        if(q.mode==="campaign"){
+          while(q.waves.length&&time>=q.waves[0]){q.waves.shift();q.ai++}
+          if(time>=q.end)q.ai=10-q.players.length;
+          if(q.ai+q.players.length>=10)q.start=Math.min(time,q.end);
+        }
         if(time>=q.end)q.start=q.end;
       }
       if(!q.players.some(p=>time-p.seen<=12000)||time>q.end+(q.mode==='campaign'?3630000:330000)){rooms.delete(q);continue}
@@ -25,9 +30,27 @@ export function createQueue(now=Date.now){
     if(!room){
       if(action!=="queue"||(!open&&rooms.size>=64))return null;
       const second=time+roll(7000,8800)+15000;
-      room=open??{mode,ai:0,waves:[[time+15000,roll(2,3)],[second,roll(2,4)],[second+roll(5000,time+28900-second),roll(1,3)]],end:time+29000,start:0,players:[],moves:[]};
+      room=open??{mode,ai:0,waves:[[time+15000,roll(2,3)],[second,roll(2,4)],[second+roll(5000,time+28900-second),roll(1,3)]],end:time+(mode==="campaign"?25000:29000),start:0,players:[],moves:[]};
       rooms.add(room);
       room.players.push({token,hero,seen:time});
+      if(mode==="campaign"){
+        room.waves=[];
+        let n=room.players.length+room.ai,t=time;
+        const rush=room.end-5000;
+        while(n<10&&t<rush){
+          const [lo,hi,max,chance]=[[5,8,3,85],[4,7,3,75],[3,6,2,70],[3,5,2,65],[2,4,1,80]][Math.floor((n-1)/2)];
+          t=Math.max(room.end-20000,t+roll(lo*1000,hi*1000));
+          if(roll(1,100)>chance+(100-chance)*(t-room.end+25000)/25000)continue;
+          const count=roll(1,max);
+          for(let j=0;j<count&&n<10;j++){
+            if(j)t+=roll(400,1800);
+            if(t>=rush)break;
+            room.waves.push(t);n++;
+          }
+        }
+        const from=Math.max(time,rush),step=(room.end-from)/(10-n);
+        for(let j=0;j<10-n;j++)room.waves.push(from+(j+Math.random())*step);
+      }
       if(room.players.length+room.ai>=cap)room.start=time;
     }
     const {players,moves,start,end}=room;

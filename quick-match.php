@@ -11,8 +11,8 @@ $op=$data['action'] ?? '';
 $hero=$data['hero'] ?? 0;
 if (!in_array($mode,['campaign','gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
     || !in_array($op,['queue','sync','leave'],true) || !is_int($hero) || $hero<1 || $hero>40) failMatch(400);
-$cap=$mode==='campaign'?2:($mode==='gem'?6:10);
-$dir=sys_get_temp_dir().'/horde-'.sha1(__DIR__);
+$cap=$mode==='campaign'?10:($mode==='gem'?6:10);
+$dir=sys_get_temp_dir().'/horde-ten-'.sha1(__DIR__);
 if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) failMatch(503);
 $file=fopen($dir.'/'.$mode.'.json','c+');
 if (!$file || !flock($file,LOCK_EX)) failMatch(503);
@@ -30,6 +30,11 @@ foreach($rooms as $i=>&$q){
             }
             if(count($q['players'])+$q['ai'] >= $cap) $q['start']=$now;
         }
+        if($mode==='campaign'){
+            while($q['waves'] && $now >= $q['waves'][0]){array_shift($q['waves']);$q['ai']++;}
+            if($now >= $q['end']) $q['ai']=10-count($q['players']);
+            if(count($q['players'])+$q['ai']>=10)$q['start']=min($now,$q['end']);
+        }
         if($now >= $q['end']) $q['start']=$q['end'];
     }
     if(!$q['players'] || $now-max(array_column($q['players'],'seen'))>12000 || $now>$q['end']+($mode==='campaign'?3630000:330000)){
@@ -43,11 +48,32 @@ if($id===null && $op==='queue'){
     if($open===null){
         if(count($rooms)>=64) failMatch(503);
         $second=$now+random_int(22000,23800);
-        $rooms[]=['ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+29000,'start'=>0,'players'=>[],'moves'=>[]];
+        $rooms[]=['ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+($mode==='campaign'?25000:29000),'start'=>0,'players'=>[],'moves'=>[]];
         $open=array_key_last($rooms);
     }
     $id=$open;
     $rooms[$id]['players'][$key]=['hero'=>$hero,'seen'=>$now];
+    if($mode==='campaign'){
+        $r=&$rooms[$id];
+        $r['waves']=[];
+        $n=count($r['players'])+$r['ai'];
+        $t=$now;
+        $rush=$r['end']-5000;
+        while($n<10 && $t<$rush){
+            [$lo,$hi,$max,$chance]=[[5,8,3,85],[4,7,3,75],[3,6,2,70],[3,5,2,65],[2,4,1,80]][intdiv($n-1,2)];
+            $t=max($r['end']-20000,$t+random_int($lo*1000,$hi*1000));
+            if(random_int(1,100)>$chance+(100-$chance)*($t-$r['end']+25000)/25000)continue;
+            $count=random_int(1,$max);
+            for($j=0;$j<$count && $n<10;$j++){
+                if($j)$t+=random_int(400,1800);
+                if($t>=$rush)break;
+                $r['waves'][]=$t;$n++;
+            }
+        }
+        $from=max($now,$rush);
+        for($j=0;$j<10-$n;$j++)$r['waves'][]=$from+($j+random_int(1,999)/1000)*($r['end']-$from)/(10-$n);
+        unset($r);
+    }
     if(count($rooms[$id]['players'])+($rooms[$id]['ai']??0)>=$cap) $rooms[$id]['start']=$now;
 }
 if($id===null) failMatch(404);

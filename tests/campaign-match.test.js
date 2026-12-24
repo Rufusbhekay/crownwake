@@ -10,6 +10,8 @@ for(const left of [0,1])test("Campaign continues when player "+(left+1)+" leaves
   const queue=createQueue(()=>now);
   const ask=(i,action,move)=>queue({mode:"campaign",token:String(i).repeat(32),action,hero:i+1,move});
   ask(0,"queue");
+  ask(1,"queue");
+  for(let i=0;i<25;i++){now+=1000;ask(0,"queue");ask(1,"queue")}
   const room=ask(1,"queue");
   assert.equal(room.ready,true);
   const a=campaignMatch(room.players,room.seed),b=campaignMatch(room.players,room.seed);
@@ -187,4 +189,28 @@ test("multiplayer peers agree on coin magnet speed, pickup range and value",()=>
   for(const g of peers){const s=g.units[1].members[0];Object.assign(g.coins[0],{x:s.x+1,z:s.z});g.advance(12,[])}
   assert.deepEqual(peers.map(g=>g.units[1].earned),[4,4]);
   assert.deepEqual(peers.map(g=>g.coins.length),[0,0]);
+});
+
+test("Quick Match fills ten seats within 25 seconds and bots move",()=>{
+  for(let humans=1;humans<=10;humans++){
+    let time=10000;
+    const queue=createQueue(()=>time);
+    const join=i=>queue({mode:"campaign",action:"queue",hero:1,token:i.toString(16).padStart(32,"0")});
+    let room;
+    for(let i=0;i<humans;i++)room=join(i);
+    if(humans===10)assert.ok(room.ready);
+    while(!room.ready&&time<35000){
+      if(time<15000)assert.equal(room.ai,0);
+      time+=250;
+      for(let i=0;i<humans;i++)room=join(i);
+    }
+    assert.ok(room.ready);
+    assert.equal(room.ai,10-humans);
+    if(humans===1){
+      const g=campaignMatch(room.players,room.seed,{},room.ai);
+      assert.equal(new Set(g.units.map(u=>[u.x,u.z].join())).size,10);
+      g.advance(20,[]);
+      assert.ok(g.units.slice(1).every(u=>u.bot&&Math.hypot(u.x-u.home.x,u.z-u.home.z)>1));
+    }
+  }
 });

@@ -1,5 +1,5 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=608f4d84c935";
+import {matchSoldiers} from "./match-soldiers.js?v=06fd9caa1b22";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
@@ -170,7 +170,17 @@ export function setupField(game,gems,matchSeed){
     const living=units.filter(u=>u.hp);
     const boxes=game.items.filter(b=>b.box&&b.alive);
     const impacts=[];
-    if(campaignStep)campaignStep.advance(living,boxes,moves);
+    if(campaignStep){
+      for(const u of living)if(u.bot&&(t===1||t>=u.nextDecision)){
+        u.nextDecision=t+12+u.i;
+        const goal=botGoal(u,nearest(u,living.filter(v=>v!==u)));
+        if(goal&&(goal!==u.target||goal.members)){
+          u.target=goal;
+          moves.push([t,u.i,goal.x,goal.z]);
+        }
+      }
+      campaignStep.advance(living,boxes,moves);
+    }
     else for(const u of living){
       const rivals=living.filter(v=>v!==u);
       if(u.bot)u.target=botGoal(u,nearest(u,rivals));

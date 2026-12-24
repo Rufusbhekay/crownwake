@@ -319,9 +319,14 @@ export function setupField(game,gems,matchSeed){
       }
       if(!best){if(cfg)c.y=0;return true}
       if(cfg){
-        const distance=Math.sqrt(min),fraction=Math.min(1,cfg.coinMagnetSpeed/Math.max(distance,.00001));
-        c.x+=(best.x-c.x)*fraction;c.z+=(best.z-c.z)*fraction;
-        c.y=.08+Math.min(.24,distance*.0025);
+        const pickup=cfg.coinPickupRange*10;
+        for(let i=0;i<6;i++){
+          const distance=Math.sqrt(dist(c,best));
+          if(distance<=pickup)break;
+          const fraction=Math.min(1,(cfg.coinMagnetSpeed/6)/Math.max(distance,.00001));
+          c.x+=(best.x-c.x)*fraction;c.z+=(best.z-c.z)*fraction;
+          c.y=.08+Math.min(.24,distance*.0025);
+        }
       }else walk(c,best,10);
       if(dist(c,best)>((cfg?.coinPickupRange??.5)*10)**2)return true;
       if(owner.bot||cfg)best.carried+=c.value;

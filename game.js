@@ -1,6 +1,6 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=869fe7b1447b";
+import {campaignMatch} from "./campaign-match.js?v=2e5a022acf2b";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ebcbe4fb90f5";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=edb10dfbb523";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";

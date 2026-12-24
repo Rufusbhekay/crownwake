@@ -171,3 +171,20 @@ test("coin launch uses Campaign bounce height, rate, magnet and pickup range",()
   a.advance(10,[]);
   assert.equal(a.units[1].earned,1);
 });
+
+test("multiplayer peers agree on coin magnet speed, pickup range and value",()=>{
+  const cfg={chSoldierCount:1,coinDropMin:1,coinDropMax:1,coinDropSpacing:0,
+    coinBounceHeight:.1,coinBounceRate:3,coinBounceCount:0,
+    coinMagnetRange:5,coinPickupRange:.5,coinMagnetSpeed:2,coinLifetime:5,coinValue:4};
+  const peers=[campaignMatch([1,1],99,cfg),campaignMatch([1,1],99,cfg)];
+  for(const g of peers){g.units[0].members[0].hp=0;g.advance(1,[]);g.advance(10,[]);
+    assert.equal(g.coins[0].flight,null);
+    const s=g.units[1].members[0];Object.assign(g.coins[0],{x:s.x+20,z:s.z});}
+  for(const g of peers)g.advance(11,[]);
+  assert.deepEqual(peers[0].coins,peers[1].coins);
+  assert.equal(peers[0].units[1].earned,0);
+  assert.ok(peers[0].coins.length===1);
+  for(const g of peers){const s=g.units[1].members[0];Object.assign(g.coins[0],{x:s.x+1,z:s.z});g.advance(12,[])}
+  assert.deepEqual(peers.map(g=>g.units[1].earned),[4,4]);
+  assert.deepEqual(peers.map(g=>g.coins.length),[0,0]);
+});

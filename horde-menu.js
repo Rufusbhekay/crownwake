@@ -231,7 +231,8 @@ function initMatch(getHero,launch){
     function update(n,online){
       byId("match-count").textContent=n+" / "+cap;
       status.textContent=online?"Looking for players…":"Reconnecting…";
-      note.textContent=online?"AI hordes fill open spots.":"Connecting to the lobby…";
+      note.hidden=online;
+      note.textContent=online?"":"Connecting to the lobby…";
     }
     function clock(){
       byId("match-progress").value=Math.max(0,(end-Date.now())/1000);

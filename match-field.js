@@ -1,9 +1,9 @@
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=e07a88dc75e7";
+import {matchSoldiers} from "./match-soldiers.js?v=608f4d84c935";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=789c43114aa9";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
-import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=b0bf43dcd8ca";
+import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const nearest=(p,list)=>list.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null);

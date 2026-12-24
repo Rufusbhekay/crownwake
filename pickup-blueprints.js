@@ -4,7 +4,7 @@ export const HEALTH_KEY="builtin:health-v2";
 export const SHIELD_KEY="builtin:shield-v9";
 export const INVINCIBLE_KEY="builtin:invincibility-canister";
 export const ENERGY_KEY="builtin:energy-can";
-import { COIN_KEY } from "./coin-blueprint.js?v=b0bf43dcd8ca";
+import { COIN_KEY } from "./coin-blueprint.js?v=909bbbc7dec3";
 export { COIN_KEY };
 export const SQUARE_KEY="builtin:square-box";
 export const TALL_KEY="builtin:tall-box";

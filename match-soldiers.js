@@ -1,7 +1,7 @@
 import {triggerBomb} from "./bomb-blueprint.js?v=a7a7daaaa06f";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=789c43114aa9";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=3a6ea7789df1";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
 

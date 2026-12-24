@@ -3,14 +3,14 @@ export const COIN_KEY="builtin:coin-v3";
 export const COIN_DROP_LIMIT=9;
 
 export const coinDefaults={
-  coinDropMin:1,coinDropMax:2,coinDropSpacing:1,
+  coinDropMin:1,coinDropMax:2,coinDropSpacing:1,coinThickness:1,
   coinBounceHeight:.8,coinBounceRate:1,coinBounceCount:3,
   coinMagnetRange:5,coinPickupRange:.9,coinMagnetSpeed:8,coinShowRanges:false,
   coinSpinSpeed:360,coinLifetime:60,coinValue:1
 };
 
 export const coinBounds={
-  coinDropMin:[0,COIN_DROP_LIMIT],coinDropMax:[0,COIN_DROP_LIMIT],coinDropSpacing:[0,5],
+  coinDropMin:[0,COIN_DROP_LIMIT],coinDropMax:[0,COIN_DROP_LIMIT],coinDropSpacing:[0,5],coinThickness:[.1,3],
   coinBounceHeight:[.1,2],coinBounceRate:[.25,3],coinBounceCount:[0,8],
   coinMagnetRange:[0,30],coinPickupRange:[0,4],coinMagnetSpeed:[1,20],
   coinSpinSpeed:[0,1080],coinLifetime:[5,180],coinValue:[1,100]

@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=789c43114aa9";
+import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=51cf3ec611fd";
 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 
@@ -62,8 +62,10 @@ export function applyModelTransform(model,settings){
   const adjustment=data.adjustment;
   const scale=axes.map((axis,i)=>(type?settings[type+"Size"+axis]/6:1)*(adjustment?.scale?.[i]??1));
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
-  const signature=scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",");
+  const thickness=type==="coin"?(settings.coinThickness??1):1;
+  const signature=scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
+  if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;
   bounce.rotation.y=0;

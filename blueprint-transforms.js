@@ -26,7 +26,7 @@ for(const type of Object.keys(legacySizes)){
   for(const axis of axes){
     transformDefaults[type+"Size"+axis]=6;
     transformDefaults[type+"Rotation"+axis]=0;
-    transformBounds[type+"Size"+axis]=[1,12];
+    transformBounds[type+"Size"+axis]=[type==="coin"?.1:1,12];
     transformBounds[type+"Rotation"+axis]=[-180,180];
   }
 }

@@ -165,7 +165,7 @@ export function setupField(game,gems,matchSeed){
       if(x==null&&game.campaign){
         Object.assign(u,{left:true,hp:0,target:null,members:[],respawn:0});
       }else if(x==null)u.bot=true;
-      else if(!u.bot&&u.hp)u.target=choose(u,{x,z});
+      else if(!u.bot&&u.hp){u.target=choose(u,{x,z});if(u.target?.box)u.target.clicked=t}
     }
     const living=units.filter(u=>u.hp);
     const boxes=game.items.filter(b=>b.box&&b.alive);

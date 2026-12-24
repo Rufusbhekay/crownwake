@@ -126,7 +126,7 @@ function trailOptions(side){
   return {enabled:blueprints[key+"Enabled"],lunge:blueprints[key+"Lunge"],boost:blueprints[key+"Boost"],
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
-const floorDefaults={floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0x39a9ff};
+const floorDefaults={floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const blueprintDefaults={...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
@@ -177,6 +177,7 @@ function loadEditorSettings(saved){
   try{
     const stored=saved&&{...defaultEditorSettings,...saved};
     if(stored){
+      if(saved.destinationMarkerColor===0x39a9ff)stored.destinationMarkerColor=0xffffff;
       if(saved.enHealthColorVersion!==1){stored.enHealthColor=0xe53935;stored.enHealthColorVersion=1}
       for(let i=1;i<=3;i++)if(saved["chHorde"+i+"SecondaryColor"]===undefined)stored["chHorde"+i+"SecondaryColor"]=stored["chHorde"+i+"Color"];
       if(saved.enemyAlertWidth===undefined&&Number.isFinite(saved.enemyAlertSize)){stored.enemyAlertWidth=saved.enemyAlertSize;stored.enemyAlertHeight=saved.enemyAlertSize;stored.enemyAlertText=Math.max(6,Math.round(saved.enemyAlertSize*.72))}
@@ -746,11 +747,14 @@ destinationGeometry.rotateX(-Math.PI/2);
 const destinationCanvas=document.createElement("canvas");
 destinationCanvas.width=destinationCanvas.height=256;
 const destinationContext=destinationCanvas.getContext("2d");
-destinationContext.lineCap="round";destinationContext.lineJoin="round";
-destinationContext.strokeStyle="#fff";destinationContext.lineWidth=48;
-destinationContext.shadowColor="rgba(0,0,0,.65)";destinationContext.shadowBlur=24;destinationContext.shadowOffsetY=12;
-destinationContext.beginPath();destinationContext.moveTo(63,63);destinationContext.lineTo(193,193);
-destinationContext.moveTo(193,63);destinationContext.lineTo(63,193);destinationContext.stroke();
+destinationContext.lineCap="butt";destinationContext.lineJoin="miter";
+destinationContext.strokeStyle="#fff";destinationContext.lineWidth=24;
+destinationContext.beginPath();
+destinationContext.moveTo(12,66);destinationContext.lineTo(12,12);destinationContext.lineTo(66,12);
+destinationContext.moveTo(190,12);destinationContext.lineTo(244,12);destinationContext.lineTo(244,66);
+destinationContext.moveTo(244,190);destinationContext.lineTo(244,244);destinationContext.lineTo(190,244);
+destinationContext.moveTo(66,244);destinationContext.lineTo(12,244);destinationContext.lineTo(12,190);
+destinationContext.stroke();
 const destinationTexture=new THREE.CanvasTexture(destinationCanvas);
 destinationTexture.colorSpace=THREE.SRGBColorSpace;
 function clearDestinationMarker(id){
@@ -761,7 +765,7 @@ function showDestinationMarker(id,point){
   clearDestinationMarker(id);
   const material=new THREE.MeshBasicMaterial({map:destinationTexture,color:blueprints.destinationMarkerColor,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
   const marker=new THREE.Mesh(destinationGeometry,material);
-  marker.position.set(point.x,.06,point.z);marker.rotation.y=Math.PI/4;marker.scale.setScalar(blueprints.destinationMarkerSize);
+  marker.position.set((Math.floor(point.x/floorCellSize)+.5)*floorCellSize,.06,(Math.floor(point.z/floorCellSize)+.5)*floorCellSize);marker.scale.setScalar(floorCellSize*blueprints.destinationMarkerSize/1.4);
   marker.renderOrder=40;marker.raycast=()=>{};marker.userData.destination=point.clone();
   destinationMarkers.set(id,marker);battle.add(marker);
 }
@@ -769,7 +773,7 @@ function updateDestinationMarkers(){
   for(const [id,marker] of destinationMarkers){
     const members=livingCompanyMembers(id);
     if(!members.length||companyCenter(id).distanceToSquared(marker.userData.destination)<=floorCellSize*floorCellSize){clearDestinationMarker(id);continue}
-    marker.scale.setScalar(blueprints.destinationMarkerSize);
+    marker.scale.setScalar(floorCellSize*blueprints.destinationMarkerSize/1.4*(1+.045*Math.sin(totalTime*4)));
     marker.material.color.setHex(blueprints.destinationMarkerColor);
   }
 }

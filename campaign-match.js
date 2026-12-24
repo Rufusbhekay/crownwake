@@ -1,12 +1,13 @@
+import {arrowDefaults} from "./arrow-projectile.js?v=b39e901db5f1";
 import {bombDefaults} from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {setupField} from "./match-field.js?v=737ef51cb5ae";
+import {setupField} from "./match-field.js?v=135cec6f1545";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=3bbf06a7ef9b";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
 export function campaignMatch(players,seed,settings={},ai=0){
-  const roster={...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
+  const roster={...arrowDefaults,...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
     healAmount:76,shieldAmount:100,pickupRadius:1.5,energyRadius:1.5,invincibleRadius:1.5,
     energyDuration:25,invincibleDuration:20,energyBoost:1.7,invincibleSpeed:1.5,lootChargeSpeed:20,
     chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};

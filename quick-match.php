@@ -98,9 +98,10 @@ if($q['start']){
     }
     $m=$data['move']??null;
     if($op==='sync' && is_array($m) && is_int($m[0]??null) && is_int($m[1]??null)
+        && (count($m)===2 || ($mode==='campaign' && count($m)===4 && ($m[2]??null)===1 && is_int($m[3]??null) && $m[3]>=0 && $m[3]<count($q['players'])+$q['ai']))
         && abs($m[0])<=($mode==='gem'?150:450) && abs($m[1])<=($mode==='gem'?150:450) && ($q['players'][$key]['last']??-1)<$tick){
         $q['players'][$key]['last']=$tick;
-        $q['moves'][]=[$tick+($mode==='campaign'?3:1),$me,$m[0],$m[1]];
+        $q['moves'][]=array_merge([$tick+($mode==='campaign'?3:1),$me],$m);
     }
 }
 $offset=max(0,(int)($data['offset']??0));

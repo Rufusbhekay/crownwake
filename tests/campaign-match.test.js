@@ -214,3 +214,16 @@ test("Quick Match fills ten seats within 25 seconds and bots move",()=>{
     }
   }
 });
+
+test("two players replay a randomized arrow volley with matching damage",()=>{
+  const cfg={chSoldierCount:2,chHealth:100,chDamage:1,chRoam:1,idleSpeed:.1,arrowSpeed:30,arrowArc:4,arrowSpread:0,arrowStagger:.2,arrowDamage:20};
+  const games=[campaignMatch([1,1],123,cfg),campaignMatch([1,1],123,cfg)];
+  const command=[[1,0,120,0,1,1]];
+  for(const g of games)g.advance(1,command);
+  assert.equal(games[0].arrows.length,2);
+  assert.deepEqual(games[0].arrows,games[1].arrows);
+  for(const g of games)g.advance(20,command);
+  assert.deepEqual(games[0].units,games[1].units);
+  assert.equal(games[0].arrows.length,0);
+  assert.ok(games[0].units[1].hp<200,"arrows damage the targeted horde");
+});

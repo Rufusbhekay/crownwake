@@ -292,7 +292,8 @@ const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
 const arrowProjectiles=[],embeddedArrows=[];
-const arrowGeometry=new THREE.CylinderGeometry(.035,.035,.72,6);
+const arrowLength=.864,arrowGroundOffset=arrowLength/2-.09;
+const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowLength,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
 let attackChoice=null;
 const MAX_ACTIVE_PARTICLES=180;
@@ -524,8 +525,8 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
-const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V2.glb",.72]).then(model=>{
-  model.position.y-=.36;
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V10.glb",arrowLength]).then(model=>{
+  model.position.y-=arrowLength/2;
   arrowTemplate=new THREE.Group().add(model);
 }).catch(error=>console.warn("Arrow model fallback",error));
 function createArrow(){
@@ -1918,7 +1919,7 @@ function embedArrow(mesh,shot){
   dir.normalize();
   mesh.visible=true;
   mesh.userData.shaftAxis=dir;
-  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-.27*mesh.scale.y);
+  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-arrowGroundOffset*mesh.scale.y);
 }
 function updateArrows(dt){
   for(const shot of embeddedArrows)shot.remaining-=dt;
@@ -2826,7 +2827,7 @@ function refreshEditor(){
   for(const {mesh} of arrowProjectiles)mesh.scale.setScalar(blueprints.arrowScale);
   for(const {mesh} of embeddedArrows){
     // Keep the ground contact point fixed as the shaft changes length.
-    mesh.translateY(.27*(mesh.scale.y-blueprints.arrowScale));
+    mesh.translateY(arrowGroundOffset*(mesh.scale.y-blueprints.arrowScale));
     mesh.scale.setScalar(blueprints.arrowScale);
   }
   refreshHeroControls();

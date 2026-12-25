@@ -1,5 +1,6 @@
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
+import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
+import {visibleArrowPoint} from "./arrow-view.js?v=5a6001385c3f";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
 import {campaignMatch} from "./campaign-match.js?v=e6201afdaa76";
@@ -2153,7 +2154,7 @@ function faceArrowTail(mesh){
   if(impact)mesh.position.copy(pivot).addScaledVector(arrowDisplay,-(mesh.userData.tipY??arrowBaseLength/2)*mesh.scale.y);
 }
 function embedArrow(mesh,shot){
-  const point=arrowPoint(shot,Infinity);
+  const point=visibleArrowPoint(shot,Infinity,camera,coop?GROUND_Y:0);
   const dir=new THREE.Vector3(point.dx,point.dy,point.dz);
   // Keep shallow shots pitched down enough for the feathers to clear the floor.
   dir.y=Math.min(dir.y,-.6*Math.hypot(dir.x,dir.z),-.01);
@@ -2181,7 +2182,7 @@ function updateArrows(dt){
   for(let i=arrowProjectiles.length-1;i>=0;i--){
     const a=arrowProjectiles[i];a.elapsed+=dt;
     if(a.elapsed<a.delay)continue;
-    const point=arrowPoint(a,a.elapsed);
+    const point=visibleArrowPoint(a,a.elapsed,camera);
     const derivative=new THREE.Vector3(point.dx,point.dy,point.dz);
     a.mesh.visible=point.visible;a.mesh.position.set(point.x,point.y,point.z);
     if(derivative.lengthSq()>0)a.mesh.userData.shaftAxis=derivative.normalize();
@@ -4223,8 +4224,8 @@ function campaignFrame(dt){
       continue;
     }
     if(mesh.userData.landingShot){delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
-    const point=arrowPoint(shot,Math.max(0,(clock-shot.born)/10));
-    mesh.visible=point.visible;mesh.position.set(point.x,point.y+GROUND_Y,point.z);
+    const point=visibleArrowPoint(shot,Math.max(0,(clock-shot.born)/10),camera,GROUND_Y);
+    mesh.visible=point.visible;mesh.position.set(point.x,point.y,point.z);
     const direction=new THREE.Vector3(point.dx,point.dy,point.dz);
     if(direction.lengthSq())mesh.userData.shaftAxis=direction.normalize();
   }

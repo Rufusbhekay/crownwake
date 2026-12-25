@@ -1957,7 +1957,7 @@ function updateAttackChoice(){
   const pressed=String(arrowMode);
   if(arrowButton.getAttribute("aria-pressed")!==pressed)arrowButton.setAttribute("aria-pressed",pressed);
   const x=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,32,viewWidth-32);
-  const y=THREE.MathUtils.clamp((1-point.y)*viewHeight/2-26,32,viewHeight-32);
+  const y=THREE.MathUtils.clamp((1-point.y)*viewHeight/2-32,32,viewHeight-32);
   const now=performance.now(),dt=now-arrowFollow.time;
   // Smooth formation jitter independently of frame rate. Snap on spawn or camera cuts.
   const snap=!arrowFollow.time||dt>300||Math.hypot(x-arrowFollow.x,y-arrowFollow.y)>180;

@@ -1868,27 +1868,27 @@ function assignCompanyToEnemy(companyId,horde){
   if(previous!==null&&previous!==companyId)selectCompany(previous);
 }
 function hideAttackChoice(){attackChoice=null;$("attack-choice").hidden=true}
-function showGroundChoice(point){
-  const destination=clampBattlefield(point.clone(),coop?multiplayerBounds:campaignBounds());
-  attackChoice={destination,chosen:selectedCompanyId};
-  $("attack-choice").hidden=false;
-  updateAttackChoice();
+function showAttackChoice(horde,chosen){
+  if(!horde?.soldiers?.some(s=>s.userData.alive&&s.visible))return;
+  attackChoice={horde,chosen};$("attack-choice").hidden=false;updateAttackChoice();
 }
 function updateAttackChoice(){
   if(!attackChoice)return;
-  if(!(mode==="playing"||mode==="editor"&&editorSimulation)||coop&&!coop.game.units[coop.session.me]?.hp){hideAttackChoice();return}
-  const el=$("attack-choice");
-  if(el.querySelector("button:active,button:focus-visible")||window.matchMedia("(hover: hover)").matches&&el.matches(":hover"))return;
+  const living=attackChoice.horde.soldiers.filter(s=>s.userData.alive&&s.visible);
+  if(!living.length||!(mode==="playing"||mode==="editor"&&editorSimulation)){hideAttackChoice();return}
   const now=performance.now();
-  if(now<attackChoice.nextUpdate&&viewWidth===attackChoice.width&&viewHeight===attackChoice.height)return;
-  attackChoice.nextUpdate=now+(attackChoice.nextUpdate?400:1200);
-  attackChoice.width=viewWidth;
-  attackChoice.height=viewHeight;
-  const p=attackChoice.destination.clone().project(camera);
-  if(Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1){hideAttackChoice();return}
-  const x=(p.x+1)*viewWidth/2,y=(1-p.y)*viewHeight/2;
-  el.style.left=THREE.MathUtils.clamp(x,52,viewWidth-52)+"px";
-  el.style.top=(y<70?y+60:y-5)+"px";
+  const el=$("attack-choice");
+  // Hold the initial target steady, then pause tracking while aiming or pressing.
+  if(attackChoice.positionUpdate&&attackChoice.width===viewWidth&&attackChoice.height===viewHeight&&
+    (now<attackChoice.positionUpdate||el.querySelector("button:active,button:focus-visible")||
+      (window.matchMedia("(hover: hover)").matches&&el.matches(":hover"))))return;
+  attackChoice.positionUpdate=now+(attackChoice.positionUpdate?400:1200);
+  attackChoice.width=viewWidth;attackChoice.height=viewHeight;
+  const point=hordeCenter(living,attackChoice.horde.position);point.y+=2.2;point.project(camera);
+  el.hidden=point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
+  const halfWidth=el.offsetWidth/2;
+  el.style.left=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,halfWidth,viewWidth-halfWidth)+"px";
+  el.style.top=THREE.MathUtils.clamp((1-point.y)*viewHeight/2,el.offsetHeight,viewHeight)+"px";
 }
 function sendNetworkOrder(point,kind,index=0){
   const move=[point.x,point.z].map(n=>Math.max(-851,Math.min(851,Math.round(n*10))));
@@ -1896,43 +1896,51 @@ function sendNetworkOrder(point,kind,index=0){
   if(coop.solo||coop.session.players.length===1)coop.moves.push([coop.game.tick+1,coop.session.me,...move]);
   else coop.pending=move;
 }
-function engageHorde(horde){
-  hideAttackChoice();
-  if(!coop)return commandEnemyHorde(horde,selectedCompanyId);
-  clearDestinationMarker(0);clearTacticalSelection();
-  sendNetworkOrder(horde.soldiers[0].position,3,horde.matchUnitIndex);
-}
-function confirmGroundOrder(shoot){
+function confirmAttack(shoot){
   if(!attackChoice)return;
-  const {destination,chosen}=attackChoice;
+  const {horde,chosen}=attackChoice;
   hideAttackChoice();
+  const target=horde.soldiers.find(s=>s.userData.alive&&s.visible);
+  if(!target)return;
   if(coop){
-    clearTacticalSelection();
-    if(shoot)clearDestinationMarker(0);else showDestinationMarker(0,destination);
-    return sendNetworkOrder(destination,shoot?2:4);
+    clearDestinationMarker(0);clearTacticalSelection();
+    return sendNetworkOrder(target.position,shoot?1:3,horde.matchUnitIndex);
   }
-  if(shoot)return launchArrowVolley(destination,chosen);
+  if(shoot)launchArrowVolley(horde,chosen);
+  else commandEnemyHorde(horde,chosen);
+}
+function moveToGround(point){
+  hideAttackChoice();
+  const destination=clampBattlefield(point.clone(),coop?multiplayerBounds:campaignBounds());
+  const chosen=selectedCompanyId;
+  if(coop){
+    showDestinationMarker(0,destination);
+    return sendNetworkOrder(destination,4);
+  }
   for(const company of ensureCompanyLayout()){
     if(!company.soldiers.length||chosen!==null&&chosen!==company.groupIndex)continue;
     selectedCompanyId=company.groupIndex;
     issueCompanyOrder(destination,false,true);
   }
 }
-$("attack-choice-move").onclick=()=>confirmGroundOrder(false);
-$("attack-choice-arrow").onclick=()=>confirmGroundOrder(true);
-function launchArrowVolley(center,chosen){
-  const companies=ensureCompanyLayout().filter(c=>c.soldiers.length);
+$("attack-choice-melee").onclick=()=>confirmAttack(false);
+$("attack-choice-arrow").onclick=()=>confirmAttack(true);
+function launchArrowVolley(horde,chosen){
+  const targets=horde.soldiers.filter(s=>s.userData.alive&&s.visible);
+  if(!targets.length)return;
+  const center=hordeCenter(targets,horde.position),companies=ensureCompanyLayout().filter(c=>c.soldiers.length);
   const company=chosen??chooseCompanyForAttack(companies.map(c=>companyCombatState(c,center)));
   if(company===null)return;
   clearDestinationMarker(company);
   const anchor=ensureCompanyAnchor(company),shooters=livingCompanyMembers(company);
   clearLootAssignment(anchor,shooters);anchor.moving=false;anchor.commandTargetHorde=null;
   for(const shooter of shooters){
+    const enemy=targets[Math.floor(rand()*targets.length)];
     const angle=rand()*Math.PI*2,spread=Math.sqrt(rand())*blueprints.arrowSpread;
     const from=shooter.position.clone().add(new THREE.Vector3(0,.7,0));
-    const to=center.clone().add(new THREE.Vector3(Math.cos(angle)*spread,.45,Math.sin(angle)*spread));
+    const to=enemy.position.clone().add(new THREE.Vector3(Math.cos(angle)*spread,.45,Math.sin(angle)*spread));
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push(timeArrow({mesh,shooter,from,to,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage},blueprints.arrowSpeed));
+    arrowProjectiles.push(timeArrow({mesh,shooter,horde,from,to,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage},blueprints.arrowSpeed));
   }
   clearTacticalSelection();
 }
@@ -1990,7 +1998,7 @@ function updateArrows(dt){
     a.mesh.visible=point.visible;a.mesh.position.set(point.x,point.y,point.z);
     if(derivative.lengthSq()>0)a.mesh.userData.shaftAxis=derivative.normalize();
     if(point.done){
-      const candidates=enemyUnits.filter(s=>s.userData.alive&&s.visible);
+      const candidates=a.horde.soldiers.filter(s=>s.userData.alive&&s.visible);
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
       if(victim&&landingDistanceSq(victim)<2.25){
@@ -2079,23 +2087,23 @@ function pointerWorld(e){
   const clickedActor=directLoot?null:pickSoldierAtPointer(rect,e.pointerType);
   if(coop){
     if(!coop.game.units[coop.session.me]?.hp)return;
-    if(clickedActor&&clickedActor.userData.faction!=="player"){engageHorde(clickedActor.userData.horde);return}
+    if(clickedActor&&clickedActor.userData.faction!=="player"){showAttackChoice(clickedActor.userData.horde,selectedCompanyId);return}
     hideAttackChoice();
     if(clickedActor?.userData.faction==="player"){selectCompany(0);return}
     clearTacticalSelection();
     const target=directLoot??clickedActor??pickInteractiveLoot(rect,e.pointerType);
     if(target){clearDestinationMarker(0);sendNetworkOrder(target.position)}
-    else{const point=editorGroundPoint(e);if(point)showGroundChoice(point)}
+    else{const point=editorGroundPoint(e);if(point)moveToGround(point)}
     return;
   }
   if(clickedActor?.userData.faction==="player"){selectCompany(clickedActor.userData.companyId);return}
   const nearestCompany=point=>ensureCompanyLayout().filter(group=>group.soldiers.length).reduce((best,group)=>{const distance=companyCenter(group.groupIndex).distanceToSquared(point);return !best||distance<best.distance?{id:group.groupIndex,distance}:best},null)?.id??null;
-  if(clickedActor){engageHorde(clickedActor.userData.horde);return}
+  if(clickedActor){showAttackChoice(clickedActor.userData.horde,selectedCompanyId);return}
   hideAttackChoice();
   const loot=directLoot??pickInteractiveLoot(rect,e.pointerType);
   if(loot){if(selectedCompanyId===null){const id=nearestCompany(loot.position);if(id===null)return;selectCompany(id)}if(loot.userData.healthPickup||loot.userData.shieldPickup||loot.userData.invinciblePickup||loot.userData.energyPickup)issueCompanyOrder(loot.position,true);else issueLootOrder(loot);return}
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),p=new THREE.Vector3();if(!raycaster.ray.intersectPlane(plane,p))return;
-  showGroundChoice(p);
+  moveToGround(p);
 }
 function hoverTacticalGrid(e){
   if(!tacticalInputEnabled(mode))return;
@@ -2752,8 +2760,8 @@ function endEditorDrag(event){
   if(editorDrag.previewCommand&&event.type==="pointerup"&&!editorDrag.moved&&!passedDragThreshold(event)){
     const destination=editorGroundPoint(event);
     const enemy=pickSoldierAtPointer(viewport.getBoundingClientRect(),event.pointerType);
-    if(enemy&&enemy.userData.faction!=="player")engageHorde(enemy.userData.horde);
-    else if(destination)showGroundChoice(destination);
+    if(enemy&&enemy.userData.faction!=="player")showAttackChoice(enemy.userData.horde,selectedCompanyId);
+    else if(destination)moveToGround(destination);
   }
   if(editorDrag.placed){
     if(editorDrag.moved)savePlacedModels();

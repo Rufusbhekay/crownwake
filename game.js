@@ -1,6 +1,6 @@
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
-import {visibleArrowPoint} from "./arrow-view.js?v=4abcff4cb4ae";
+import {visibleArrowPoint} from "./arrow-view.js?v=bddffa4e1761";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
 import {campaignMatch} from "./campaign-match.js?v=e6201afdaa76";
@@ -2133,6 +2133,40 @@ function shootTile(point){
   }
   clearTacticalSelection();
 }
+// Soft ground references for descending arrows, batched across both game modes.
+const arrowShadowGeometry=new THREE.CircleGeometry(1,16);
+const shadowColors=new Float32Array(arrowShadowGeometry.attributes.position.count*4);
+shadowColors[3]=.38;
+arrowShadowGeometry.setAttribute("color",new THREE.BufferAttribute(shadowColors,4));
+arrowShadowGeometry.rotateX(-Math.PI/2);
+const arrowShadows=new THREE.InstancedMesh(arrowShadowGeometry,
+  new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}),256);
+arrowShadows.count=0;
+arrowShadows.frustumCulled=false;
+arrowShadows.raycast=()=>{};
+battle.add(arrowShadows);
+const shadowPose=new THREE.Object3D();
+function placeFlyingArrow(mesh,point){
+  mesh.visible=point.visible;
+  mesh.position.set(point.x,point.y,point.z);
+  if(point.pull)mesh.position.lerp(camera.position,point.pull);
+  mesh.userData.shadowSize=point.shadowSize;
+  const axis=mesh.userData.shaftAxis??=new THREE.Vector3();
+  axis.set(point.dx,point.dy,point.dz).normalize();
+  mesh.userData.shadowX=point.shadowX;
+  mesh.userData.shadowZ=point.shadowZ;
+}
+function drawFlyingArrow(mesh){
+  if(!mesh.visible||!mesh.userData.shaftAxis)return;
+  faceArrowTail(mesh);
+  const {shadowX,shadowZ,shaftAxis}=mesh.userData;
+  if(shadowX===undefined||arrowShadows.count>=arrowShadows.instanceMatrix.count)return;
+  shadowPose.position.set(shadowX,GROUND_Y+.025,shadowZ);
+  shadowPose.rotation.y=Math.atan2(shaftAxis.x,shaftAxis.z);
+  shadowPose.scale.set(.17*mesh.scale.x,1,.56*mesh.scale.y).multiplyScalar(mesh.userData.shadowSize);
+  shadowPose.updateMatrix();
+  arrowShadows.setMatrixAt(arrowShadows.count++,shadowPose.matrix);
+}
 // Project the tangent onto the screen while preserving the full feather profile.
 const arrowView=new THREE.Vector3(),arrowRight=new THREE.Vector3(),arrowUp=new THREE.Vector3();
 const arrowSight=new THREE.Vector3(),arrowDisplay=new THREE.Vector3(),arrowFrame=new THREE.Matrix4();
@@ -2183,9 +2217,7 @@ function updateArrows(dt){
     const a=arrowProjectiles[i];a.elapsed+=dt;
     if(a.elapsed<a.delay)continue;
     const point=visibleArrowPoint(a,a.elapsed,camera);
-    const derivative=new THREE.Vector3(point.dx,point.dy,point.dz);
-    a.mesh.visible=point.visible;a.mesh.position.set(point.x,point.y,point.z);
-    if(derivative.lengthSq()>0)a.mesh.userData.shaftAxis=derivative.normalize();
+    placeFlyingArrow(a.mesh,point);
     if(point.done){
       const candidates=enemyUnits.filter(s=>s.userData.alive&&s.visible);
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
@@ -4225,9 +4257,7 @@ function campaignFrame(dt){
     }
     if(mesh.userData.landingShot){delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
     const point=visibleArrowPoint(shot,Math.max(0,(clock-shot.born)/10),camera,GROUND_Y);
-    mesh.visible=point.visible;mesh.position.set(point.x,point.y,point.z);
-    const direction=new THREE.Vector3(point.dx,point.dy,point.dz);
-    if(direction.lengthSq())mesh.userData.shaftAxis=direction.normalize();
+    placeFlyingArrow(mesh,point);
   }
   for(const [id,mesh] of coop.arrows)if(!liveArrows.has(id)){battle.remove(mesh);coop.arrows.delete(id)}
   // Play the six actual Campaign poses between relay updates, including short dashes.
@@ -4742,9 +4772,13 @@ function loop(now){
   arrowView.set(0,0,1).applyQuaternion(camera.quaternion);
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
   arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
-  for(const {mesh} of arrowProjectiles)if(mesh.visible&&mesh.userData.shaftAxis)faceArrowTail(mesh);
+  arrowShadows.count=0;
+  for(const {mesh} of arrowProjectiles)drawFlyingArrow(mesh);
   for(const {mesh} of embeddedArrows)faceArrowTail(mesh);
-  if(coop)for(const mesh of coop.arrows.values())if(mesh.userData.shaftAxis)faceArrowTail(mesh);
+  if(coop)for(const mesh of coop.arrows.values()){
+    if(mesh.userData.impact)faceArrowTail(mesh);else drawFlyingArrow(mesh);
+  }
+  if(arrowShadows.count)arrowShadows.instanceMatrix.needsUpdate=true;
   updateAttackChoice();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   camera.updateMatrixWorld();

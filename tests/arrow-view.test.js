@@ -29,7 +29,9 @@ test("downscreen arrows point and travel down from release through impact",()=>{
       assert.ok(y<previous);
       assert.ok(screenY({x:p.x+p.dx*.001,y:p.y+p.dy*.001,z:p.z+p.dz*.001},camera)<y);
       assert.deepEqual([p.visible,p.done],[base.visible,base.done]);
-      assert.ok(Math.abs((p.x-shot.from.x)*p.dz-(p.z-shot.from.z)*p.dx)<1e-8);
+      // The bank is perpendicular to the camera's ground heading.
+      const along=new Vector3(p.x,p.y,p.z).sub(shot.from).dot(forward);
+      assert.ok(along>=-1e-8&&along<=8+1e-8);
       if(i===0||i===90)assert.deepEqual([p.x,p.z],[base.x,base.z]);
       if(i===0||i===90)assert.ok(Math.abs(p.y-base.y-offset)<1e-9);
       previous=y;
@@ -49,10 +51,10 @@ test("downward shots keep a raised middle and dive into the target",()=>{
     let lo=0,hi=1;
     for(let i=0;i<20;i++){
       const t=(lo+hi)/2;
-      if((sample(t).z-shot.from.z)/(shot.to.z-shot.from.z)<.5)lo=t;else hi=t;
+      if(new Vector3().copy(sample(t)).sub(shot.from).dot(forward)<4)lo=t;else hi=t;
     }
     const mid=sample(hi),end=sample(1);
-    const u=(mid.z-shot.from.z)/(shot.to.z-shot.from.z);
+    const u=new Vector3().copy(mid).sub(shot.from).dot(forward)/8;
     const ground=new Vector3().lerpVectors(shot.from,shot.to,u);
     const drop=screenY(shot.from,camera)-screenY(shot.to,camera);
     assert.ok(screenY(mid,camera)-screenY(ground,camera)>.15*drop);
@@ -80,5 +82,39 @@ test("downscreen speed follows curve strength in projected distance",()=>{
       const target=curve===0?t:curve===3?t*t*(3-2*t):t*(2-t);
       assert.ok(Math.abs(distances[j]/distances[100]-(t+(target-t)*strength/100))<.002);
     }
+  }
+});
+test("short and long downward shots gain visible depth without shifting their aim",()=>{
+  for(const range of [4,8,16])for(const side of [-1,0,1]){
+    const {camera,shot}=scene(1,side,range,6.5);
+    shot.arrowStrength=20;
+    const sample=t=>visibleArrowPoint(shot,shot.delay+t*shot.duration,camera);
+    const p=sample(.5);
+    const path=new Vector3(p.x,p.y,p.z);
+    const mesh=path.clone().lerp(camera.position,p.pull);
+    assert.ok(mesh.y>5);
+    assert.ok(camera.position.distanceTo(path)/camera.position.distanceTo(mesh)>1.35);
+    assert.ok(Math.abs(screenY(path,camera)-screenY(mesh,camera))<1e-10);
+    assert.ok(screenY(mesh,camera)>screenY(new Vector3(p.shadowX,0,p.shadowZ),camera));
+    for(const t of [0,1]){
+      assert.equal(sample(t).pull,undefined);
+      assert.equal(sample(t).shadowX,undefined);
+    }
+    shot.arc=0;
+    assert.equal(sample(.5).pull,undefined);
+  }
+});
+test("head-on arcs visibly bow at both ranges and settle on the selected target",()=>{
+  for(const range of [4,12]){
+    const {camera,shot}=scene(1,0,range,6.5);
+    shot.from.set(0,.7,0);
+    shot.to.copy(forward).multiplyScalar(range);
+    shot.to.y=.45;
+    shot.arrowStrength=20;
+    timeArrow(shot,21.5);
+    const sample=t=>new Vector3().copy(visibleArrowPoint(shot,shot.delay+shot.duration*t,camera)).project(camera);
+    const height=sample(0).y-sample(1).y;
+    assert.ok(Math.abs(sample(.35).x)*camera.aspect>.08*height);
+    assert.ok(Math.abs(sample(0).x)<1e-8&&Math.abs(sample(1).x)<1e-8);
   }
 });

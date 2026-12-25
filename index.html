@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=f79df7fe0d94">
+  <link rel="stylesheet" href="./styles.css?v=d71c675ce100">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -146,7 +146,28 @@
     <aside id="editor-panel" class="editor-panel hidden" aria-label="Game editor">
       <div class="editor-header"><div><span class="editor-eyebrow">HORDE / EDITOR</span><h2>Game editor</h2></div><button id="editor-close" class="editor-close" aria-label="Close editor">×</button></div>
       <p class="editor-intro">Choose a section to adjust the game.</p>
-      <div class="editor-groups"><details class="editor-group" name="editor-sections"><summary>General settings</summary><div class="editor-content"><h3>General settings</h3>
+      <div class="editor-groups">
+<details class="editor-group" id="settings-management" name="editor-sections">
+  <summary>Settings management</summary>
+  <div class="settings-stack">
+    <strong class="settings-caption">On this device</strong>
+    <button type="button" id="settings-save">Save locally</button>
+    <button type="button" id="settings-draft">Load local draft</button>
+    <small role="status" id="settings-local-status"></small>
+    <div class="settings-release">
+      <strong class="settings-caption">All players</strong>
+      <strong id="settings-version"></strong>
+      <small id="settings-date"></small>
+    </div>
+    <button type="button" id="settings-load">Load published settings</button>
+    <label class="editor-toggle" for="settings-layout">Include level layout<input id="settings-layout" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
+    <small>Include placed objects, lighting and current spawn positions.</small>
+    <button type="button" id="settings-publish" disabled>Publish globally</button>
+    <button type="button" id="settings-restore" disabled>Restore previous version</button>
+    <small id="settings-status" role="status">Publishing and restoring require an admin key.</small>
+  </div>
+</details>
+<details class="editor-group" name="editor-sections"><summary>General settings</summary><div class="editor-content"><h3>General settings</h3>
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Match settings</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-general-match"><summary>Multiplayer</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-multiplayer-horde-count"><span>Hordes per match</span><output id="editor-multiplayer-horde-count-value"></output></label><input type="range" id="editor-multiplayer-horde-count" min="2" max="10" step="1"><p class="editor-help">Total human and AI hordes in a match.</p></div></details><details class="editor-subgroup" name="editor-general-match"><summary>Time</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-round-seconds"><span>Round duration</span><output id="editor-round-seconds-value"></output></label><input type="range" id="editor-round-seconds" min="5" max="3600" step="5"><p class="editor-help">Minutes and seconds. Pausing and editing stop the countdown.</p></div></details></div></details>
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Spawning</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-general-spawning"><summary>Counts</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-horde-count"><span>EN horde count</span><output id="editor-horde-count-value"></output></label><input id="editor-horde-count" type="range" min="1" max="12" step="1"><p class="editor-help">Target number of enemy hordes.</p><label class="editor-control" for="editor-counts-en-min"><span>Soldiers per EN horde</span><output id="editor-counts-en-value"></output></label><div class="pulse-range" id="editor-counts-en-range"><input aria-label="Minimum soldiers per EN horde" id="editor-counts-en-min" type="range" min="0" max="20" step="1"><input aria-label="Maximum soldiers per EN horde" id="editor-counts-en-max" type="range" min="0" max="20" step="1"></div><p class="editor-help">A zero roll skips that spawn attempt.</p><label class="editor-control" for="editor-counts-ch-soldier-count"><span>Starting CH soldiers</span><output id="editor-counts-ch-soldier-count-value"></output></label><input id="editor-counts-ch-soldier-count" type="range" min="1" max="40" step="1"><p class="editor-help">Soldiers at start and after defeat.</p><label class="editor-control" for="editor-counts-health-count"><span>Health pickups</span><output id="editor-counts-health-count-value"></output></label><input id="editor-counts-health-count" type="range" min="0" max="10" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-shield-count"><span>Shield pickups</span><output id="editor-counts-shield-count-value"></output></label><input id="editor-counts-shield-count" type="range" min="0" max="10" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-invincible-count"><span>Invincibility pickups</span><output id="editor-counts-invincible-count-value"></output></label><input id="editor-counts-invincible-count" type="range" min="0" max="10" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-refill-count"><span>Arrow refills</span><output id="editor-counts-refill-count-value"></output></label><input id="editor-counts-refill-count" type="range" min="0" max="10" step="1"><label class="editor-control" for="editor-counts-energy-count"><span>Speed drinks</span><output id="editor-counts-energy-count-value"></output></label><input id="editor-counts-energy-count" type="range" min="0" max="10" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-bomb-count"><span>Bombs</span><output id="editor-counts-bomb-count-value"></output></label><input id="editor-counts-bomb-count" type="range" min="0" max="10" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-square-count"><span>Square loot boxes</span><output id="editor-counts-square-count-value"></output></label><input id="editor-counts-square-count" type="range" min="0" max="12" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-tall-count"><span>Tall loot boxes</span><output id="editor-counts-tall-count-value"></output></label><input id="editor-counts-tall-count" type="range" min="0" max="12" step="1"><p class="editor-help">Minimum number in the level.</p><label class="editor-control" for="editor-counts-crate-count"><span>Vented loot crates</span><output id="editor-counts-crate-count-value"></output></label><input id="editor-counts-crate-count" type="range" min="0" max="12" step="1"><p class="editor-help">Minimum number in the level.</p></div></details><details class="editor-subgroup" name="editor-general-spawning"><summary>Hordes</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-spawn-separation"><span>Spawn separation</span><output id="editor-spawn-separation-value"></output></label><input id="editor-spawn-separation" type="range" min="0" max="50" step="1"><p class="editor-help">Minimum distance between new enemy hordes. Extra spacing prevents immediate combat.</p></div></details></div></details>
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Level appearance</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-general-level"><summary>Camera</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-zoom"><span>Camera zoom</span><output id="editor-zoom-value"></output></label><input id="editor-zoom" type="range" min=".35" max="1.5" step=".01"><p class="editor-help">Adjust the battlefield view.</p><label class="editor-control" for="editor-camera-offset"><span>Vertical camera offset</span><output id="editor-camera-offset-value"></output></label><input id="editor-camera-offset" type="range" min="-.3" max=".3" step=".01"><p class="editor-help">Positive values show CH higher on the screen.</p></div></details><details class="editor-subgroup" name="editor-general-level"><summary>Floor and grid</summary>
@@ -349,6 +370,16 @@
     </dl>
     <div class="end-actions"><button id="retry" class="primary"></button><button id="end-home" class="primary">Home</button></div>
   </section>
+  <dialog id="settings-confirm" aria-labelledby="settings-question" aria-describedby="settings-scope">
+    <form id="settings-form" class="settings-stack">
+      <strong id="settings-question"></strong>
+      <small id="settings-scope"></small>
+      <label for="settings-admin-key">Admin key</label>
+      <input type="password" id="settings-admin-key" required autocomplete="off" autocapitalize="none" spellcheck="false">
+      <small id="settings-failure" role="alert" class="problem"></small>
+      <div><button type="button" id="settings-cancel">Cancel</button><button type="submit" id="settings-submit">Publish</button></div>
+    </form>
+  </dialog>
   <div id="dev"></div>
   <script>
     // Keep recovery independent of the game module graph. A missing module
@@ -383,7 +414,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=61252973db88").then(function () {
+      import("./game.js?v=697d37ccff54").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

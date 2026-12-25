@@ -37,12 +37,12 @@ function heroTile(profile,preview){
   return tile;
 }
 
-export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10) {
+export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10,releaseVersion=0) {
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
   const pages={home:"begin",play:"open-hordes",room:"campaign-match"};
   let selected=profileFor(progress.choice),view="home";
-  const room=initMatch(()=>progress.choice,launch,getMatchCapacity);
+  const room=initMatch(()=>progress.choice,launch,getMatchCapacity,releaseVersion);
   for(const profile of hordeProfiles){
     const values=heroValues(settings,profile.id);
     Object.assign(profile,{tint:values.chHorde1Color,secondary:values.chHorde1SecondaryColor,
@@ -190,7 +190,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   });
 }
 
-function initMatch(getHero,launch,getMatchCapacity){
+function initMatch(getHero,launch,getMatchCapacity,releaseVersion){
   const options=byId("match-options"),search=byId("match-search"),cancel=byId("cancel-match");
   const title=byId("room-title"),note=byId("match-note"),status=byId("match-status");
   let current=null;
@@ -218,7 +218,10 @@ function initMatch(getHero,launch,getMatchCapacity){
       const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),3500);
       try{
         const res=await fetch("./quick-match.php",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({mode,token,hero,capacity:cap,action,...extra}),signal:ctrl.signal,keepalive:action==="leave"});
+          body:JSON.stringify({mode,token,hero,releaseVersion,capacity:cap,action,...extra}),signal:ctrl.signal,keepalive:action==="leave"});
+        if(res.status===409 && action==="queue" && s===current){
+          clear(s);location.reload();
+        }
         if(!res.ok)throw Error("Queue unavailable");
         const data=await res.json();
         if(!Array.isArray(data.players))throw Error("Invalid queue");

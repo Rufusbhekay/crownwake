@@ -1,8 +1,9 @@
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
 import {campaignMatch} from "./campaign-match.js?v=21c15d3db5e9";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=09f92eced72c";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -11,8 +12,8 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=2c680274e653";
-import "./editor-icons.js?v=3ba241cfa540";
+import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=649599b79ae3";
+import "./editor-icons.js?v=c8b085cfcef9";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
@@ -251,25 +252,29 @@ async function startupAsset(load){
   try{return await load(controller.signal)}
   finally{clearTimeout(timer)}
 }
-let localLevel={},bundledLevel=null,levelScene=null;
-try{localLevel=readLocalLevel(localStorage)}catch{console.warn("Browser storage unavailable")}
+const source=editorSource();
+const [release,originalLevel]=await Promise.all([
+  startupAsset(signal=>loadRelease(checkLevel,signal)),
+  startupAsset(signal=>defaultLevel(checkLevel,signal)).catch(error=>{console.warn("Could not open level",error);return null})
+]);
+const bundledLevel=release.level??originalLevel;
+let localLevel={},levelScene=null;
+if(useLocalLevel(release,source)){
+  try{localLevel=readLocalLevel(localStorage)}catch{console.warn("Browser storage unavailable")}
+}
 if(localLevel.scene){
   try{
     const scene=JSON.parse(localLevel.scene);
     if(validScene(scene))levelScene=scene;
   }catch{console.warn("Ignoring unreadable saved scene")}
 }
-{
-  try{bundledLevel=await startupAsset(signal=>defaultLevel(checkLevel,signal))}
-  catch(error){console.warn("Could not open level",error)}
-  levelScene??=bundledLevel?.scene;
-}
+levelScene??=bundledLevel?.scene;
 let savedEditorSettings;
 try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"null"))}catch{}
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
-initHordeMenu(savedEditorSettings,startMultiplayer,()=>savedEditorSettings.multiplayerHordeCount??10);
+initHordeMenu(savedEditorSettings,startMultiplayer,()=>bundledLevel?.settings.multiplayerHordeCount??10,release.version);
 const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},
@@ -573,7 +578,6 @@ $("model-import-file").onchange=async event=>{
   finally{button.disabled=false;event.target.value=""}
 };
 addEventListener("beforeunload",()=>importedModelUrls.forEach(url=>URL.revokeObjectURL(url)));
-const levelReady=loadImportedModels();
 
 const MODEL_SPECS = {
   playerServant: ["./Models/CH_Servant.glb", 1.22],
@@ -2748,6 +2752,8 @@ async function resolveCustomModels(records){
   }
 }
 function savePlacedModels(){
+  // Pickup and destruction events in a public game must not edit a private draft.
+  if((release.version||source==="published") && mode!=="editor")return;
   if(!lootModelsReady||missingPlacements)return;
   try{localStorage.setItem("crownwake.placedModels",JSON.stringify(placedRecords()))}
   catch{$("model-import-status").textContent="The model was placed, but its position could not be saved."}
@@ -3310,13 +3316,28 @@ $("editor-simulation").onclick=()=>{
   if(debugActive){debugActive=false;$("debug-panel").classList.add("hidden");closeEditor();return}
   debugActive=true;editorPreviousMode="playing";closeEditor(true);updateDebugPanel();
 };
+// Restore placements after the GLTF loader and template cache are initialised.
+const levelReady=loadImportedModels();
 const spawnPoint=({x,z})=>({x,z});
+function editorSnapshot(includeLayout=true){
+  if(includeLayout && (!lootModelsReady||missingPlacements))throw Error("Wait for placed objects to load or restore any missing GLB files.");
+  return {format:"crownwake-level",version:1,settings:currentEditorSettings(),
+    models:includeLayout?placedRecords():[],
+    scene:includeLayout?{player:spawnPoint(playerCenter()),enemies:enemyHordes.map(h=>spawnPoint(h.position)),sky:skyLight.intensity,sun:sun.intensity}:bundledLevel?.scene};
+}
 wireLevelFiles({
   ready:levelReady,validate:checkLevel,checkAssets:resolveCustomModels,
-  snapshot:()=>{
-    if(missingPlacements)throw new Error("Some placed models failed to load. Restore the missing GLB files and refresh before exporting.");
-    return {format:"crownwake-level",version:1,settings:currentEditorSettings(),models:placedRecords(),
-    scene:{player:spawnPoint(playerCenter()),enemies:enemyHordes.map(h=>spawnPoint(h.position)),sky:skyLight.intensity,sun:sun.intensity}};
+  snapshot:editorSnapshot,onImported:()=>reopenSettings("draft")
+});
+wireSettings({
+  release,source,ready:levelReady,validate:checkLevel,
+  snapshot:includeLayout=>checkLevel(editorSnapshot(includeLayout)),
+  save:()=>{
+    const settings=loadEditorSettings(currentEditorSettings());
+    if(!settings)throw Error("Check the editor values before saving.");
+    localStorage.setItem(editorSettingsKey,JSON.stringify(settings));
+    savedEditorSettings=settings;
+    savePlacedModels();
   }
 });
 const editorSlotsKey="crownwake.editorSlots";
@@ -4334,16 +4355,34 @@ function start(){
   updateClock(0);
   mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
 
-$("training").onclick=()=>{start();openEditor();$("editor-live-preview").click()};
-$("begin").onclick=start;
+let checkingRelease=false;
+async function beginRound(training){
+  if(checkingRelease||mode!=="title")return;
+  checkingRelease=true;
+  try{
+    if(await newReleaseAvailable(release.version)){
+      sessionStorage.setItem("crownwake.restart",training?"training":"1");
+      location.reload();
+      return;
+    }
+  }catch{ /* Private browsing may block session storage. */ }
+  finally{checkingRelease=false}
+  if(mode!=="title")return;
+  start();
+  if(training){openEditor();$("editor-live-preview").click()}
+}
+$("training").onclick=()=>beginRound(true);
+$("begin").onclick=()=>beginRound(false);
 $("retry").onclick=()=>$("restart").click();
 $("game-home").onclick=$("end-home").onclick=()=>location.reload();
 const lootIndicators=new Map();
-try{
-  if(sessionStorage.getItem("crownwake.restart")==="1"){
-    sessionStorage.removeItem("crownwake.restart");start();
-  }
-}catch{}
+let restart;
+try{restart=sessionStorage.getItem("crownwake.restart");sessionStorage.removeItem("crownwake.restart")}catch{}
+if(source||restart==="1"||restart==="training"){
+  start();
+  if(source||restart==="training")openEditor();
+  if(!source&&restart==="training")$("editor-live-preview").click();
+}
 
 function hasActiveDuels(){
   return followers.some(soldier=>soldier.userData.alive&&soldier.userData.lockedTarget?.userData.alive);

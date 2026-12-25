@@ -12,7 +12,17 @@ $hero=$data['hero'] ?? 0;
 if (!in_array($mode,['campaign','gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
     || !in_array($op,['queue','sync','leave'],true) || !is_int($hero) || $hero<1 || $hero>40) failMatch(400);
 $level=json_decode(@file_get_contents(__DIR__.'/levels/current-level.json'),true);
-$requested=$data['capacity']??null;
+// Only match players on the same published rules. Keep active rooms pinned.
+$revision=$data['releaseVersion']??0;
+if (!is_int($revision) || $revision<0) failMatch(400);
+if ($op==='queue') {
+    require_once __DIR__.'/published-settings.php';
+    $private=hordePrivatePath();
+    $release=$private?hordeRelease($private):null;
+    if ($revision!==($release['version']??0)) failMatch(409);
+    $level=$release['level']??$level;
+}
+$requested=$revision?null:($data['capacity']??null);
 $configured=is_int($requested)&&$requested>=2&&$requested<=10?$requested:($level['settings']['multiplayerHordeCount']??10);
 $cap=$mode==='campaign'?(is_int($configured)&&$configured>=2&&$configured<=10?$configured:10):($mode==='gem'?6:10);
 $dir=sys_get_temp_dir().'/horde-count-v2-'.sha1(__DIR__);
@@ -44,14 +54,14 @@ foreach($rooms as $i=>&$q){
         unset($rooms[$i]);continue;
     }
     if(isset($q['players'][$key])) $id=$i;
-    if(!$q['start'] && count($q['players'])+$q['ai']<$q['cap']) $open=$i;
+    if(($q['revision']??0)===$revision && !$q['start'] && count($q['players'])+$q['ai']<$q['cap']) $open=$i;
 }
 unset($q);
 if($id===null && $op==='queue'){
     if($open===null){
         if(count($rooms)>=64) failMatch(503);
         $second=$now+random_int(22000,23800);
-        $rooms[]=['cap'=>$cap,'ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+($mode==='campaign'?25000:29000),'start'=>0,'players'=>[],'moves'=>[]];
+        $rooms[]=['revision'=>$revision,'cap'=>$cap,'ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+($mode==='campaign'?25000:29000),'start'=>0,'players'=>[],'moves'=>[]];
         $open=array_key_last($rooms);
     }
     $id=$open;

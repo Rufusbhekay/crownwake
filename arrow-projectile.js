@@ -64,3 +64,11 @@ export function arrowPoint(shot,elapsed){
     visible:elapsed>=shot.delay,done:t>=1
   };
 }
+
+// Anchor the four cells on each axis to the nearest grid intersection.
+export function blockedArrowTile(point,origin,cell){
+  return ["x","z"].every(axis=>{
+    const offset=Math.floor(point[axis]/cell)-Math.round(origin[axis]/cell);
+    return offset>=-2&&offset<2;
+  });
+}

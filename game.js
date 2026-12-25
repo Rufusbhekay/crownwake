@@ -1,7 +1,7 @@
-import {startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=01f31da85c99";
+import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=0bc21b77ed1d";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
-import {campaignMatch} from "./campaign-match.js?v=8e534a3268c3";
+import {campaignMatch} from "./campaign-match.js?v=76791c327a27";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -856,12 +856,42 @@ function showDestinationMarker(id,point,cross=false,seconds=0){
   clearDestinationMarker(id);
   const material=new THREE.MeshBasicMaterial({map:cross?crossTexture:destinationTexture,color:blueprints.destinationMarkerColor,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
   const marker=new THREE.Mesh(destinationGeometry,material);
-  marker.position.set((Math.floor(point.x/floorCellSize)+.5)*floorCellSize,.06,(Math.floor(point.z/floorCellSize)+.5)*floorCellSize);marker.scale.setScalar(floorCellSize*(cross?Math.min(1,blueprints.destinationMarkerSize/1.4):blueprints.destinationMarkerSize/1.4));
+  snapTile(marker.position,point);marker.scale.setScalar(floorCellSize*(cross?Math.min(1,blueprints.destinationMarkerSize/1.4):blueprints.destinationMarkerSize/1.4));
   if(seconds)marker.userData.expiresAt=performance.now()+seconds*1000;
   marker.renderOrder=40;marker.raycast=()=>{};marker.userData.destination=point.clone();
   destinationMarkers.set(id,marker);battle.add(marker);
 }
+// Reuse a single translucent preview, separate from the committed shot.
+const arrowHover=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
+  map:crossTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide
+}));
+arrowHover.visible=false;
+arrowHover.renderOrder=41;
+arrowHover.raycast=()=>{};
+battle.add(arrowHover);
+let aimPointer=null,blockedTapUntil=0;
+function updateArrowHover(){
+  arrowHover.visible=false;
+  if(!arrowMode||!canUseArrowMode())return;
+  if(!aimPointer&&performance.now()>=blockedTapUntil)return;
+  if(aimPointer){
+    const point=editorGroundPoint(aimPointer);
+    if(!point)return;
+    snapTile(arrowHover.position,point);
+  }
+  const blocked=blockedArrowTile(arrowHover.position,playerCenter(),floorCellSize);
+  if(!aimPointer&&!blocked)return;
+  arrowHover.visible=true;
+  arrowHover.material.color.setHex(blocked?0xff2727:blueprints.destinationMarkerColor);
+  arrowHover.material.opacity=blocked?.95:.5;
+  arrowHover.scale.setScalar(.82*floorCellSize*Math.min(1,blueprints.destinationMarkerSize/1.4));
+}
+function snapTile(out,p){
+  const mid=value=>(Math.floor(value/floorCellSize)+.5)*floorCellSize;
+  return out.set(mid(p.x),.06,mid(p.z));
+}
 function updateDestinationMarkers(){
+  updateArrowHover();
   for(const [id,marker] of destinationMarkers){
     if(marker.userData.expiresAt){
       if(performance.now()>=marker.userData.expiresAt)clearDestinationMarker(id);
@@ -2021,13 +2051,19 @@ function moveToGround(point){
 $("attack-choice-arrow").onclick=()=>{
   if(!canUseArrowMode())return;
   arrowMode=!arrowMode;
+  aimPointer=null;blockedTapUntil=0;
   clearDestinationMarker("aim");
   updateAttackChoice();
 };
 function shootTile(point){
   if(!point||!canUseArrowMode()||!volleysLeft())return;
-  const center=point.clone();
-  for(const axis of ["x","z"])center[axis]=(Math.floor(center[axis]/floorCellSize)+.5)*floorCellSize;
+  if(blockedArrowTile(point,playerCenter(),floorCellSize)){
+    snapTile(arrowHover.position,point);
+    blockedTapUntil=performance.now()+650;
+    return;
+  }
+  const center=snapTile(point.clone(),point);
+  center.y=point.y;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));
   arrowMode=false;
   updateAttackChoice();
@@ -2890,9 +2926,13 @@ canvas.addEventListener("wheel",event=>{
   zoomBattlefield(Math.exp(-event.deltaY*units*.001));
 },{passive:false});
 canvas.addEventListener("pointermove",event=>{
-  if(event.pointerType!=="touch")hoverTacticalGrid(event);
+  if(event.pointerType==="touch"){aimPointer=null;return}
+  if(arrowMode){
+    aimPointer={clientX:event.clientX,clientY:event.clientY};
+    setHoveredLoot(null);setHoveredEnemy(null);
+  }else hoverTacticalGrid(event);
 });
-canvas.addEventListener("pointerleave",()=>{setHoveredLoot(null);setHoveredEnemy(null)});
+canvas.addEventListener("pointerleave",()=>{aimPointer=null;setHoveredLoot(null);setHoveredEnemy(null)});
 const actionIcons={
   home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',
   pause:'<path d="M8 5h3v14H8zM14 5h3v14h-3z"/>',

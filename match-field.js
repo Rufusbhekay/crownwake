@@ -1,6 +1,6 @@
 import {arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=40be5cf2efaf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=06fd9caa1b22";
+import {matchSoldiers} from "./match-soldiers.js?v=02b89541e61e";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";

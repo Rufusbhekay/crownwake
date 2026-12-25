@@ -7,6 +7,7 @@ import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
+import {clampToMap,multiplayerBounds} from "./map-window.js?v=48189ff8cf84";
 export function matchSoldiers(game,rand,breakBox,remove,burst){
   const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
   const point=p=>new Vector3(p.x/10,0,p.z/10);
@@ -134,6 +135,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
       companies.forEach((c,i)=>{if(later[i].length)sim.assignEngagements(c.soldiers,later[i])});
       for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
       sim.collide(idle);
+      for(const actor of active)clampToMap(actor.position,multiplayerBounds);
       interact(soldiers,ctx.totalTime);
       for(const a of active){
         const d=a.userData,samples=a.record.motion,k=(frame+1)*4;

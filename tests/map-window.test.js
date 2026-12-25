@@ -100,3 +100,16 @@ test("moving CH gets hidden items on all four sides, with fallback when blocked"
     assert.equal(chooseItemSpawn(center,bounds,angle,[],random,()=>false),null);
   }
 });
+
+import { edgeFocus, multiplayerBounds } from "../map-window.js";
+test("camera holds at each edge and follows again on return",()=>{
+  for(const axis of ["x","z"])for(const sign of [-1,1]){
+    const point=n=>({x:0,z:0,[axis]:sign*n});
+    const focus=n=>edgeFocus(point(n),multiplayerBounds,.5,2)[axis];
+    assert.equal(clampToMap(point(60),multiplayerBounds)[axis],45*sign);
+    assert.equal(focus(45),focus(40));
+    assert.equal(focus(30),sign*30);
+    assert.equal(focus(45),35.8*sign);
+  }
+  assert.deepEqual(edgeFocus({x:45,z:-45},multiplayerBounds,.5,2),{x:35.8,z:-35.8});
+});

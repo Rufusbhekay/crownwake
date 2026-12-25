@@ -1,7 +1,7 @@
 import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=40be5cf2efaf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=44ebf0de2a63";
+import {campaignMatch} from "./campaign-match.js?v=202c141bda3e";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -16,7 +16,7 @@ import "./editor-icons.js?v=3ba241cfa540";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
-import { TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=afee91e12e4c";
+import { arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=48189ff8cf84";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=e73abd9ba65d";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=f535000e2736";
@@ -865,7 +865,9 @@ function clearTacticalSelection(){
 function selectCompany(companyId){
   selectedCompanyId=companyId;lastCommandCompanyId=companyId;commandHoverCell=null;refreshCommandGrid();updateDivideControl();synthTone(410,.12,"sine",.018);
 }
+function campaignBounds(inset=0){return mapBounds(arenaOrigin,mapSize,inset)}
 function issueCompanyOrder(point,pickup=false,direct=false){
+  if(direct&&!pickup)point=clampToMap(point.clone(),campaignBounds());
   if(selectedCompanyId===null)return false;
   const lootOrder=!!companyAnchors.get(selectedCompanyId)?.lootTarget?.userData.alive;
   const cell=lootOrder||pickup||direct?{x:point.x,z:point.z}:snapTacticalCell(point,COMMAND_CELL,COMMAND_GRID_OFFSET);
@@ -951,7 +953,7 @@ function waveSpawnIsVisible(point){
   return visible;
 }
 function offscreenWaveSpawn(baseAngle,avoid=[]){
-  const center=playerCenter(),bounds=mapBounds(center,mapSize,Math.max(ITEM_MARGIN,EN_ROAM_RADIUS));
+  const center=playerCenter(),bounds=campaignBounds(Math.max(ITEM_MARGIN,EN_ROAM_RADIUS));
   const minimumDistance=Math.max(28,EN_DETECTION_RADIUS+CH_ROAM_RADIUS+EN_ROAM_RADIUS+4,CH_ATTACK_RADIUS+CH_ROAM_RADIUS+EN_ROAM_RADIUS+4);
   const minGap=Math.max(spawnSeparation,EN_DETECTION_RADIUS+2*EN_ROAM_RADIUS+4);
   return chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible:waveSpawnIsVisible});
@@ -1484,7 +1486,7 @@ function updateBattle(dt){
     soldier.userData.hordeTravel=true;
     moveSoldier(soldier,livingEnemies,objective.position.clone(),1.8,dt);
   }
-  const roamCenter=playerCenter(),roamBounds=mapBounds(roamCenter,mapSize,EN_ROAM_RADIUS);
+  const roamCenter=arenaOrigin,roamBounds=mapBounds(roamCenter,mapSize,EN_ROAM_RADIUS);
   const searchBounds=mapBounds(roamCenter,mapSize);
   const searchSignals=signals.filter(signal=>insideMap(signal.position,searchBounds));
   for(const horde of [...enemyHordes]){
@@ -1669,6 +1671,8 @@ function updateBattle(dt){
     updateHordeRings(horde,detectionCenter,soldiers.length>0);
   }
   collide(idleSoldiers);
+  for(const soldier of livingAllies)clampToMap(soldier.position,searchBounds);
+  for(const soldier of livingEnemies)clampToMap(soldier.position,searchBounds);
   updateBombs(livingAllies,livingEnemies);
   updateHealthPickups(livingAllies,livingEnemies);
   updateShieldPickups(livingAllies.concat(livingEnemies));
@@ -2013,6 +2017,7 @@ function pointerWorld(e){
     const target=directLoot??clickedActor??pickInteractiveLoot(rect,e.pointerType);
     const point=target?.position??editorGroundPoint(e);
     if(point){
+      if(!target)clampToMap(point,multiplayerBounds);
       const move=[point.x,point.z].map(n=>Math.max(-450,Math.min(450,Math.round(n*10))));
       if(!target)showDestinationMarker(0,point);else clearDestinationMarker(0);
       if(coop.solo||coop.session.players.length===1)coop.moves.push([coop.game.tick+1,coop.session.me,...move]);
@@ -2233,7 +2238,7 @@ function hasSpawnClearance(point,key,spacing,ignore){
   });
 }
 function recycleDistantItems(){
-  const bounds=mapBounds(playerCenter(),mapSize);
+  const bounds=campaignBounds();
   for(let i=placedModels.length-1;i>=0;i--){
     const model=placedModels[i],data=model.userData;
     if(!data.ambientSpawn||insideMap(model.position,bounds)||waveSpawnIsVisible(model.position))continue;
@@ -2243,7 +2248,7 @@ function recycleDistantItems(){
   }
 }
 function findItemSpawnPoint(key,spacing){
-  const center=playerCenter(),bounds=mapBounds(center,mapSize,ITEM_MARGIN);
+  const center=playerCenter(),bounds=campaignBounds(ITEM_MARGIN);
   const occupied=placedModels.filter(m=>m.userData.ambientSpawn).map(m=>m.position);
   for(const state of spawnStates)if(state.pendingPoint)occupied.push(state.pendingPoint);
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
@@ -2276,7 +2281,7 @@ function updateItemSpawns(state){
     // Recheck positions and the requested count after the model finishes loading.
     const center=playerCenter();
     const current=placedModels.filter(other=>spawnCategory(other.userData)===key).length;
-    if(current>blueprints[setting]||!insideMap(point,mapBounds(center,mapSize,ITEM_MARGIN))||waveSpawnIsVisible(point)||point.distanceToSquared(center)<25**2||
+    if(current>blueprints[setting]||!insideMap(point,campaignBounds(ITEM_MARGIN))||waveSpawnIsVisible(point)||point.distanceToSquared(center)<25**2||
        !hasSpawnClearance(point,key,spacing,model)){
       removePickup(model);state.retryAt=totalTime+1;return;
     }
@@ -4342,7 +4347,8 @@ function loop(now){
     const focusEase=1-Math.pow(.006,frame);
     const myHorde=coop?.game.units[coop.session.me];
     const watched=coop&&!myHorde?.hp?coop.game.units.find(u=>u.hp&&!u.left):null;
-    gameplayCameraFocus.lerp(watched?new THREE.Vector3(watched.x/10,GROUND_Y,watched.z/10):playerCenter(),focusEase);
+    const tracked=watched?new THREE.Vector3(watched.x/10,GROUND_Y,watched.z/10):playerCenter().clone();
+    gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom*camera.zoom,camera.aspect),focusEase);
     focus=gameplayCameraFocus;
     desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }

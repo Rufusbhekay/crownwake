@@ -4,7 +4,15 @@ import { chooseHiddenSpawn, hiddenWaveSpawn } from "./sim-runtime-20260724g.js?v
 export const TILE_SIZE=18;
 export const ITEM_MARGIN=4;
 
-// Only rendering snaps to tile boundaries. Gameplay follows the living CH center.
+export const arenaOrigin={x:0,z:0};
+export const multiplayerBounds=mapBounds(arenaOrigin,5);
+
+// The final stretch belongs to the soldiers. Limit the inset on narrow or zoomed views.
+export function edgeFocus(point,bounds,zoom,aspect){
+  const inset=Math.min(10,4.6*Math.min(1,aspect)/zoom);
+  return clampToMap(point,{minX:bounds.minX+inset,maxX:bounds.maxX-inset,
+    minZ:bounds.minZ+inset,maxZ:bounds.maxZ-inset});
+}
 export function mapBounds(center,mapSize,inset=0){
   const half=mapSize*TILE_SIZE/2-inset;
   return {minX:center.x-half,maxX:center.x+half,minZ:center.z-half,maxZ:center.z+half};
@@ -23,12 +31,12 @@ export function chooseItemSpawn(center,bounds,rightAngle,occupied,random,allowed
     sides[(Math.round(angle/quarter)+4)%4].count++;
   }
   sides.sort((a,b)=>a.count-b.count||a.tie-b.tie);
-  const half=bounds.maxX-center.x;
   for(const {i} of sides){
     for(let j=0;j<60;j++){
       const angle=rightAngle+(i+random()-.5)*quarter;
       const x=Math.cos(angle),z=Math.sin(angle);
-      const limit=half/Math.max(Math.abs(x),Math.abs(z));
+      const limit=Math.min(x===0?Infinity:((x>0?bounds.maxX:bounds.minX)-center.x)/x,
+        z===0?Infinity:((z>0?bounds.maxZ:bounds.minZ)-center.z)/z);
       if(limit<25)continue;
       const distance=25+random()*(limit-25);
       const point=new THREE.Vector3(center.x+x*distance,center.y,center.z+z*distance);
@@ -82,7 +90,7 @@ export function addVisibleFloor(keys,camera){
 
 // Search from CH outward, while keeping visibility and spacing constraints on every pass.
 export function chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible}){
-  const half=bounds.maxX-center.x;
+  const half=Math.max(bounds.maxX-center.x,center.x-bounds.minX,bounds.maxZ-center.z,center.z-bounds.minZ);
   const free=candidate=>insideMap(candidate,bounds)&&avoid.every(point=>
     Math.hypot(candidate.x-point.x,candidate.z-point.z)>=minGap);
   // Subtracting a fractional CH position can round a 28-unit candidate down

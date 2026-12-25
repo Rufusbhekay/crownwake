@@ -250,3 +250,18 @@ test("missed arrows stay at the landing point, expire and cause no damage",()=>{
   }
   assert.equal(game.embeddedArrows.length,0);
 });
+
+test("ground shots keep their aim and direct melee uses the requested opponent",()=>{
+  const cfg={chSoldierCount:3,arrowSpread:0,arrowStagger:0};
+  const game=campaignMatch([1,1],123,cfg);
+  const moves=[[1,0,30,100,2,0],[30,0,0,0,3,1],[31,0,120,0,4,0]];
+  game.advance(1,moves);
+  assert.equal(game.arrows.length,3);
+  assert.ok(game.arrows.every(a=>a.to.x===3&&a.to.z===10));
+  game.advance(29,moves);
+  assert.equal(game.embeddedArrows.length,3);
+  game.advance(30,moves);
+  assert.equal(game.units[0].target,game.units[1]);
+  game.advance(31,moves);
+  assert.deepEqual(game.units[0].target,{x:120,z:0});
+});

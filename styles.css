@@ -170,7 +170,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 #attack-choice{position:fixed;z-index:45;display:flex;gap:0;transform:translate(-50%,-100%);pointer-events:auto}
 #attack-choice[hidden]{display:none}
 #attack-choice button{width:52px;height:52px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:#214640;cursor:pointer;touch-action:manipulation}
-#attack-choice-melee{--icon-offset:10px}
+#attack-choice-move{--icon-offset:10px}
 #attack-choice-arrow{--icon-offset:-10px}
 #attack-choice button::before,#attack-choice svg{transform:translateX(var(--icon-offset))}
 #attack-choice button::before{content:"";grid-area:1/1;width:25.2px;height:25.2px;box-sizing:border-box;border:1px solid #b5c8bc;border-radius:5px;background:#fff9e9;box-shadow:0 2px 5px #0005}

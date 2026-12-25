@@ -1,6 +1,6 @@
 import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5fe89351a155";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=b71fdbfd0874";
+import {matchSoldiers} from "./match-soldiers.js?v=0f48581681ce";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
@@ -164,16 +164,26 @@ export function setupField(game,gems,matchSeed){
     for(const [,i,x,z,kind,targetId] of moves){
       const u=units[i];
       if(!u)continue;
-      if(kind===1&&game.campaign){
-        const target=units[targetId];
-        if(!u.bot&&u.hp&&target&&target!==u&&target.hp){
+      // 1 legacy targeted volley, 2 ground volley, 3 melee, 4 explicit move.
+      if(game.campaign&&kind===3){
+        const enemy=units[targetId];
+        if(!u.bot&&u.hp&&enemy?.hp&&enemy!==u)u.target=enemy;
+        continue;
+      }
+      if(game.campaign&&kind===4){
+        if(!u.bot&&u.hp)u.target={x,z};
+        continue;
+      }
+      if((kind===1||kind===2)&&game.campaign){
+        const target=kind===2?null:units[targetId];
+        if(!u.bot&&u.hp&&(kind===2||target&&target!==u&&target.hp)){
           u.target=null;
           for(const shooter of u.members){
-            const targetSoldier=target.members[Math.floor(random()*target.members.length)];if(!targetSoldier)continue;
+            const targetSoldier=kind===2?{x,z}:target.members[Math.floor(random()*target.members.length)];if(!targetSoldier)continue;
             const angle=random()*Math.PI*2,spread=Math.sqrt(random())*cfg.arrowSpread;
             const from={x:shooter.x/10,y:.7,z:shooter.z/10};
             const to={x:targetSoldier.x/10+Math.cos(angle)*spread,y:.45,z:targetSoldier.z/10+Math.sin(angle)*spread};
-            game.arrows.push(timeArrow({id:++serial,from,to,arc:cfg.arrowArc,arrowCurve:cfg.arrowCurve,arrowStrength:cfg.arrowStrength,delay:random()*cfg.arrowStagger,born:t,attacker:i,target:targetId,damage:cfg.arrowDamage},cfg.arrowSpeed));
+            game.arrows.push(timeArrow({id:++serial,from,to,arc:cfg.arrowArc,arrowCurve:cfg.arrowCurve,arrowStrength:cfg.arrowStrength,delay:random()*cfg.arrowStagger,born:t,attacker:i,target:kind===2?null:targetId,damage:cfg.arrowDamage},cfg.arrowSpeed));
           }
         }
         continue;
@@ -306,7 +316,8 @@ export function setupField(game,gems,matchSeed){
     game.arrows=game.arrows.filter(a=>{
       const point=arrowPoint(a,(t-a.born)/10);
       if(!point.done)return true;
-      const owner=units[a.target],victim=owner&&nearest({x:a.to.x*10,z:a.to.z*10},owner.members.filter(s=>s.hp>0));
+      const candidates=a.target===null?living.filter(u=>u.i!==a.attacker).flatMap(u=>u.members):units[a.target]?.members??[];
+      const victim=nearest({x:a.to.x*10,z:a.to.z*10},candidates.filter(s=>s.hp>0));
       if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage]);victim.hitBy=a.attacker;victim.hitAt=t}
       else {
         game.embeddedArrows.push({...a,expires:t+embeddedSeconds*10});

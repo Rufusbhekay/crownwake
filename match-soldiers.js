@@ -109,6 +109,13 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
     const later=companies.map((_,i)=>companies.slice(i+1).flatMap(c=>c.soldiers));
     ctx.placedModels=boxes.map(model);ctx.obstacleRevision=boxes.map(b=>b.id).join(",");
     for(const u of living){
+      if(!u.bot&&!u.target&&moves.some(m=>m[1]===u.i&&m[4]===2)){
+        const anchor=anchors.get(u.i);
+        clearLootAssignment(anchor,anchor.soldiers);
+        anchor.moving=false;
+        anchor.commandTargetHorde=null;
+        continue;
+      }
       if(!moves.some(m=>m[1]===u.i)||!u.target)continue;
       const a=anchors.get(u.i),goal=u.target,center=sim.hordeCenter(a.soldiers,a.position);
       const loot=!!a.lootTarget;

@@ -68,7 +68,7 @@ export function createQueue(now=Date.now,getCampaignCap=()=>10){
       players.forEach((p,i)=>{
         if(time-p.seen>5500&&!p.bot){p.bot=true;moves.push([tick+(mode==='campaign'?3:1),i])}
       });
-      if(action==="sync"&&Array.isArray(move)&&(move.length===2||mode==="campaign"&&move.length===4&&move[2]===1&&Number.isInteger(move[3])&&move[3]>=0&&move[3]<players.length+room.ai)&&move.every(n=>Number.isInteger(n)&&Math.abs(n)<=(mode==='gem'?150:mode==='campaign'?851:450))&&player.last!==tick){
+      if(action==="sync"&&Array.isArray(move)&&(move.length===2||mode==="campaign"&&move.length===4&&[1,2,3,4].includes(move[2])&&Number.isInteger(move[3])&&move[3]>=0&&move[3]<players.length+room.ai)&&move.every(n=>Number.isInteger(n)&&Math.abs(n)<=(mode==='gem'?150:mode==='campaign'?851:450))&&player.last!==tick){
         player.last=tick;moves.push([tick+(mode==='campaign'?3:1),me,...move]);
       }
     }

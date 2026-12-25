@@ -524,7 +524,7 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
-const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V9.glb",.72]).then(model=>{
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V2.glb",.72]).then(model=>{
   model.position.y-=.36;
   arrowTemplate=new THREE.Group().add(model);
 }).catch(error=>console.warn("Arrow model fallback",error));

@@ -1,7 +1,7 @@
-import {impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5fe89351a155";
+import {impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=992b9f0c4138";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=0e2dac35ce0c";
+import {campaignMatch} from "./campaign-match.js?v=f476311196cd";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -293,7 +293,29 @@ let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
 const arrowProjectiles=[],embeddedArrows=[];
 const arrowBaseLength=.864;
+const featherCanvas=document.createElement("canvas");
+featherCanvas.width=1;featherCanvas.height=128;
+const featherMap=new THREE.CanvasTexture(featherCanvas);
+featherMap.colorSpace=THREE.SRGBColorSpace;
+featherMap.flipY=false;
+let featherPalette;
+function updateFeatherPalette(){
+  const key=blueprints.featherPrimary+":"+blueprints.featherSecondary;
+  if(key===featherPalette)return;
+  featherPalette=key;
+  const ctx=featherCanvas.getContext("2d"),gradient=ctx.createLinearGradient(0,0,0,128);
+  gradient.addColorStop(0,colourHex(blueprints.featherPrimary));
+  gradient.addColorStop(1,colourHex(blueprints.featherSecondary));
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1,128);featherMap.needsUpdate=true;
+}
 function sizeArrow(mesh){
+  updateFeatherPalette();
+  const rows=mesh.getObjectByName("Arrow_Feathers")?.children??[];
+  for(const [i,row] of rows.entries()){
+    row.visible=i<blueprints.featherRows;
+    row.scale.set(blueprints.featherWidth,blueprints.featherHeight,1);
+    row.position.y=rows[0].userData.baseY+(row.userData.baseY-rows[0].userData.baseY)*blueprints.featherSpacing;
+  }
   const scale=blueprints.arrowScale;
   mesh.scale.set(scale,scale*blueprints.arrowLength,scale);
 }
@@ -529,8 +551,13 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
-const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V10.glb",arrowBaseLength]).then(model=>{
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V12.glb",arrowBaseLength]).then(model=>{
   model.position.y-=arrowBaseLength/2;
+  for(const row of model.getObjectByName("Arrow_Feathers").children){
+    row.userData.baseY=row.position.y;
+    const material=row.children[0].material;
+    material.color.setHex(0xffffff);material.map=featherMap;material.needsUpdate=true;
+  }
   arrowTemplate=new THREE.Group().add(model);
 }).catch(error=>console.warn("Arrow model fallback",error));
 function createArrow(){
@@ -2890,8 +2917,8 @@ function refreshEditor(){
     paintGrid(texture.image);
     texture.needsUpdate=true;
   }
-  for(const group of document.querySelectorAll("[data-floor-key]")){
-    const current=blueprints[group.dataset.floorKey];
+  for(const group of document.querySelectorAll("[data-floor-key],[data-feather-key]")){
+    const current=blueprints[group.dataset.floorKey??group.dataset.featherKey];
     for(const button of group.children){
       button.setAttribute("aria-pressed",String(Number(button.dataset.color)===current));
     }
@@ -2979,6 +3006,7 @@ function refreshEditor(){
   $("editor-coin-animation-fields").disabled=!blueprints.coinAnimation;
   $("editor-bomb-blast-radius").min=blueprints.bombRadius;
   $("editor-health-delay-color").value="#"+blueprints.healthDelayColor.toString(16).padStart(6,"0");
+  $("editor-feather-rows").value=blueprints.featherRows;
   $("editor-arrow-curve").value=blueprints.arrowCurve;
   $("editor-arrow-strength").disabled=blueprints.arrowCurve===0;
   for(const [id,key,suffix] of blueprintFields){
@@ -3430,6 +3458,14 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     group.append(button);
   }
 }
+for(const group of document.querySelectorAll("[data-feather-key]")){
+  for(const [name,color] of [["V12 red",0xdb1938],...bodyColors]){
+    const button=document.createElement("button");
+    button.type="button";button.className="body-color-slot";button.title=name;
+    button.setAttribute("aria-label",name);button.dataset.color=color;
+    button.style.backgroundColor=colourHex(color);group.append(button);
+  }
+}
 let activeShadePopup=null;
 function closeShadePopup(){if(activeShadePopup){activeShadePopup.remove();activeShadePopup=null}}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activeShadePopup){event.stopImmediatePropagation();closeShadePopup()}},true);
@@ -3439,8 +3475,8 @@ document.addEventListener("click",event=>{
  if(button.title==="Original"){closeShadePopup();return}
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
- let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey;
- if(group.dataset.floorKey){blueprints[key]=Number(button.dataset.color);refreshEditor()}
+ let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
+ if(group.dataset.floorKey||group.dataset.featherKey){blueprints[key]=Number(button.dataset.color);refreshEditor()}
  if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
@@ -3572,11 +3608,13 @@ function addSettingsCopyPaste(groups,fields,label){
 addSettingsCopyPaste(["ch","en"].map(side=>[side+"Trail",$("editor-"+side+"-trail-enabled")?.closest(".editor-subgroup-content")]),[...trailSwitches,...Object.keys(trailRanges)],"motion blur");
 addSettingsCopyPaste(["health","shield","invincible"].map(side=>[side,$("editor-"+side+"-liquid-glow")?.closest(".editor-subgroup-content")]),["LiquidGlow","AuraIntensity","AuraSize","LiquidColor"],"liquid appearance");
 $("editor-destination-marker-color").oninput=event=>{blueprints.destinationMarkerColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
+$("editor-feather-rows").onchange=e=>{blueprints.featherRows=Number(e.target.value);refreshEditor()};
 $("editor-arrow-curve").onchange=event=>{
   blueprints.arrowCurve=Number(event.target.value);
   refreshEditor();
 };
 const blueprintFields=[
+  ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
   ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],

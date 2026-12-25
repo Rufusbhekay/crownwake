@@ -1,4 +1,4 @@
-import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5fe89351a155";
+import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=992b9f0c4138";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=0f48581681ce";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";

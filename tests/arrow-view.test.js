@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera,Vector3} from "../vendor/three.module.js";
 import {timeArrow,arrowPoint} from "../arrow-projectile.js";
-import {visibleArrowPoint} from "../arrow-view.js";
+import {visibleArrowPoint,arrowSizeFactor} from "../arrow-view.js";
 
 const forward=new Vector3(11,0,18).normalize(),right=new Vector3(18,0,-11).normalize();
 function scene(zoom,side,range,arc){
@@ -128,5 +128,20 @@ test("downward peak has 2.5 times the previous depth gain, independent of the ba
     const previousGain=2*.32/(1-.32);
     assert.ok(Math.abs(1/(1-peak.pull)-1-2.5*previousGain)<1e-8);
     assert.ok(peak.pull>visibleArrowPoint(shot,shot.delay+.8*shot.duration,camera).pull);
+  }
+});
+test("size lock holds projected shaft length through both arcs and camera pull",()=>{
+  for(const range of [-12,-4,4,12])for(const zoom of [.35,1,1.5])for(const offset of [0,.015]){
+    const {camera,shot}=scene(zoom,0,range,6.5);
+    const axis=new Vector3(0,1,0).applyQuaternion(camera.quaternion);
+    let launchLength;
+    for(let i=0;i<=100;i++){
+      const p=visibleArrowPoint(shot,shot.delay+shot.duration*i/100,camera,offset);
+      const pos=new Vector3().copy(p).lerp(camera.position,p.pull??0);
+      const factor=arrowSizeFactor(pos,shot.from,camera,offset);
+      const length=screenY(pos.clone().addScaledVector(axis,factor),camera)-screenY(pos,camera);
+      launchLength??=length;
+      assert.ok(Math.abs(length-launchLength)<1e-9);
+    }
   }
 });

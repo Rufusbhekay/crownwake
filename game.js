@@ -1902,10 +1902,10 @@ const arrowAxis=new THREE.Vector3(0,1,0);
 // The arrow has its shaft along local Y and the wide feather face in the XY plane.
 const featherRight=new THREE.Vector3(),featherNormal=new THREE.Vector3(),featherFrame=new THREE.Matrix4();
 function faceArrowTail(mesh){
-  const axis=mesh.userData.landingAxis;
+  const axis=mesh.userData.shaftAxis;
   featherNormal.subVectors(camera.position,mesh.position);
   featherRight.crossVectors(axis,featherNormal);
-  if(featherRight.lengthSq()<1e-10) return;
+  if(featherRight.lengthSq()<1e-10){mesh.quaternion.setFromUnitVectors(arrowAxis,axis);return}
   featherRight.normalize();
   featherNormal.crossVectors(featherRight,axis);
   mesh.quaternion.setFromRotationMatrix(featherFrame.makeBasis(featherRight,axis,featherNormal));
@@ -1917,7 +1917,7 @@ function embedArrow(mesh,shot){
   dir.y=Math.min(dir.y,-.6*Math.hypot(dir.x,dir.z),-.01);
   dir.normalize();
   mesh.visible=true;
-  mesh.userData.landingAxis=dir;
+  mesh.userData.shaftAxis=dir;
   mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-.27*mesh.scale.y);
 }
 function updateArrows(dt){
@@ -1929,7 +1929,7 @@ function updateArrows(dt){
     const point=arrowPoint(a,a.elapsed);
     const derivative=new THREE.Vector3(point.dx,point.dy,point.dz);
     a.mesh.visible=point.visible;a.mesh.position.set(point.x,point.y,point.z);
-    if(derivative.lengthSq()>0)a.mesh.quaternion.setFromUnitVectors(arrowAxis,derivative.normalize());
+    if(derivative.lengthSq()>0)a.mesh.userData.shaftAxis=derivative.normalize();
     if(point.done){
       const candidates=a.horde.soldiers.filter(s=>s.userData.alive&&s.visible);
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
@@ -3923,11 +3923,11 @@ function campaignFrame(dt){
     let mesh=coop.arrows.get(shot.id);
     if(!mesh){mesh=createArrow();coop.arrows.set(shot.id,mesh)}
     if(shot.expires){if(mesh.userData.landingShot!==shot){embedArrow(mesh,shot);mesh.userData.landingShot=shot}continue}
-    if(mesh.userData.landingShot){delete mesh.userData.landingShot;delete mesh.userData.landingAxis}
+    if(mesh.userData.landingShot){delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
     const point=arrowPoint(shot,Math.max(0,(clock-shot.born)/10));
     mesh.visible=point.visible;mesh.position.set(point.x,point.y+GROUND_Y,point.z);
     const direction=new THREE.Vector3(point.dx,point.dy,point.dz);
-    if(direction.lengthSq())mesh.quaternion.setFromUnitVectors(arrowAxis,direction.normalize());
+    if(direction.lengthSq())mesh.userData.shaftAxis=direction.normalize();
   }
   for(const [id,mesh] of coop.arrows)if(!liveArrows.has(id)){battle.remove(mesh);coop.arrows.delete(id)}
   // Play the six actual Campaign poses between relay updates, including short dashes.
@@ -4390,8 +4390,9 @@ function loop(now){
   for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,actor.userData.matchSkin?soldierSettings.chSize:soldierSettings.enSize,bodyEffectsFor(actor))}
   if(selectedPlacement)gizmo.update();
   updateDestinationMarkers();
+  for(const {mesh} of arrowProjectiles)if(mesh.visible&&mesh.userData.shaftAxis)faceArrowTail(mesh);
   for(const {mesh} of embeddedArrows)faceArrowTail(mesh);
-  if(coop)for(const mesh of coop.arrows.values())if(mesh.userData.landingAxis)faceArrowTail(mesh);
+  if(coop)for(const mesh of coop.arrows.values())if(mesh.userData.shaftAxis)faceArrowTail(mesh);
   updateAttackChoice();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   camera.updateMatrixWorld();

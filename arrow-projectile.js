@@ -30,6 +30,12 @@ function pathLengths(shot){
   return lengths;
 }
 export function timeArrow(shot,speed){
+  // Keep the editor arc for close shots. Add half that height per 10 extra
+  // ground units before measuring the path, so speed follows the actual curve.
+  const range=Math.hypot(shot.to.x-shot.from.x,shot.to.z-shot.from.z);
+  shot.baseArc??=shot.arc;
+  shot.arc=shot.baseArc*(1+Math.max(0,range-10)/20);
+  arcLengths.delete(shot);
   shot.duration=Math.max(.6,pathLengths(shot)[segments]/speed);
   return shot;
 }

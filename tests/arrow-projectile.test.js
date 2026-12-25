@@ -75,3 +75,14 @@ test("arrow aim excludes the configured square of tiles around a moving horde",a
     assert.ok(blockedArrowTile(origin,origin,1.8,size));
   }
 });
+
+test("long shots gain height in every direction while retaining the editor arc at close range",()=>{
+  for(const [x,z,height] of [[5,0,5],[6,8,5],[-20,0,7.5],[0,-30,10]]){
+    const shot=timeArrow({from:{x:0,y:1,z:0},to:{x,y:1,z},arc:5,delay:0,arrowCurve:0},12);
+    assert.equal(shot.arc,height);
+    assert.ok(Math.abs(arrowPoint(shot,shot.duration/2).y-1-height)<1e-6);
+    assert.equal(timeArrow(shot,15).arc,height);
+    const end=arrowPoint(shot,Infinity);
+    assert.deepEqual([end.x,end.y,end.z],[x,1,z]);
+  }
+});

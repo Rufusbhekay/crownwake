@@ -1,4 +1,4 @@
-import {arrowPoint,timeArrow,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=604b761cdbb9";
+import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=6af1f4970b41";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=02b89541e61e";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
@@ -310,7 +310,6 @@ export function setupField(game,gems,matchSeed){
       if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage]);victim.hitBy=a.attacker;victim.hitAt=t}
       else {
         game.embeddedArrows.push({...a,expires:t+embeddedSeconds*10});
-        if(game.embeddedArrows.length>embeddedLimit)game.embeddedArrows.shift();
       }
       return false;
     });

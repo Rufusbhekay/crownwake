@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=604b761cdbb9";
+import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=6af1f4970b41";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=119d3a38265f";
+import {campaignMatch} from "./campaign-match.js?v=f43ee94ec130";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -1940,7 +1940,6 @@ function updateArrows(dt){
       }else{
         embedArrow(a.mesh,a);
         embeddedArrows.push({mesh:a.mesh,remaining:embeddedSeconds});
-        if(embeddedArrows.length>embeddedLimit)battle.remove(embeddedArrows.shift().mesh);
       }
       arrowProjectiles.splice(i,1);
     }

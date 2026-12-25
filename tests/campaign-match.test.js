@@ -233,11 +233,20 @@ test("missed arrows stay at the landing point, expire and cause no damage",()=>{
   const command=[[1,0,120,0,1,1]];
   game.advance(1,command);
   for(const arrow of game.arrows)arrow.to.x=40;
-  game.advance(20,command);
+  const landed=new Map();
+  while(game.arrows.length&&game.tick<20){
+    game.advance(game.tick+1,command);
+    for(const a of game.embeddedArrows)if(!landed.has(a.id))landed.set(a.id,game.tick);
+  }
   assert.equal(game.arrows.length,0);
   assert.equal(game.embeddedArrows.length,2);
   assert.ok(game.embeddedArrows.every(a=>a.to.x===40));
   assert.equal(game.units[1].hp,200);
-  game.advance(110,command);
+  for(const [id,tick] of landed){
+    game.advance(tick+149,command);
+    assert.ok(game.embeddedArrows.some(a=>a.id===id));
+    game.advance(tick+150,command);
+    assert.ok(!game.embeddedArrows.some(a=>a.id===id));
+  }
   assert.equal(game.embeddedArrows.length,0);
 });

@@ -2107,12 +2107,16 @@ $("attack-choice-arrow").onclick=()=>{
 };
 function shootTile(point){
   if(!point||!canUseArrowMode()||!volleysLeft())return;
+  // A tap inside the red area cancels aiming without issuing an order.
+  arrowMode=false;aimPointer=null;
+  volleyBoundary.visible=false;
+  tileHover.visible=false;
+  updateAttackChoice();
+  clearDestinationMarker("aim");
   if(blockedArrowTile(point,playerCenter(),floorCellSize,2*Math.round(blueprints.arrowNoFireSize/2)))return;
   const center=snapTile(point.clone(),point);
   center.y=point.y;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));
-  arrowMode=false;aimPointer=null;
-  updateAttackChoice();
   clearDestinationMarker(0);
   showDestinationMarker("aim",point,true,1.2);
   if(coop){clearTacticalSelection();return sendNetworkOrder(center,2)}

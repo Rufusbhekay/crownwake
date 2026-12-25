@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=698a3740a1b5";
+import {impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5fe89351a155";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=4350c15945d5";
+import {campaignMatch} from "./campaign-match.js?v=f494e9d66245";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -293,7 +293,6 @@ let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
 const arrowProjectiles=[],embeddedArrows=[];
 const arrowBaseLength=.864;
-function arrowGroundOffset(mesh){return arrowBaseLength/2*mesh.scale.y-.09*mesh.scale.x}
 function sizeArrow(mesh){
   const scale=blueprints.arrowScale;
   mesh.scale.set(scale,scale*blueprints.arrowLength,scale);
@@ -1923,11 +1922,25 @@ function embedArrow(mesh,shot){
   dir.y=Math.min(dir.y,-.6*Math.hypot(dir.x,dir.z),-.01);
   dir.normalize();
   mesh.visible=true;
-  mesh.userData.shaftAxis=dir;
-  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-arrowGroundOffset(mesh));
+  const contact=new THREE.Vector3(point.x,GROUND_Y,point.z);
+  const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
+  if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
+  mesh.userData.impact={rest:dir,side:side.normalize(),contact,variation:Math.sin(point.x*41+point.z*73)};
+  mesh.userData.shaftAxis=dir.clone();
+  poseImpact(mesh,0);
+}
+function poseImpact(mesh,age){
+  const {impact,shaftAxis}=mesh.userData;
+  const angle=reducedMotion?0:impactWobble(age,impact.variation,blueprints);
+  if(impact.angle===angle&&impact.scale===mesh.scale.x&&impact.length===mesh.scale.y)return;
+  impact.angle=angle;impact.scale=mesh.scale.x;impact.length=mesh.scale.y;
+  shaftAxis.copy(impact.rest).multiplyScalar(Math.cos(angle)).addScaledVector(impact.side,Math.sin(angle));
+  // Pivot about the buried arrowhead even when the editor changes shaft length.
+  mesh.position.copy(impact.contact).addScaledVector(impact.rest,.09*mesh.scale.x)
+    .addScaledVector(shaftAxis,-arrowBaseLength/2*mesh.scale.y);
 }
 function updateArrows(dt){
-  for(const shot of embeddedArrows)shot.remaining-=dt;
+  for(const shot of embeddedArrows){shot.remaining-=dt;shot.age+=dt;poseImpact(shot.mesh,shot.age)}
   while(embeddedArrows[0]?.remaining<=0)battle.remove(embeddedArrows.shift().mesh);
   for(let i=arrowProjectiles.length-1;i>=0;i--){
     const a=arrowProjectiles[i];a.elapsed+=dt;
@@ -1945,7 +1958,7 @@ function updateArrows(dt){
         battle.remove(a.mesh);
       }else{
         embedArrow(a.mesh,a);
-        embeddedArrows.push({mesh:a.mesh,remaining:embeddedSeconds});
+        embeddedArrows.push({mesh:a.mesh,remaining:embeddedSeconds,age:0});
       }
       arrowProjectiles.splice(i,1);
     }
@@ -2830,12 +2843,7 @@ $("editor-round-seconds").oninput=event=>{
 };
 function refreshEditor(){
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
-  for(const {mesh} of embeddedArrows){
-    // Keep the ground contact point fixed as the shaft changes length.
-    const oldOffset=arrowGroundOffset(mesh);
-    sizeArrow(mesh);
-    mesh.position.addScaledVector(mesh.userData.shaftAxis,oldOffset-arrowGroundOffset(mesh));
-  }
+  for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
   $("editor-grid-lines").checked=blueprints.showGridLines;
   $("editor-destination-marker-color").value="#"+blueprints.destinationMarkerColor.toString(16).padStart(6,"0");
@@ -3531,6 +3539,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
   ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
@@ -3607,6 +3616,7 @@ for(const [id,key] of blueprintFields)$("editor-"+id).oninput=event=>{
       for(const axis of axes)blueprints[prefix+axis]+=change;
     }else blueprints[key]=value;
   }
+  if(key.startsWith("arrowWobble")&&editorSimulation&&embeddedArrows.length)embeddedArrows.at(-1).age=0;
   if(key==="bombRadius")blueprints.bombBlastRadius=Math.max(value,blueprints.bombBlastRadius);
   refreshEditor();
 };
@@ -3928,7 +3938,11 @@ function campaignFrame(dt){
     liveArrows.add(shot.id);
     let mesh=coop.arrows.get(shot.id);
     if(!mesh){mesh=createArrow();coop.arrows.set(shot.id,mesh)}
-    if(shot.expires){if(mesh.userData.landingShot!==shot){embedArrow(mesh,shot);mesh.userData.landingShot=shot}continue}
+    if(shot.expires){
+      if(mesh.userData.landingShot!==shot){embedArrow(mesh,shot);mesh.userData.landingShot=shot}
+      poseImpact(mesh,(clock-shot.expires)/10+embeddedSeconds);
+      continue;
+    }
     if(mesh.userData.landingShot){delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
     const point=arrowPoint(shot,Math.max(0,(clock-shot.born)/10));
     mesh.visible=point.visible;mesh.position.set(point.x,point.y+GROUND_Y,point.z);

@@ -1,6 +1,15 @@
 export const embeddedSeconds=15;
-export const arrowDefaults={arrowCurve:1,arrowStrength:80,arrowScale:2,arrowLength:1,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
-export const arrowBounds={arrowCurve:[0,3],arrowStrength:[0,100],arrowScale:[.25,5],arrowLength:[.5,3],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
+export const arrowDefaults={arrowWobbleAngle:8,arrowWobbleDuration:0.45,arrowWobbleFrequency:12,arrowWobbleDamping:4,arrowCurve:1,arrowStrength:80,arrowScale:2,arrowLength:1,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
+export const arrowBounds={arrowWobbleAngle:[0,20],arrowWobbleDuration:[0,2],arrowWobbleFrequency:[1,20],arrowWobbleDamping:[0,10],arrowCurve:[0,3],arrowStrength:[0,100],arrowScale:[.25,5],arrowLength:[.5,3],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
+
+// Variation is derived from the landing point so replaying a volley uses no extra random draws.
+export function impactWobble(age,variation,settings){
+  const t=age/settings.arrowWobbleDuration;
+  if(age<=0||t>=1||!settings.arrowWobbleAngle)return 0;
+  const phase=age*settings.arrowWobbleFrequency*(1+.08*variation)*2*Math.PI;
+  const envelope=Math.exp(-settings.arrowWobbleDamping*t)*(1-t*t);
+  return settings.arrowWobbleAngle*Math.PI/180*Math.sin(phase)*envelope;
+}
 
 // Apply easing to distance along the arc, including steep shots.
 const arcLengths=new WeakMap();

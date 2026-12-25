@@ -50,3 +50,14 @@ test("flight duration follows arc length with a 600ms minimum",()=>{
     assert.ok(Math.abs(length/shot.duration-10)<.01);
   }
 });
+
+import {impactWobble,arrowDefaults} from "../arrow-projectile.js";
+test("impact oscillates, damps and stops at the configured duration",()=>{
+  const angle=t=>impactWobble(t,0,arrowDefaults);
+  assert.equal(angle(0),0);
+  assert.ok(angle(1/48)>0 && angle(3/48)<0);
+  assert.ok(angle(5/48)<angle(1/48));
+  assert.equal(angle(.45),0);
+  assert.equal(impactWobble(.02,0,{...arrowDefaults,arrowWobbleDuration:0}),0);
+  assert.equal(impactWobble(.02,0,{...arrowDefaults,arrowWobbleAngle:0}),0);
+});

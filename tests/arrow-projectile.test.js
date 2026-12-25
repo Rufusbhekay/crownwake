@@ -32,3 +32,21 @@ test("flight curves vary speed without moving the impact point or time",()=>{
     assert.equal(arrowPoint(a,1).x,10);
   }
 });
+
+import {timeArrow} from "../arrow-projectile.js";
+test("flight duration follows arc length with a 600ms minimum",()=>{
+  const fire=(x,arc,speed)=>timeArrow({from:{x:0,y:0,z:0},to:{x,y:0,z:0},arc,delay:0},speed);
+  assert.equal(fire(1,0,18).duration,.6);
+  assert.equal(fire(36,0,18).duration,2);
+  assert.equal(fire(0,5,10).duration,1);
+  for(const x of [3,12,36]){
+    const shot=fire(x,5,10);
+    let p=shot.from,length=0;
+    for(let i=1;i<=500;i++){
+      const q=arrowPoint(shot,shot.duration*i/500);
+      length+=Math.hypot(q.x-p.x,q.y-p.y);
+      p=q;
+    }
+    assert.ok(Math.abs(length/shot.duration-10)<.01);
+  }
+});

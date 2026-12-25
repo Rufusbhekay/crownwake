@@ -5,8 +5,7 @@ export const arrowBounds={arrowCurve:[0,3],arrowStrength:[0,100],arrowScale:[.25
 // Apply easing to distance along the arc, including steep shots.
 const arcLengths=new WeakMap();
 const segments=64;
-function flightProgress(shot,t){
-  if(t===0||t===1)return t;
+function pathLengths(shot){
   let lengths=arcLengths.get(shot);
   if(!lengths){
     lengths=new Float64Array(segments+1);
@@ -18,6 +17,15 @@ function flightProgress(shot,t){
     }
     arcLengths.set(shot,lengths);
   }
+  return lengths;
+}
+export function timeArrow(shot,speed){
+  shot.duration=Math.max(.6,pathLengths(shot)[segments]/speed);
+  return shot;
+}
+function flightProgress(shot,t){
+  if(t===0||t===1)return t;
+  const lengths=pathLengths(shot);
   const curve=shot.arrowCurve??arrowDefaults.arrowCurve;
   const strength=(shot.arrowStrength??arrowDefaults.arrowStrength)/100;
   const eased=curve===1?t*t:curve===2?t*(2-t):curve===3?t*t*(3-2*t):t;

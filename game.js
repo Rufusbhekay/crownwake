@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=c3728795177c";
+import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=604b761cdbb9";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=1b0671c789c2";
+import {campaignMatch} from "./campaign-match.js?v=119d3a38265f";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -1893,9 +1893,8 @@ function launchArrowVolley(horde,chosen){
     const angle=rand()*Math.PI*2,spread=Math.sqrt(rand())*blueprints.arrowSpread;
     const from=shooter.position.clone().add(new THREE.Vector3(0,.7,0));
     const to=enemy.position.clone().add(new THREE.Vector3(Math.cos(angle)*spread,.45,Math.sin(angle)*spread));
-    const duration=Math.max(.25,from.distanceTo(to)/blueprints.arrowSpeed);
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push({mesh,shooter,horde,from,to,duration,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage});
+    arrowProjectiles.push(timeArrow({mesh,shooter,horde,from,to,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage},blueprints.arrowSpeed));
   }
   clearTacticalSelection();
 }

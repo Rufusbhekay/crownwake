@@ -838,6 +838,9 @@ destinationTexture.colorSpace=THREE.SRGBColorSpace;
 const crossCanvas=document.createElement("canvas");
 crossCanvas.width=crossCanvas.height=256;
 const crossContext=crossCanvas.getContext("2d");
+crossContext.drawImage(destinationCanvas,0,0);
+crossContext.translate(48,48);
+crossContext.scale(.625,.625);
 crossContext.fillStyle="#fff";
 crossContext.fill(new Path2D("M20 73 L76 18 L131 77 L183 23 L237 77 L182 129 L232 183 L179 237 L125 181 L70 233 L19 178 L74 126 Z"));
 const crossTexture=new THREE.CanvasTexture(crossCanvas);
@@ -849,18 +852,15 @@ function showDestinationMarker(id,point,cross=false,seconds=0){
   clearDestinationMarker(id);
   const material=new THREE.MeshBasicMaterial({map:cross?crossTexture:destinationTexture,color:blueprints.destinationMarkerColor,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
   const marker=new THREE.Mesh(destinationGeometry,material);
-  marker.position.set((Math.floor(point.x/floorCellSize)+.5)*floorCellSize,.06,(Math.floor(point.z/floorCellSize)+.5)*floorCellSize);marker.scale.setScalar(floorCellSize*blueprints.destinationMarkerSize/1.4);
-  if(seconds)marker.userData.flash={start:performance.now(),duration:seconds*1000};
+  marker.position.set((Math.floor(point.x/floorCellSize)+.5)*floorCellSize,.06,(Math.floor(point.z/floorCellSize)+.5)*floorCellSize);marker.scale.setScalar(floorCellSize*(cross?Math.min(1,blueprints.destinationMarkerSize/1.4):blueprints.destinationMarkerSize/1.4));
+  if(seconds)marker.userData.expiresAt=performance.now()+seconds*1000;
   marker.renderOrder=40;marker.raycast=()=>{};marker.userData.destination=point.clone();
   destinationMarkers.set(id,marker);battle.add(marker);
 }
 function updateDestinationMarkers(){
   for(const [id,marker] of destinationMarkers){
-    const flash=marker.userData.flash;
-    if(flash){
-      const t=(performance.now()-flash.start)/flash.duration;
-      if(t>=1){clearDestinationMarker(id);continue}
-      marker.material.opacity=reducedMotion?1:.18+.82*Math.cos(t*Math.PI*3)**2;
+    if(marker.userData.expiresAt){
+      if(performance.now()>=marker.userData.expiresAt)clearDestinationMarker(id);
       continue;
     }
     const members=livingCompanyMembers(id);
@@ -1975,6 +1975,7 @@ function directAttack(horde,chosen){
   commandEnemyHorde(horde,chosen);
 }
 function moveToGround(point){
+  clearDestinationMarker("aim");
   const destination=clampBattlefield(point.clone(),coop?multiplayerBounds:campaignBounds());
   const chosen=selectedCompanyId;
   if(coop){
@@ -1991,9 +1992,6 @@ $("attack-choice-arrow").onclick=()=>{
   if(!canUseArrowMode())return;
   arrowMode=!arrowMode;
   clearDestinationMarker("aim");
-  const angle=Math.random()*Math.PI*2;
-  const near=playerCenter().clone().add(new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)).multiplyScalar(2.5*floorCellSize));
-  showDestinationMarker("mode",clampBattlefield(near,coop?multiplayerBounds:campaignBounds()),arrowMode,.85);
   updateAttackChoice();
 };
 function shootTile(point){
@@ -2001,9 +1999,10 @@ function shootTile(point){
   const center=point.clone();
   for(const axis of ["x","z"])center[axis]=(Math.floor(center[axis]/floorCellSize)+.5)*floorCellSize;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));
-  clearDestinationMarker("mode");
+  arrowMode=false;
+  updateAttackChoice();
   clearDestinationMarker(0);
-  showDestinationMarker("aim",center,true,1.2);
+  showDestinationMarker("aim",point,true,1.2);
   if(coop){clearTacticalSelection();return sendNetworkOrder(center,2)}
   const companies=ensureCompanyLayout().filter(c=>c.soldiers.length);
   const company=selectedCompanyId??chooseCompanyForAttack(companies.map(c=>companyCombatState(c,center)));

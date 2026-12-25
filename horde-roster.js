@@ -81,11 +81,15 @@ function commit(next){
   Object.assign(progress,next);
   return true;
 }
+// Local progression is a convenience for this browser, never proof of ownership.
 export function earnCoins(amount){
+  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(progress.coins+amount))return false;
   const coins=progress.coins+amount;
   if(!commit({...progress,coins}))progress.coins=coins;
 }
-export function buyOrChoose(hero){
+export function buyOrChoose(selection){
+  const hero=heroes.find(candidate=>candidate.id===selection?.id);
+  if(!hero||!Number.isSafeInteger(progress.coins)||progress.coins<0)return false;
   const owned=progress.owned.includes(hero.id);
   if(!owned&&progress.coins<hero.price)return false;
   return commit(owned?{...progress,choice:hero.id}:

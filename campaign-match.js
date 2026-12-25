@@ -3,7 +3,7 @@ import {bombDefaults} from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=7aa7fddd9417";
 import {setupField} from "./match-field.js?v=dcb8015537e8";
-import {heroDefaults,heroValues} from "./horde-roster.js?v=3bbf06a7ef9b";
+import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
 export function campaignMatch(players,seed,settings={},ai=0){

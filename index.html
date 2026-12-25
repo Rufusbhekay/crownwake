@@ -80,6 +80,7 @@
         <h3 id="room-title">Multiplayer</h3>
         <button id="room-change" class="hq-player"><span class="hq-squad"></span><strong id="room-horde"></strong><i data-symbol="edit"></i></button>
         <div id="match-options">
+          <p id="wallet-note" role="status">Connecting to multiplayer…</p>
           <button class="match-card" id="campaign-match" data-match="campaign">
             <svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="53" rx="35" ry="16" stroke="#f5bc72" stroke-width="4" fill="none"/><path fill="#b44322" d="m12 30 10-5 10 5v31l-10 5-10-5zm36 0 10-5 10 5v31l-10 5-10-5z"/><path fill="#fe8250" d="M12 30l10 5v31l-10-5zm36 0 10 5v31l-10-5z"/><path fill="#ffb571" d="m12 30 10-5 10 5-10 5zm36 0 10-5 10 5-10 5z"/><path fill="#fff4cd" d="m27 14 13-7 13 7-13 7z"/><path fill="#ffa22b" d="m27 14 13 7v41l-13-7z"/><path fill="#df661e" d="m53 14-13 7v41l13-7z"/></svg>
             <span><small>Multiplayer</small><b>Campaign</b><span>Lead your horde on the same battlefield.</span></span>
@@ -414,7 +415,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=697d37ccff54").then(function () {
+      import("./game.js?v=6733c08310a8").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

@@ -80,7 +80,8 @@ function checkPublishedLevel($level,$base) {
 
 // The matchmaking endpoint also reads the current revision.
 if (realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__) return;
-ini_set('display_errors','0');
+require_once __DIR__.'/api-guard.php';
+hordeGuard(8388608);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
@@ -89,6 +90,8 @@ if (!$dir || (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) || realpath(
     settingsError(503,'Private settings storage is unavailable.');
 $method=$_SERVER['REQUEST_METHOD'];
 if ($method!=='GET' && $method!=='POST') settingsError(405,'Use GET or POST.');
+if ($method==='POST') hordeLimit($dir,'publish',12,0.2);
+else hordeLimit($dir,'read',120,20);
 $lock=@fopen($dir.'/settings.lock','c');
 if (!$lock || !flock($lock,LOCK_EX)) settingsError(503,'Could not lock settings.');
 $keyFile=$dir.'/admin-key.txt';
@@ -100,7 +103,11 @@ if ($method==='GET') {
     settingsReply(200,settingsPublic($state));
 }
 $key=trim((string)@file_get_contents($keyFile));
-if (strlen($key)<32 || !hash_equals($key,$_SERVER['HTTP_X_HORDE_KEY']??'')) settingsError(403,'Check your admin key.');
+if (strlen($key)<32 || !hash_equals($key,$_SERVER['HTTP_X_HORDE_KEY']??'')) {
+    hordeLimit($dir,'denied',5,1/60);
+    hordeAudit($dir,'denied',$state['version']);
+    settingsError(403,'Check your admin key.');
+}
 if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') settingsError(415,'Expected JSON.');
 $raw=file_get_contents('php://input',false,null,0,8388609);
 if (strlen($raw)>8388608) settingsError(413,'The level exceeds 8 MB.');
@@ -126,4 +133,5 @@ $next=['version'=>$state['version']+1,'updated'=>gmdate('c'),'level'=>$level,'pr
 $json=json_encode($next,JSON_UNESCAPED_SLASHES);
 if (!$json) settingsError(422,'Invalid release.');
 saveReleaseFile($dir,'release.json',$json);
+hordeAudit($dir,$action,$next['version']);
 settingsReply(200,settingsPublic($next));

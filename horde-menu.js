@@ -1,4 +1,4 @@
-import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=3bbf06a7ef9b";
+import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 export {hordeProfiles};
 const symbols = {
   rotate:'<path d="M4 9C7 4 20 6 21 12s-10 8-16 4l-2-2m0 5v-5h5M10 9v6l5-3Z"/>',
@@ -41,18 +41,31 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
   const pages={home:"begin",play:"open-hordes",room:"campaign-match"};
-  let selected=profileFor(progress.choice),view="home";
-  const room=initMatch(()=>progress.choice,launch,getMatchCapacity,releaseVersion);
+  let account=progress,busy=false;
+  const walletNote=byId("wallet-note");
+  async function wallet(action,hero){
+    const res=await fetch("./player-wallet.php",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action,hero}),signal:AbortSignal.timeout(7000),redirect:"error",cache:"no-store"});
+    const data=await res.json();
+    if(!res.ok)throw Error(data.error||"Wallet unavailable");
+    return data;
+  }
+  function walletStatus(){
+    walletNote.textContent=account.coins+" multiplayer coins · Earn 1 per 10 seconds connected with another player. Keep this browser’s cookies to retain access.";
+  }
+  let selected=profileFor(account.choice),view="home";
+  const room=initMatch(()=>account,launch,getMatchCapacity,releaseVersion);
   for(const profile of hordeProfiles){
     const values=heroValues(settings,profile.id);
     Object.assign(profile,{tint:values.chHorde1Color,secondary:values.chHorde1SecondaryColor,
       speed:values.chSeekSpeed,attack:values.chDamage,health:values.chHealth,count:values.chSoldierCount});
   }
   function refreshOwnership(){
-    updateMenuCoins();
-    document.querySelector(".roster-head span").textContent=progress.owned.length+" / "+hordeProfiles.length+" unlocked";
+    byId("menu-coins").textContent=account.coins.toLocaleString("en-US").replaceAll(","," ");
+    byId("menu-coins").parentElement.title=account===progress?"Solo coins":"Multiplayer coins";
+    document.querySelector(".roster-head span").textContent=account.owned.length+" / "+hordeProfiles.length+" unlocked";
     for(const tile of choices.children){
-      const id=Number(tile.value),owned=progress.owned.includes(id),chosen=progress.choice===id;
+      const id=Number(tile.value),owned=account.owned.includes(id),chosen=account.choice===id;
       tile.setAttribute("aria-label",profileFor(id).name+(chosen?", chosen":owned?", owned":", locked"));
       const badge=tile.querySelector(".badge");
       badge.hidden=owned&&!chosen;
@@ -63,9 +76,9 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     }
   }
   function updateAction(){
-    const owned=progress.owned.includes(selected.id),chosen=progress.choice===selected.id;
-    const missing=selected.price-progress.coins;
-    action.disabled=chosen||(!owned&&missing>0);
+    const owned=account.owned.includes(selected.id),chosen=account.choice===selected.id;
+    const missing=selected.price-account.coins;
+    action.disabled=busy||chosen||(!owned&&missing>0);
     action.textContent=chosen?"Chosen":owned?"Choose unit":"Buy";
     if(!owned){
       const price=document.createElement("span");
@@ -76,8 +89,19 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     }
     notice.textContent=!owned&&missing>0?missing.toLocaleString("en-US")+" more coins needed":"";
   }
-  action.onclick=()=>{
+  action.onclick=async()=>{
     if(action.disabled||room.active())return;
+    if(account!==progress){
+      const current=account;
+      busy=true;action.disabled=true;
+      try{
+        Object.assign(current,await wallet("choose",selected.id));
+        if(account===current){walletStatus();refreshOwnership()}
+      }catch{
+        busy=false;updateAction();notice.textContent="Could not confirm. Reopen multiplayer to check.";return;
+      }
+      busy=false;updateAction();return;
+    }
     if(!buyOrChoose(selected)){
       notice.textContent="Could not save. Check browser storage.";
       return;
@@ -88,9 +112,11 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   for (const node of screen.querySelectorAll("[data-symbol]")) node.innerHTML=icon(node.dataset.symbol);
 
   function show(next) {
-    if (next===view) return;
+    if (next===view || (next==="play"&&view==="room"&&account===progress)) return;
     if(room.active())room.leave();
-    select(profileFor(progress.choice));
+    if(next==="home")account=progress;
+    refreshOwnership();
+    select(profileFor(account.choice));
     view=canvas.dataset.view=screen.dataset.view=next;
     byId("open-hordes").setAttribute("aria-pressed",String(view==="play"));
     byId("horde-select").hidden=view!=="play";
@@ -107,7 +133,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
 
   function caption() {
     byId("selected-horde-name").textContent=selected.name;
-    byId("selected-horde-tag").textContent=view==="room"?"Multiplayer":selected.tag;
+    byId("selected-horde-tag").textContent=account!==progress?"Multiplayer":selected.tag;
   }
 
   function select(profile) {
@@ -150,8 +176,21 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   select(selected);
   byId("quick-play").onclick=()=>byId("begin").click();
   byId("open-hordes").onclick=()=>show("play");
-  byId("go-multi").onclick=()=>show("room");
-  byId("back-home").onclick=byId("open-home").onclick=()=>show("home");
+  byId("go-multi").onclick=async()=>{
+    show("room");
+    const button=byId("campaign-match"),change=byId("room-change");
+    button.disabled=change.disabled=true;
+    walletNote.textContent="Connecting to multiplayer…";
+    try{
+      const player=await wallet("open");
+      if(view!=="room")return;
+      account=player;
+      refreshOwnership();select(profileFor(player.choice));walletStatus();
+      button.disabled=change.disabled=false;
+    }catch{walletNote.textContent="Multiplayer unavailable. Return home and try again."}
+  };
+  byId("open-home").onclick=()=>show("home");
+  byId("back-home").onclick=()=>show(view==="play"&&account!==progress?"room":"home");
   byId("room-change").onclick=()=>{show("play");choices.querySelector('[aria-pressed="true"]').focus()};
   const panel=byId("menu-panel");
   for(const button of screen.querySelectorAll("[data-panel]")){
@@ -161,12 +200,12 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
       if(name==="Shop"){
         show("play");
         if(view!=="play")return;
-        select(hordeProfiles.find(hero=>!progress.owned.includes(hero.id))??profileFor(progress.choice));
+        select(hordeProfiles.find(hero=>!account.owned.includes(hero.id))??profileFor(account.choice));
         choices.querySelector('[aria-pressed="true"]').focus();
         return;
       }
       const content={
-        Career:profileFor(progress.choice).name+" · " + progress.owned.length + " of 40 heroes unlocked · "+byId("menu-coins").textContent+" coins",
+        Career:profileFor(account.choice).name+" · " + account.owned.length + " of 40 heroes unlocked · "+byId("menu-coins").textContent+" coins",
         Leaderboard:"Rankings are not available yet.",
         Settings:"Sound"
       };
@@ -190,7 +229,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   });
 }
 
-function initMatch(getHero,launch,getMatchCapacity,releaseVersion){
+function initMatch(getAccount,launch,getMatchCapacity,releaseVersion){
   const options=byId("match-options"),search=byId("match-search"),cancel=byId("cancel-match");
   const title=byId("room-title"),note=byId("match-note"),status=byId("match-status");
   let current=null;
@@ -210,15 +249,20 @@ function initMatch(getHero,launch,getMatchCapacity,releaseVersion){
   }
   function begin(card){
     if(current)return;
-    const mode=card.dataset.match,hero=getHero();
+    const mode=card.dataset.match,hero=getAccount().choice;
     let cap=Math.max(2,Math.min(10,Math.round(Number(getMatchCapacity())||10)));
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
-    const s=current={card,mode,cap,hero};
+    const s=current={card,mode,cap,hero,balance:getAccount().coins};
     s.send=async(action,extra={})=>{
       const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),3500);
       try{
         const res=await fetch("./quick-match.php",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({mode,token,hero,releaseVersion,capacity:cap,action,...extra}),signal:ctrl.signal,keepalive:action==="leave"});
+        if([401,403,423,429].includes(res.status)&&action==="queue"&&s===current){
+          leave();
+          byId("wallet-note").textContent=res.status===423?"This player is already in a match.":"Could not join. Return home and retry multiplayer.";
+          throw Error("Queue rejected");
+        }
         if(res.status===409 && action==="queue" && s===current){
           clear(s);location.reload();
         }

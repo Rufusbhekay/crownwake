@@ -2,9 +2,9 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
-import {campaignMatch} from "./campaign-match.js?v=21c15d3db5e9";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=09f92eced72c";
-import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
+import {campaignMatch} from "./campaign-match.js?v=e6201afdaa76";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
+import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=690a36d9c6d2";
@@ -140,9 +140,9 @@ let soldierSettings={},showRings=true,showNavigation=false,showCollision=false,s
 // Keep original CH controls bound to the equipped hero. Serialize these
 // live controls back to their own slot, preserving Vanguard's legacy keys.
 let vanguard,activeHeroId;
-function bindHero(settings){
+function bindHero(settings,id=progress.choice){
   vanguard=heroValues(settings,1);
-  activeHeroId=progress.choice;
+  activeHeroId=id;
   const values=heroValues(settings,activeHeroId);
   for(const [key,value] of Object.entries(values))heroTarget(activeHeroId,key)[key]=value;
 }
@@ -2417,7 +2417,7 @@ function updateCoinPickups(dt){
         if(distance<=blueprints.coinPickupRange){
           const value=data.coinValue??blueprints.coinValue;
           target.userData.carriedCoins+=value;
-          if(target.userData.faction==="player"&&mode==="playing"){
+          if(target.userData.faction==="player"&&mode==="playing"&&!coop){
             coinsCollected+=value;
             earnCoins(value);
             updateMenuCoins();
@@ -4092,7 +4092,7 @@ function updateClock(dt){
   $("end-screen").querySelector(".hq-squad").style.setProperty("--tint","#"+blueprints.chHorde1Color.toString(16).padStart(6,"0"));
   $("end-kills").textContent=chKills;
   $("end-earned").textContent="+"+coinsCollected.toLocaleString("en-US");
-  $("end-balance").textContent=progress.coins.toLocaleString("en-US");
+  $("end-balance").textContent=(coop?coop.session.balance:progress.coins).toLocaleString("en-US");
   $("end-screen").classList.remove("hidden");
   $("hud").classList.add("hidden");
   $("end-home").focus();
@@ -4117,10 +4117,11 @@ const matchKeys={refill:REFILL_KEY,box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,
 function startMultiplayer(session){
   const settings=bundledLevel?.settings??defaultEditorSettings;
   applyEditorSettings(settings);
-  start();
+  bindHero(settings,session.players[session.me]);
+  start(true);
   const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0);
   $("spectator-status").hidden=true;
-  coop={session,create,game:create(),moves:session.moves??[],credited:0,actors:new Map(),items:new Map(),groups:new Map(),
+  coop={session,create,game:create(),moves:session.moves??[],actors:new Map(),items:new Map(),groups:new Map(),
     base:performance.now()-session.tick*100,last:performance.now(),shown:-1,arrows:new Map()};
   for(const id of ["editor-open","pause","restart","companies","retry"])$(id).hidden=true;
   clearEnemyHordes();
@@ -4142,6 +4143,10 @@ async function syncOrders(){
   try{
     const reply=await c.session.send("sync",{move,offset:c.moves.length});
     const now=performance.now();
+    if(Number.isSafeInteger(reply.earned)&&Number.isSafeInteger(reply.balance)){
+      coinsCollected=reply.earned;
+      c.session.balance=reply.balance;
+    }
     c.base+=(now-(now-sent)/2-reply.tick*100-50-c.base)*.25;
     if(reply.moves.length){
       c.moves.push(...reply.moves.filter(m=>m.length!==2||m[1]!==c.session.me));
@@ -4338,16 +4343,14 @@ function applySnapshot(data){
     gameplayCameraFocus.copy(playerCenter());
     camera.position.copy(gameplayCameraFocus).add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }
-  if(Number.isSafeInteger(data.coins)&&data.coins>coop.credited&&data.coins<1000000){
-    earnCoins(data.coins-coop.credited);coop.credited=coinsCollected=data.coins;
-  }
+  // Only the multiplayer service awards persistent coins in a shared match.
   chKills=data.kills||0;updateStats();blueprints.roundSeconds=data.duration;
   roundElapsed=data.end?blueprints.roundSeconds:Math.max(0,data.time);
   updateClock(0);
 }
-function start(){
+function start(multiplayer=false){
   stage?.dispose();stage=null;
-  if(activeHeroId!==progress.choice){
+  if(!multiplayer&&activeHeroId!==progress.choice){
     bindHero(savedEditorSettings);
     markActiveHero();
     resetPlayerArmyAfterDefeat();

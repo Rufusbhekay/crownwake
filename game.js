@@ -2208,7 +2208,7 @@ function removePickup(model){
   if(model.userData.obstacle)obstacleRevision++;
   // Cached geometry and the drop material live for the session.
   model.traverse(child=>{
-    if((child.material===dropTemplate?.children[0].material||child.material===coinShadowMaterial)&&child.isMesh)return;
+    if((coinMaterials.has(child.material)||child.material===coinShadowMaterial)&&child.isMesh)return;
     if(!sharedGeometry.has(child.geometry)&&!child.isSprite&&child.geometry!==soldierBarGeometry)child.geometry?.dispose();
     const materials=Array.isArray(child.material)?child.material:[child.material];
     for(const material of materials)material?.dispose();
@@ -2481,24 +2481,9 @@ function applyLiquidSettings(root){
   }});
 }
 const builtinTemplates=new Map(),sharedGeometry=new WeakSet();
-let dropTemplate,coinShadowGeometry,coinShadowMaterial,loadingModels=0,completedModels=0;
-function droppedCoin(){
-  if(!dropTemplate){
-    // Match the authored tilt and rim at gameplay scale. One draw per drop.
-    const profile=[[0,-.19],[.75,-.19],[.81,-.24],[.98,-.24],[1.07,-.15],[1.07,.15],[.98,.24],[.81,.24],[.75,.19],[0,.19]];
-    const geometry=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),24);
-    const colors=[],palette=[0xe39013,0xffba22,0xffdf65,0xffb514,0x773900,0x773900,0xffdf61,0xffef90,0xe79007,0xffc22a];
-    for(let i=0;i<geometry.attributes.position.count;i++)colors.push(...new THREE.Color(palette[i%profile.length]).toArray());
-    geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-    sharedGeometry.add(geometry);
-    dropTemplate=new THREE.Group();
-    const disc=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.12}));
-    disc.rotation.z=-.51;
-    dropTemplate.add(disc);
-  }
-  return dropTemplate.clone();
-}
-async function builtinInstance(url){
+const coinMaterials=new WeakSet();
+let coinShadowGeometry,coinShadowMaterial,loadingModels=0,completedModels=0;
+function builtinTemplate(url){
   if(!builtinTemplates.has(url)){
     loadingModels++;
     builtinTemplates.set(url,gltfLoader.loadAsync(url).then(({scene})=>{
@@ -2507,7 +2492,17 @@ async function builtinInstance(url){
       return scene;
     }).catch(error=>{builtinTemplates.delete(url);throw error}).finally(()=>loadingModels--));
   }
-  const instance=(await builtinTemplates.get(url)).clone();
+  return builtinTemplates.get(url);
+}
+// Warm the authored coin once. Each drop gets independent transforms while
+// sharing V3 geometry and materials, including the outline.
+builtinTemplate(builtinModels.get(COIN_KEY).url).catch(error=>console.warn("Coin preload",error));
+async function builtinInstance(url,shareCoin=false){
+  const instance=(await builtinTemplate(url)).clone();
+  if(shareCoin){
+    instance.traverse(m=>{if(m.isMesh)coinMaterials.add(m.material)});
+    return instance;
+  }
   instance.traverse(m=>{
     if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(mat=>mat.clone()):m.material.clone();
   });
@@ -2516,7 +2511,7 @@ async function builtinInstance(url){
 async function createPlacedModel(modelKey,point,drop=false){
   let result;
   const builtin=builtinModels.get(modelKey);
-  if(builtin)result={scene:drop?droppedCoin():await builtinInstance(builtin.url)};
+  if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
   else if(modelKey.startsWith("imported:")){
     const model=importedModels.get(modelKey.slice(9));
     if(!model)throw new Error("The imported model is no longer in the library.");
@@ -2534,7 +2529,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   const bounds=new THREE.Box3().setFromObject(content),center=bounds.getCenter(new THREE.Vector3());
   if(bounds.isEmpty())throw new Error("This model has no visible geometry.");
   content.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z));
-  content.traverse(child=>{if(child.isMesh){child.castShadow=!drop;child.receiveShadow=!drop}});
+  content.traverse(child=>{if(child.isMesh){child.castShadow=!drop;child.receiveShadow=true}});
   const visual=new THREE.Group(),bounceGroup=new THREE.Group();
   visual.add(content);bounceGroup.add(visual);group.add(bounceGroup);
   group.position.set(point.x,GROUND_Y,point.z);

@@ -1,4 +1,4 @@
-import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=22853c916c5d";
+import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5185acac45db";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=0f48581681ce";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
@@ -176,7 +176,8 @@ export function setupField(game,gems,matchSeed){
       }
       if((kind===1||kind===2)&&game.campaign){
         const target=kind===2?null:units[targetId];
-        if(!u.bot&&u.hp&&(kind===2||target&&target!==u&&target.hp)){
+        if(!u.bot&&u.hp&&u.volleys>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
+          u.volleys--;
           u.target=null;
           for(const shooter of u.members){
             const targetSoldier=kind===2?{x,z}:target.members[Math.floor(random()*target.members.length)];if(!targetSoldier)continue;

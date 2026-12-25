@@ -265,3 +265,12 @@ test("ground shots keep their aim and direct melee uses the requested opponent",
   game.advance(31,moves);
   assert.deepEqual(game.units[0].target,{x:120,z:0});
 });
+
+test("five volleys per player, regardless of soldier count",()=>{
+  const game=campaignMatch([1,1],123,{chSoldierCount:3,arrowStagger:0});
+  const orders=Array.from({length:6},(_,i)=>[i+1,0,0,100,2,0]);
+  game.advance(6,orders);
+  assert.equal(game.units[0].volleys,0);
+  assert.equal(game.units[1].volleys,5);
+  assert.equal(game.arrows.length,15);
+});

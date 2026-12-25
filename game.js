@@ -1,7 +1,7 @@
-import {impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=22853c916c5d";
+import {startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5185acac45db";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=f801a1929b38";
+import {campaignMatch} from "./campaign-match.js?v=825e6cea6f6a";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -346,7 +346,11 @@ function sizeArrow(mesh){
 }
 const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowBaseLength,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
-let arrowMode=false;
+let arrowMode=false,campaignVolleys=startingVolleys,previewVolleys=startingVolleys;
+function volleysLeft(){
+  if(coop)return coop.game.units[coop.session.me]?.volleys??0;
+  return mode==="editor"?previewVolleys:campaignVolleys;
+}
 const MAX_ACTIVE_PARTICLES=180;
 let totalTime = 0, shake = 0, reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches, audioOn = false;
 let selectedRegion = 2, chKills = 0, pendingHordes = 0, waveNumber = 0, hordeRetryAt = 0;
@@ -1954,6 +1958,13 @@ function updateAttackChoice(){
   point.y+=2.2;point.project(camera);
   el.hidden=point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
   if(el.hidden){arrowFollow.time=0;return}
+  const left=volleysLeft();
+  if(!left)arrowMode=false;
+  if($("volley-count").textContent!==String(left)){
+    $("volley-count").textContent=String(left);
+    arrowButton.setAttribute("aria-label","Shoot arrows, "+left+" volleys left");
+    arrowButton.disabled=!left;
+  }
   const pressed=String(arrowMode);
   if(arrowButton.getAttribute("aria-pressed")!==pressed)arrowButton.setAttribute("aria-pressed",pressed);
   const x=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,32,viewWidth-32);
@@ -2004,7 +2015,7 @@ $("attack-choice-arrow").onclick=()=>{
   updateAttackChoice();
 };
 function shootTile(point){
-  if(!point||!canUseArrowMode())return;
+  if(!point||!canUseArrowMode()||!volleysLeft())return;
   const center=point.clone();
   for(const axis of ["x","z"])center[axis]=(Math.floor(center[axis]/floorCellSize)+.5)*floorCellSize;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));
@@ -2018,6 +2029,8 @@ function shootTile(point){
   if(company===null)return;
   clearDestinationMarker(company);
   const anchor=ensureCompanyAnchor(company),shooters=livingCompanyMembers(company);
+  if(!shooters.length)return;
+  if(mode==="editor")previewVolleys--;else campaignVolleys--;
   clearLootAssignment(anchor,shooters);anchor.moving=false;anchor.commandTargetHorde=null;
   for(const shooter of shooters){
     const angle=rand()*Math.PI*2,spread=Math.sqrt(rand())*blueprints.arrowSpread;
@@ -3152,6 +3165,7 @@ function updateTrailPreview(dt){
   return trailPreview;
 }
 function openEditor(){
+  previewVolleys=startingVolleys;
   if(coop)return;
   if(mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();

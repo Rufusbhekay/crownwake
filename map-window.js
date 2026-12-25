@@ -7,11 +7,39 @@ export const ITEM_MARGIN=4;
 export const arenaOrigin={x:0,z:0};
 export const multiplayerBounds=mapBounds(arenaOrigin,5);
 
-// The final stretch belongs to the soldiers. Limit the inset on narrow or zoomed views.
-export function edgeFocus(point,bounds,zoom,aspect){
-  const inset=Math.min(10,4.6*Math.min(1,aspect)/zoom);
-  return clampToMap(point,{minX:bounds.minX+inset,maxX:bounds.maxX-inset,
-    minZ:bounds.minZ+inset,maxZ:bounds.maxZ-inset});
+// Ground axes of the gameplay camera (11,18,18). Enclose the original
+// spawn square so existing placements remain reachable on all devices.
+const span=Math.hypot(11,18),cos=18/span,sin=11/span;
+function worldPoint(p,right,down){
+  p.x=cos*right+sin*down;
+  p.z=cos*down-sin*right;
+  return p;
+}
+export function clampBattlefield(p,bounds,inset=0){
+  const half=bounds.maxX*(cos+sin)-inset;
+  const right=cos*p.x-sin*p.z,down=sin*p.x+cos*p.z;
+  if(Math.abs(right)<=half&&Math.abs(down)<=half)return p;
+  const limit=n=>Math.max(-half,Math.min(half,n));
+  return worldPoint(p,limit(right),limit(down));
+}
+
+// Project the viewport onto the ground. Perspective makes the near edge
+// narrower, so the horizontal stopping distance depends on depth.
+export function edgeFocus(point,bounds,zoom,aspect,offset=0,magnification=1){
+  const half=bounds.maxX*(cos+sin);
+  const right=cos*point.x-sin*point.z,down=sin*point.x+cos*point.z;
+  const height=18/zoom,range=span/zoom,aim=height-.4;
+  const distance=Math.hypot(range,aim),slope=Math.tan(37*Math.PI/360)/magnification;
+  function ground(y){
+    const k=(y-2*offset)*slope;
+    return range-height*(range+k*aim)/Math.max(.001,aim-k*range);
+  }
+  const front=Math.min(half,Math.max(0,ground(-.9)));
+  const back=Math.min(half,Math.max(0,-ground(.88)));
+  const focusZ=Math.max(-half+back,Math.min(half-front,down));
+  const depth=((range-(down-focusZ))*range+height*aim)/distance;
+  const width=Math.min(half,.94*depth*slope*aspect);
+  return worldPoint(point,Math.max(-half+width,Math.min(half-width,right)),focusZ);
 }
 export function mapBounds(center,mapSize,inset=0){
   const half=mapSize*TILE_SIZE/2-inset;

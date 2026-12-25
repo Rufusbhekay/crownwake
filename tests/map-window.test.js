@@ -101,15 +101,23 @@ test("moving CH gets hidden items on all four sides, with fallback when blocked"
   }
 });
 
-import { edgeFocus, multiplayerBounds } from "../map-window.js";
-test("camera holds at each edge and follows again on return",()=>{
-  for(const axis of ["x","z"])for(const sign of [-1,1]){
-    const point=n=>({x:0,z:0,[axis]:sign*n});
-    const focus=n=>edgeFocus(point(n),multiplayerBounds,.5,2)[axis];
-    assert.equal(clampToMap(point(60),multiplayerBounds)[axis],45*sign);
-    assert.equal(focus(45),focus(40));
-    assert.equal(focus(30),sign*30);
-    assert.equal(focus(45),35.8*sign);
+import { edgeFocus, multiplayerBounds, clampBattlefield } from "../map-window.js";
+test("camera stops near the viewport edges and tracks again in the middle",()=>{
+  const right=new THREE.Vector3(18,0,-11).normalize(),down=new THREE.Vector3(11,0,18).normalize();
+  for(const aspect of [1.9,.5])for(const x of [-1,0,1])for(const z of [-1,0,1]){
+    const target=clampBattlefield(right.clone().multiplyScalar(x*120).addScaledVector(down,z*120),multiplayerBounds);
+    const focus=p=>edgeFocus(p.clone(),multiplayerBounds,.53,aspect,.06);
+    const camera=new THREE.PerspectiveCamera(37,aspect,.1,160);
+    camera.setViewOffset(1000*aspect,1000,0,60,1000*aspect,1000);
+    const f=focus(target);
+    camera.position.copy(f).add(new THREE.Vector3(11,18,18).divideScalar(.53));
+    camera.lookAt(f.x,.4,f.z);camera.updateMatrixWorld();
+    const p=target.clone().project(camera);
+    assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1);
+    if(x)assert.ok(x*p.x>.89);
+    if(z)assert.ok(-z*p.y>.82);
+    const middle=target.clone().multiplyScalar(.1);
+    assert.ok(focus(middle).distanceTo(middle)<1e-6);
+    if(x&&!z)assert.ok(focus(target.clone().multiplyScalar(.97)).distanceTo(f)<1e-6);
   }
-  assert.deepEqual(edgeFocus({x:45,z:-45},multiplayerBounds,.5,2),{x:35.8,z:-35.8});
 });

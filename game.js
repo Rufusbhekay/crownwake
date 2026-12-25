@@ -1,7 +1,7 @@
 import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=6af1f4970b41";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=f43ee94ec130";
+import {campaignMatch} from "./campaign-match.js?v=449bbd00cba4";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -16,7 +16,7 @@ import "./editor-icons.js?v=3ba241cfa540";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
-import { arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=48189ff8cf84";
+import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=e73abd9ba65d";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=f535000e2736";
@@ -867,7 +867,7 @@ function selectCompany(companyId){
 }
 function campaignBounds(inset=0){return mapBounds(arenaOrigin,mapSize,inset)}
 function issueCompanyOrder(point,pickup=false,direct=false){
-  if(direct&&!pickup)point=clampToMap(point.clone(),campaignBounds());
+  if(direct&&!pickup)point=clampBattlefield(point.clone(),campaignBounds());
   if(selectedCompanyId===null)return false;
   const lootOrder=!!companyAnchors.get(selectedCompanyId)?.lootTarget?.userData.alive;
   const cell=lootOrder||pickup||direct?{x:point.x,z:point.z}:snapTacticalCell(point,COMMAND_CELL,COMMAND_GRID_OFFSET);
@@ -1486,7 +1486,7 @@ function updateBattle(dt){
     soldier.userData.hordeTravel=true;
     moveSoldier(soldier,livingEnemies,objective.position.clone(),1.8,dt);
   }
-  const roamCenter=arenaOrigin,roamBounds=mapBounds(roamCenter,mapSize,EN_ROAM_RADIUS);
+  const roamCenter=arenaOrigin,roamBounds=mapBounds(roamCenter,mapSize);
   const searchBounds=mapBounds(roamCenter,mapSize);
   const searchSignals=signals.filter(signal=>insideMap(signal.position,searchBounds));
   for(const horde of [...enemyHordes]){
@@ -1521,7 +1521,7 @@ function updateBattle(dt){
       const runners=horde.soldiers.filter(s=>s.userData.alive),center=hordeCenter(runners,horde.position);
       const away=center.clone().sub(horde.fleeThreat.position).setY(0);
       if(away.lengthSq()<.001)away.set(1,0,0);away.normalize();
-      const destination=clampToMap(center.clone().addScaledVector(away,6),roamBounds);
+      const destination=clampBattlefield(center.clone().addScaledVector(away,6),roamBounds,EN_ROAM_RADIUS);
       for(const soldier of runners)moveSoldier(soldier,livingEnemies,destination.clone().add(soldier.position.clone().sub(center).setY(0).clampLength(0,EN_ROAM_RADIUS)),1.8,dt);
       horde.position.copy(center);updateHordeRings(horde,center);continue;
     }
@@ -1532,7 +1532,7 @@ function updateBattle(dt){
       continue;
     }
     const center=hordeCenter(soldiers,horde.position);
-    const nearEdge=!insideMap(horde.position,roamBounds);
+    const nearEdge=clampBattlefield(horde.position.clone(),roamBounds,EN_ROAM_RADIUS).distanceToSquared(horde.position)>.001;
     horde.debugNearEdge=nearEdge;
     const beginTravel=destination=>{
       horde.roamDestination=destination;horde.roamTimer=0;
@@ -1591,7 +1591,7 @@ function updateBattle(dt){
     horde.objective=objective;
     if(objective){
       // Keep the original destination and countdown suspended during the detour.
-      clampToMap(horde.position.copy(center),roamBounds);
+      clampBattlefield(horde.position.copy(center),roamBounds,EN_ROAM_RADIUS);
       if(objective.kind==="loot"){
         attackLootBox(objective.source,horde,soldiers,livingEnemies,dt);
       }else{
@@ -1611,16 +1611,16 @@ function updateBattle(dt){
     }
     if(horde.roamDestination){
       // Keep an existing inward journey when CH crosses a tile boundary.
-      clampToMap(horde.roamDestination,roamBounds);
+      clampBattlefield(horde.roamDestination,roamBounds,EN_ROAM_RADIUS);
     }else if(nearEdge){
       // Aim inside the edge so small changes in the CH center do not keep restarting travel.
-      beginTravel(clampToMap(horde.position.clone(),mapBounds(roamCenter,mapSize,EN_ROAM_RADIUS+2)));
+      beginTravel(clampBattlefield(horde.position.clone(),roamBounds,EN_ROAM_RADIUS+2));
     }else if(!interrupted){
       horde.roamTimer-=dt;
       if(horde.roamTimer<=0){
         const angle=rand()*Math.PI*2,distance=enRoamDistanceMin+rand()*(enRoamDistance-enRoamDistanceMin);
         const destination=new THREE.Vector3(horde.position.x+Math.sin(angle)*distance,GROUND_Y,horde.position.z+Math.cos(angle)*distance);
-        beginTravel(clampToMap(destination,roamBounds));
+        beginTravel(clampBattlefield(destination,roamBounds,EN_ROAM_RADIUS));
       }
     }
     const travelling=!!horde.roamDestination&&!interrupted;
@@ -1671,8 +1671,8 @@ function updateBattle(dt){
     updateHordeRings(horde,detectionCenter,soldiers.length>0);
   }
   collide(idleSoldiers);
-  for(const soldier of livingAllies)clampToMap(soldier.position,searchBounds);
-  for(const soldier of livingEnemies)clampToMap(soldier.position,searchBounds);
+  for(const soldier of livingAllies)clampBattlefield(soldier.position,searchBounds);
+  for(const soldier of livingEnemies)clampBattlefield(soldier.position,searchBounds);
   updateBombs(livingAllies,livingEnemies);
   updateHealthPickups(livingAllies,livingEnemies);
   updateShieldPickups(livingAllies.concat(livingEnemies));
@@ -2026,8 +2026,8 @@ function pointerWorld(e){
     const target=directLoot??clickedActor??pickInteractiveLoot(rect,e.pointerType);
     const point=target?.position??editorGroundPoint(e);
     if(point){
-      if(!target)clampToMap(point,multiplayerBounds);
-      const move=[point.x,point.z].map(n=>Math.max(-450,Math.min(450,Math.round(n*10))));
+      if(!target)clampBattlefield(point,multiplayerBounds);
+      const move=[point.x,point.z].map(n=>Math.max(-851,Math.min(851,Math.round(n*10))));
       if(!target)showDestinationMarker(0,point);else clearDestinationMarker(0);
       if(coop.solo||coop.session.players.length===1)coop.moves.push([coop.game.tick+1,coop.session.me,...move]);
       else coop.pending=move;
@@ -4364,7 +4364,7 @@ function loop(now){
     const myHorde=coop?.game.units[coop.session.me];
     const watched=coop&&!myHorde?.hp?coop.game.units.find(u=>u.hp&&!u.left):null;
     const tracked=watched?new THREE.Vector3(watched.x/10,GROUND_Y,watched.z/10):playerCenter().clone();
-    gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom*camera.zoom,camera.aspect),focusEase);
+    gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom,camera.aspect,cameraVerticalOffset,camera.zoom),focusEase);
     focus=gameplayCameraFocus;
     desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }

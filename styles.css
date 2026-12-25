@@ -174,7 +174,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 #attack-choice span::before{content:"";display:block;width:100%;height:100%;background:currentColor;-webkit-mask:url("./horde-arrow-icon.png?v=0e3c05324409") center/contain no-repeat;mask:url("./horde-arrow-icon.png?v=0e3c05324409") center/contain no-repeat}
 #attack-choice button[aria-pressed="true"]{color:#70ffdf}
 #attack-choice button:focus-visible{outline:2px solid white;outline-offset:-16px}
-#volley-count{position:absolute;left:calc(50% + 11px);top:50%;transform:translateY(-50%);font:700 12px/1 Arial,sans-serif;color:inherit;text-shadow:0 1px 3px #132828;pointer-events:none}
+#volley-count{position:absolute;left:calc(50% + 4px);top:calc(50% + 2px);font:700 9px/1 Arial,sans-serif;color:inherit;text-shadow:0 1px 3px #132828;pointer-events:none}
 #attack-choice button:disabled{opacity:.65;cursor:default}
 #attack-choice button:active span{transform:scale(.92)}
 .horde-overhead{position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;color:#fffaf0;filter:drop-shadow(0 1px 1px #27322e);font:500 12px/1 Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}

@@ -524,7 +524,7 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
-const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V2.glb",.72]).then(model=>{
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V9.glb",.72]).then(model=>{
   model.position.y-=.36;
   arrowTemplate=new THREE.Group().add(model);
 }).catch(error=>console.warn("Arrow model fallback",error));
@@ -1899,7 +1899,7 @@ function launchArrowVolley(horde,chosen){
   clearTacticalSelection();
 }
 const arrowAxis=new THREE.Vector3(0,1,0);
-// V2 has its shaft along local Y and the wide feather face in the XY plane.
+// The arrow has its shaft along local Y and the wide feather face in the XY plane.
 const featherRight=new THREE.Vector3(),featherNormal=new THREE.Vector3(),featherFrame=new THREE.Matrix4();
 function faceArrowTail(mesh){
   const axis=mesh.userData.landingAxis;

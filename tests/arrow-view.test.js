@@ -120,3 +120,13 @@ test("head-on arcs visibly bow at both ranges and settle on the selected target"
     assert.ok(Math.abs(sample(0).x)<1e-8&&Math.abs(sample(1).x)<1e-8);
   }
 });
+test("downward peak has 2.5 times the previous depth gain, independent of the bank",()=>{
+  for(const range of [4,8,12]){
+    const {camera,shot}=scene(1,0,range,6.5);
+    shot.arrowCurve=0;
+    const peak=visibleArrowPoint(shot,shot.delay+shot.duration/2,camera);
+    const previousGain=2*.32/(1-.32);
+    assert.ok(Math.abs(1/(1-peak.pull)-1-2.5*previousGain)<1e-8);
+    assert.ok(peak.pull>visibleArrowPoint(shot,shot.delay+.8*shot.duration,camera).pull);
+  }
+});

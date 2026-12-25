@@ -5,14 +5,17 @@ const up=new Vector3(),back=new Vector3(),right=new Vector3(),ray=new Vector3(),
 
 // Apply the speed curve to distance on screen. A world-space speed curve
 // alone looks reversed as the arrow dives towards the camera.
-const downwardArcStrength=2;
+// Height and lateral bank are independent so tall shots stay in frame.
+const downwardHeightMultiplier=2.5;
+const downwardBank=2;
+const downwardArcStrength=2*downwardHeightMultiplier;
 const steps=64,lengths=new Float64Array(steps+1);
-function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,bow){
+function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,peak,bow){
   if(t<=0||t>=1)return t;
   let px=0,py=0;
   for(let i=1;i<=steps;i++){
     const u=i/steps;
-    const rise=4*u*(1-u)*(h+k*u);
+    const rise=4*u*(1-u)*(h+k*u)+4*peak*u**3*(1-u**3);
     const z=depth+travel*u+back.y*rise;
     if(z>=-1e-5)return t;
     const nx=(x*u+liftX*rise+bow*u*u*(1-u))/z,ny=(y*u+liftY*rise)/z;
@@ -57,9 +60,13 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   // is zero. Bounding the extra term by limit keeps the total lift concave,
   // so the shot can dive more steeply without turning back at release.
   const blend=t*t*(3-2*t);
-  const reduction=Math.max(0,arc-limit);
+  const raisedArc=arc*(1+(downwardHeightMultiplier-1)*blend);
+  const reduction=Math.max(0,raisedArc-limit);
   const extra=Math.min(limit,2*reduction);
-  const h=arc-blend*reduction,k=blend*extra;
+  const h=arc+blend*(Math.min(raisedArc,limit)-arc),k=blend*extra;
+  // Carry the capped rise further into flight before diving. The extra
+  // lift changes u-u³ towards u-u⁶ with the same forward launch slope.
+  const peak=Math.min(k,Math.max(0,raisedArc-h-k))*blend;
   const time=Math.max(0,Math.min(1,(elapsed-shot.delay)/shot.duration));
   const curve=shot.arrowCurve??arrowDefaults.arrowCurve;
   const strength=(shot.arrowStrength??arrowDefaults.arrowStrength)/100;
@@ -69,15 +76,15 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   // A head-on parabola projects to a line. Bank a little of its height
   // towards the light, fading out as the side view reveals the arc itself.
   const headOn=Math.max(0,(ratio-.65)/.35);
-  const bow=-downwardArcStrength*Math.min(drop*.94,arc*1.05)*headOn*headOn;
+  const bow=-downwardBank*Math.min(drop*.94,arc*1.05)*headOn*headOn;
   const projected=screenProgress(distance,delta.dot(right),-drop,
-    right.y-back.y*ray.dot(right)/depth,lift,depth,travel,h,k,bow);
+    right.y-back.y*ray.dot(right)/depth,lift,depth,travel,h,k,peak,bow);
   const original=Math.abs(p.dx)>Math.abs(p.dz)?(p.x-from.x)/p.dx:(p.z-from.z)/p.dz;
   const u=blend===1?projected:original+blend*(projected-original);
   p.x=from.x+p.dx*u;
   p.z=from.z+p.dz*u;
-  p.y=from.y+offset+(to.y-from.y)*u+4*u*(1-u)*(h+k*u);
-  p.dy=to.y-from.y+4*(h*(1-2*u)+k*u*(2-3*u));
+  p.y=from.y+offset+(to.y-from.y)*u+4*u*(1-u)*(h+k*u)+4*peak*u**3*(1-u**3);
+  p.dy=to.y-from.y+4*(h*(1-2*u)+k*u*(2-3*u)+3*peak*u*u*(1-2*u**3));
 
   // Give the lost height back along the line of sight. This brings the mesh
   // closer at the peak without changing its screen path or reversing the tip.

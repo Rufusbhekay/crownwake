@@ -1,6 +1,6 @@
 export const embeddedSeconds=15;
-export const arrowDefaults={arrowCurve:1,arrowStrength:80,arrowScale:2,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
-export const arrowBounds={arrowCurve:[0,3],arrowStrength:[0,100],arrowScale:[.25,5],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
+export const arrowDefaults={arrowCurve:1,arrowStrength:80,arrowScale:2,arrowLength:1,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
+export const arrowBounds={arrowCurve:[0,3],arrowStrength:[0,100],arrowScale:[.25,5],arrowLength:[.5,3],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
 
 // Apply easing to distance along the arc, including steep shots.
 const arcLengths=new WeakMap();

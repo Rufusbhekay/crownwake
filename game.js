@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=6af1f4970b41";
+import {arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=698a3740a1b5";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=449bbd00cba4";
+import {campaignMatch} from "./campaign-match.js?v=4350c15945d5";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -292,8 +292,13 @@ const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
 const arrowProjectiles=[],embeddedArrows=[];
-const arrowLength=.864,arrowGroundOffset=arrowLength/2-.09;
-const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowLength,6);
+const arrowBaseLength=.864;
+function arrowGroundOffset(mesh){return arrowBaseLength/2*mesh.scale.y-.09*mesh.scale.x}
+function sizeArrow(mesh){
+  const scale=blueprints.arrowScale;
+  mesh.scale.set(scale,scale*blueprints.arrowLength,scale);
+}
+const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowBaseLength,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
 let attackChoice=null;
 const MAX_ACTIVE_PARTICLES=180;
@@ -525,13 +530,13 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
-const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V10.glb",arrowLength]).then(model=>{
-  model.position.y-=arrowLength/2;
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V10.glb",arrowBaseLength]).then(model=>{
+  model.position.y-=arrowBaseLength/2;
   arrowTemplate=new THREE.Group().add(model);
 }).catch(error=>console.warn("Arrow model fallback",error));
 function createArrow(){
   const mesh=arrowTemplate.clone();
-  mesh.scale.setScalar(blueprints.arrowScale);
+  sizeArrow(mesh);
   mesh.traverse(child=>{child.raycast=()=>{};child.castShadow=false});
   battle.add(mesh);
   return mesh;
@@ -1919,7 +1924,7 @@ function embedArrow(mesh,shot){
   dir.normalize();
   mesh.visible=true;
   mesh.userData.shaftAxis=dir;
-  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-arrowGroundOffset*mesh.scale.y);
+  mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-arrowGroundOffset(mesh));
 }
 function updateArrows(dt){
   for(const shot of embeddedArrows)shot.remaining-=dt;
@@ -2824,11 +2829,12 @@ $("editor-round-seconds").oninput=event=>{
   refreshHeroControls();
 };
 function refreshEditor(){
-  for(const {mesh} of arrowProjectiles)mesh.scale.setScalar(blueprints.arrowScale);
+  for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh} of embeddedArrows){
     // Keep the ground contact point fixed as the shaft changes length.
-    mesh.translateY(arrowGroundOffset*(mesh.scale.y-blueprints.arrowScale));
-    mesh.scale.setScalar(blueprints.arrowScale);
+    const oldOffset=arrowGroundOffset(mesh);
+    sizeArrow(mesh);
+    mesh.position.addScaledVector(mesh.userData.shaftAxis,oldOffset-arrowGroundOffset(mesh));
   }
   refreshHeroControls();
   $("editor-grid-lines").checked=blueprints.showGridLines;
@@ -3525,7 +3531,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
-  ["arrow-scale","arrowScale","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
+  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

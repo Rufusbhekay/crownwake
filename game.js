@@ -383,6 +383,7 @@ function paintGrid(canvas){
   const size=canvas.width;
   const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
+  document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
   ctx.strokeStyle=`#${blueprints.gridColor.toString(16).padStart(6,"0")}`;ctx.lineWidth=2;
   if(blueprints.showGridLines)for(let i=0;i<ENVIRONMENT.gridCells;i++){
     const p=Math.round(i*step)+.5;
@@ -4586,9 +4587,9 @@ function resize(){
       parseFloat(style.getPropertyValue("--cutout-right"))||0,
       Math.max(screen.width,screen.height));
     if(frame.width&&frame.height&&!(window.visualViewport?.scale>1.01)){
-      viewport.style.setProperty("--frame-width",frame.width+"px");
-      viewport.style.setProperty("--frame-height",frame.height+"px");
-      viewport.style.setProperty("--frame-left",-frame.left+"px");
+      root.style.setProperty("--frame-width",frame.width+"px");
+      root.style.setProperty("--frame-height",frame.height+"px");
+      root.style.setProperty("--frame-left",-frame.left+"px");
     }
   }
   const width=viewport.clientWidth,height=viewport.clientHeight;

@@ -138,10 +138,28 @@ test("size lock holds projected shaft length through both arcs and camera pull",
     for(let i=0;i<=100;i++){
       const p=visibleArrowPoint(shot,shot.delay+shot.duration*i/100,camera,offset);
       const pos=new Vector3().copy(p).lerp(camera.position,p.pull??0);
-      const factor=arrowSizeFactor(pos,shot.from,camera,offset);
+      const factor=arrowSizeFactor(pos,new Vector3(0,.4,0),camera);
       const length=screenY(pos.clone().addScaledVector(axis,factor),camera)-screenY(pos,camera);
       launchLength??=length;
       assert.ok(Math.abs(length-launchLength)<1e-9);
+    }
+  }
+});
+test("staggered shooters at threefold depth differences share the same projected size",()=>{
+  const {camera}=scene(1,0,8,5);
+  const focus=new Vector3(0,.4,0);
+  const up=new Vector3(0,1,0).applyQuaternion(camera.quaternion);
+  for(const pan of [0,4,-3]){
+    camera.position.x+=pan;
+    camera.lookAt(focus);
+    camera.updateMatrixWorld();
+    up.set(0,1,0).applyQuaternion(camera.quaternion);
+    const expected=screenY(focus.clone().add(up),camera)-screenY(focus,camera);
+    for(const depth of [.25,.75,1,1.5]){
+      const pos=camera.position.clone().lerp(focus,depth);
+      const scale=arrowSizeFactor(pos,focus,camera);
+      const length=screenY(pos.clone().addScaledVector(up,scale),camera)-screenY(pos,camera);
+      assert.ok(Math.abs(length-expected)<1e-9);
     }
   }
 });

@@ -109,9 +109,9 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
 
 // The shaft is parallel to the image plane, so projected size varies as 1/depth.
 // Sample after the arc's camera pull and use the same reference during zoom.
-export function arrowSizeFactor(position,from,camera,offset=0){
+export function arrowSizeFactor(position,focus,camera){
   back.set(0,0,1).applyQuaternion(camera.quaternion);
-  const launch=ray.subVectors(camera.position,from).dot(back)-offset*back.y;
+  const reference=ray.subVectors(camera.position,focus).dot(back);
   const depth=ray.subVectors(camera.position,position).dot(back);
-  return launch>camera.near&&depth>camera.near?depth/launch:1;
+  return reference>camera.near?Math.max(camera.near,depth)/reference:1;
 }

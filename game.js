@@ -1,6 +1,6 @@
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=0a795cfb437c";
+import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=2ded57d7d18a";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
 import {campaignMatch} from "./campaign-match.js?v=e6201afdaa76";
@@ -2150,14 +2150,12 @@ arrowShadows.frustumCulled=false;
 arrowShadows.raycast=()=>{};
 battle.add(arrowShadows);
 const shadowPose=new THREE.Object3D();
-function applyArrowScale(mesh,from,offset){
-  const factor=blueprints.consistentArrowSize?arrowSizeFactor(mesh.position,from,camera,offset):1;
+function applyArrowScale(mesh,focus){
+  const factor=blueprints.consistentArrowSize?arrowSizeFactor(mesh.userData.impact?.contact??mesh.position,focus,camera):1;
   const scale=blueprints.arrowScale*factor;
   mesh.scale.set(scale,scale*blueprints.arrowLength,scale);
 }
-function placeFlyingArrow(mesh,point,from,offset=0){
-  mesh.userData.launch=from;
-  mesh.userData.launchOffset=offset;
+function placeFlyingArrow(mesh,point){
   mesh.visible=point.visible;
   mesh.position.set(point.x,point.y,point.z);
   if(point.pull)mesh.position.lerp(camera.position,point.pull);
@@ -2167,9 +2165,10 @@ function placeFlyingArrow(mesh,point,from,offset=0){
   mesh.userData.shadowX=point.shadowX;
   mesh.userData.shadowZ=point.shadowZ;
 }
-function drawFlyingArrow(mesh){
+function drawArrow(mesh,focus){
   if(!mesh.visible||!mesh.userData.shaftAxis)return;
-  applyArrowScale(mesh,mesh.userData.launch,mesh.userData.launchOffset);
+  applyArrowScale(mesh,focus);
+  if(mesh.userData.impact)return faceArrowTail(mesh);
   faceArrowTail(mesh);
   const {shadowX,shadowZ,shaftAxis}=mesh.userData;
   if(shadowX===undefined||arrowShadows.count>=arrowShadows.instanceMatrix.count)return;
@@ -2208,7 +2207,7 @@ function embedArrow(mesh,shot){
   mesh.visible=true;
   const contact=new THREE.Vector3(point.x,GROUND_Y,point.z);
   mesh.position.copy(contact);
-  applyArrowScale(mesh,shot.from,coop?GROUND_Y:0);
+
   const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
   if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
   mesh.userData.impact={rest:dir,side:side.normalize(),contact,tip:new THREE.Vector3(),variation:Math.sin(point.x*41+point.z*73)};
@@ -2231,7 +2230,7 @@ function updateArrows(dt){
     const a=arrowProjectiles[i];a.elapsed+=dt;
     if(a.elapsed<a.delay)continue;
     const point=visibleArrowPoint(a,a.elapsed,camera);
-    placeFlyingArrow(a.mesh,point,a.from);
+    placeFlyingArrow(a.mesh,point);
     if(point.done){
       const candidates=enemyUnits.filter(s=>s.userData.alive&&s.visible);
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
@@ -4273,7 +4272,7 @@ function campaignFrame(dt){
     }
     if(mesh.userData.landingShot){delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
     const point=visibleArrowPoint(shot,Math.max(0,(clock-shot.born)/10),camera,GROUND_Y);
-    placeFlyingArrow(mesh,point,shot.from,GROUND_Y);
+    placeFlyingArrow(mesh,point);
   }
   for(const [id,mesh] of coop.arrows)if(!liveArrows.has(id)){battle.remove(mesh);coop.arrows.delete(id)}
   // Play the six actual Campaign poses between relay updates, including short dashes.
@@ -4789,11 +4788,10 @@ function loop(now){
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
   arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
   arrowShadows.count=0;
-  for(const {mesh} of arrowProjectiles)drawFlyingArrow(mesh);
-  for(const {mesh} of embeddedArrows)faceArrowTail(mesh);
-  if(coop)for(const mesh of coop.arrows.values()){
-    if(mesh.userData.impact)faceArrowTail(mesh);else drawFlyingArrow(mesh);
-  }
+  // All shooters share one depth reference, even across staggered releases.
+  for(const {mesh} of arrowProjectiles)drawArrow(mesh,look);
+  for(const {mesh} of embeddedArrows)drawArrow(mesh,look);
+  if(coop)for(const mesh of coop.arrows.values())drawArrow(mesh,look);
   if(arrowShadows.count)arrowShadows.instanceMatrix.needsUpdate=true;
   updateAttackChoice();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();

@@ -1936,17 +1936,25 @@ function launchArrowVolley(center,chosen){
   }
   clearTacticalSelection();
 }
-const arrowAxis=new THREE.Vector3(0,1,0);
-// The arrow has its shaft along local Y and the wide feather face in the XY plane.
-const featherRight=new THREE.Vector3(),featherNormal=new THREE.Vector3(),featherFrame=new THREE.Matrix4();
+// Project the tangent onto the screen while preserving the full feather profile.
+const arrowView=new THREE.Vector3(),arrowRight=new THREE.Vector3(),arrowUp=new THREE.Vector3();
+const arrowSight=new THREE.Vector3(),arrowDisplay=new THREE.Vector3(),arrowFrame=new THREE.Matrix4();
 function faceArrowTail(mesh){
-  const axis=mesh.userData.shaftAxis;
-  featherNormal.subVectors(camera.position,mesh.position);
-  featherRight.crossVectors(axis,featherNormal);
-  if(featherRight.lengthSq()<1e-10){mesh.quaternion.setFromUnitVectors(arrowAxis,axis);return}
-  featherRight.normalize();
-  featherNormal.crossVectors(featherRight,axis);
-  mesh.quaternion.setFromRotationMatrix(featherFrame.makeBasis(featherRight,axis,featherNormal));
+  const {shaftAxis,impact}=mesh.userData;
+  const pivot=impact?.tip??mesh.position;
+  arrowSight.subVectors(pivot,camera.position);
+  const depth=arrowSight.dot(arrowView);
+  if(Math.abs(depth)<1e-6)return;
+  arrowDisplay.copy(shaftAxis).addScaledVector(arrowSight,-shaftAxis.dot(arrowView)/depth);
+  const x=arrowDisplay.dot(arrowRight);
+  let y=arrowDisplay.dot(arrowUp);
+  // Keep embedded feathers above the floor even for shallow shots.
+  if(impact)y=Math.min(y,-.65*Math.abs(x),-.001);
+  if(x*x+y*y<1e-10)return;
+  arrowDisplay.copy(arrowRight).multiplyScalar(x).addScaledVector(arrowUp,y).normalize();
+  arrowSight.crossVectors(arrowDisplay,arrowView);
+  mesh.quaternion.setFromRotationMatrix(arrowFrame.makeBasis(arrowSight,arrowDisplay,arrowView));
+  if(impact)mesh.position.copy(pivot).addScaledVector(arrowDisplay,-arrowBaseLength/2*mesh.scale.y);
 }
 function embedArrow(mesh,shot){
   const point=arrowPoint(shot,Infinity);
@@ -1958,7 +1966,7 @@ function embedArrow(mesh,shot){
   const contact=new THREE.Vector3(point.x,GROUND_Y,point.z);
   const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
   if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
-  mesh.userData.impact={rest:dir,side:side.normalize(),contact,variation:Math.sin(point.x*41+point.z*73)};
+  mesh.userData.impact={rest:dir,side:side.normalize(),contact,tip:new THREE.Vector3(),variation:Math.sin(point.x*41+point.z*73)};
   mesh.userData.shaftAxis=dir.clone();
   poseImpact(mesh,0);
 }
@@ -1969,8 +1977,7 @@ function poseImpact(mesh,age){
   impact.angle=angle;impact.scale=mesh.scale.x;impact.length=mesh.scale.y;
   shaftAxis.copy(impact.rest).multiplyScalar(Math.cos(angle)).addScaledVector(impact.side,Math.sin(angle));
   // Pivot about the buried arrowhead even when the editor changes shaft length.
-  mesh.position.copy(impact.contact).addScaledVector(impact.rest,.09*mesh.scale.x)
-    .addScaledVector(shaftAxis,-arrowBaseLength/2*mesh.scale.y);
+  impact.tip.copy(impact.contact).addScaledVector(impact.rest,.09*mesh.scale.x);
 }
 function updateArrows(dt){
   for(const shot of embeddedArrows){shot.remaining-=dt;shot.age+=dt;poseImpact(shot.mesh,shot.age)}
@@ -3966,7 +3973,7 @@ function campaignFrame(dt){
       poseImpact(mesh,(clock-shot.expires)/10+embeddedSeconds);
       continue;
     }
-    if(mesh.userData.landingShot){delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
+    if(mesh.userData.landingShot){delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
     const point=arrowPoint(shot,Math.max(0,(clock-shot.born)/10));
     mesh.visible=point.visible;mesh.position.set(point.x,point.y+GROUND_Y,point.z);
     const direction=new THREE.Vector3(point.dx,point.dy,point.dz);
@@ -4433,6 +4440,9 @@ function loop(now){
   for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,actor.userData.matchSkin?soldierSettings.chSize:soldierSettings.enSize,bodyEffectsFor(actor))}
   if(selectedPlacement)gizmo.update();
   updateDestinationMarkers();
+  arrowView.set(0,0,1).applyQuaternion(camera.quaternion);
+  arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
+  arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
   for(const {mesh} of arrowProjectiles)if(mesh.visible&&mesh.userData.shaftAxis)faceArrowTail(mesh);
   for(const {mesh} of embeddedArrows)faceArrowTail(mesh);
   if(coop)for(const mesh of coop.arrows.values())if(mesh.userData.shaftAxis)faceArrowTail(mesh);

@@ -869,27 +869,55 @@ tileHover.visible=false;
 tileHover.renderOrder=41;
 tileHover.raycast=()=>{};
 battle.add(tileHover);
-let aimPointer=null,blockedTapUntil=0;
+// One transparent floor decal shows every blocked tile, even with grid lines off.
+function createVolleyBoundary(){
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=512;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="rgba(255,48,48,.22)";
+  ctx.fillRect(0,0,512,512);
+  ctx.fillStyle="rgba(255,88,81,.62)";
+  for(let i=128;i<512;i+=128){
+    ctx.fillRect(i-2,0,4,512);
+    ctx.fillRect(0,i-2,512,4);
+  }
+  ctx.strokeStyle="rgba(255,66,58,.94)";
+  ctx.lineWidth=8;
+  ctx.strokeRect(4,4,504,504);
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  const grid=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
+    map:texture,transparent:true,depthWrite:false,toneMapped:false
+  }));
+  grid.scale.setScalar(4*floorCellSize);
+  grid.visible=false;grid.renderOrder=39;grid.raycast=()=>{};
+  battle.add(grid);
+  return grid;
+}
+const volleyBoundary=createVolleyBoundary();
+let aimPointer=null;
 function updateTileHover(){
   tileHover.visible=false;
-  if(!canUseArrowMode()||(!arrowMode&&(!aimPointer||hoveredLoot||hoveredEnemy)))return;
-  if(!aimPointer&&performance.now()>=blockedTapUntil)return;
-  if(aimPointer){
-    const point=editorGroundPoint(aimPointer);
-    if(!point)return;
-    snapTile(tileHover.position,point);
+  volleyBoundary.visible=arrowMode&&canUseArrowMode()&&volleysLeft()>0;
+  if(volleyBoundary.visible){
+    const center=playerCenter();
+    const snap=value=>Math.round(value/floorCellSize)*floorCellSize;
+    volleyBoundary.position.set(snap(center.x),.045,snap(center.z));
   }
+  if(!aimPointer||!canUseArrowMode()||(!arrowMode&&(hoveredLoot||hoveredEnemy)))return;
+  const point=editorGroundPoint(aimPointer);
+  if(!point)return;
+  snapTile(tileHover.position,point);
+  if(arrowMode&&blockedArrowTile(point,volleyBoundary.position,floorCellSize))return;
   if(!arrowMode){
     for(const marker of destinationMarkers.values()){
       if(marker.position.equals(tileHover.position))return;
     }
   }
   tileHover.material.map=arrowMode?crossTexture:destinationTexture;
-  const blocked=arrowMode&&blockedArrowTile(tileHover.position,playerCenter(),floorCellSize);
-  if(!aimPointer&&!blocked)return;
   tileHover.visible=true;
-  tileHover.material.color.setHex(blocked?0xff2727:blueprints.destinationMarkerColor);
-  tileHover.material.opacity=blocked?.95:.5;
+  tileHover.material.color.setHex(blueprints.destinationMarkerColor);
+  tileHover.material.opacity=.5;
   const size=blueprints.destinationMarkerSize/1.4;
   tileHover.scale.setScalar(floorCellSize*(arrowMode?.82*Math.min(1,size):size));
 }
@@ -2058,17 +2086,13 @@ function moveToGround(point){
 $("attack-choice-arrow").onclick=()=>{
   if(!canUseArrowMode())return;
   arrowMode=!arrowMode;
-  aimPointer=null;blockedTapUntil=0;
+  aimPointer=null;
   clearDestinationMarker("aim");
   updateAttackChoice();
 };
 function shootTile(point){
   if(!point||!canUseArrowMode()||!volleysLeft())return;
-  if(blockedArrowTile(point,playerCenter(),floorCellSize)){
-    snapTile(tileHover.position,point);
-    blockedTapUntil=performance.now()+650;
-    return;
-  }
+  if(blockedArrowTile(point,playerCenter(),floorCellSize))return;
   const center=snapTile(point.clone(),point);
   center.y=point.y;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));

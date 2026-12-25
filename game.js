@@ -838,7 +838,6 @@ destinationTexture.colorSpace=THREE.SRGBColorSpace;
 const crossCanvas=document.createElement("canvas");
 crossCanvas.width=crossCanvas.height=256;
 const crossContext=crossCanvas.getContext("2d");
-crossContext.drawImage(destinationCanvas,0,0);
 crossContext.translate(48,48);
 crossContext.scale(.625,.625);
 crossContext.fillStyle="#fff";

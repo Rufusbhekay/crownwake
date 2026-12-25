@@ -62,16 +62,16 @@ test("impact oscillates, damps and stops at the configured duration",()=>{
   assert.equal(impactWobble(.02,0,{...arrowDefaults,arrowWobbleAngle:0}),0);
 });
 
-test("arrow aim excludes exactly four by four tiles around a moving horde",async()=>{
+test("arrow aim excludes the configured square of tiles around a moving horde",async()=>{
   const {blockedArrowTile}=await import("../arrow-projectile.js");
-  for(const origin of [{x:0,z:0},{x:-4.8,z:3.2}]){
+  for(const size of [2,4,undefined,8,10,12])for(const origin of [{x:0,z:0},{x:-4.8,z:3.2}]){
     let blocked=0;
-    for(let x=-8;x<8;x++)for(let z=-8;z<8;z++){
-      const at=f=>blockedArrowTile({x:(x+f)*1.8,z:(z+f)*1.8},origin,1.8);
+    for(let x=-12;x<12;x++)for(let z=-12;z<12;z++){
+      const at=f=>blockedArrowTile({x:(x+f)*1.8,z:(z+f)*1.8},origin,1.8,size);
       assert.equal(at(.01),at(.99));
       if(at(.5))blocked++;
     }
-    assert.equal(blocked,16);
-    assert.ok(blockedArrowTile(origin,origin,1.8));
+    assert.equal(blocked,(size??6)**2);
+    assert.ok(blockedArrowTile(origin,origin,1.8,size));
   }
 });

@@ -1,7 +1,7 @@
-import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=0bc21b77ed1d";
+import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=9a179411f28f";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
-import {campaignMatch} from "./campaign-match.js?v=76791c327a27";
+import {campaignMatch} from "./campaign-match.js?v=e8a59d36230b";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -870,14 +870,15 @@ tileHover.renderOrder=41;
 tileHover.raycast=()=>{};
 battle.add(tileHover);
 // One transparent floor decal shows every blocked tile, even with grid lines off.
-function createVolleyBoundary(){
+function createVolleyBoundary(size){
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=512;
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="rgba(255,48,48,.22)";
   ctx.fillRect(0,0,512,512);
   ctx.fillStyle="rgba(255,88,81,.62)";
-  for(let i=128;i<512;i+=128){
+  for(let line=1;line<size;line++){
+    const i=Math.round(line*512/size);
     ctx.fillRect(i-2,0,4,512);
     ctx.fillRect(0,i-2,512,4);
   }
@@ -889,15 +890,23 @@ function createVolleyBoundary(){
   const grid=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
     map:texture,transparent:true,depthWrite:false,toneMapped:false
   }));
-  grid.scale.setScalar(4*floorCellSize);
+  grid.userData.cells=size;
+  grid.scale.setScalar(size*floorCellSize);
   grid.visible=false;grid.renderOrder=39;grid.raycast=()=>{};
   battle.add(grid);
   return grid;
 }
-const volleyBoundary=createVolleyBoundary();
+let volleyBoundary=createVolleyBoundary(blueprints.arrowNoFireSize);
 let aimPointer=null;
 function updateTileHover(){
   tileHover.visible=false;
+  const sizeInTiles=2*Math.round(blueprints.arrowNoFireSize/2);
+  if(volleyBoundary.userData.cells!==sizeInTiles){
+    battle.remove(volleyBoundary);
+    volleyBoundary.material.map.dispose();
+    volleyBoundary.material.dispose();
+    volleyBoundary=createVolleyBoundary(sizeInTiles);
+  }
   volleyBoundary.visible=arrowMode&&canUseArrowMode()&&volleysLeft()>0;
   if(volleyBoundary.visible){
     const center=playerCenter();
@@ -908,7 +917,7 @@ function updateTileHover(){
   const point=editorGroundPoint(aimPointer);
   if(!point)return;
   snapTile(tileHover.position,point);
-  if(arrowMode&&blockedArrowTile(point,volleyBoundary.position,floorCellSize))return;
+  if(arrowMode&&blockedArrowTile(point,volleyBoundary.position,floorCellSize,sizeInTiles))return;
   if(!arrowMode){
     for(const marker of destinationMarkers.values()){
       if(marker.position.equals(tileHover.position))return;
@@ -2092,7 +2101,7 @@ $("attack-choice-arrow").onclick=()=>{
 };
 function shootTile(point){
   if(!point||!canUseArrowMode()||!volleysLeft())return;
-  if(blockedArrowTile(point,playerCenter(),floorCellSize))return;
+  if(blockedArrowTile(point,playerCenter(),floorCellSize,2*Math.round(blueprints.arrowNoFireSize/2)))return;
   const center=snapTile(point.clone(),point);
   center.y=point.y;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));
@@ -3162,7 +3171,7 @@ function refreshEditor(){
   $("editor-arrow-strength").disabled=blueprints.arrowCurve===0;
   for(const [id,key,suffix] of blueprintFields){
     $("editor-"+id).value=blueprints[key];
-    $("editor-"+id+"-value").textContent=Number(blueprints[key].toFixed(2))+suffix;
+    $("editor-"+id+"-value").textContent=key==="arrowNoFireSize"?blueprints[key]+" × "+blueprints[key]:Number(blueprints[key].toFixed(2))+suffix;
   }
   for(const type of ["health","bomb","energy","refill"]){
     const min=blueprints[type+"DelayMin"],max=blueprints[type+"DelayMax"],id="editor-"+type+"-delay-";
@@ -3783,7 +3792,7 @@ const blueprintFields=[
   ["arrow-rear-band-metalness","arrowRearBandMetalness",""],
   ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
-  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
+  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

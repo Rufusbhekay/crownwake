@@ -1,7 +1,7 @@
-import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=40be5cf2efaf";
+import {arrowDefaults,arrowBounds,arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=c3728795177c";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=202c141bda3e";
+import {campaignMatch} from "./campaign-match.js?v=1b0671c789c2";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -1895,7 +1895,7 @@ function launchArrowVolley(horde,chosen){
     const to=enemy.position.clone().add(new THREE.Vector3(Math.cos(angle)*spread,.45,Math.sin(angle)*spread));
     const duration=Math.max(.25,from.distanceTo(to)/blueprints.arrowSpeed);
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push({mesh,shooter,horde,from,to,duration,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,damage:blueprints.arrowDamage});
+    arrowProjectiles.push({mesh,shooter,horde,from,to,duration,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage});
   }
   clearTacticalSelection();
 }
@@ -2917,6 +2917,8 @@ function refreshEditor(){
   $("editor-coin-animation-fields").disabled=!blueprints.coinAnimation;
   $("editor-bomb-blast-radius").min=blueprints.bombRadius;
   $("editor-health-delay-color").value="#"+blueprints.healthDelayColor.toString(16).padStart(6,"0");
+  $("editor-arrow-curve").value=blueprints.arrowCurve;
+  $("editor-arrow-strength").disabled=blueprints.arrowCurve===0;
   for(const [id,key,suffix] of blueprintFields){
     $("editor-"+id).value=blueprints[key];
     $("editor-"+id+"-value").textContent=Number(blueprints[key].toFixed(2))+suffix;
@@ -3508,8 +3510,12 @@ function addSettingsCopyPaste(groups,fields,label){
 addSettingsCopyPaste(["ch","en"].map(side=>[side+"Trail",$("editor-"+side+"-trail-enabled")?.closest(".editor-subgroup-content")]),[...trailSwitches,...Object.keys(trailRanges)],"motion blur");
 addSettingsCopyPaste(["health","shield","invincible"].map(side=>[side,$("editor-"+side+"-liquid-glow")?.closest(".editor-subgroup-content")]),["LiquidGlow","AuraIntensity","AuraSize","LiquidColor"],"liquid appearance");
 $("editor-destination-marker-color").oninput=event=>{blueprints.destinationMarkerColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
+$("editor-arrow-curve").onchange=event=>{
+  blueprints.arrowCurve=Number(event.target.value);
+  refreshEditor();
+};
 const blueprintFields=[
-  ["arrow-scale","arrowScale","×"],["arrow-speed","arrowSpeed",""],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
+  ["arrow-scale","arrowScale","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

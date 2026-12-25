@@ -1,4 +1,4 @@
-import {arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=40be5cf2efaf";
+import {arrowPoint,embeddedSeconds,embeddedLimit} from "./arrow-projectile.js?v=c3728795177c";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=02b89541e61e";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
@@ -174,7 +174,7 @@ export function setupField(game,gems,matchSeed){
             const from={x:shooter.x/10,y:.7,z:shooter.z/10};
             const to={x:targetSoldier.x/10+Math.cos(angle)*spread,y:.45,z:targetSoldier.z/10+Math.sin(angle)*spread};
             const duration=Math.max(.25,Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)/cfg.arrowSpeed);
-            game.arrows.push({id:++serial,from,to,duration,arc:cfg.arrowArc,delay:random()*cfg.arrowStagger,born:t,attacker:i,target:targetId,damage:cfg.arrowDamage});
+            game.arrows.push({id:++serial,from,to,duration,arc:cfg.arrowArc,arrowCurve:cfg.arrowCurve,arrowStrength:cfg.arrowStrength,delay:random()*cfg.arrowStagger,born:t,attacker:i,target:targetId,damage:cfg.arrowDamage});
           }
         }
         continue;

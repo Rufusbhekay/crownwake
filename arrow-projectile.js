@@ -1,8 +1,8 @@
 export const embeddedSeconds=8,embeddedLimit=80;
-export const arrowDefaults={arrowScale:2,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
-export const arrowBounds={arrowScale:[.25,5],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
+export const arrowDefaults={arrowCurve:1,arrowStrength:80,arrowScale:2,arrowSpeed:18,arrowArc:5,arrowSpread:.5,arrowDamage:10,arrowStagger:.7};
+export const arrowBounds={arrowCurve:[0,3],arrowStrength:[0,100],arrowScale:[.25,5],arrowSpeed:[4,50],arrowArc:[0,15],arrowSpread:[0,3],arrowDamage:[1,50],arrowStagger:[0,3]};
 
-// Ease along the full arc so even steep shots keep accelerating over the crest.
+// Apply easing to distance along the arc, including steep shots.
 const arcLengths=new WeakMap();
 const segments=64;
 function flightProgress(shot,t){
@@ -18,7 +18,10 @@ function flightProgress(shot,t){
     }
     arcLengths.set(shot,lengths);
   }
-  const distance=lengths[segments]*t*(.2+.8*t);
+  const curve=shot.arrowCurve??arrowDefaults.arrowCurve;
+  const strength=(shot.arrowStrength??arrowDefaults.arrowStrength)/100;
+  const eased=curve===1?t*t:curve===2?t*(2-t):curve===3?t*t*(3-2*t):t;
+  const distance=lengths[segments]*(t+strength*(eased-t));
   let lo=0,hi=segments;
   while(hi-lo>1){
     const mid=(lo+hi)>>1;

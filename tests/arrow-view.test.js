@@ -39,3 +39,17 @@ test("upward volleys retain the original arc and stagger",()=>{
   const {camera,shot}=scene(1,1,-10,5);
   for(const elapsed of [0,.25,.5,1,Infinity])assert.deepEqual(visibleArrowPoint(shot,elapsed,camera),arrowPoint(shot,elapsed));
 });
+test("downward shots keep a raised middle and dive into the target",()=>{
+  for(const side of [-3,0,3]){
+    const {camera,shot}=scene(1,side,8,5);
+    const sample=t=>visibleArrowPoint(shot,shot.delay+t*shot.duration,camera);
+    const mid=sample(.5),end=sample(1);
+    const u=(mid.z-shot.from.z)/(shot.to.z-shot.from.z);
+    const ground=new Vector3().lerpVectors(shot.from,shot.to,u);
+    const drop=screenY(shot.from,camera)-screenY(shot.to,camera);
+    assert.ok(screenY(mid,camera)-screenY(ground,camera)>.15*drop);
+    assert.ok(-end.dy>1.8*sample(0).dy);
+    const before=sample(.4999),after=sample(.5001);
+    assert.ok(Math.abs((after.y-before.y)/(after.z-before.z)-mid.dy/mid.dz)<.0001);
+  }
+});

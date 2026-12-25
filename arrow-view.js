@@ -24,11 +24,16 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   // Blend in the limit for oblique shots, leaving sideways volleys unaffected.
   const ratio=drop/Math.hypot(drop,delta.dot(right));
   const t=Math.min(1,ratio/.55);
-  const limit=.45*drop/(4*lift);
+  const limit=.86*drop/(4*lift);
   if(arc<=limit)return p;
-  const reduction=(arc-limit)*t*t*(3-2*t);
+  // Restore mid-flight height with a cubic lift u²(1-u). Its initial slope
+  // is zero. Bounding the extra term by limit keeps the total lift concave,
+  // so the shot can dive more steeply without turning back at release.
+  const blend=t*t*(3-2*t);
+  const reduction=arc-limit;
+  const extra=Math.min(limit,2*reduction);
   const u=Math.abs(p.dx)>Math.abs(p.dz)?(p.x-from.x)/p.dx:(p.z-from.z)/p.dz;
-  p.y-=4*reduction*u*(1-u);
-  p.dy-=4*reduction*(1-2*u);
+  p.y+=4*blend*u*(1-u)*(extra*u-reduction);
+  p.dy+=4*blend*(extra*u*(2-3*u)-reduction*(1-2*u));
   return p;
 }

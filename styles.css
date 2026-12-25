@@ -174,7 +174,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 #attack-choice button:is(:hover,:active,:focus-visible)::before{background:#d5f4e3}
 #attack-choice button[aria-pressed="true"]{color:white}
 #attack-choice button[aria-pressed="true"]::before{background:#087969;border-color:white}
-#attack-choice svg{grid-area:1/1;position:relative;pointer-events:none;width:13.8px;height:13.8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#attack-choice svg{grid-area:1/1;position:relative;pointer-events:none;width:19px;height:19px;fill:currentColor;stroke:none}
 .horde-overhead{position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;color:#fffaf0;filter:drop-shadow(0 1px 1px #27322e);font:500 12px/1 Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
 .horde-overhead[hidden]{display:none}
 .horde-overhead>span{display:inline-flex;align-items:center;gap:3px}

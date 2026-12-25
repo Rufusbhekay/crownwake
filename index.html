@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=c66c952b7c93">
+  <link rel="stylesheet" href="./styles.css?v=fb8869958ff9">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -104,7 +104,7 @@
   </section>
   <section id="hud" class="hidden">
     <time id="round-clock" role="timer" aria-label="Time remaining"></time>
-    <div id="attack-choice" role="group" aria-label="Choose attack" hidden><button id="attack-choice-melee" aria-label="Melee attack" title="Melee attack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l5 1 12 13-3 3L4 8zM14 15l5-5M4 20l6-6M3 16l5 5"/></svg></button><button id="attack-choice-arrow" aria-label="Shoot arrows" title="Shoot arrows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L20 4M15 4h5v5M3 16v5h5M6 18l-3-3M6 18l3 3"/></svg></button></div><div id="pause-status" role="status" hidden></div><div id="spectator-status" role="status" hidden style="position:absolute;top:70px;left:50%;transform:translateX(-50%);padding:8px 14px;background:rgba(12,32,38,.85);color:white;border-radius:5px;z-index:4"></div>
+    <div id="attack-choice" role="group" aria-label="Horde command" hidden><button id="attack-choice-arrow" aria-pressed="false" aria-label="Shoot arrows" title="Toggle arrow mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L20 4M15 4h5v5M3 16v5h5M6 18l-3-3M6 18l3 3"/></svg></button></div><div id="pause-status" role="status" hidden></div><div id="spectator-status" role="status" hidden style="position:absolute;top:70px;left:50%;transform:translateX(-50%);padding:8px 14px;background:rgba(12,32,38,.85);color:white;border-radius:5px;z-index:4"></div>
     <div id="horde-overhead" class="horde-overhead" role="group" aria-label="CH company" hidden>
       <span data-stat="sword"><span class="stat-label">Attack power </span><b id="overhead-power">0</b></span>
     </div>
@@ -383,7 +383,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=988902085840").then(function () {
+      import("./game.js?v=808488b4f365").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

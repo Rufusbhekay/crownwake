@@ -1,7 +1,25 @@
-// Scope the shared frame to the 16 Pro screen size in CSS pixels. Some
-// browsers keep portrait screen dimensions even after a landscape turn.
-export function usesFullGameFrame(width,height){
-  return Math.min(width,height)===402 && Math.max(width,height)===874;
+// Fit browser windows, not a particular handset. Use the visual viewport
+// only at native scale. A zoomed page must remain pannable by the browser.
+export function landscapeFrame(width,height,visual,left,right,screenSpan){
+  const base={width,height,left:0};
+  if(width<=height||!height||visual?.scale>1.01)return base;
+  const current=visual?.width>visual?.height && visual.height>0;
+  const visibleWidth=current?Math.ceil(visual.width):width;
+  const visibleHeight=current?Math.ceil(visual.height):height;
+  // Some iOS browsers lay out the page between the cutout and the toolbar.
+  // Only extend into reported insets, never into a sidebar or split window.
+  const gap=Math.max(0,screenSpan-width);
+  const insets=left+right;
+  // When a window is much smaller than the screen, its width is authoritative.
+  const allowance=gap>3*insets?0:Math.min(gap,insets);
+  const extra=Math.max(allowance,visibleWidth-width);
+  const offset=insets?Math.round(allowance*left/insets):0;
+  return {width:width+extra,height:visibleHeight,left:offset};
+}
+
+// A short line can have a much larger alert badge near a corner.
+export function edgeMargin(span,length,badge){
+  return Math.min(span/2,Math.max(length,badge)/2+3);
 }
 
 // Reset only the page scroll. The intentional left safe-area extension

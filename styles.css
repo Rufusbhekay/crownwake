@@ -167,7 +167,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
   #remove-placement .editor-icon{width:22px;height:22px}
 }
 
-#attack-choice{position:fixed;left:0;top:0;z-index:45;pointer-events:auto;will-change:transform}
+#attack-choice{position:absolute;left:0;top:0;z-index:45;pointer-events:auto;will-change:transform}
 #attack-choice[hidden]{display:none}
 #attack-choice button{width:64px;height:64px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:white;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #attack-choice span{pointer-events:none;width:16px;height:16px;filter:drop-shadow(0 1px 2px #132828aa)}
@@ -187,9 +187,9 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .enemy-alert{position:absolute;z-index:2;left:50%;top:50%;width:var(--alert-width);height:var(--alert-height);display:grid;place-items:center;background:#e32930;color:white;border-radius:2px;font:800 var(--alert-text)/1 system-ui,sans-serif;transform:translate(-50%,-50%)}
 .enemy-alert[hidden]{display:none}
 .enemy-indicator[data-edge="top"] .enemy-alert{top:calc(100% + var(--alert-height) * .5 + 3px)}
-.enemy-indicator[data-edge="bottom"] .enemy-alert{top:calc(var(--alert-size) * -.5 - 3px)}
+.enemy-indicator[data-edge="bottom"] .enemy-alert{top:calc(var(--alert-height) * -.5 - 3px)}
 .enemy-indicator[data-edge="left"] .enemy-alert{left:calc(100% + var(--alert-width) * .5 + 3px)}
-.enemy-indicator[data-edge="right"] .enemy-alert{left:calc(var(--alert-size) * -.5 - 3px)}
+.enemy-indicator[data-edge="right"] .enemy-alert{left:calc(var(--alert-width) * -.5 - 3px)}
 
 .enemy-indicator.enemy-fighting .enemy-alert{background:#ff9b32}
 
@@ -228,19 +228,29 @@ body{position:relative;overflow:visible;height:100dvh}
 #game,#vignette,#hud,.screen,#companies-panel{
   position:absolute;inset:0 auto auto 0;width:100%;height:100%;
 }
-/* On the iPhone 16 Pro layout, expand the shared frame exactly once.
-   The HUD, indicators, projection and input then use the canvas bounds.
-   Other layouts keep their existing canvas-only extension. */
+/* Keep the frame outside the document scroll area so that WebKit can
+   paint to either edge. Only the controls need to avoid the cutout. */
+:root{
+  --cutout-left:env(safe-area-inset-left,0px);
+  --cutout-right:env(safe-area-inset-right,0px);
+}
 @media(orientation:landscape) and (pointer:coarse) and (display-mode:browser){
-  body.full-game-frame{overflow-anchor:none}
-  body.full-game-frame,
-  body:not(.full-game-frame)>:is(#game,#vignette){
-    --outside:max(0px,calc(var(--screen-span,100vw) - 100vw));
-    --extra-left:min(var(--outside),env(safe-area-inset-left,0px));
-    --extra-right:min(var(--outside),env(safe-area-inset-right,0px));
-    left:calc(0px - var(--extra-left));
-    width:calc(100% + var(--extra-left) + var(--extra-right));
+  html{overflow:visible}
+  body{
+    position:fixed;top:0;left:var(--frame-left,0px);
+    width:var(--frame-width,100%);height:var(--frame-height,100dvh);
+    overflow:visible;overflow-anchor:none;
   }
+  /* Paint a small overlap for fractional pixels while the toolbar settles.
+     renderCamera compensates for these pixels without moving tap targets. */
+  body>#game{left:-4px;width:calc(100% + 8px)}
+}
+@media(orientation:landscape) and (pointer:coarse){
+  #hud .topbar{left:calc(10px + var(--cutout-left));right:calc(10px + var(--cutout-right))}
+  .enemy-indicator[data-edge="left"] .enemy-alert,
+  .loot-indicator[data-edge="left"] .loot-alert{margin-left:var(--cutout-left)}
+  .enemy-indicator[data-edge="right"] .enemy-alert,
+  .loot-indicator[data-edge="right"] .loot-alert{margin-left:calc(0px - var(--cutout-right))}
 }
 /* ?viewport outlines the same frame used by the edge indicators. */
 .viewport-debug::after{content:"";position:absolute;inset:0;border:1px solid cyan;pointer-events:none;z-index:1}

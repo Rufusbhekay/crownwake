@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera, Vector3} from "../vendor/three.module.js";
-import {renderCamera,usesFullGameFrame,resetFrameScroll} from "../battlefield-view.js";
+import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "../battlefield-view.js";
 
-for(const [width,height,left,right] of [[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
+for(const [width,height,left,right] of [[806,340,4,4],[667,320,4,4],[1024,768,4,4],[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
   test(`viewport ${width}×${height} with ${left}/${right} extra pixels keeps taps and HUD aligned`,()=>{
     const camera=new PerspectiveCamera(37,width/height,.1,160);
     const spare=new PerspectiveCamera();
@@ -30,12 +30,28 @@ for(const [width,height,left,right] of [[806,340,0,0],[744,340,62,0],[744,340,0,
   });
 }
 
-test("16 Pro profile follows screen dimensions across rotation and leaves other sizes alone",()=>{
-  assert.equal(usesFullGameFrame(402,874),true);
-  assert.equal(usesFullGameFrame(874,402),true);
-  assert.equal(usesFullGameFrame(744,340),false);
-  assert.equal(usesFullGameFrame(390,844),false);
-  assert.equal(usesFullGameFrame(440,956),false);
+test("landscape spans the exposed area on either side of the toolbar",()=>{
+  for(const [w,h,l,r,span,expected] of [
+    [744,340,62,0,874,806],[744,340,0,62,874,806],
+    [750,402,62,62,874,874],[736,332,54,0,844,790],
+    [874,402,62,62,874,874],[932,430,59,59,932,932],
+    [640,360,0,0,640,640],[1024,768,0,0,1024,1024],
+    [720,480,24,0,1366,720],[402,874,0,0,874,402]
+  ]){
+    const frame=landscapeFrame(w,h,{width:w,height:h,scale:1},l,r,span);
+    assert.deepEqual(frame,{width:expected,height:h,left:expected>w?l:0});
+  }
+});
+test("toolbar and delayed rotation measurements follow the visible window",()=>{
+  const measure=visual=>landscapeFrame(744,402,visual,62,0,874);
+  assert.deepEqual(measure({width:402,height:874,scale:1}),{width:806,height:402,left:62});
+  assert.deepEqual(measure({width:805.75,height:339.8,scale:1}),{width:806,height:340,left:62});
+  assert.deepEqual(measure({width:372,height:201,scale:2}),{width:744,height:402,left:0});
+});
+test("corner clearance accommodates wide and tall badges on short lines",()=>{
+  assert.equal(edgeMargin(340,5,28),17);
+  assert.equal(edgeMargin(744,72,18),39);
+  assert.equal(edgeMargin(90,160,12),45);
 });
 
 test("rotation clears horizontal drift without changing width, vertical scroll or the left inset",()=>{

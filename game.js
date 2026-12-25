@@ -9,7 +9,7 @@ import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd"
 import "./editor-layout.js?v=690a36d9c6d2";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
-import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=f60f3c77126c";
+import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
 import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=2c680274e653";
 import "./editor-icons.js?v=3ba241cfa540";
@@ -4357,9 +4357,9 @@ function queueLootIndicator(model){
   $("loot-indicators").append(element);lootIndicators.set(model,{element,started:null});
 }
 // The bundled level normally shows only the glow. Add the thin line for
-// landscape play on this profile, leaving editor and saved levels alone.
+// landscape play on touch devices, respecting editor and saved settings.
 function usePhoneEdgeLines(){
-  return mode!=="editor" && viewWidth>viewHeight && viewport.classList.contains("full-game-frame") &&
+  return mode!=="editor" && viewWidth>viewHeight && touchDisplay.matches &&
     savedEditorSettings===bundledLevel?.settings;
 }
 function updateLootIndicators(){
@@ -4393,7 +4393,8 @@ function updateLootIndicators(){
     if(Math.abs(x)+Math.abs(y)<.001)y=1;
     const halfWidth=viewWidth/2,halfHeight=viewHeight/2;
     const scale=Math.min(halfWidth/Math.max(Math.abs(x),.001),halfHeight/Math.max(Math.abs(y),.001));
-    const edgeX=x*scale,edgeY=y*scale,vertical=Math.abs(edgeX)>=halfWidth-.5,margin=Math.min(vertical?halfHeight:halfWidth,length/2+2);
+    const edgeX=x*scale,edgeY=y*scale,vertical=Math.abs(edgeX)>=halfWidth-.5,margin=edgeMargin(vertical?viewHeight:viewWidth,length,
+      lootIndicatorSettings.lootAlertShow?(vertical?lootIndicatorSettings.lootAlertHeight:lootIndicatorSettings.lootAlertWidth):0);
     element.classList.toggle("vertical",vertical);
     element.style.left=(vertical?(edgeX<0?0:viewWidth):Math.max(margin,Math.min(viewWidth-margin,halfWidth+edgeX)))+"px";
     element.style.top=(vertical?Math.max(margin,Math.min(viewHeight-margin,halfHeight+edgeY)):(edgeY<0?0:viewHeight))+"px";
@@ -4454,7 +4455,8 @@ function updateEnemyIndicators(){
     const edgeX=x*scale,edgeY=y*scale;
     const vertical=Math.abs(edgeX)>=halfWidth-.5;
     indicator.classList.toggle("vertical",vertical);
-    const horizontalMargin=Math.min(halfWidth,length/2+2),verticalMargin=Math.min(halfHeight,length/2+2);
+    const horizontalMargin=edgeMargin(viewWidth,length,showEnemyAlert?enemyAlertWidth:0);
+    const verticalMargin=edgeMargin(viewHeight,length,showEnemyAlert?enemyAlertHeight:0);
     indicator.style.left=(vertical?(edgeX<0?0:viewWidth):Math.max(horizontalMargin,Math.min(viewWidth-horizontalMargin,halfWidth+edgeX)))+"px";
     indicator.style.top=(vertical?Math.max(verticalMargin,Math.min(viewHeight-verticalMargin,halfHeight+edgeY)):(edgeY<0?0:viewHeight))+"px";
     indicator.dataset.edge=vertical?(edgeX<0?"left":"right"):(edgeY<0?"top":"bottom");
@@ -4571,14 +4573,24 @@ function fitVisibleSoldierShadows(){
   shadowCamera.bottom=centerY-shadowHalfHeight;shadowCamera.top=centerY+shadowHalfHeight;
   shadowCamera.updateProjectionMatrix();
 }
+const landscapeBrowser=matchMedia("(orientation:landscape) and (pointer:coarse) and (display-mode:browser)");
 function alignGameFrame(){
-  if(viewport.classList.contains("full-game-frame"))resetFrameScroll(window);
+  if(landscapeBrowser.matches)resetFrameScroll(window);
 }
 function resize(){
-  // iOS may continue reporting portrait screen dimensions after rotation.
-  viewport.classList.toggle("full-game-frame",usesFullGameFrame(screen.width,screen.height));
-  const span=Math.max(screen.width,screen.height)+"px";
-  if(viewport.style.getPropertyValue("--screen-span")!==span)viewport.style.setProperty("--screen-span",span);
+  const root=document.documentElement;
+  if(landscapeBrowser.matches){
+    const style=getComputedStyle(root);
+    const frame=landscapeFrame(root.clientWidth,root.clientHeight,window.visualViewport,
+      parseFloat(style.getPropertyValue("--cutout-left"))||0,
+      parseFloat(style.getPropertyValue("--cutout-right"))||0,
+      Math.max(screen.width,screen.height));
+    if(frame.width&&frame.height&&!(window.visualViewport?.scale>1.01)){
+      viewport.style.setProperty("--frame-width",frame.width+"px");
+      viewport.style.setProperty("--frame-height",frame.height+"px");
+      viewport.style.setProperty("--frame-left",-frame.left+"px");
+    }
+  }
   const width=viewport.clientWidth,height=viewport.clientHeight;
   const paintWidth=canvas.clientWidth,dpr=battlePixelRatio(paintWidth,height);
   leftExtension=-canvas.offsetLeft;
@@ -4594,6 +4606,7 @@ function resize(){
 }
 if(window.ResizeObserver){
   const observer=new ResizeObserver(resize);
+  observer.observe(document.documentElement);
   observer.observe(viewport);
   observer.observe(canvas);
 }
@@ -4602,8 +4615,19 @@ window.visualViewport?.addEventListener("resize",resize);
 // iOS can restore a horizontal scroll offset after the last resize event.
 window.addEventListener("scroll",alignGameFrame,{passive:true});
 window.visualViewport?.addEventListener("scroll",alignGameFrame,{passive:true});
-window.addEventListener("pageshow",resize);
-window.addEventListener("orientationchange",()=>{touches.cancel();requestAnimationFrame(resize)});
+// iOS updates the viewport, safe areas and browser bars at different points
+// in the rotation. Re-measure after layout and after the toolbar transition.
+let settleFrame,settleTimer;
+function settleViewport(){
+  cancelAnimationFrame(settleFrame);
+  clearTimeout(settleTimer);
+  settleFrame=requestAnimationFrame(()=>{resize();settleFrame=requestAnimationFrame(resize)});
+  settleTimer=setTimeout(resize,450);
+}
+window.addEventListener("pageshow",settleViewport);
+window.addEventListener("orientationchange",()=>{touches.cancel();settleViewport()});
+landscapeBrowser.addEventListener("change",settleViewport);
+document.addEventListener("fullscreenchange",settleViewport);
 resize();
 const showViewport=new URLSearchParams(location.search).has("viewport");
 if(showViewport){
@@ -4705,7 +4729,7 @@ function loop(now){
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
     if(profile)$("preview-performance-fps").textContent=fps+" FPS";
-    if(showViewport)$("dev").textContent=`edge4 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
+    if(showViewport)$("dev").textContent=`fit1 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
     else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
     updateDebugPanel();frames=0;fpsAt=now;
   }

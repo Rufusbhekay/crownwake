@@ -5,6 +5,7 @@ const up=new Vector3(),back=new Vector3(),right=new Vector3(),ray=new Vector3(),
 
 // Apply the speed curve to distance on screen. A world-space speed curve
 // alone looks reversed as the arrow dives towards the camera.
+const downwardArcStrength=2;
 const steps=64,lengths=new Float64Array(steps+1);
 function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,bow){
   if(t<=0||t>=1)return t;
@@ -68,7 +69,7 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   // A head-on parabola projects to a line. Bank a little of its height
   // towards the light, fading out as the side view reveals the arc itself.
   const headOn=Math.max(0,(ratio-.65)/.35);
-  const bow=-Math.min(drop*.94,arc*1.05)*headOn*headOn;
+  const bow=-downwardArcStrength*Math.min(drop*.94,arc*1.05)*headOn*headOn;
   const projected=screenProgress(distance,delta.dot(right),-drop,
     right.y-back.y*ray.dot(right)/depth,lift,depth,travel,h,k,bow);
   const original=Math.abs(p.dx)>Math.abs(p.dz)?(p.x-from.x)/p.dx:(p.z-from.z)/p.dz;
@@ -85,10 +86,13 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   const height=blend*crest*arc;
   if(height>0){
     const eye=camera.position;
-    p.pull=Math.min(.32,height/Math.max(1,eye.y-from.y-offset))*crest;
+    // Perspective magnification is 1/(1-pull). Scale the visible gain
+    // instead of doubling camera travel, keeping the mesh clear of the lens.
+    const pull=Math.min(.32,height/Math.max(1,eye.y-from.y-offset))*crest;
+    p.pull=downwardArcStrength*pull/(1+(downwardArcStrength-1)*pull);
     p.shadowSize=Math.min(1,height*1.8);
-    p.shadowX=p.x+height*.12;
-    p.shadowZ=p.z-height*.105;
+    p.shadowX=p.x+downwardArcStrength*height*.12;
+    p.shadowZ=p.z-downwardArcStrength*height*.105;
   }
   const bend=bow*u*u*(1-u),slope=bow*u*(2-3*u);
   p.x+=right.x*bend;p.y+=right.y*bend;p.z+=right.z*bend;

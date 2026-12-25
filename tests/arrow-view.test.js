@@ -93,7 +93,7 @@ test("short and long downward shots gain visible depth without shifting their ai
     const path=new Vector3(p.x,p.y,p.z);
     const mesh=path.clone().lerp(camera.position,p.pull);
     assert.ok(mesh.y>5);
-    assert.ok(camera.position.distanceTo(path)/camera.position.distanceTo(mesh)>1.35);
+    assert.ok(camera.position.distanceTo(path)/camera.position.distanceTo(mesh)>1.8);
     assert.ok(Math.abs(screenY(path,camera)-screenY(mesh,camera))<1e-10);
     assert.ok(screenY(mesh,camera)>screenY(new Vector3(p.shadowX,0,p.shadowZ),camera));
     for(const t of [0,1]){
@@ -114,7 +114,9 @@ test("head-on arcs visibly bow at both ranges and settle on the selected target"
     timeArrow(shot,21.5);
     const sample=t=>new Vector3().copy(visibleArrowPoint(shot,shot.delay+shot.duration*t,camera)).project(camera);
     const height=sample(0).y-sample(1).y;
-    assert.ok(Math.abs(sample(.35).x)*camera.aspect>.08*height);
+    // Measure the peak across the flight as easing changes when it occurs.
+    const peak=Math.max(...Array.from({length:101},(_,i)=>Math.abs(sample(i/100).x)*camera.aspect));
+    assert.ok(peak>.24*height);
     assert.ok(Math.abs(sample(0).x)<1e-8&&Math.abs(sample(1).x)<1e-8);
   }
 });

@@ -1,6 +1,6 @@
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
-import {visibleArrowPoint} from "./arrow-view.js?v=bddffa4e1761";
+import {visibleArrowPoint} from "./arrow-view.js?v=1dc3a765ff78";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
 import {campaignMatch} from "./campaign-match.js?v=e6201afdaa76";

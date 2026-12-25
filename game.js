@@ -1942,21 +1942,31 @@ function canUseArrowMode(){
   return (mode==="playing"||mode==="editor"&&editorSimulation)&&
     (!coop||coop.game.units[coop.session.me]?.hp)&&followers.some(s=>s.userData.alive&&s.visible);
 }
+const arrowFollow={x:0,y:0,time:0};
+const arrowButton=$("attack-choice-arrow");
+arrowButton.addEventListener("pointerdown",event=>{
+  if(event.isPrimary&&event.button===0)arrowButton.setPointerCapture(event.pointerId);
+});
 function updateAttackChoice(){
   const el=$("attack-choice");
-  if(!canUseArrowMode()){el.hidden=true;return}
+  if(!canUseArrowMode()){el.hidden=true;arrowFollow.time=0;return}
   const point=playerCenter().clone();
   point.y+=2.2;point.project(camera);
   el.hidden=point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
-  if(el.hidden)return;
-  $("attack-choice-arrow").setAttribute("aria-pressed",String(arrowMode));
-  const x=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,26,viewWidth-26);
-  const y=THREE.MathUtils.clamp((1-point.y)*viewHeight/2,52,viewHeight);
-  // Ignore small formation shifts and hold the touch target during a press.
-  const drift=Math.hypot(x-parseFloat(el.style.left),y-parseFloat(el.style.top));
-  if(el.matches(":active")||drift<8||(drift<32&&el.matches(":hover")))return;
-  el.style.left=Math.round(x)+"px";
-  el.style.top=Math.round(y)+"px";
+  if(el.hidden){arrowFollow.time=0;return}
+  const pressed=String(arrowMode);
+  if(arrowButton.getAttribute("aria-pressed")!==pressed)arrowButton.setAttribute("aria-pressed",pressed);
+  const x=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,32,viewWidth-32);
+  const y=THREE.MathUtils.clamp((1-point.y)*viewHeight/2-26,32,viewHeight-32);
+  const now=performance.now(),dt=now-arrowFollow.time;
+  // Smooth formation jitter independently of frame rate. Snap on spawn or camera cuts.
+  const snap=!arrowFollow.time||dt>300||Math.hypot(x-arrowFollow.x,y-arrowFollow.y)>180;
+  const blend=snap?1:1-Math.exp(-dt/105);
+  arrowFollow.time=now;
+  arrowFollow.x+=(x-arrowFollow.x)*blend;
+  arrowFollow.y+=(y-arrowFollow.y)*blend;
+  el.style.transform="translate3d("+(arrowFollow.x-32)+"px,"+(arrowFollow.y-32)+"px,0)";
+
 }
 function sendNetworkOrder(point,kind,index=0){
   const move=[point.x,point.z].map(n=>Math.max(-851,Math.min(851,Math.round(n*10))));

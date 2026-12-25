@@ -1,8 +1,8 @@
-import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5185acac45db";
+import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=01f31da85c99";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=0f48581681ce";
+import {matchSoldiers} from "./match-soldiers.js?v=42bc488994c3";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c1eb94dda2b4";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
@@ -35,7 +35,7 @@ export function setupField(game,gems,matchSeed){
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   game.items=[];game.coins=[];game.bursts=[];game.arrows=[];game.embeddedArrows=[];
   function delayTicks(b){
-    const key=b.box?"loot":b.kind==="speed"?"energy":b.kind==="bomb"?"bomb":"health";
+    const key=b.box?"loot":b.kind==="refill"?"refill":b.kind==="speed"?"energy":b.kind==="bomb"?"bomb":"health";
     const min=cfg[key+"DelayMin"]??5,max=cfg[key+"DelayMax"]??10;
     return Math.round((min+random()*(max-min))*10);
   }
@@ -53,7 +53,7 @@ export function setupField(game,gems,matchSeed){
   ];
   if(game.campaign){
     const cfg=game.campaign;
-    for(const [kind,prefix] of Object.entries({box:"square",crate:"crate",tall:"tall",speed:"energy",health:"health",bomb:"bomb",shield:"shield",invincible:"invincible"})){
+    for(const [kind,prefix] of Object.entries({box:"square",crate:"crate",tall:"tall",speed:"energy",health:"health",bomb:"bomb",shield:"shield",invincible:"invincible",refill:"refill"})){
       for(let i=0;i<(cfg[prefix+"Count"]??0);i++){
         let x,z;
         for(let attempt=0;attempt<40;attempt++){
@@ -116,7 +116,7 @@ export function setupField(game,gems,matchSeed){
   }
   function botGoal(u,enemy){
     const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
-    const things=game.items.filter(b=>b.alive&&safe(b)&&b.kind!=="bomb");
+    const things=game.items.filter(b=>b.alive&&safe(b)&&b.kind!=="refill"&&b.kind!=="bomb");
     const weak=u.members.length<u.peak*.3||u.members.filter(s=>s.hp<s.maxHp*.3).length>u.members.length/2;
     u.flee=false;
     if(!safe(u))return {x:0,z:0};

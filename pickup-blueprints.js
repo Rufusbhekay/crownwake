@@ -1,3 +1,4 @@
+export const REFILL_KEY="builtin:arrow-refill";
 import { BOMB_KEY } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 
 export const HEALTH_KEY="builtin:health-v2";
@@ -22,6 +23,7 @@ export function spawnCategory(data){
   if(!data.alive||data.fromTallBox)return null;
   if(data.placedModelKey===BOMB_KEY)return BOMB_KEY;
   if(data.invinciblePickup)return INVINCIBLE_KEY;
+  if(data.refillPickup)return REFILL_KEY;
   if(data.energyPickup)return ENERGY_KEY;
   if(data.coinPickup)return COIN_KEY;
   if(data.healthPickup)return HEALTH_KEY;

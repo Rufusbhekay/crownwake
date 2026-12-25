@@ -39,7 +39,8 @@ test("a solo Campaign queue has no extra hordes",()=>{
   const g=campaignMatch([1],5,{squareCount:2});
   g.advance(400,[]);
   assert.equal(g.units.length,1);
-  assert.equal(g.items.length,2);
+  assert.equal(g.items.filter(b=>b.box).length,2);
+  assert.equal(g.items.filter(b=>b.kind==="refill").length,3);
 });
 
 
@@ -273,4 +274,22 @@ test("five volleys per player, regardless of soldier count",()=>{
   assert.equal(game.units[0].volleys,0);
   assert.equal(game.units[1].volleys,5);
   assert.equal(game.arrows.length,15);
+});
+
+test("arrow pickups stay for full hordes and refill only the collecting player",()=>{
+  const g=campaignMatch([1,1],123,{refillCount:1,refillRadius:6});
+  const item=g.items.find(b=>b.kind==="refill");
+  const u=g.units[0];
+  Object.assign(item,{alive:true,x:u.x,z:u.z});
+  g.advance(1,[]);
+  assert.equal(item.alive,true);
+  u.volleys=2;g.units[1].volleys=1;
+  g.advance(2,[]);
+  assert.equal(u.volleys,4);
+  assert.equal(g.units[1].volleys,1);
+  assert.equal(item.alive,false);
+  assert.ok(item.due>=152&&item.due<=302);
+  item.alive=true;
+  g.advance(3,[]);
+  assert.equal(u.volleys,5);
 });

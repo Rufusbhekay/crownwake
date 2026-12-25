@@ -1,7 +1,8 @@
+import {startingVolleys} from "./arrow-projectile.js?v=01f31da85c99";
 import {triggerBomb} from "./bomb-blueprint.js?v=a7a7daaaa06f";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=51cf3ec611fd";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=c1eb94dda2b4";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
 
@@ -58,7 +59,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
   // may traverse a small trigger completely between two relay messages.
   function interact(soldiers,now){
     const tick=game.tick;
-    for(const kind of ["bomb","health","shield","speed","invincible"]){
+    for(const kind of ["bomb","health","shield","speed","invincible","refill"]){
       for(const b of game.items){
         if(!b.alive||b.kind!==kind||now<b.collectAt)continue;
         const model={position:point(b),userData:b};
@@ -70,6 +71,10 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
             a.record.hurt=tick;
           }))continue;
           burst(b,"bomb");
+        }else if(kind==="refill"){
+          const collector=soldiers.find(s=>s.userData.alive&&!s.owner.bot&&s.owner.volleys<startingVolleys&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
+          if(!collector)continue;
+          collector.owner.volleys=Math.min(startingVolleys,collector.owner.volleys+cfg.refillAmount);
         }else if(kind==="health"||kind==="shield"){
           const collect=kind==="health"?collectHealth:collectShield;
           if(!collect(model,soldiers,cfg,a=>{a.record[kind+"At"]=tick}))continue;

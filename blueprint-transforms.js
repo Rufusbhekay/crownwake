@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=51cf3ec611fd";
+import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=c1eb94dda2b4";
 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 

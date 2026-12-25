@@ -1,7 +1,7 @@
-import {startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=5185acac45db";
+import {startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=01f31da85c99";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=825e6cea6f6a";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
+import {campaignMatch} from "./campaign-match.js?v=8e534a3268c3";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -11,17 +11,17 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,usesFullGameFrame,resetFrameScroll} from "./battlefield-view.js?v=f60f3c77126c";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=8d4ae6b24b9a";
+import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=2c680274e653";
 import "./editor-icons.js?v=3ba241cfa540";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=a7a7daaaa06f";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
-import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=e73abd9ba65d";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=f535000e2736";
-import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=7cedb8d5bca0";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=51cf3ec611fd";
+import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=c51e54de6887";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=4ce9f76f0d18";
+import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=3775efe94593";
+import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c1eb94dda2b4";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
@@ -213,7 +213,7 @@ function loadEditorSettings(saved){
     const bounds={...arrowBounds,...behaviourBounds,...heroBounds,floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
-    for(const type of ["health","bomb","energy"]){
+    for(const type of ["health","bomb","energy","refill"]){
       const min=type+"DelayMin",max=type+"DelayMax";
       if(stored[min]>=stored[max])stored[max]=stored[min]+1;
     }
@@ -484,6 +484,7 @@ const importedModelUrls=[],importedModels=new Map(),placedModels=[];
 let hoveredLoot=null,hoveredEnemy=null;
 let lootModelsReady=false,missingPlacements=0;
 const spawnStates=[
+  {key:REFILL_KEY,setting:"refillCount",delay:"refill"},
   {key:SQUARE_KEY,setting:"squareCount"},
   {key:TALL_KEY,setting:"tallCount"},
   {key:CRATE_KEY,setting:"crateCount"},
@@ -536,7 +537,7 @@ async function loadImportedModels(){
   try{await restorePlacedModels()}finally{lootModelsReady=true}
 }
 const builtinModels=new Map();
-const blueprintLists=new Map([[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
+const blueprintLists=new Map([[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
   const key=item.dataset.modelKey,url=item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
@@ -810,7 +811,7 @@ function updateFloorTiles(){
   };
   for(const soldier of followers)retainGround(soldier);
   for(const soldier of enemyUnits)retainGround(soldier);
-  for(const model of placedModels)if(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup||model.userData.placedModelKey===BOMB_KEY)retainGround(model);
+  for(const model of placedModels)if(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup||model.userData.placedModelKey===BOMB_KEY)retainGround(model);
   for(const [key,tile] of floorTiles)if(!needed.has(key)){battle.remove(tile);floorTiles.delete(key);floorPool.push(tile)}
   for(const key of needed){
     if(floorTiles.has(key))continue;
@@ -1754,6 +1755,15 @@ function updateBattle(dt){
   for(const soldier of livingAllies)clampBattlefield(soldier.position,searchBounds);
   for(const soldier of livingEnemies)clampBattlefield(soldier.position,searchBounds);
   updateBombs(livingAllies,livingEnemies);
+  for(const model of placedModels){
+    if(!model.userData.refillPickup||!model.userData.alive||volleysLeft()>=startingVolleys)continue;
+    if(!livingAllies.some(s=>s.visible&&s.position.distanceToSquared(model.position)<=blueprints.refillRadius**2))continue;
+    const next=Math.min(startingVolleys,volleysLeft()+blueprints.refillAmount);
+    if(mode==="editor")previewVolleys=next;else campaignVolleys=next;
+    removePickup(model);
+    if(!model.userData.automaticLoot)savePlacedModels();
+    break;
+  }
   updateHealthPickups(livingAllies,livingEnemies);
   updateShieldPickups(livingAllies.concat(livingEnemies));
   updateEnergyPickups(livingAllies.concat(livingEnemies));
@@ -1898,11 +1908,11 @@ function pickSoldierAtPointer(rect,pointerType){
   return closest;
 }
 function pickInteractiveLoot(rect=null,pointerType="mouse",directOnly=false){
-  const models=placedModels.filter(model=>(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive);
+  const models=placedModels.filter(model=>(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive);
   const hit=raycaster.intersectObjects(models,true)[0];
   if(hit){
     let model=hit.object;while(model.parent&&model.parent!==battle)model=model.parent;
-    if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)return model;
+    if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)return model;
   }
   if(!rect||directOnly)return null;
   const padding=pointerType==="touch"?42:24,pixelX=pointer.x*rect.width/2+rect.width/2,pixelY=-pointer.y*rect.height/2+rect.height/2;
@@ -2196,7 +2206,7 @@ function pointerWorld(e){
   const nearestCompany=point=>ensureCompanyLayout().filter(group=>group.soldiers.length).reduce((best,group)=>{const distance=companyCenter(group.groupIndex).distanceToSquared(point);return !best||distance<best.distance?{id:group.groupIndex,distance}:best},null)?.id??null;
   if(clickedActor){directAttack(clickedActor.userData.horde,selectedCompanyId);return}
   const loot=directLoot??pickInteractiveLoot(rect,e.pointerType);
-  if(loot){if(selectedCompanyId===null){const id=nearestCompany(loot.position);if(id===null)return;selectCompany(id)}if(loot.userData.healthPickup||loot.userData.shieldPickup||loot.userData.invinciblePickup||loot.userData.energyPickup)issueCompanyOrder(loot.position,true);else issueLootOrder(loot);return}
+  if(loot){if(selectedCompanyId===null){const id=nearestCompany(loot.position);if(id===null)return;selectCompany(id)}if(loot.userData.healthPickup||loot.userData.shieldPickup||loot.userData.invinciblePickup||loot.userData.refillPickup||loot.userData.energyPickup)issueCompanyOrder(loot.position,true);else issueLootOrder(loot);return}
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-GROUND_Y),p=new THREE.Vector3();if(!raycaster.ray.intersectPlane(plane,p))return;
   moveToGround(p);
 }
@@ -2592,6 +2602,12 @@ async function createPlacedModel(modelKey,point,drop=false){
       shadow.raycast=()=>{};shadow.renderOrder=1;group.add(shadow);group.userData.coinShadow=shadow;
     }
   }
+  if(modelKey===REFILL_KEY){
+    const feather=content.getObjectByName("Pickup_Feathers_Left").material;
+    feather.emissive.setHex(0xff2435);
+    content.getObjectByName("Pickup_Feathers_Right").material.emissive.setHex(0xff2435);
+    Object.assign(group.userData,{alive:true,refillPickup:true,feathers:[feather,content.getObjectByName("Pickup_Feathers_Right").material]});
+  }
   if(modelKey===ENERGY_KEY){group.userData.energyPickup=true;group.userData.alive=true;applyBlueprintSettings(group)}
   if(modelKey===INVINCIBLE_KEY){group.userData.invinciblePickup=true;group.userData.alive=true;applyBlueprintSettings(group)}
   if(modelKey===SHIELD_KEY){group.userData.shieldPickup=true;group.userData.alive=true;applyBlueprintSettings(group)}
@@ -2669,7 +2685,7 @@ async function restorePlacedModels(){
       await resolveCustomModels([record]);
       const model=await createPlacedModel(record.key,record);
       if(record.adjustment){model.userData.adjustment=readAdjustment(record.adjustment);applyBlueprintSettings(model)}
-      if(mode!=="title"&&(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup))queueLootIndicator(model);
+      if(mode!=="title"&&(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup))queueLootIndicator(model);
       if(model.userData.interactable&&Number.isFinite(record.hp)){
         const previousMax=Number.isFinite(record.maxHp)&&record.maxHp>0?record.maxHp:BOX_MAX_HEALTH;
         model.userData.hp=Math.min(model.userData.maxHp,record.hp/previousMax*model.userData.maxHp);
@@ -3077,7 +3093,7 @@ function refreshEditor(){
     $("editor-"+id).value=blueprints[key];
     $("editor-"+id+"-value").textContent=Number(blueprints[key].toFixed(2))+suffix;
   }
-  for(const type of ["health","bomb","energy"]){
+  for(const type of ["health","bomb","energy","refill"]){
     const min=blueprints[type+"DelayMin"],max=blueprints[type+"DelayMax"],id="editor-"+type+"-delay-";
     $(id+"min").value=min;$(id+"max").value=max;
     $(id+"value").textContent=min+"–"+max+" s";
@@ -3097,7 +3113,7 @@ function refreshEditor(){
   $("editor-counts-en-min").value=soldierSettings.enSoldierMin;$("editor-counts-en-max").value=soldierSettings.enSoldierMax;
   $("editor-counts-en-value").textContent=soldierSettings.enSoldierMin+"–"+soldierSettings.enSoldierMax;
   $("editor-counts-en-range").style.setProperty("--from",soldierSettings.enSoldierMin/20*100+"%");$("editor-counts-en-range").style.setProperty("--to",soldierSettings.enSoldierMax/20*100+"%");
-  for(const field of ["health-count","shield-count","invincible-count","energy-count","bomb-count","square-count","tall-count","crate-count","ch-soldier-count"]){
+  for(const field of ["health-count","shield-count","invincible-count","energy-count","refill-count","bomb-count","square-count","tall-count","crate-count","ch-soldier-count"]){
     $("editor-counts-"+field).value=$("editor-"+field).value;
     $("editor-counts-"+field+"-value").textContent=$("editor-"+field+"-value").textContent;
   }
@@ -3678,6 +3694,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["refill-amount","refillAmount",""],["refill-radius","refillRadius",""],["refill-size","refillSize",""],["refill-float","refillFloat",""],["refill-glow","refillGlow",""],["refill-count","refillCount",""],
   ["arrow-head-size","arrowHeadSize","×"],
   ["arrow-head-width","arrowHeadWidth","×"],
   ["arrow-head-length","arrowHeadLength","×"],
@@ -3712,7 +3729,7 @@ const blueprintFields=[
   ["heal-fill-delay","healFillDelay"," s"],["heal-fill-time","healFillTime"," s"],["ch-bar-size","chHealthBarSize","×"],["en-bar-size","enHealthBarSize","×"],["ch-bar-offset","chHealthBarOffset",""],["en-bar-offset","enHealthBarOffset",""],["square-bar-size","squareHealthBarSize","×"],["tall-bar-size","tallHealthBarSize","×"],
   ["health-aura-intensity","healthAuraIntensity","×"],["health-aura-size","healthAuraSize","×"],["shield-aura-intensity","shieldAuraIntensity","×"],["shield-aura-size","shieldAuraSize","×"],["invincible-aura-intensity","invincibleAuraIntensity","×"],["invincible-aura-size","invincibleAuraSize","×"],["invincible-liquid-glow","invincibleLiquidGlow","×"],["health-liquid-glow","healthLiquidGlow","×"],["shield-liquid-glow","shieldLiquidGlow","×"],["invincible-duration","invincibleDuration"," s"],["invincible-speed","invincibleSpeed","×"],["invincible-radius","invincibleRadius",""],["invincible-count","invincibleCount",""],["shield-amount","shieldAmount"," HP"],["shield-count","shieldCount",""],["heal-amount","healAmount"," HP"],["pickup-radius","pickupRadius",""],["health-count","healthCount",""],
 ];
-for(const field of ["health-count","shield-count","invincible-count","energy-count","bomb-count","square-count","tall-count","crate-count","ch-soldier-count"]){
+for(const field of ["health-count","shield-count","invincible-count","energy-count","refill-count","bomb-count","square-count","tall-count","crate-count","ch-soldier-count"]){
   $("editor-counts-"+field).oninput=event=>{
     const target=$("editor-"+field);target.value=event.target.value;target.dispatchEvent(new Event("input",{bubbles:true}));
   };
@@ -3775,7 +3792,7 @@ for(const [id,key] of blueprintFields)$("editor-"+id).oninput=event=>{
   if(key==="bombRadius")blueprints.bombBlastRadius=Math.max(value,blueprints.bombBlastRadius);
   refreshEditor();
 };
-for(const type of ["health","bomb","energy"]){
+for(const type of ["health","bomb","energy","refill"]){
   const min=type+"DelayMin",max=type+"DelayMax",id="editor-"+type+"-delay-";
   $(id+"min").oninput=event=>{blueprints[min]=Math.min(Number(event.target.value),blueprints[max]-1);refreshEditor()};
   $(id+"max").oninput=event=>{blueprints[max]=Math.max(Number(event.target.value),blueprints[min]+1);refreshEditor()};
@@ -3994,7 +4011,7 @@ try {
 }
 // Both players run the same simulation. The relay owns the clock and command order.
 let coop=null;
-const matchKeys={box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
+const matchKeys={refill:REFILL_KEY,box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
 function startMultiplayer(session){
   const settings=bundledLevel?.settings??defaultEditorSettings;
   applyEditorSettings(settings);
@@ -4234,7 +4251,7 @@ function start(){
     resetPlayerArmyAfterDefeat();
   }
   updateClock(0);
-  mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
+  mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
 
 $("training").onclick=()=>{start();openEditor();$("editor-live-preview").click()};
 $("begin").onclick=start;
@@ -4564,6 +4581,15 @@ function loop(now){
   }
   for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,actor.userData.matchSkin?soldierSettings.chSize:soldierSettings.enSize,bodyEffectsFor(actor))}
   if(selectedPlacement)gizmo.update();
+  // The V1 broad face is local XY. Keep the authored tilt inside the facing pivot.
+  for(const model of placedModels){
+    const d=model.userData;
+    if(!d.refillPickup)continue;
+    d.bounceGroup.quaternion.copy(camera.quaternion);
+    d.bounceGroup.scale.setScalar(blueprints.refillSize);
+    d.bounceGroup.position.y=.22+blueprints.refillFloat*(1+(reducedMotion?0:Math.sin(totalTime*2.8+model.id)));
+    for(const material of d.feathers)material.emissiveIntensity=blueprints.refillGlow;
+  }
   updateDestinationMarkers();
   arrowView.set(0,0,1).applyQuaternion(camera.quaternion);
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);

@@ -1,7 +1,7 @@
-import {impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=992b9f0c4138";
+import {impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=22853c916c5d";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=61e6c9ba4e0b";
-import {campaignMatch} from "./campaign-match.js?v=f476311196cd";
+import {campaignMatch} from "./campaign-match.js?v=f801a1929b38";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -292,7 +292,7 @@ const STARTING_POSITION=levelScene?new THREE.Vector3(levelScene.player.x,GROUND_
 let followers=[],enemyUnits=[],enemyHordes=[];
 const particles=[];
 const arrowProjectiles=[],embeddedArrows=[];
-const arrowBaseLength=.864;
+const arrowBaseLength=.891245;
 const featherCanvas=document.createElement("canvas");
 featherCanvas.width=1;featherCanvas.height=128;
 const featherMap=new THREE.CanvasTexture(featherCanvas);
@@ -310,11 +310,36 @@ function updateFeatherPalette(){
 }
 function sizeArrow(mesh){
   updateFeatherPalette();
+  const b=blueprints, L=b.arrowShaftLength;
+  const head=mesh.getObjectByName("Arrow_Head_Pivot");
+  if(head){
+    const shaft=mesh.getObjectByName("Arrow_Shaft");
+    shaft.scale.set(b.arrowShaftThickness,L,b.arrowShaftThickness);
+    shaft.material.color.setHex(b.shaftTint);
+    head.position.y=head.userData.baseY*L;
+    head.scale.set(b.arrowHeadWidth,b.arrowHeadLength,b.arrowHeadThickness).multiplyScalar(b.arrowHeadSize);
+    const metal=head.children[0].material;
+    metal.color.setHex(b.headTint);
+    metal.emissive.copy(metal.color);
+    metal.emissiveIntensity=b.arrowHeadEmission;
+    metal.metalness=b.arrowHeadMetalness;
+    metal.roughness=b.arrowHeadRoughness;
+    for(const [name,key,tint] of [["Arrow_Head_Binding","arrowFrontBand",b.frontBandTint],["Arrow_Tail_Binding","arrowRearBand",b.rearBandTint]]){
+      const band=mesh.getObjectByName(name),diameter=b.arrowShaftThickness*b[key+"Thickness"];
+      band.scale.set(diameter,b[key+"Width"],diameter);
+      band.position.y=band.userData.baseY*L;
+      band.material.color.setHex(tint);
+      band.material.metalness=b[key+"Metalness"];
+    }
+    // Measure from the centred model origin to the resized tip.
+    const model=mesh.children[0];
+    mesh.userData.tipY=model.position.y+model.scale.y*(head.position.y+.20888181*head.scale.y);
+  }
   const rows=mesh.getObjectByName("Arrow_Feathers")?.children??[];
   for(const [i,row] of rows.entries()){
     row.visible=i<blueprints.featherRows;
     row.scale.set(blueprints.featherWidth,blueprints.featherHeight,1);
-    row.position.y=rows[0].userData.baseY+(row.userData.baseY-rows[0].userData.baseY)*blueprints.featherSpacing;
+    row.position.y=rows[0].userData.baseY*L+(row.userData.baseY-rows[0].userData.baseY)*blueprints.featherSpacing;
   }
   const scale=blueprints.arrowScale;
   mesh.scale.set(scale,scale*blueprints.arrowLength,scale);
@@ -551,8 +576,12 @@ const MODEL_SPECS = {
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
-const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V12.glb",arrowBaseLength]).then(model=>{
+const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V13.glb",arrowBaseLength]).then(model=>{
   model.position.y-=arrowBaseLength/2;
+  for(const name of ["Arrow_Head_Pivot","Arrow_Head_Binding","Arrow_Tail_Binding"]){
+    const part=model.getObjectByName(name);
+    part.userData.baseY=part.position.y;
+  }
   for(const row of model.getObjectByName("Arrow_Feathers").children){
     row.userData.baseY=row.position.y;
     const material=row.children[0].material;
@@ -1989,7 +2018,7 @@ function faceArrowTail(mesh){
   arrowDisplay.copy(arrowRight).multiplyScalar(x).addScaledVector(arrowUp,y).normalize();
   arrowSight.crossVectors(arrowDisplay,arrowView);
   mesh.quaternion.setFromRotationMatrix(arrowFrame.makeBasis(arrowSight,arrowDisplay,arrowView));
-  if(impact)mesh.position.copy(pivot).addScaledVector(arrowDisplay,-arrowBaseLength/2*mesh.scale.y);
+  if(impact)mesh.position.copy(pivot).addScaledVector(arrowDisplay,-(mesh.userData.tipY??arrowBaseLength/2)*mesh.scale.y);
 }
 function embedArrow(mesh,shot){
   const point=arrowPoint(shot,Infinity);
@@ -3459,7 +3488,7 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
   }
 }
 for(const group of document.querySelectorAll("[data-feather-key]")){
-  for(const [name,color] of [["V12 red",0xdb1938],...bodyColors]){
+  for(const [name,color] of [["Original",arrowDefaults[group.dataset.featherKey]],...bodyColors]){
     const button=document.createElement("button");
     button.type="button";button.className="body-color-slot";button.title=name;
     button.setAttribute("aria-label",name);button.dataset.color=color;
@@ -3614,6 +3643,21 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["arrow-head-size","arrowHeadSize","×"],
+  ["arrow-head-width","arrowHeadWidth","×"],
+  ["arrow-head-length","arrowHeadLength","×"],
+  ["arrow-head-thickness","arrowHeadThickness","×"],
+  ["arrow-head-metalness","arrowHeadMetalness",""],
+  ["arrow-head-roughness","arrowHeadRoughness",""],
+  ["arrow-head-emission","arrowHeadEmission",""],
+  ["arrow-shaft-length","arrowShaftLength","×"],
+  ["arrow-shaft-thickness","arrowShaftThickness","×"],
+  ["arrow-front-band-width","arrowFrontBandWidth","×"],
+  ["arrow-front-band-thickness","arrowFrontBandThickness","×"],
+  ["arrow-front-band-metalness","arrowFrontBandMetalness",""],
+  ["arrow-rear-band-width","arrowRearBandWidth","×"],
+  ["arrow-rear-band-thickness","arrowRearBandThickness","×"],
+  ["arrow-rear-band-metalness","arrowRearBandMetalness",""],
   ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
   ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],

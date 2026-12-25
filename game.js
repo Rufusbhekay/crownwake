@@ -1900,6 +1900,17 @@ function launchArrowVolley(horde,chosen){
   clearTacticalSelection();
 }
 const arrowAxis=new THREE.Vector3(0,1,0);
+// V2 has its shaft along local Y and the wide feather face in the XY plane.
+const featherRight=new THREE.Vector3(),featherNormal=new THREE.Vector3(),featherFrame=new THREE.Matrix4();
+function faceArrowTail(mesh){
+  const axis=mesh.userData.landingAxis;
+  featherNormal.subVectors(camera.position,mesh.position);
+  featherRight.crossVectors(axis,featherNormal);
+  if(featherRight.lengthSq()<1e-10) return;
+  featherRight.normalize();
+  featherNormal.crossVectors(featherRight,axis);
+  mesh.quaternion.setFromRotationMatrix(featherFrame.makeBasis(featherRight,axis,featherNormal));
+}
 function embedArrow(mesh,shot){
   const point=arrowPoint(shot,Infinity);
   const dir=new THREE.Vector3(point.dx,point.dy,point.dz);
@@ -1907,7 +1918,7 @@ function embedArrow(mesh,shot){
   dir.y=Math.min(dir.y,-.6*Math.hypot(dir.x,dir.z),-.01);
   dir.normalize();
   mesh.visible=true;
-  mesh.quaternion.setFromUnitVectors(arrowAxis,dir);
+  mesh.userData.landingAxis=dir;
   mesh.position.set(point.x,GROUND_Y,point.z).addScaledVector(dir,-.27*mesh.scale.y);
 }
 function updateArrows(dt){
@@ -3912,7 +3923,8 @@ function campaignFrame(dt){
     liveArrows.add(shot.id);
     let mesh=coop.arrows.get(shot.id);
     if(!mesh){mesh=createArrow();coop.arrows.set(shot.id,mesh)}
-    if(shot.expires){embedArrow(mesh,shot);continue}
+    if(shot.expires){if(mesh.userData.landingShot!==shot){embedArrow(mesh,shot);mesh.userData.landingShot=shot}continue}
+    if(mesh.userData.landingShot){delete mesh.userData.landingShot;delete mesh.userData.landingAxis}
     const point=arrowPoint(shot,Math.max(0,(clock-shot.born)/10));
     mesh.visible=point.visible;mesh.position.set(point.x,point.y+GROUND_Y,point.z);
     const direction=new THREE.Vector3(point.dx,point.dy,point.dz);
@@ -4379,6 +4391,8 @@ function loop(now){
   for(const actor of enemyUnits){updateEnemyBodyColor(actor);updateSoldierFeedback(actor,false,totalTime,camera,viewHeight,actor.userData.matchSkin?soldierSettings.chSize:soldierSettings.enSize,bodyEffectsFor(actor))}
   if(selectedPlacement)gizmo.update();
   updateDestinationMarkers();
+  for(const {mesh} of embeddedArrows)faceArrowTail(mesh);
+  if(coop)for(const mesh of coop.arrows.values())if(mesh.userData.landingAxis)faceArrowTail(mesh);
   updateAttackChoice();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   camera.updateMatrixWorld();

@@ -90,3 +90,16 @@ if(panel&&performancePanel){
   body.append(heading,performancePanel);section.append(title,body);panel.append(section);
   performancePanel.hidden=false;
 }
+// Build native accordion groups after controls have been moved or wrapped.
+// A nested section must never share its parent's group, even inside Transform.
+if(panel){
+  const groups=new Map();
+  for(const section of panel.querySelectorAll("details.editor-subgroup")){
+    const parent=section.parentElement.closest("details");
+    if(!groups.has(parent)){
+      const models=parent?.querySelector("#imported-model-groups");
+      groups.set(parent,models?"editor-model-groups":"editor-siblings-"+groups.size);
+    }
+    section.setAttribute("name",groups.get(parent));
+  }
+}

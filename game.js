@@ -1,16 +1,17 @@
-import {planVolley} from "./arrow-volley.js?v=27591ec06278";
+import {createArrowTrails} from "./arrow-trail.js?v=12b4e4204f2e";
+import {planVolley} from "./arrow-volley.js?v=a6b7e1bae36c";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {enemyVolleys,recordEnemyVolley,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=00980f66ebf7";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=67748b07c599";
+import {enemyVolleys,recordEnemyVolley,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=0b6afb5f6a3f";
+import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7de7c9271f8c";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=4c1e0bd0a98b";
+import {campaignMatch} from "./campaign-match.js?v=0dbf56c6fe60";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import "./editor-layout.js?v=3f7a13ea60a0";
+import "./editor-layout.js?v=74b59148af09";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
@@ -228,7 +229,7 @@ function loadEditorSettings(saved){
     }
     if(!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
-    const blueprintFlags={arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
+    const blueprintFlags={arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
       const key=side+"Trail"+field;
       blueprintFlags[key]=stored[key]!==false;
@@ -2204,6 +2205,8 @@ arrowShadows.count=0;
 arrowShadows.frustumCulled=false;
 arrowShadows.raycast=()=>{};
 battle.add(arrowShadows);
+const arrowTrails=createArrowTrails();
+battle.add(arrowTrails.mesh);
 const shadowPose=new THREE.Object3D();
 function applyArrowScale(mesh,focus){
   const factor=blueprints.consistentArrowSize?arrowSizeFactor(mesh.userData.impact?.contact??mesh.position,focus,camera):1;
@@ -2225,6 +2228,7 @@ function drawArrow(mesh,focus){
   applyArrowScale(mesh,focus);
   if(mesh.userData.impact)return faceArrowTail(mesh);
   faceArrowTail(mesh);
+  arrowTrails.add(mesh,arrowView,arrowBaseLength/2);
   const {shadowX,shadowZ,shaftAxis}=mesh.userData;
   if(shadowX===undefined||arrowShadows.count>=arrowShadows.instanceMatrix.count)return;
   shadowPose.position.set(shadowX,GROUND_Y+.025,shadowZ);
@@ -3278,6 +3282,7 @@ function refreshEditor(){
   $("editor-bomb-blast-radius").min=blueprints.bombRadius;
   $("editor-health-delay-color").value="#"+blueprints.healthDelayColor.toString(16).padStart(6,"0");
   $("editor-feather-rows").value=blueprints.featherRows;
+  $("editor-arrow-trail-visible").checked=blueprints.arrowTrailVisible;
   $("editor-arrow-grid-visible").checked=blueprints.arrowGridVisible;
   $("editor-arrow-grid-width").disabled=!blueprints.arrowGridVisible;
   $("editor-arrow-ring-visible").checked=blueprints.arrowRingVisible;
@@ -3913,6 +3918,7 @@ addSettingsCopyPaste(["ch","en"].map(side=>[side+"Trail",$("editor-"+side+"-trai
 addSettingsCopyPaste(["health","shield","invincible"].map(side=>[side,$("editor-"+side+"-liquid-glow")?.closest(".editor-subgroup-content")]),["LiquidGlow","AuraIntensity","AuraSize","LiquidColor"],"liquid appearance");
 $("editor-destination-marker-color").oninput=event=>{blueprints.destinationMarkerColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
 $("editor-feather-rows").onchange=e=>{blueprints.featherRows=Number(e.target.value);refreshEditor()};
+$("editor-arrow-trail-visible").onchange=event=>{blueprints.arrowTrailVisible=event.target.checked;refreshEditor()};
 $("editor-arrow-grid-visible").onchange=event=>{blueprints.arrowGridVisible=event.target.checked;refreshEditor()};
 $("editor-arrow-ring-visible").onchange=event=>{blueprints.arrowRingVisible=event.target.checked;refreshEditor()};
 $("editor-arrow-size-lock").onchange=event=>{blueprints.consistentArrowSize=event.target.checked;refreshEditor()};
@@ -3942,6 +3948,7 @@ const blueprintFields=[
   ["arrow-rear-band-thickness","arrowRearBandThickness","×"],
   ["arrow-rear-band-metalness","arrowRearBandMetalness",""],
   ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
+  ["arrow-trail-length","arrowTrailLength",""],["arrow-trail-width","arrowTrailWidth",""],["arrow-trail-opacity","arrowTrailOpacity","%"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
   ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
@@ -4878,10 +4885,12 @@ function loop(now){
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
   arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
   arrowShadows.count=0;
+  arrowTrails.begin(blueprints);
   // All shooters share one depth reference, even across staggered releases.
   for(const {mesh} of arrowProjectiles)drawArrow(mesh,look);
   for(const {mesh} of embeddedArrows)drawArrow(mesh,look);
   if(coop)for(const mesh of coop.arrows.values())drawArrow(mesh,look);
+  arrowTrails.end();
   if(arrowShadows.count)arrowShadows.instanceMatrix.needsUpdate=true;
   updateAttackChoice();
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();

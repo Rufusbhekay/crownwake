@@ -90,7 +90,14 @@ if(arrows){
   wrapControls(arrows,"editor-arrow-no-fire-size","editor-arrow-ring-width","No-fire zone");
   wrapControls(arrows,"editor-arrow-spread","editor-arrow-stagger","Volley");
   const appearance=group("Appearance",["Size","Arrowhead","Shaft","Head binding","Tail binding","Feathers"].map(label=>find(arrows,label)));
-  arrows.append(...["No-fire zone","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),appearance);
+  const trail=group("Arrow trail");
+  content(trail).innerHTML='<label class="editor-toggle" for="editor-arrow-trail-visible"><span>Show trail</span><input type="checkbox" role="switch" id="editor-arrow-trail-visible"><span class="editor-toggle-track" aria-hidden="true"></span></label>';
+  for(const [key,min,max,step] of [["Length",.25,8,.05],["Width",.01,.4,.01],["Opacity",0,100,1]]){
+    const id="editor-arrow-trail-"+key.toLowerCase();
+    content(trail).insertAdjacentHTML("beforeend",'<label class="editor-control" for="'+id+'"><span>'+key+'</span><output id="'+id+'-value"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">');
+  }
+  content(trail).insertAdjacentHTML("beforeend",'<div class="editor-control"><span>Colour</span><output></output></div><div class="body-color-slots" data-feather-key="arrowTrailColor" role="group" aria-label="Arrow trail colour"></div>');
+  arrows.append(...["No-fire zone","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),trail,appearance);
 }
 // Both hordes use the same saved settings. Move the bound controls so IDs,
 // listeners and preview state stay unique when switching accordions.

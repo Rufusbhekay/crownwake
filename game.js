@@ -1,12 +1,12 @@
 import {createArrowTrails} from "./arrow-trail.js?v=12b4e4204f2e";
-import {planVolley} from "./arrow-volley.js?v=a6b7e1bae36c";
+import {planVolley} from "./arrow-volley.js?v=a2632b29aea7";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {enemyVolleys,recordEnemyVolley,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=0b6afb5f6a3f";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7de7c9271f8c";
+import {enemyVolleys,recordEnemyVolley,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=7e9bc7ff3986";
+import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=1c4417c187b6";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=0dbf56c6fe60";
+import {campaignMatch} from "./campaign-match.js?v=71eacec884d8";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -2242,7 +2242,7 @@ const arrowView=new THREE.Vector3(),arrowRight=new THREE.Vector3(),arrowUp=new T
 const arrowSight=new THREE.Vector3(),arrowDisplay=new THREE.Vector3(),arrowFrame=new THREE.Matrix4();
 function faceArrowTail(mesh){
   const {shaftAxis,impact}=mesh.userData;
-  const pivot=impact?.tip??mesh.position;
+  const pivot=impact?.contact??mesh.position;
   arrowSight.subVectors(pivot,camera.position);
   const depth=arrowSight.dot(arrowView);
   if(Math.abs(depth)<1e-6)return;
@@ -2255,7 +2255,11 @@ function faceArrowTail(mesh){
   arrowDisplay.copy(arrowRight).multiplyScalar(x).addScaledVector(arrowUp,y).normalize();
   arrowSight.crossVectors(arrowDisplay,arrowView);
   mesh.quaternion.setFromRotationMatrix(arrowFrame.makeBasis(arrowSight,arrowDisplay,arrowView));
-  if(impact)mesh.position.copy(pivot).addScaledVector(arrowDisplay,-(mesh.userData.tipY??arrowBaseLength/2)*mesh.scale.y);
+  if(impact){
+    // Pin the chosen section of the displayed head to the floor through wobble and zoom.
+    const depth=impact.burial*(mesh.userData.headLength??.21);
+    mesh.position.copy(pivot).addScaledVector(arrowDisplay,(depth-(mesh.userData.tipY??arrowBaseLength/2))*mesh.scale.y);
+  }
 }
 function embedArrow(mesh,shot){
   const point=visibleArrowPoint(shot,Infinity,camera,coop?GROUND_Y:0);
@@ -2264,24 +2268,21 @@ function embedArrow(mesh,shot){
   dir.y=Math.min(dir.y,-.6*Math.hypot(dir.x,dir.z),-.01);
   dir.normalize();
   mesh.visible=true;
-  const contact=new THREE.Vector3(point.x,GROUND_Y,point.z);
+  const contact=new THREE.Vector3(point.x,.01,point.z); // Floor surface, below the actor offset.
   mesh.position.copy(contact);
 
   const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
   if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
-  mesh.userData.impact={burial:burialFraction(shot),rest:dir,side:side.normalize(),contact,tip:new THREE.Vector3(),variation:Math.sin(point.x*41+point.z*73)};
+  mesh.userData.impact={burial:burialFraction(shot),rest:dir,side:side.normalize(),contact,variation:Math.sin(point.x*41+point.z*73)};
   mesh.userData.shaftAxis=dir.clone();
   poseImpact(mesh,0);
 }
 function poseImpact(mesh,age){
   const {impact,shaftAxis}=mesh.userData;
   const angle=reducedMotion?0:impactWobble(age,impact.variation,blueprints);
-  const depth=impact.burial*(mesh.userData.headLength??.21)*mesh.scale.y;
-  if(impact.angle===angle&&impact.depth===depth)return;
-  impact.angle=angle;impact.depth=depth;
+  if(impact.angle===angle)return;
+  impact.angle=angle;
   shaftAxis.copy(impact.rest).multiplyScalar(Math.cos(angle)).addScaledVector(impact.side,Math.sin(angle));
-  // Pivot about the buried arrowhead even when the editor changes shaft length.
-  impact.tip.copy(impact.contact).addScaledVector(impact.rest,depth);
 }
 function updateArrows(dt){
   for(const shot of embeddedArrows){shot.remaining-=dt;shot.age+=dt;poseImpact(shot.mesh,shot.age)}

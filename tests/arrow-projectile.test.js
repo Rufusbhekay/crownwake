@@ -103,10 +103,11 @@ test("EN holds fire inside the grid and outside detection, prefers groups and re
   state.volleys=0;
   assert.equal(plan(20,group),null);
 });
-test("burial depth varies with each shot and stays deterministic",()=>{
-  const depths=Array.from({length:40},(_,id)=>burialFraction({id,from:{x:1,z:2},to:{x:8,z:9}}));
-  assert.ok(depths.every(x=>x>=.2&&x<=.75));
-  assert.ok(Math.max(...depths)-Math.min(...depths)>.4);
+test("ground hits bury 80% of heads fully and the rest halfway, repeatably",()=>{
+  const depths=Array.from({length:10000},(_,id)=>burialFraction({id,from:{x:1,z:2},to:{x:8,z:9}}));
+  assert.ok(depths.every(x=>x===1||x===.5));
+  const full=depths.filter(x=>x===1).length;
+  assert.ok(full>7800&&full<8200);
   assert.equal(depths[3],burialFraction({id:3,from:{x:1,z:2},to:{x:8,z:9}}));
 });
 

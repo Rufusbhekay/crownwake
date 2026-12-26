@@ -1,4 +1,4 @@
-import {enemyVolleys,startingVolleys} from "./arrow-projectile.js?v=0b6afb5f6a3f";
+import {enemyVolleys,startingVolleys} from "./arrow-projectile.js?v=7e9bc7ff3986";
 import {triggerBomb} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {Vector3} from "./vendor/three.module.js";

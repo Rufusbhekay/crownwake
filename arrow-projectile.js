@@ -113,5 +113,5 @@ export function burialFraction({from,to,id=0}){
     hash=Math.imul(hash^Math.round(n*1000),0x45d9f3b);
     hash^=hash>>>16;
   }
-  return .2+.55*((hash>>>0)/4294967296);
+  return (hash>>>0)/4294967296 < .8 ? 1 : .5;
 }

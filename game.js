@@ -1,4 +1,4 @@
-import {openingPositions,homeWaypoint} from "./home-battle.js?v=1dc9cc9d45c0";
+import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=656ccf019a83";
 import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
 import {planVolley} from "./arrow-volley.js?v=c2b625a7be19";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
@@ -1141,6 +1141,10 @@ function offscreenWaveSpawn(baseAngle,avoid=[]){
   const minGap=Math.max(spawnSeparation,EN_DETECTION_RADIUS+2*EN_ROAM_RADIUS+4);
   return chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible:waveSpawnIsVisible});
 }
+function enemySpawnColour(slot){
+  const preferred=blueprints["enHorde"+slot+"Color"];
+  return homePreview?homeHordeColour(preferred,enemyHordes):preferred;
+}
 function spawnPendingHordes(initial=[]){
   const count=homePreview?Math.max(2,hordeCount):hordeCount;
   pendingHordes=Math.max(0,count-enemyHordes.length);
@@ -1154,7 +1158,7 @@ function spawnPendingHordes(initial=[]){
     const faction=++waveNumber%2?FACTION.CORAL:FACTION.AMBER;
     const usedSlots=new Set(enemyHordes.map(horde=>horde.colourSlot));
     const colourSlot=Array.from({length:8},(_,i)=>i+1).find(i=>!usedSlots.has(i))??((waveNumber-1)%8+1);
-    const hordeColor=blueprints["enHorde"+colourSlot+"Color"];
+    const hordeColor=enemySpawnColour(colourSlot);
     const soldierCount=soldierSettings.enSoldierMin+Math.floor(rand()*(soldierSettings.enSoldierMax-soldierSettings.enSoldierMin+1));
     if(soldierCount===0){hordeRetryAt=totalTime+1;break}
     const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,hordeColor,true);horde.color=hordeColor;
@@ -1456,7 +1460,7 @@ function spawnLootEnemies(position,count,opener){
   const usedSlots=new Set(enemyHordes.map(horde=>horde.colourSlot));
   const available=Array.from({length:8},(_,i)=>i+1);
   const colourSlot=available.find(i=>!usedSlots.has(i)&&blueprints["enHorde"+i+"Color"]!==opposingColor)??available.find(i=>!usedSlots.has(i))??available[(id-1)%8];
-  const color=blueprints["enHorde"+colourSlot+"Color"];
+  const color=enemySpawnColour(colourSlot);
   const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,color,true);
   horde.color=color;horde.colourSlot=colourSlot;horde.debugId=id;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
   horde.lootRival=opener??null;
@@ -3858,7 +3862,8 @@ function updateEnemyBodyColor(actor){
  if(actor.userData.matchSkin)return updateCompanyBodyColor(actor);
  const data=actor.userData,slot=data.horde?.colourSlot;if(!slot||!data.damageMaterials)return;
  const preview=enColourSlotPreview?.horde===slot?enColourSlotPreview:null;
- const primary=preview?.primary??blueprints["enHorde"+slot+"Color"],secondary=preview?.secondary??blueprints["enHorde"+slot+"SecondaryColor"];
+ const primary=homePreview?data.horde.color:preview?.primary??blueprints["enHorde"+slot+"Color"];
+ const secondary=preview?.secondary??blueprints["enHorde"+slot+"SecondaryColor"];
  if(data.appliedEnPrimary===primary&&data.appliedEnSecondary===secondary&&data.appliedEnMaterials===data.damageMaterials)return;
  for(const entry of data.damageMaterials){entry.baseColor?.setHex(primary);entry.material.color?.setHex(primary)}
  prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.en,.12,secondary);

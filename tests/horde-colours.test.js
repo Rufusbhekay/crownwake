@@ -8,7 +8,7 @@ import {prepareBodyGradient} from '../soldier-feedback.js';
 const code=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
 function functionSource(start,end){const a=code.indexOf(start),b=code.indexOf(end,a);assert.ok(a>=0&&b>a);return code.slice(a,b)}
 const body={ch:{value:0},en:{value:0}};
-const state={blueprints:{},bodyGradientUniforms:body,prepareBodyGradient,colourSlotPreview:null,enColourSlotPreview:null};
+const state={homePreview:null,blueprints:{},bodyGradientUniforms:body,prepareBodyGradient,colourSlotPreview:null,enColourSlotPreview:null};
 for(let i=1;i<=8;i++)for(const side of ['ch','en']){state.blueprints[`${side}Horde${i}Color`]=0x123400+i;state.blueprints[`${side}Horde${i}SecondaryColor`]=0x567800+i}
 vm.createContext(state);
 vm.runInContext(functionSource('function updateCompanyBodyColor(actor){','const hordeColourSlotsKey='),state);
@@ -45,4 +45,18 @@ test('saved-colour previews affect only the selected horde and can be cleared',(
     state[key]=null;update(actor);
     assert.equal(actor.userData.damageMaterials[0].material.color.getHex(),state.blueprints[`${side}Horde8Color`]);
   }
+});
+
+test('Home colours stay on soldiers and recruits without replacing the saved gradient',()=>{
+  state.homePreview={};
+  try{
+    const horde={colourSlot:2,color:0xf28528};
+    for(const actor of [soldier('en',2),soldier('en',2)]){
+      actor.userData.horde=horde;
+      state.updateEnemyBodyColor(actor);
+      const mat=actor.userData.damageMaterials[0].material;
+      assert.equal(mat.userData.chPrimaryUniform.value.getHex(),0xf28528);
+      assert.equal(mat.userData.chSecondaryUniform.value.getHex(),state.blueprints.enHorde2SecondaryColor);
+    }
+  }finally{state.homePreview=null}
 });

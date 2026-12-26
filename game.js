@@ -135,7 +135,9 @@ function trailOptions(side){
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
 const floorDefaults={showGridLines:true,floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
-const blueprintDefaults={...arrowDefaults,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
+const backdropDefaults={"homeZoom":85,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
+const backdropBounds={"homeZoom":[65,120],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
+const blueprintDefaults={...backdropDefaults,...arrowDefaults,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
 const defaultEditorSettings={...blueprintDefaults,chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,cameraVerticalOffset:0,hordeHudSize:1,hordeHudOffset:0,showEnemyHordeHud:true,fog:.013,mapSize:9,hordeCount:10,spawnSeparation:20,enRoamInterval:10,enRoamDistance:20,enRoamDistanceMin:12,enChargeDistance:9,enChargeDelay:2.5,enChargeSpeed:16,chChargeDistance:9,chChargeDelay:2.5,chChargeSpeed:16,enSoldierMin:2,enSoldierMax:4,lootBoxHealth:BOX_MAX_HEALTH,lootBoxDelay:5,lootDelayMin:5,lootDelayMax:6,enemyAlertSize:18,enemyAlertWidth:18,enemyAlertHeight:18,enemyAlertText:13,enemyAlertLocked:false,showEnemyAlert:true,indicatorLength:42,indicatorThickness:4,indicatorGlow:1,blobLength:78,indicatorExtent:1,indicatorTiming:2,lootAlertSize:18,lootAlertWidth:18,lootAlertHeight:18,lootAlertText:13,lootAlertLocked:false,lootAlertShow:true,lootIndicatorLength:42,lootIndicatorThickness:4,lootIndicatorGlow:1,lootBlobLength:78,lootIndicatorExtent:1,lootIndicatorTiming:2,lootIndicatorInterval:5,lootPulseMin:5,lootPulseMax:6,enPulseMin:2,enPulseMax:3,lootShowIndicator:true,lootShowIndicatorBlock:true,enRoamSpeed:1,enSeekSpeed:1,enSway:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chSway:1,chDamage:10,chSize:1,chHealth:32,chSoldierCount:4,showRings:true,showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showEvadeRing:true,showNavigation:false,showCollision:false,showIndicator:false,showIndicatorBlock:false};
@@ -217,13 +219,15 @@ function loadEditorSettings(saved){
       if(saved.chRoamSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chRoamSpeed=saved.chSpeed;
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
-    const bounds={...arrowBounds,...behaviourBounds,...heroBounds,floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
+    const bounds={...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy","refill"]){
       const min=type+"DelayMin",max=type+"DelayMax";
       if(stored[min]>=stored[max])stored[max]=stored[min]+1;
     }
+    for(const key of Object.keys(backdropBounds))stored[key]=Math.round(stored[key]);
+    stored.homeDelayMax=Math.max(stored.homeDelayMin,stored.homeDelayMax);
     if(stored.lootDelayMin>=stored.lootDelayMax){stored.lootDelayMax=Math.min(60,stored.lootDelayMin+1);stored.lootDelayMin=Math.min(stored.lootDelayMin,stored.lootDelayMax-1)}
     for(const type of ["loot","en"]){
       const min=type+"PulseMin",max=type+"PulseMax";
@@ -246,7 +250,7 @@ function loadEditorSettings(saved){
 }
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
-  const settings={...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
@@ -494,7 +498,7 @@ function updateActorHealthWidgets(dt){
 const importedModelUrls=[],importedModels=new Map(),placedModels=[];
 let hoveredLoot=null,hoveredEnemy=null;
 let lootModelsReady=false,missingPlacements=0;
-let spawnStates=[
+const spawnStates=[
   {key:REFILL_KEY,setting:"refillCount",delay:"refill"},
   {key:SQUARE_KEY,setting:"squareCount"},
   {key:TALL_KEY,setting:"tallCount"},
@@ -1137,8 +1141,8 @@ function waveSpawnIsVisible(point){
 }
 function offscreenWaveSpawn(baseAngle,avoid=[]){
   const center=playerCenter(),bounds=campaignBounds(Math.max(ITEM_MARGIN,EN_ROAM_RADIUS));
-  const minimumDistance=Math.max(28,EN_DETECTION_RADIUS+CH_ROAM_RADIUS+EN_ROAM_RADIUS+4,CH_ATTACK_RADIUS+CH_ROAM_RADIUS+EN_ROAM_RADIUS+4);
-  const minGap=Math.max(spawnSeparation,EN_DETECTION_RADIUS+2*EN_ROAM_RADIUS+4);
+  const minimumDistance=homePreview?10:Math.max(28,EN_DETECTION_RADIUS+CH_ROAM_RADIUS+EN_ROAM_RADIUS+4,CH_ATTACK_RADIUS+CH_ROAM_RADIUS+EN_ROAM_RADIUS+4);
+  const minGap=homePreview?EN_DETECTION_RADIUS:Math.max(spawnSeparation,EN_DETECTION_RADIUS+2*EN_ROAM_RADIUS+4);
   return chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible:waveSpawnIsVisible});
 }
 function enemySpawnColour(slot){
@@ -1146,7 +1150,7 @@ function enemySpawnColour(slot){
   return homePreview?homeHordeColour(preferred,enemyHordes):preferred;
 }
 function spawnPendingHordes(initial=[]){
-  const count=homePreview?Math.max(2,hordeCount):hordeCount;
+  const count=homePreview?blueprints.homeLimit:hordeCount;
   pendingHordes=Math.max(0,count-enemyHordes.length);
   if(!pendingHordes||activeEncounter.done||totalTime<hordeRetryAt)return;
   const positions=enemyHordes.map(horde=>hordeCenter(horde.soldiers.filter(soldier=>soldier.userData.alive),horde.position));
@@ -1162,7 +1166,7 @@ function spawnPendingHordes(initial=[]){
     const soldierCount=soldierSettings.enSoldierMin+Math.floor(rand()*(soldierSettings.enSoldierMax-soldierSettings.enSoldierMin+1));
     if(soldierCount===0){hordeRetryAt=totalTime+1;break}
     const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,hordeColor,true);horde.color=hordeColor;
-    horde.colourSlot=colourSlot;horde.debugId=waveNumber;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
+    horde.colourSlot=colourSlot;horde.debugId=waveNumber;horde.soldiers=[];horde.roamTimer=homePreview?0:enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
     const forward=new THREE.Vector3(0,0,-1);
     for(let i=0;i<soldierCount;i++){
       const soldier=makeUnit(faction,hordeColor);
@@ -1423,6 +1427,10 @@ function resolveBattle(){
     enemyUnits=enemyUnits.filter(soldier=>!horde.soldiers.includes(soldier));
     enemyHordes.splice(index,1);
     pendingHordes++;
+    if(homePreview){
+      const left=enemyUnits.filter(s=>s.userData.alive).length;
+      hordeRetryAt=totalTime+(left<=blueprints.homeSurvivors?0:blueprints.homeWait);
+    }
   }
   if(homePreview||activeEncounter.done||emptyArmyByChoice||followers.some(unit=>unit.userData.alive))return;
   const defeatedEncounter=activeEncounter;
@@ -1453,6 +1461,7 @@ function spawnBoxHitDebris(target,attacker){
   }
 }
 function spawnLootEnemies(position,count,opener){
+  if(homePreview&&enemyHordes.length>=blueprints.homeLimit)return;
   const opposingColor=opener?.color;
   if(!count)return;
   const center=position.clone();center.y=GROUND_Y;
@@ -1578,7 +1587,8 @@ function updateEnemyCharges(dt,allies,enemies){
 function updateBattle(dt){
   updateArrows(dt);
   updateBlueprintAnimations(dt);
-  if(lootModelsReady){
+  if(homePreview)updateHomeItems(homePreview);
+  else if(lootModelsReady){
     recycleDistantItems();
     for(const state of spawnStates)updateItemSpawns(state);
   }
@@ -1843,7 +1853,7 @@ function updateBattle(dt){
       if(horde.roamTimer<=0){
         const angle=rand()*Math.PI*2,distance=enRoamDistanceMin+rand()*(enRoamDistance-enRoamDistanceMin);
         const destination=new THREE.Vector3(horde.position.x+Math.sin(angle)*distance,GROUND_Y,horde.position.z+Math.cos(angle)*distance);
-        if(homePreview&&!waveSpawnIsVisible(horde.position)){
+        if(homePreview){
           const point=homeWaypoint(gameplayCameraFocus,rand);
           destination.set(point.x,GROUND_Y,point.z);
         }
@@ -1857,7 +1867,7 @@ function updateBattle(dt){
       if(distance<=speed*dt)horde.position.copy(horde.roamDestination);
       else horde.position.addScaledVector(delta,speed*dt/distance);
       if(horde.position.distanceToSquared(horde.roamDestination)<.0001&&soldiers.every(s=>s.position.distanceToSquared(horde.position)<=(EN_ROAM_RADIUS+.2)**2)){
-        horde.roamDestination=null;horde.roamTimer=enRoamInterval;
+        horde.roamDestination=null;horde.roamTimer=homePreview?Math.min(2,enRoamInterval):enRoamInterval;
         for(const soldier of soldiers){soldier.userData.travelOffset=null;soldier.userData.roamTarget=null}
       }
     }
@@ -3204,7 +3214,25 @@ $("editor-round-seconds").oninput=event=>{
   blueprints.roundSeconds=event.target.valueAsNumber;
   refreshHeroControls();
 };
+const backdropInputs=document.querySelectorAll("#editor-backdrop [data-home]");
+function refreshBackdrop(){
+  for(const input of backdropInputs){
+    input.value=blueprints[input.dataset.home];
+    $(input.id+"-value").textContent=input.value+input.dataset.unit;
+  }
+  const style=$("title-screen").style;
+  style.setProperty("--header-brush",blueprints.homeHeader/100);
+  style.setProperty("--side-brush",blueprints.homeSide/100);
+}
+for(const input of backdropInputs)input.oninput=()=>{
+  const key=input.dataset.home;
+  blueprints[key]=input.valueAsNumber;
+  if(key==="homeDelayMin")blueprints.homeDelayMax=Math.max(blueprints.homeDelayMin,blueprints.homeDelayMax);
+  if(key==="homeDelayMax")blueprints.homeDelayMin=Math.min(blueprints.homeDelayMin,blueprints.homeDelayMax);
+  refreshBackdrop();
+};
 function refreshEditor(){
+  refreshBackdrop();
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
@@ -4268,44 +4296,67 @@ function updateClock(dt){
 }
 function resetRunProgress(){coinsCollected=0;chKills=0;updateStats()}
 let stage;
-async function stageHomeItems(preview,right){
-  await restorePlacedModels();
-  if(preview!==homePreview)return;
-  // Campaign replenishes items offscreen. Start with one box and one
-  // pickup in frame, counting both towards the configured level totals.
-  const available=spawnStates.filter(({key,setting})=>
-    placedModels.filter(m=>spawnCategory(m.userData)===key).length<blueprints[setting]);
-  const pick=keys=>{
-    const options=available.filter(s=>keys.includes(s.key));
-    return options[Math.floor(rand()*options.length)]?.key;
-  };
-  const box=pick([SQUARE_KEY,TALL_KEY,CRATE_KEY]);
-  const pickup=pick([HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY,REFILL_KEY]);
-  const down=new THREE.Vector3(-right.z,0,right.x);
-  for(const [key,x,z] of [[box,4,8],[pickup,-4,-8]]){
-    if(!key||preview!==homePreview)continue;
-    const point=gameplayCameraFocus.clone().addScaledVector(right,x).addScaledVector(down,z).setY(GROUND_Y);
-    if(!insideMap(point,campaignBounds(ITEM_MARGIN))||!hasSpawnClearance(point,key,8))continue;
-    try{
-      const model=await createPlacedModel(key,point);
-      model.userData.ambientSpawn=model.userData.automaticLoot=true;
-    }catch(error){if(preview===homePreview)console.warn("Could not place preview item",error)}
+// Only Home stages recurring items in view. Their interactions and rewards
+// still go through the Campaign models, objectives and collision handling.
+function updateHomeItems(preview){
+  if(!preview.ready)return;
+  for(const slot of preview.items){
+    if(slot.busy||slot.model?.userData.alive)continue;
+    if(slot.model){
+      slot.model=null;
+      slot.at=totalTime+blueprints.homeDelayMin+rand()*(blueprints.homeDelayMax-blueprints.homeDelayMin);
+    }
+    if(totalTime<slot.at)continue;
+    slot.at=totalTime+.5;
+    const key=slot.keys[Math.floor(rand()*slot.keys.length)];
+    const point=gameplayCameraFocus.clone();
+    for(let i=0;i<24;i++){
+      const angle=rand()*Math.PI*2,r=blueprints.homeRadius*Math.sqrt(rand());
+      point.set(gameplayCameraFocus.x+Math.cos(angle)*r,GROUND_Y,gameplayCameraFocus.z+Math.sin(angle)*r);
+      const screen=point.clone().project(camera);
+      if(Math.abs(screen.x)>.72||Math.abs(screen.y)>.62||!insideMap(point,campaignBounds(ITEM_MARGIN)))continue;
+      if(enemyUnits.some(u=>u.userData.alive&&u.position.distanceToSquared(point)<9))continue;
+      if(placedModels.some(m=>!m.userData.coinPickup&&m.position.distanceToSquared(point)<12))continue;
+      if(preview.items.some(s=>s.pending&&s.pending.distanceToSquared(point)<12))continue;
+      slot.pending=point;
+      slot.busy=true;
+      createPlacedModel(key,point).then(model=>{
+        model.userData.automaticLoot=true;
+        slot.model=model;
+      }).catch(error=>{
+        if(preview===homePreview)console.warn("Could not place backdrop item",error);
+      }).finally(()=>{slot.busy=false;slot.pending=null});
+      break;
+    }
   }
 }
 function beginHomePreview(){
   // Park the untouched level so pressing Play is synchronous, even during
   // a volley or while a preview pickup is still loading.
-  homePreview={followers,enemyUnits,enemyHordes,activeEncounter,spawnStates,
+  homePreview={followers,enemyUnits,enemyHordes,activeEncounter,
     pendingHordes,waveNumber,hordeRetryAt,rngState,models:placedModels.splice(0)};
   for(const obj of [...followers,...enemyUnits,...homePreview.models])battle.remove(obj);
   followers=[];enemyUnits=[];enemyHordes=[];
   rngState=(Math.random()*4294967296)>>>0;
-  spawnStates=spawnStates.map(s=>({...s,queue:[]}));
+  const preview=homePreview;
+  refreshBackdrop();
+  preview.cameraPosition=camera.position.clone();
+  camera.position.sub(gameplayCameraFocus).multiplyScalar(100/blueprints.homeZoom).add(gameplayCameraFocus);
+  camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
+  camera.updateMatrixWorld(true);
+  updateFloorTiles();
+  const slots=(length,keys)=>{
+    const enabled=spawnStates.filter(s=>keys.includes(s.key)&&blueprints[s.setting]>0).map(s=>s.key);
+    return Array.from({length},()=>({keys:enabled.length?enabled:keys,at:0}));
+  };
+  preview.items=[
+    ...slots(blueprints.homeBoxes,[SQUARE_KEY,TALL_KEY,CRATE_KEY]),
+    ...slots(blueprints.homePickups,[HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY,REFILL_KEY])
+  ];
   obstacleRevision++;
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
-  const positions=homePreview.enemyHordes.map(h=>h.position);
-  spawnWave(openingPositions(positions,gameplayCameraFocus,right,EN_DETECTION_RADIUS));
-  stageHomeItems(homePreview,right);
+  spawnWave(openingPositions([],gameplayCameraFocus,right,EN_DETECTION_RADIUS));
+  restorePlacedModels().then(()=>{preview.ready=true;if(homePreview===preview)updateHomeItems(preview)});
 }
 function endHomePreview(){
   if(!homePreview)return;
@@ -4313,11 +4364,15 @@ function endHomePreview(){
   clearEnemyHordes();
   updateParticles(Infinity);
   lungeTrails.dispose();
-  ({followers,enemyUnits,enemyHordes,activeEncounter,spawnStates,
+  ({followers,enemyUnits,enemyHordes,activeEncounter,
     pendingHordes,waveNumber,hordeRetryAt,rngState}=homePreview);
   placedModels.push(...homePreview.models);
   for(const obj of [...followers,...enemyUnits,...placedModels])battle.add(obj);
+  camera.position.copy(homePreview.cameraPosition);
+  camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
+  camera.updateMatrixWorld(true);
   homePreview=null;
+  updateFloorTiles();
   obstacleRevision++;
   totalTime=0;shake=0;bombShakeStarted=null;
   acc=0;last=performance.now();

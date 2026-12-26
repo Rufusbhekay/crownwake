@@ -730,8 +730,8 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 /* Home uses the gameplay canvas. Keep navigation clear of the centre of play. */
 #title-screen[data-view=home]{
   --ink:#fffcf1;--accent:#ffac61;--teal:#91f4dd;
-  background:linear-gradient(90deg,rgba(9,29,30,.78),rgba(9,29,30,.42) 19%,transparent 45%),
-    linear-gradient(180deg,rgba(10,28,29,.65),transparent 24%,transparent 84%,rgba(10,28,29,.22));
+  background:linear-gradient(90deg,rgba(9,29,30,var(--side-brush,.5)),rgba(9,29,30,calc(var(--side-brush,.5)*.54)) 19%,transparent 45%),
+    linear-gradient(180deg,rgba(10,28,29,var(--header-brush,.5)),transparent 24%);
   text-shadow:0 2px 5px #13262280;
 }
 #title-screen[data-view=home] :is(#title,.hq-preview){display:none}
@@ -747,7 +747,7 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
   #title-screen[data-view=home] nav{justify-content:space-between;gap:0}
   #title-screen[data-view=home] .hq-body{justify-content:flex-end;align-items:start;padding-bottom:max(7dvh,env(safe-area-inset-bottom))}
   #title-screen[data-view=home] #mode-cards{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-left:5vw}
-  #title-screen[data-view=home]{background:linear-gradient(180deg,#091d1edb,transparent 22%,transparent 55%,#091d1edb)}
+  #title-screen[data-view=home]{background:linear-gradient(180deg,rgba(9,29,30,var(--header-brush,.5)),transparent 22%,transparent 55%,rgba(9,29,30,var(--side-brush,.5)))}
 }
 @media(orientation:landscape) and (max-height:560px){
   #title-screen[data-view=home] nav{gap:2.6vw}

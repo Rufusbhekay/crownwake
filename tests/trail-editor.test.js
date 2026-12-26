@@ -25,6 +25,16 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('const trailControls=','function bodyEffectsFor'));
  const old=run('loadEditorSettings({})');
  assert.equal(old.orderSpeed,2.65);
+ assert.equal(old.homeLimit,2);
+ assert.equal(old.homeZoom,85);
+ assert.equal(old.homeDelayMin,4);
+ assert.equal(old.homeDelayMax,8);
+ assert.equal(run('loadEditorSettings({homeLimit:4})'),null);
+ const backdrop=run('loadEditorSettings({homeHeader:0,homeSide:80,homeLimit:3,homeDelayMin:9,homeDelayMax:5})');
+ assert.equal(backdrop.homeHeader,0);
+ assert.equal(backdrop.homeSide,80);
+ assert.equal(backdrop.homeLimit,3);
+ assert.equal(backdrop.homeDelayMax,9);
  assert.equal(run('loadEditorSettings({orderSpeed:3.25})').orderSpeed,3.25);
  assert.equal(old.enHealthColor,0xe53935);
  assert.equal(old.chHealthColor,0x35c9c2);

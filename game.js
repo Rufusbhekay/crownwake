@@ -3251,6 +3251,11 @@ function refreshEditor(){
     $("editor-counts-"+field).value=$("editor-"+field).value;
     $("editor-counts-"+field+"-value").textContent=$("editor-"+field+"-value").textContent;
   }
+  for(const section of ["counts","arrows"]){
+    const id="editor-"+section+"-refill-amount";
+    $(id).value=blueprints.refillAmount;
+    $(id+"-value").textContent=blueprints.refillAmount;
+  }
   $("editor-coin-drop-min").value=blueprints.coinDropMin;$("editor-coin-drop-max").value=blueprints.coinDropMax;
   $("editor-coin-drop-value").textContent=blueprints.coinDropMin+"–"+blueprints.coinDropMax;
   $("editor-coin-drop-range").style.setProperty("--from",blueprints.coinDropMin/COIN_DROP_LIMIT*100+"%");$("editor-coin-drop-range").style.setProperty("--to",blueprints.coinDropMax/COIN_DROP_LIMIT*100+"%");
@@ -3882,6 +3887,13 @@ const blueprintFields=[
 for(const field of ["health-count","shield-count","invincible-count","energy-count","refill-count","bomb-count","square-count","tall-count","crate-count","ch-soldier-count"]){
   $("editor-counts-"+field).oninput=event=>{
     const target=$("editor-"+field);target.value=event.target.value;target.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+}
+for(const section of ["counts","arrows"]){
+  $("editor-"+section+"-refill-amount").oninput=event=>{
+    const amount=$("editor-refill-amount");
+    amount.value=event.target.value;
+    amount.dispatchEvent(new Event("input",{bubbles:true}));
   };
 }
 const copiedTransforms={size:null,rotation:null};

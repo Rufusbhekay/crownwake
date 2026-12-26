@@ -1,4 +1,4 @@
-import {arrowPoint,arrowDefaults} from "./arrow-projectile.js?v=1f3dd43c514d";
+import {arrowPoint,arrowDefaults} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {Vector3} from "./vendor/three.module.js";
 
 const up=new Vector3(),back=new Vector3(),right=new Vector3(),ray=new Vector3(),delta=new Vector3();

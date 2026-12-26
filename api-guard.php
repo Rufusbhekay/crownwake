@@ -10,6 +10,11 @@ function hordeReject($status,$message) {
 
 function hordeGuard($maxBytes) {
     ini_set('display_errors','0');
+    if(PHP_SAPI!=='cli-server' && PHP_SAPI!=='cli'){
+        require_once __DIR__.'/browser-access.php';
+        if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==__DIR__.'/browser-access.php'&&!browserAllowed())
+            hordeReject(401,'Sign in to play.');
+    }
     header('X-Content-Type-Options: nosniff');
     header('Cross-Origin-Resource-Policy: same-origin');
     header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");

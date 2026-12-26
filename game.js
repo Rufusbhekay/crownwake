@@ -338,6 +338,8 @@ function sizeArrow(mesh){
   if(head){
     const shaft=mesh.getObjectByName("Arrow_Shaft");
     shaft.scale.set(b.arrowShaftThickness,L,b.arrowShaftThickness);
+    // The original white tint preserves the GLB wood texture.
+    shaft.material=b.shaftTint===arrowDefaults.shaftTint?woodShaftMaterial:paintedShaftMaterial;
     shaft.material.color.setHex(b.shaftTint);
     head.position.y=head.userData.baseY*L;
     head.scale.set(b.arrowHeadWidth,b.arrowHeadLength,b.arrowHeadThickness).multiplyScalar(b.arrowHeadSize);
@@ -602,8 +604,12 @@ const MODEL_SPECS = {
 };
 const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
+let woodShaftMaterial, paintedShaftMaterial;
 let arrowTemplate=new THREE.Mesh(arrowGeometry,arrowMaterial);
 const arrowReady=loadCharacterModel(["./Models/Horde_Arrow_V13.glb",arrowBaseLength]).then(model=>{
+  woodShaftMaterial=model.getObjectByName("Arrow_Shaft").material;
+  paintedShaftMaterial=woodShaftMaterial.clone();
+  paintedShaftMaterial.map=null;
   model.position.y-=arrowBaseLength/2;
   for(const name of ["Arrow_Head_Pivot","Arrow_Head_Binding","Arrow_Tail_Binding"]){
     const part=model.getObjectByName(name);
@@ -3283,7 +3289,7 @@ function refreshEditor(){
     for(const button of group.children){
       button.setAttribute("aria-pressed",String(Number(button.dataset.color)===current));
     }
-    group.previousElementSibling.querySelector("output").textContent=colourHex(current);
+    group.previousElementSibling.querySelector("output").textContent=group.dataset.featherKey==="shaftTint"&&current===arrowDefaults.shaftTint?"Original":colourHex(current);
   }
   for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
     const preview=enColourSlotPreview?.horde===i?enColourSlotPreview:null;
@@ -3904,11 +3910,13 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
   }
 }
 for(const group of document.querySelectorAll("[data-feather-key]")){
-  for(const [name,color] of [["Original",arrowDefaults[group.dataset.featherKey]],...bodyColors]){
+  const shaft=group.dataset.featherKey==="shaftTint";
+  const woods=shaft?[["Walnut",0x613820],["Cedar",0xa25c30],["Oak",0xd49a58],["Birch",0xffe4b6]]:[];
+  for(const [name,color] of [[shaft?"Original wood":"Original",arrowDefaults[group.dataset.featherKey]],...woods,...bodyColors]){
     const button=document.createElement("button");
     button.type="button";button.className="body-color-slot";button.title=name;
     button.setAttribute("aria-label",name);button.dataset.color=color;
-    button.style.backgroundColor=colourHex(color);group.append(button);
+    button.style.backgroundColor=colourHex(name==="Original wood"?0x42291c:color);group.append(button);
   }
 }
 let activeShadePopup=null;
@@ -3922,6 +3930,7 @@ document.addEventListener("click",event=>{
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
  let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
  if(group.dataset.floorKey||group.dataset.featherKey){blueprints[key]=Number(button.dataset.color);refreshEditor()}
+ if(button.title==="Original wood")return;
  if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}

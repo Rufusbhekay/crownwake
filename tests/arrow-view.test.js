@@ -29,7 +29,8 @@ test("downscreen arrows point and travel down from release through impact",()=>{
       assert.ok(y<previous);
       assert.ok(screenY({x:p.x+p.dx*.001,y:p.y+p.dy*.001,z:p.z+p.dz*.001},camera)<y);
       assert.deepEqual([p.visible,p.done],[base.visible,base.done]);
-      // The bank is perpendicular to the camera's ground heading.
+      // Maintain the ground heading throughout the rise and dive.
+      assert.ok(Math.abs((p.x-shot.from.x)*p.dz-(p.z-shot.from.z)*p.dx)<1e-8);
       const along=new Vector3(p.x,p.y,p.z).sub(shot.from).dot(forward);
       assert.ok(along>=-1e-8&&along<=8+1e-8);
       if(i===0||i===90)assert.deepEqual([p.x,p.z],[base.x,base.z]);
@@ -104,7 +105,7 @@ test("short and long downward shots gain visible depth without shifting their ai
     assert.equal(sample(.5).pull,undefined);
   }
 });
-test("head-on arcs visibly bow at both ranges and settle on the selected target",()=>{
+test("bottom-centre shots keep their shaft and path aligned at both ranges",()=>{
   for(const range of [4,12]){
     const {camera,shot}=scene(1,0,range,6.5);
     shot.from.set(0,.7,0);
@@ -113,14 +114,15 @@ test("head-on arcs visibly bow at both ranges and settle on the selected target"
     shot.arrowStrength=20;
     timeArrow(shot,21.5);
     const sample=t=>new Vector3().copy(visibleArrowPoint(shot,shot.delay+shot.duration*t,camera)).project(camera);
-    const height=sample(0).y-sample(1).y;
-    // Measure the peak across the flight as easing changes when it occurs.
-    const peak=Math.max(...Array.from({length:101},(_,i)=>Math.abs(sample(i/100).x)*camera.aspect));
-    assert.ok(peak>.24*height);
-    assert.ok(Math.abs(sample(0).x)<1e-8&&Math.abs(sample(1).x)<1e-8);
+    for(let i=0;i<=100;i++){
+      const p=visibleArrowPoint(shot,shot.delay+shot.duration*i/100,camera);
+      assert.ok(Math.abs(sample(i/100).x)<1e-8);
+      assert.ok(Math.abs(p.dx*right.x+p.dz*right.z)<1e-8);
+      if(i)assert.ok(sample(i/100).y<sample((i-1)/100).y);
+    }
   }
 });
-test("downward peak has 2.5 times the previous depth gain, independent of the bank",()=>{
+test("downward peak has 2.5 times the previous depth gain",()=>{
   for(const range of [4,8,12]){
     const {camera,shot}=scene(1,0,range,6.5);
     shot.arrowCurve=0;

@@ -5,12 +5,11 @@ const up=new Vector3(),back=new Vector3(),right=new Vector3(),ray=new Vector3(),
 
 // Apply the speed curve to distance on screen. A world-space speed curve
 // alone looks reversed as the arrow dives towards the camera.
-// Height and lateral bank are independent so tall shots stay in frame.
+// Keep the arc in the vertical plane between shooter and landing point.
 const downwardHeightMultiplier=2.5;
-const downwardBank=2;
 const downwardArcStrength=2*downwardHeightMultiplier;
 const steps=64,lengths=new Float64Array(steps+1);
-function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,peak,bow){
+function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,peak){
   if(t<=0||t>=1)return t;
   let px=0,py=0;
   for(let i=1;i<=steps;i++){
@@ -18,7 +17,7 @@ function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,peak,bow){
     const rise=4*u*(1-u)*(h+k*u)+4*peak*u**3*(1-u**3);
     const z=depth+travel*u+back.y*rise;
     if(z>=-1e-5)return t;
-    const nx=(x*u+liftX*rise+bow*u*u*(1-u))/z,ny=(y*u+liftY*rise)/z;
+    const nx=(x*u+liftX*rise)/z,ny=(y*u+liftY*rise)/z;
     lengths[i]=lengths[i-1]+Math.hypot(nx-px,ny-py);
     px=nx;py=ny;
   }
@@ -73,12 +72,8 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   // Mirror Slow start for downward shots. Linear and Fast middle remain distinct.
   const eased=curve===0?time:curve===3?time*time*(3-2*time):time*(2-time);
   const distance=time+strength*(eased-time);
-  // A head-on parabola projects to a line. Bank a little of its height
-  // towards the light, fading out as the side view reveals the arc itself.
-  const headOn=Math.max(0,(ratio-.65)/.35);
-  const bow=-downwardBank*Math.min(drop*.94,arc*1.05)*headOn*headOn;
   const projected=screenProgress(distance,delta.dot(right),-drop,
-    right.y-back.y*ray.dot(right)/depth,lift,depth,travel,h,k,peak,bow);
+    right.y-back.y*ray.dot(right)/depth,lift,depth,travel,h,k,peak);
   const original=Math.abs(p.dx)>Math.abs(p.dz)?(p.x-from.x)/p.dx:(p.z-from.z)/p.dz;
   const u=blend===1?projected:original+blend*(projected-original);
   p.x=from.x+p.dx*u;
@@ -101,9 +96,6 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
     p.shadowX=p.x+downwardArcStrength*height*.12;
     p.shadowZ=p.z-downwardArcStrength*height*.105;
   }
-  const bend=bow*u*u*(1-u),slope=bow*u*(2-3*u);
-  p.x+=right.x*bend;p.y+=right.y*bend;p.z+=right.z*bend;
-  p.dx+=right.x*slope;p.dy+=right.y*slope;p.dz+=right.z*slope;
   return p;
 }
 

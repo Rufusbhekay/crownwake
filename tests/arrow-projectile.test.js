@@ -89,19 +89,17 @@ test("long shots gain height in every direction while retaining the editor arc a
   }
 });
 
-import {planEnemyVolley,burialFraction} from "../arrow-projectile.js";
+import {recordEnemyVolley,planEnemyVolley,burialFraction} from "../arrow-projectile.js";
 test("EN holds fire inside the grid and outside detection, prefers groups and respects cooldown",()=>{
   const state={volleys:5},origin={x:0,z:0};
-  const plan=(t,xs)=>planEnemyVolley(state,t,origin,xs.map(x=>({x,z:.8})),12,1.8,6,undefined,()=>0);
+  const plan=(t,xs)=>planEnemyVolley(state,t,origin,xs.map(x=>({x,z:.8})),12,1.8,6);
   for(const t of [0,2,4])assert.equal(plan(t,[3,5,14]),null);
   const group=[6,9.8,9.9];
-  assert.equal(plan(5,group),null);
-  assert.ok(plan(5.4,group).x>9);
+  const shot=plan(5,group);
+  assert.ok(shot.x>9);
+  recordEnemyVolley(state,shot,5);
   assert.equal(plan(6,group),null);
-  state.volleys=1;
-  assert.equal(plan(10,[8]),null);
-  assert.equal(plan(11,[8]),null);
-  assert.ok(plan(12,[8]));
+  assert.equal(plan(12,group),null);
   state.volleys=0;
   assert.equal(plan(20,group),null);
 });
@@ -112,16 +110,14 @@ test("burial depth varies with each shot and stays deterministic",()=>{
   assert.equal(depths[3],burialFraction({id:3,from:{x:1,z:2},to:{x:8,z:9}}));
 });
 
-test("EN uses one roll per engagement, 80% far and 20% near",()=>{
-  for(const [x,expected] of [[9.9,80],[6.3,20]]){
-    let fired=0,rolls=0;
-    for(let i=0;i<100;i++){
-      const state={volleys:3};
-      for(let t=0;t<60;t++){
-        if(planEnemyVolley(state,t/5,{x:0,z:0},[{x,z:.9}],12,1.8,6,undefined,()=>{rolls++;return (i+.5)/100}))fired++;
-      }
-    }
-    assert.equal(rolls,100);
-    assert.equal(fired,expected);
-  }
+test("EN fires immediately once per opposing horde at safe range",()=>{
+  const state={volleys:3};
+  const aim=(t,group,x=9)=>planEnemyVolley(state,t,{x:0,z:0},[{group,x,z:0}],12,1.8);
+  assert.equal(aim(0,1,4),null);
+  const first=aim(.2,1);
+  assert.ok(first);
+  recordEnemyVolley(state,first,.2);
+  assert.equal(aim(1,2),null);
+  assert.equal(aim(9,1),null);
+  assert.ok(aim(9,2));
 });

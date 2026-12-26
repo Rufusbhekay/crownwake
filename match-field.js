@@ -1,7 +1,7 @@
-import {planVolley} from "./arrow-volley.js?v=2c07b6b0da1a";
-import {planEnemyVolley,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=8c80aa115e3b";
+import {planVolley} from "./arrow-volley.js?v=df4e1957e221";
+import {recordEnemyVolley,planEnemyVolley,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=9e7f5310e78e";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=30cecbf1953f";
+import {matchSoldiers} from "./match-soldiers.js?v=2bc7b0ea19ab";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
@@ -181,17 +181,17 @@ export function setupField(game,gems,matchSeed){
       b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}
     }
     for(const u of units)if(u.respawn===t)reset(u);
-    const botShots=new Set();
+    const botShots=new Map();
     if(campaignStep&&t%2===0)for(const u of units){
       if(!u.bot||!u.hp||!u.volleys)continue;
-      const busy=u.flee||u.target?.kind==="health"||u.members.some(s=>s.job!=null||s.locked!=null&&units.some(v=>v!==u&&v.members.some(q=>q.id===s.locked&&dist(s,q)<400)));
+      const busy=u.members.some(s=>s.locked!=null&&units.some(v=>v!==u&&v.members.some(q=>q.id===s.locked&&dist(s,q)<400)));
       const origin={x:u.x/10,z:u.z/10};
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
-        .flatMap(v=>v.members.map(s=>({key:s.id,x:s.x/10,z:s.z/10})));
-      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg,random);
+        .flatMap(v=>v.members.map(s=>({group:v.i,x:s.x/10,z:s.z/10})));
+      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize);
       if(aim){
         const shot=[t,u.i,Math.round(aim.x*10),Math.round(aim.z*10),2];
-        botShots.add(shot);moves.push(shot);
+        botShots.set(shot,aim);moves.push(shot);
       }
     }
     const cancelled=new Set();
@@ -216,6 +216,7 @@ export function setupField(game,gems,matchSeed){
           const aims=(kind===2?[{x,z}]:target.members).map(s=>({...world(s),y:.45}));
           const volley=planVolley(origins,aims,cfg,random);
           if(!volley.length){cancelled.add(command);continue}
+          if(u.bot)recordEnemyVolley(u,botShots.get(command),t/10);
           u.volleys--;
           if(!u.bot)u.target=null;
           for(const {shot} of volley){

@@ -1,11 +1,11 @@
-import {planVolley} from "./arrow-volley.js?v=2c07b6b0da1a";
+import {planVolley} from "./arrow-volley.js?v=df4e1957e221";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {enemyVolleys,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=8c80aa115e3b";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=c206005d75a2";
+import {enemyVolleys,recordEnemyVolley,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=9e7f5310e78e";
+import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=c45f973cc781";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=ad60e0ed5885";
+import {campaignMatch} from "./campaign-match.js?v=419997fa4e76";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -1611,13 +1611,14 @@ function updateBattle(dt){
     }
     if(!activeEncounter.done&&living.length&&totalTime>=(horde.checkVolleyAt??0)){
       horde.checkVolleyAt=totalTime+.2;
-      const busy=horde.fleeing||committed||living.some(s=>s.userData.charge||s.userData.pickupPriority?.kind==="health"||s.userData.lockedTarget&&s.position.distanceToSquared(s.userData.lockedTarget.position)<4);
-      const targets=busy?[]:foes.filter(s=>s.visible&&!isInvincible(s,playerPickupEffects,totalTime)).map(s=>({key:s,x:s.position.x,z:s.position.z}));
-      const aim=planEnemyVolley(horde,totalTime,center,targets,EN_DETECTION_RADIUS,floorCellSize,blueprints.arrowNoFireSize,blueprints,rand);
+      const busy=living.some(s=>s.userData.lockedTarget&&s.position.distanceToSquared(s.userData.lockedTarget.position)<4);
+      const targets=busy?[]:foes.filter(s=>s.visible&&!isInvincible(s,playerPickupEffects,totalTime)).map(s=>({group:s.userData.faction==="player"?"player:"+s.userData.companyId:s.userData.horde,x:s.position.x,z:s.position.z}));
+      const aim=planEnemyVolley(horde,totalTime,center,targets,EN_DETECTION_RADIUS,floorCellSize,blueprints.arrowNoFireSize);
       if(aim){
         const origins=living.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
-        const volley=planVolley(origins,[{...aim,y:GROUND_Y}],blueprints,rand,floorCellSize);
+        const volley=planVolley(origins,[{x:aim.x,z:aim.z,y:GROUND_Y}],blueprints,rand,floorCellSize);
         if(volley.length){
+          recordEnemyVolley(horde,aim,totalTime);
           horde.volleys--;
           fireGroundVolley(living,volley,horde);
         }

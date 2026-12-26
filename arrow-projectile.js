@@ -79,55 +79,30 @@ export function blockedArrowTile(point,origin,cell,size=arrowDefaults.arrowNoFir
 }
 
 // Both simulations pass visible, vulnerable opponents in world coordinates.
-// Aim at a tile, never at a tracking target. Wait briefly for a better cluster.
-const sightings=new WeakMap();
-export function planEnemyVolley(state,now,origin,foes,range,cell,size,settings=arrowDefaults,roll=Math.random){
-  if(!state.volleys)return null;
-  // A continuous engagement gets one decision, even across many AI checks.
-  if(now-(state.lastOpportunity??-Infinity)>1){
-    state.volleyDecided=false;
-    state.aimSince=null;
-  }
+// One opening volley per opposing horde. Only record shots that actually launch.
+const firedAt=new WeakMap();
+export function recordEnemyVolley(state,aim,now){
+  if(!firedAt.has(state))firedAt.set(state,new Set());
+  firedAt.get(state).add(aim.group);
+  state.nextVolley=now+3.5;
+}
+export function planEnemyVolley(state,now,origin,foes,range,cell,size=arrowDefaults.arrowNoFireSize){
+  if(!state.volleys||now<(state.nextVolley??0))return null;
   size=2*Math.round(size/2);
-  // Lead steady motion by at most one tile. Never adjust the aim after launch.
-  const previous=sightings.get(state),samples=new Map();
-  sightings.set(state,{now,samples});
-  const targets=[];
-  for(const p of foes){
-    const distance=Math.hypot(p.x-origin.x,p.z-origin.z);
-    if(distance>range||blockedArrowTile(p,origin,cell,size))continue;
-    const last=previous?.samples.get(p.key);
-    if(p.key!=null)samples.set(p.key,{x:p.x,z:p.z});
-    if(!last||now<=previous.now||now-previous.now>.5){targets.push(p);continue}
-    const dx=p.x-last.x,dz=p.z-last.z;
-    const lead=Math.min(cell/Math.max(.001,Math.hypot(dx,dz)),
-      (Math.max(.6,distance/settings.arrowSpeed)+settings.arrowStagger*.5)/(now-previous.now));
-    targets.push({x:p.x+dx*lead,z:p.z+dz*lead});
-  }
+  const targets=foes.filter(p=>!firedAt.get(state)?.has(p.group)&&
+    Math.hypot(p.x-origin.x,p.z-origin.z)<=range&&!blockedArrowTile(p,origin,cell,size));
   let best=null,score=0;
   for(const p of targets){
     const x=(Math.floor(p.x/cell)+.5)*cell,z=(Math.floor(p.z/cell)+.5)*cell;
-    const distance=Math.hypot(x-origin.x,z-origin.z);
-    if(distance>range||blockedArrowTile({x,z},origin,cell,size))continue;
+    if(Math.hypot(x-origin.x,z-origin.z)>range||blockedArrowTile({x,z},origin,cell,size))continue;
     let value=0;
     for(const q of targets){
+      if(q.group!==p.group)continue;
       const miss=Math.hypot(q.x-x,q.z-z);
       if(miss<1.5)value+=1-.35*miss;
     }
-    if(value>score){score=value;best={x,z}}
+    if(value>score){score=value;best={x,z,group:p.group}}
   }
-  if(!best){state.aimSince=null;return null}
-  state.lastOpportunity=now;
-  if(state.volleyDecided||now<(state.nextVolley??0))return null;
-  state.aimSince??=now;
-  const wait=score>=1.5 ? .35 : state.volleys===1?1.8:.8;
-  if(now-state.aimSince<wait)return null;
-  state.aimSince=null;
-  state.volleyDecided=true;
-  const halfway=(size*cell/2+range)/2;
-  const far=Math.hypot(best.x-origin.x,best.z-origin.z)>=halfway;
-  if(roll()>=(far ? .8 : .2))return null;
-  state.nextVolley=now+3.5;
   return best;
 }
 

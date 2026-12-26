@@ -87,7 +87,7 @@ if(arrows){
   wrapControls(arrows,"editor-arrow-scale","editor-arrow-length","Size");
   wrapControls(arrows,"editor-arrows-refill-amount","editor-arrows-refill-amount","Ammunition");
   wrapControls(arrows,"editor-arrow-speed","editor-arrow-arc","Flight");
-  wrapControls(arrows,"editor-arrow-no-fire-size","editor-arrow-no-fire-opacity","No-fire zone");
+  wrapControls(arrows,"editor-arrow-no-fire-size","editor-arrow-ring-width","No-fire zone");
   wrapControls(arrows,"editor-arrow-spread","editor-arrow-stagger","Volley");
   const appearance=group("Appearance",["Size","Arrowhead","Shaft","Head binding","Tail binding","Feathers"].map(label=>find(arrows,label)));
   arrows.append(...["No-fire zone","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),appearance);

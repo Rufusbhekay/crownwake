@@ -886,6 +886,15 @@ function createVolleyBoundary(size){
   ctx.beginPath();
   ctx.arc(256,256,252,0,Math.PI*2);
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle="rgba(255,88,81,.62)";
+  for(let line=1;line<size;line++){
+    const i=Math.round(line*canvas.width/size);
+    ctx.fillRect(i-2,0,4,canvas.height);
+    ctx.fillRect(0,i-2,canvas.width,4);
+  }
+  ctx.restore();
   ctx.strokeStyle="rgba(255,66,58,.94)";
   ctx.lineWidth=8;
   ctx.stroke();

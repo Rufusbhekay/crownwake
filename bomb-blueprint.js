@@ -1,6 +1,6 @@
 export const BOMB_KEY="builtin:bomb";
 export const bombDefaults={
-  bombFuseEnabled:true,bombFuseDuration:3.5,bombSparkCount:5,bombSparkSize:1,bombSparkIntensity:1,bombSparkColor:0xff972d,bombWarningFlash:true,
+  bombFuseEnabled:true,bombFuseDuration:3.5,bombSparkCount:5,bombSparkSize:1,bombSparkIntensity:1,bombSparkColor:0xff972d,
   bombRadius:3,bombBlastRadius:3,bombDamage:30,bombPushback:2.25,bombShake:3,bombLocked:false,bombDebugRings:true,bombRingThickness:.04,
   bombCount:0,bombDelayMin:5,bombDelayMax:10,
   bombEffectSize:1,bombDebrisSize:1,bombDebrisCount:10,bombSmokeCount:5,bombSmokeDuration:1

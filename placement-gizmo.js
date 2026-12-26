@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { axes, scaleAxes } from "./blueprint-transforms.js?v=c5fdc75be74f";
+import { axes, scaleAxes } from "./blueprint-transforms.js?v=fee9923c834c";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;

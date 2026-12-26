@@ -229,7 +229,6 @@
 <label class="editor-control" for="editor-bomb-spark-size"><span>Spark size</span><output id="editor-bomb-spark-size-value"></output></label><input id="editor-bomb-spark-size" type="range" min="0.25" max="3" step="0.05">
 <label class="editor-control" for="editor-bomb-spark-intensity"><span>Spark intensity</span><output id="editor-bomb-spark-intensity-value"></output></label><input id="editor-bomb-spark-intensity" type="range" min="0" max="2" step="0.05">
 <label class="editor-control" for="editor-bomb-spark-color"><span>Spark colour</span><input id="editor-bomb-spark-color" type="color"></label>
-<label class="editor-toggle" for="editor-bomb-warning-flash"><span>Warning flash</span><input id="editor-bomb-warning-flash" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
 <p class="editor-help">Entering the detection area lights the fuse. Leave the blast area before it burns out to escape damage.</p></div></details>
 <details class="editor-subgroup" name="editor-bomb-groups"><summary>Explosion</summary><div class="editor-subgroup-content">
 <label class="editor-toggle" for="editor-bomb-debug-rings"><span>Show debug rings</span><input id="editor-bomb-debug-rings" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
@@ -424,7 +423,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=9b397e3a7724").then(function () {
+      import("./game.js?v=33585153a686").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

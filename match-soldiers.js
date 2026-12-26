@@ -1,8 +1,8 @@
 import {startingVolleys} from "./arrow-projectile.js?v=f9795fb9169e";
-import {triggerBomb} from "./bomb-blueprint.js?v=8ee246512e0a";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=f17d06cd8cc8";
+import {triggerBomb} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=5cd70f39953c";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 

@@ -126,7 +126,7 @@ test("separate idle spawns cannot start a duel through two roaming edges",()=>{
 
 for(const seat of [0,1])test("Campaign pickup radii, timing and ownership for seat "+seat,()=>{
   const g=campaignMatch([1,2],31,{...published,healAmount:8,shieldAmount:12,
-    energyDuration:3,invincibleDuration:4,healthDelayMin:6,healthDelayMax:6});
+    bombFuseEnabled:false,energyDuration:3,invincibleDuration:4,healthDelayMin:6,healthDelayMax:6});
   const u=g.units[seat],other=g.units[1-seat];
   for(const s of u.members)s.hp-=10;
   for(const kind of ["health","shield","speed","invincible","bomb"]){
@@ -267,13 +267,13 @@ test("ground shots keep their aim and direct melee uses the requested opponent",
   assert.deepEqual(game.units[0].target,{x:120,z:0});
 });
 
-test("five volleys per player, regardless of soldier count",()=>{
+test("ten volleys per player, regardless of soldier count",()=>{
   const game=campaignMatch([1,1],123,{chSoldierCount:3,arrowStagger:0});
-  const orders=Array.from({length:6},(_,i)=>[i+1,0,0,100,2,0]);
-  game.advance(6,orders);
+  const orders=Array.from({length:11},()=>[1,0,0,100,2,0]);
+  game.advance(1,orders);
   assert.equal(game.units[0].volleys,0);
-  assert.equal(game.units[1].volleys,5);
-  assert.equal(game.arrows.length,15);
+  assert.equal(game.units[1].volleys,10);
+  assert.equal(game.arrows.length,30);
 });
 
 test("arrow pickups stay for full hordes and refill only the collecting player",()=>{
@@ -289,15 +289,15 @@ test("arrow pickups stay for full hordes and refill only the collecting player",
   assert.equal(g.units[1].volleys,1);
   assert.equal(item.alive,false);
   assert.ok(item.due>=152&&item.due<=302);
-  item.alive=true;
+  item.alive=true;u.volleys=9;
   g.advance(3,[]);
-  assert.equal(u.volleys,5);
+  assert.equal(u.volleys,10);
 });
 
 test("multiplayer bots spend their own volleys and replay identically",()=>{
   const run=()=>{const game=campaignMatch([1],1,{detection:12},3);game.advance(500,[]);return game.units.map(u=>u.volleys)};
   const counts=run();
   assert.deepEqual(counts,run());
-  assert.equal(counts[0],5);
-  assert.ok(counts.slice(1).some(n=>n<5));
+  assert.equal(counts[0],10);
+  assert.ok(counts.slice(1).some(n=>n<10));
 });

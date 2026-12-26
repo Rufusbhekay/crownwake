@@ -1,10 +1,10 @@
-import {startingVolleys} from "./arrow-projectile.js?v=3c240d6d7c6f";
-import {triggerBomb} from "./bomb-blueprint.js?v=a7a7daaaa06f";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=c1eb94dda2b4";
+import {startingVolleys} from "./arrow-projectile.js?v=595ac103e452";
+import {triggerBomb} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
-import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
+import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
@@ -69,7 +69,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
             applySoldierHit(source,a,amount,push);
             a.userData.alive=a.userData.hp>0;
             a.record.hurt=tick;
-          }))continue;
+          },SOLDIER_STEP))continue;
           burst(b,"bomb");
         }else if(kind==="refill"){
           const collector=soldiers.find(s=>s.userData.alive&&s.owner.volleys<startingVolleys&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);

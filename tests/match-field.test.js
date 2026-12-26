@@ -37,6 +37,8 @@ test("health, shields and speed stay with the collecting team",()=>{
   assert.equal(a.energyUntil,251);assert.equal(b.energyUntil,0);
   place(g,"bomb",a);
   g.advance(2,[]);
+  assert.ok(a.members.every(s=>s.shield===64));
+  g.advance(37,[]);
   assert.ok(a.members.every(s=>s.shield===35&&s.hp===64));
   assert.ok(g.bursts.some(b=>b.kind==="bomb"));
 });

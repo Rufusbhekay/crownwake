@@ -44,12 +44,12 @@ export function advanceLootSlam(state,position,box,half,dt,otherBoxes=[],chargeS
 export function applyBoxDamage(health,damage){return Math.max(0,health-Math.max(0,damage))}
 
 // Forty rolls: the existing 30 soldier outcomes, plus 5 health, 2 bombs and 3 speed drinks.
-// EN opposition is split evenly between CH and a new rival EN horde.
+// Opposition to an EN opener belongs to an independent rival horde.
 export function rollLootOutcome(random,enemyOpener=false){
   const roll=Math.min(39,Math.max(0,Math.floor(random*40)));
   if(roll>=30)return {pickup:roll<35?"health":roll<37?"bomb":"speed"};
   if(roll<24)return {faction:enemyOpener?"horde":"player",count:roll<5?2:roll<15?3:roll<20?4:5};
-  return {faction:enemyOpener&&roll%2===0?"player":"enemy",count:roll<28?2:1};
+  return {faction:"enemy",count:roll<28?2:1};
 }
 
 // Maintain one due time per missing box; existing delayed replacements retain their timers.

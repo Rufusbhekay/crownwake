@@ -1,0 +1,137 @@
+<?php
+// Only the current release is public. Keep credentials and history out of the web root.
+function hordePrivatePath() {
+    $root = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+    if (!$root || $root !== realpath(__DIR__) || dirname($root) === $root) return null;
+    $dir = dirname($root).'/horde-private';
+    if (is_link($dir)) return null;
+    return $dir;
+}
+
+function hordeRelease($dir) {
+    $file = $dir.'/release.json';
+    if (!file_exists($file)) return ['version'=>0, 'level'=>null, 'updated'=>null];
+    $data = json_decode((string)@file_get_contents($file), true);
+    if (!is_int($data['version'] ?? null) || !array_key_exists('level',$data)) return null;
+    return $data;
+}
+
+function settingsReply($status, $body) {
+    http_response_code($status);
+    echo json_encode($body, JSON_UNESCAPED_SLASHES);
+    exit;
+}
+function settingsError($status,$message) { settingsReply($status,['error'=>$message]); }
+function settingsPublic($state) {
+    return ['version'=>$state['version'],'updated'=>$state['updated'],'level'=>$state['level'],
+            'canRestore'=>array_key_exists('previous',$state)];
+}
+function saveReleaseFile($dir,$name,$contents) {
+    $temp = @tempnam($dir,'write-');
+    if (!$temp || dirname($temp)!==$dir || !@chmod($temp,0600) ||
+        @file_put_contents($temp,$contents)!==strlen($contents) || !@rename($temp,$dir.'/'.$name)) {
+        if ($temp) @unlink($temp);
+        settingsError(503,'Private settings storage is unavailable.');
+    }
+}
+function validPosition($p) {
+    foreach (['x','z'] as $key) {
+        $n=$p[$key]??null;
+        if ((!is_int($n) && !is_float($n)) || abs($n)>=1e7) return false;
+    }
+    return true;
+}
+function checkPublishedLevel($level,$base) {
+    $settings=$level['settings']??null;
+    if (($level['format']??null)!=='crownwake-level' || ($level['version']??null)!==1 ||
+        !is_array($settings) || count($settings)>3000) settingsError(422,'Invalid settings.');
+    foreach ($settings as $name=>$value) {
+        if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/D',$name) ||
+            (!is_bool($value) && !is_int($value) && !is_float($value)) ||
+            (!is_bool($value) && abs($value)>1e9)) settingsError(422,'Invalid setting value.');
+    }
+    foreach ($base['settings'] as $name=>$value) {
+        if (!isset($settings[$name]) || is_bool($settings[$name])!==is_bool($value))
+            settingsError(422,'Incomplete settings. Refresh the editor.');
+    }
+    foreach (['arrowSpeed'=>[4,50],'arrowDamage'=>[1,50],'arrowArc'=>[0,15],
+              'arrowStrength'=>[0,100],'multiplayerHordeCount'=>[2,10]] as $key=>[$min,$max]) {
+        $n=$settings[$key]??null;
+        if ((!is_float($n)&&!is_int($n)) || $n<$min || $n>$max) settingsError(422,'Invalid match or arrow properties.');
+    }
+    $scene=$level['scene']??null;
+    if (!validPosition($scene['player']??null) || !is_array($scene['enemies']??null) ||
+        count($scene['enemies'])>100 || !is_array($level['models']??null) || count($level['models'])>5000)
+        settingsError(422,'Invalid level layout.');
+    foreach (['sun','sky'] as $key) {
+        $n=$scene[$key]??null;
+        if ((!is_float($n)&&!is_int($n)) || $n<0 || $n>100) settingsError(422,'Invalid lighting.');
+    }
+    foreach ($scene['enemies'] as $p) if (!validPosition($p)) settingsError(422,'Invalid spawn point.');
+    foreach ($level['models'] as $model) {
+        if (!validPosition($model) || !is_string($model['key']??null)) settingsError(422,'Invalid object.');
+        if (preg_match('/^builtin:[a-z0-9-]+$/iD',$model['key'])) continue;
+        $file=$model['file']??null;
+        if (!preg_match('/^imported:[a-z0-9-]+$/iD',$model['key']) || !is_string($file) ||
+            !preg_match('/^[^\/\\\\:?#\x00-\x1f]+\.glb$/iD',$file) || !is_file(__DIR__.'/Models/'.$file))
+            settingsError(422,'Upload custom GLB files to Models before publishing the layout.');
+    }
+}
+
+// The matchmaking endpoint also reads the current revision.
+if (realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__) return;
+require_once __DIR__.'/api-guard.php';
+hordeGuard(8388608);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, private');
+header('X-Content-Type-Options: nosniff');
+$dir=hordePrivatePath();
+if (!$dir || (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) || realpath($dir)!==$dir)
+    settingsError(503,'Private settings storage is unavailable.');
+$method=$_SERVER['REQUEST_METHOD'];
+if ($method!=='GET' && $method!=='POST') settingsError(405,'Use GET or POST.');
+if ($method==='POST') hordeLimit($dir,'publish',12,0.2);
+else hordeLimit($dir,'read',120,20);
+$lock=@fopen($dir.'/settings.lock','c');
+if (!$lock || !flock($lock,LOCK_EX)) settingsError(503,'Could not lock settings.');
+$keyFile=$dir.'/admin-key.txt';
+if (!file_exists($keyFile)) saveReleaseFile($dir,'admin-key.txt',bin2hex(random_bytes(24))."\n");
+$state=hordeRelease($dir);
+if (!$state) settingsError(503,'Cannot read the saved release.');
+if ($method==='GET') {
+    if (isset($_GET['version'])) settingsReply(200,['version'=>$state['version']]);
+    settingsReply(200,settingsPublic($state));
+}
+$key=trim((string)@file_get_contents($keyFile));
+if (strlen($key)<32 || !hash_equals($key,$_SERVER['HTTP_X_HORDE_KEY']??'')) {
+    hordeLimit($dir,'denied',5,1/60);
+    hordeAudit($dir,'denied',$state['version']);
+    settingsError(403,'Check your admin key.');
+}
+if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') settingsError(415,'Expected JSON.');
+$raw=file_get_contents('php://input',false,null,0,8388609);
+if (strlen($raw)>8388608) settingsError(413,'The level exceeds 8 MB.');
+$data=json_decode($raw,true,32);
+if (!is_array($data)) settingsError(400,'Invalid request.');
+if (($data['version']??null)!==$state['version']) settingsError(409,'Another release is live. Save your draft and load published settings first.');
+$action=$data['action']??'';
+if ($action==='restore') {
+    if (!array_key_exists('previous',$state)) settingsError(409,'No previous release.');
+    $level=$state['previous'];
+} elseif ($action==='publish') {
+    $base=json_decode((string)@file_get_contents(__DIR__.'/levels/current-level.json'),true);
+    if (!is_array($base['settings']??null)) settingsError(503,'Default level is unavailable.');
+    $level=$state['level']??$base;
+    $level['settings']=$data['settings']??null;
+    if (isset($data['layout'])) {
+        $level['models']=$data['layout']['models']??null;
+        $level['scene']=$data['layout']['scene']??null;
+    }
+    checkPublishedLevel($level,$base);
+} else settingsError(400,'Unknown action.');
+$next=['version'=>$state['version']+1,'updated'=>gmdate('c'),'level'=>$level,'previous'=>$state['level']];
+$json=json_encode($next,JSON_UNESCAPED_SLASHES);
+if (!$json) settingsError(422,'Invalid release.');
+saveReleaseFile($dir,'release.json',$json);
+hordeAudit($dir,$action,$next['version']);
+settingsReply(200,settingsPublic($next));

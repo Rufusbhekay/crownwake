@@ -1,9 +1,9 @@
-import {startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=3c240d6d7c6f";
-import {bombDefaults} from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import {startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=595ac103e452";
+import {bombDefaults} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
-import {behaviourDefaults} from "./soldier-logic.js?v=7aa7fddd9417";
-import {setupField} from "./match-field.js?v=52c66ee2b461";
-import {heroDefaults,heroValues} from "./horde-roster.js?v=3bbf06a7ef9b";
+import {behaviourDefaults} from "./soldier-logic.js?v=6943c903ce08";
+import {setupField} from "./match-field.js?v=39efff8ccb8d";
+import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
 export function campaignMatch(players,seed,settings={},ai=0){

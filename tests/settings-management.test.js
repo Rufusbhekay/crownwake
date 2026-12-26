@@ -1,0 +1,123 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawn,spawnSync} from "node:child_process";
+import {mkdtemp,mkdir,copyFile,writeFile,readFile,rm} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {once} from "node:events";
+import {useLocalLevel,loadRelease,newReleaseAvailable} from "../settings-management.js";
+
+test("a published revision takes precedence over browser saves except in draft mode",()=>{
+  assert.equal(useLocalLevel({version:0},null),true);
+  assert.equal(useLocalLevel({version:0},"published"),false);
+  assert.equal(useLocalLevel({version:2,level:null},null),false);
+  assert.equal(useLocalLevel({version:3},"draft"),true);
+});
+
+test("publishing requires the private key, preserves layouts and supports rollback",
+  {skip:spawnSync("php",["-v"]).status!==0},async t=>{
+  const dir=await mkdtemp(join(tmpdir(),"horde-release-"));
+  const site=join(dir,"public_html");
+  await mkdir(join(site,"levels"),{recursive:true});
+  for(const name of ["published-settings.php","quick-match.php","api-guard.php","player-wallet.php"])await copyFile(new URL("../"+name,import.meta.url),join(site,name));
+  const settings={arrowSpeed:18,arrowDamage:10,arrowArc:5,arrowStrength:80,multiplayerHordeCount:5};
+  const scene={player:{x:0,z:0},enemies:[],sun:1,sky:2};
+  const initial={format:"crownwake-level",version:1,settings,scene,models:[]};
+  await writeFile(join(site,"levels/current-level.json"),JSON.stringify(initial));
+  const server=spawn("php",["-S","127.0.0.1:0","-t",site],{env:{...process.env,TMPDIR:dir},stdio:["ignore","ignore","pipe"]});
+  t.after(async()=>{server.kill();await rm(dir,{recursive:true,force:true})});
+  const [status]=await once(server.stderr,"data");
+  const base=status.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]+"/";
+  const url=base+"published-settings.php";
+  const get=async()=>await (await fetch(url)).json();
+  assert.deepEqual(await get(),{version:0,updated:null,level:null,canRestore:false});
+  const key=(await readFile(join(dir,"horde-private/admin-key.txt"),"utf8")).trim();
+  assert.equal((await fetch(base+"horde-private/admin-key.txt")).status,404);
+  const send=(body,secret=key)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},body:JSON.stringify(body)});
+  const payload={action:"publish",version:0,settings:{...settings,arrowSpeed:27}};
+  assert.equal((await send(payload,"wrong")).status,403);
+  assert.equal((await send({...payload,settings:{...settings,arrowSpeed:999}})).status,422);
+  assert.equal((await send(payload)).status,200);
+  assert.equal((await send(payload)).status,409);
+  const current=await get();
+  assert.deepEqual(current.level,{...initial,settings:payload.settings});
+  assert.equal(current.canRestore,true);
+  assert.equal(JSON.stringify(current).includes(key),false);
+  const nativeFetch=globalThis.fetch;
+  t.mock.method(globalThis,"fetch",(path,opts)=>nativeFetch(new URL(path,base),opts));
+  assert.equal((await loadRelease(x=>x)).level.settings.arrowSpeed,27);
+  assert.equal(await newReleaseAvailable(0),true);
+  assert.equal(await newReleaseAvailable(1),false);
+  const wallet=(action,cookie="",extra={})=>fetch(base+"player-wallet.php",{method:"POST",headers:{"Content-Type":"application/json",cookie},body:JSON.stringify({action,...extra})});
+  const first=await wallet("open");
+  assert.equal(first.status,200);
+  const header=first.headers.get("set-cookie");
+  for(const flag of ["HttpOnly","Secure","SameSite=Strict"])assert.ok(header.toLowerCase().includes(flag.toLowerCase()));
+  const cookie=header.split(";")[0];
+  assert.deepEqual(await first.json(),{coins:0,choice:1,owned:[1,2]});
+  assert.equal((await wallet("choose",cookie,{hero:3,coins:500})).status,403);
+  assert.equal((await (await wallet("choose",cookie,{hero:2})).json()).choice,2);
+  const queue=revision=>fetch(base+"quick-match.php",{method:"POST",headers:{"Content-Type":"application/json",cookie},
+    body:JSON.stringify({mode:"campaign",action:"queue",token:"a".repeat(32),hero:1,capacity:9,releaseVersion:revision})});
+  assert.equal((await queue(0)).status,409);
+  assert.equal((await (await queue(1)).json()).cap,5);
+  await fetch(base+"quick-match.php",{method:"POST",headers:{"Content-Type":"application/json",cookie},
+    body:JSON.stringify({mode:"campaign",action:"leave",token:"a".repeat(32),hero:1,releaseVersion:1})});
+  assert.equal((await send({action:"restore",version:1})).status,200);
+  assert.equal((await get()).level,null);
+  const layout={scene:{...scene,sun:3},models:[{key:"builtin:coin-v3",x:3,z:4}]};
+  assert.equal((await send({...payload,version:2,layout})).status,200);
+  assert.deepEqual((await get()).level.models,layout.models);
+  assert.equal((await send({...payload,version:3,settings})).status,200);
+  assert.equal((await get()).level.scene.sun,3);
+  assert.equal((await send({action:"restore",version:4})).status,200);
+  assert.equal((await get()).level.settings.arrowSpeed,27);
+  const log=await readFile(join(dir,"horde-private/settings-audit.jsonl"),"utf8");
+  assert.equal(log.includes(key),false);
+  assert.deepEqual(log.trim().split("\n").map(line=>JSON.parse(line).event),["denied","publish","restore","publish","publish","restore"]);
+  const request=(data,headers={})=>fetch(base+"quick-match.php",{method:"POST",headers:{"Content-Type":"application/json",cookie,...headers},body:JSON.stringify(data)});
+  const ticket={mode:"campaign",action:"queue",token:"b".repeat(32),hero:1,releaseVersion:5};
+  assert.equal((await request(ticket,{Origin:"https://other.invalid"})).status,403);
+  assert.equal((await request({...ticket,extra:"x".repeat(512)})).status,413);
+  assert.equal((await request({...ticket,offset:-1})).status,400);
+  assert.equal((await request(ticket,{cookie:""})).status,401);
+  assert.equal((await request({...ticket,hero:3})).status,403);
+  assert.equal((await request(ticket)).status,200);
+  const other=(await wallet("open")).headers.get("set-cookie").split(";")[0];
+  assert.equal((await request(ticket,{cookie:other})).status,403);
+  assert.equal((await request({...ticket,token:"c".repeat(32)})).status,423);
+  assert.equal((await request({...ticket,hero:2})).status,409);
+  assert.equal((await request({...ticket,action:"sync"})).status,400);
+  for(let i=0;i<4;i++)assert.equal((await send(payload,"wrong")).status,403);
+  assert.equal((await send(payload,"wrong")).status,429);
+  assert.equal((await get()).version,5);
+  // Seed a local test wallet one coin short of the first paid unit.
+  const player=createHash("sha256").update(cookie.split("=")[1]).digest("hex");
+  const file=join(dir,"horde-private","players",player+".json");
+  const profile=JSON.parse(await readFile(file,"utf8"));
+  await writeFile(file,JSON.stringify({...profile,coins:49}));
+  const second={...ticket,token:"c".repeat(32)};
+  await request(second,{cookie:other});
+  for(const ch of ["d","e","f"]){
+    const guest=(await wallet("open")).headers.get("set-cookie").split(";")[0];
+    assert.equal((await request({...ticket,token:ch.repeat(32)},{cookie:guest})).status,200);
+  }
+  const sync=async(t,c)=>(await request({...t,action:"sync"},{cookie:c})).json();
+  assert.equal((await sync(ticket,cookie)).earned,0);
+  await sync(second,other);
+  let reply;
+  for(let i=0;i<11;i++){
+    await new Promise(resolve=>setTimeout(resolve,950));
+    await sync(second,other);
+    reply=await sync(ticket,cookie);
+  }
+  assert.equal(reply.earned,1);
+  assert.equal(reply.balance,50);
+  assert.equal((await sync(ticket,cookie)).earned,1);
+  const purchase=()=>wallet("choose",cookie,{hero:3});
+  await Promise.all([purchase(),purchase()]);
+  const result=await (await wallet("open",cookie)).json();
+  assert.deepEqual(result,{coins:0,owned:[1,2,3],choice:3});
+  assert.equal((await (await wallet("open",other)).json()).coins,1);
+});

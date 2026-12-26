@@ -1,4 +1,4 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=3775efe94593";
+import {readAdjustment} from "./blueprint-transforms.js?v=fee9923c834c";
 
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
 export function readLocalLevel(storage){
@@ -60,7 +60,7 @@ export async function defaultLevel(validate,signal){
   return data===null?null:validate(data);
 }
 
-export function wireLevelFiles({snapshot,validate,ready,checkAssets}){
+export function wireLevelFiles({snapshot,validate,ready,checkAssets,onImported}){
   const el=id=>document.getElementById(id);
   const status=el("level-status"),input=el("level-file");
   function download(data,name){
@@ -96,7 +96,7 @@ export function wireLevelFiles({snapshot,validate,ready,checkAssets}){
       await checkAssets(level.models);
       if(!confirm("Load this level with "+level.models.length+" placed objects? This backs up the current layout and restarts the game."))return;
       installLevel(localStorage,level,validate(snapshot()));
-      location.reload();
+      if(onImported)onImported();else location.reload();
     }catch(error){status.textContent="Import cancelled. "+error.message}
   };
 }

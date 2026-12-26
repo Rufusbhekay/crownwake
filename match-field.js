@@ -1,9 +1,10 @@
-import {planEnemyVolley,startingVolleys,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=3c240d6d7c6f";
+import {planVolley} from "./arrow-volley.js?v=77986f36939f";
+import {planEnemyVolley,startingVolleys,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=595ac103e452";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=06328dcec8e1";
-import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c1eb94dda2b4";
-import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import {matchSoldiers} from "./match-soldiers.js?v=75af4ee42fdc";
+import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
+import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -92,10 +93,18 @@ export function setupField(game,gems,matchSeed){
   }
   function breakBox(u,b){
     remove(b);burst(b,"box");
-    const result=rollLootOutcome(random());
+    const enemyOpener=!!cfg&&u.bot;
+    const result=rollLootOutcome(random(),enemyOpener);
     if(result.pickup)spawn(result.pickup,b.x,b.z);
-    else{
-      const owner=result.faction==="player"?u:nearest(b,units.filter(v=>v!==u&&v.hp));
+    else if(enemyOpener&&result.faction==="enemy"){
+      // Give ambushers their own simulation seat, never a human player's roster.
+      const rival={i:units.length,id:u.id,bot:true,lootRival:u.i,nextDecision:game.tick+1,
+        home:{x:b.x,z:b.z},count:result.count,stats:u.stats,life:u.life,speed:u.speed,
+        damage:u.damage,rate:u.rate,color:u.color,kills:0,earned:0,volleys:0};
+      reset(rival);
+      units.push(rival);
+    }else{
+      const owner=result.faction!=="enemy"?u:nearest(b,units.filter(v=>v!==u&&v.hp));
       if(owner)add(owner,result.count,b);
     }
     if(b.kind==="tall"&&(cfg||result.pickup!=="health"))spawn("health",b.x,b.z);
@@ -115,6 +124,7 @@ export function setupField(game,gems,matchSeed){
     return point;
   }
   function botGoal(u,enemy){
+    if(units[u.lootRival]?.hp)return units[u.lootRival];
     const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
     const things=game.items.filter(b=>b.alive&&safe(b)&&(b.kind!=="refill"||u.volleys<startingVolleys)&&b.kind!=="bomb");
     const weak=u.members.length<u.peak*.3||u.members.filter(s=>s.hp<s.maxHp*.3).length>u.members.length/2;
@@ -174,8 +184,9 @@ export function setupField(game,gems,matchSeed){
         botShots.add(shot);moves.push(shot);
       }
     }
-    for(const move of moves){
-      const [,i,x,z,kind,targetId]=move;
+    const cancelled=new Set();
+    for(const command of moves){
+      const [,i,x,z,kind,targetId]=command;
       const u=units[i];
       if(!u)continue;
       // 1 legacy targeted volley, 2 ground volley, 3 melee, 4 explicit move.
@@ -190,15 +201,15 @@ export function setupField(game,gems,matchSeed){
       }
       if((kind===1||kind===2)&&game.campaign){
         const target=kind===2?null:units[targetId];
-        if((!u.bot||botShots.has(move))&&u.hp&&u.volleys>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
+        if((!u.bot||botShots.has(command))&&u.hp&&u.volleys>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
+          const origins=u.members.map(s=>({...world(s),y:.7}));
+          const aims=(kind===2?[{x,z}]:target.members).map(s=>({...world(s),y:.45}));
+          const volley=planVolley(origins,aims,cfg,random);
+          if(!volley.length){cancelled.add(command);continue}
           u.volleys--;
           if(!u.bot)u.target=null;
-          for(const shooter of u.members){
-            const targetSoldier=kind===2?{x,z}:target.members[Math.floor(random()*target.members.length)];if(!targetSoldier)continue;
-            const angle=random()*Math.PI*2,spread=Math.sqrt(random())*cfg.arrowSpread;
-            const from={x:shooter.x/10,y:.7,z:shooter.z/10};
-            const to={x:targetSoldier.x/10+Math.cos(angle)*spread,y:.45,z:targetSoldier.z/10+Math.sin(angle)*spread};
-            game.arrows.push(timeArrow({id:++serial,from,to,arc:cfg.arrowArc,arrowCurve:cfg.arrowCurve,arrowStrength:cfg.arrowStrength,delay:random()*cfg.arrowStagger,born:t,attacker:i,target:kind===2?null:targetId,damage:cfg.arrowDamage},cfg.arrowSpeed));
+          for(const {shot} of volley){
+            game.arrows.push(Object.assign(shot,{id:++serial,born:t,attacker:i,target:kind===2?null:targetId}));
           }
         }
         continue;
@@ -220,7 +231,7 @@ export function setupField(game,gems,matchSeed){
           moves.push([t,u.i,goal.x,goal.z]);
         }
       }
-      campaignStep.advance(living,boxes,moves.filter(m=>m[4]!==1&&!botShots.has(m)));
+      campaignStep.advance(living,boxes,moves.filter(m=>m[4]!==1&&!cancelled.has(m)&&!botShots.has(m)));
     }
     else for(const u of living){
       const rivals=living.filter(v=>v!==u);
@@ -307,7 +318,7 @@ export function setupField(game,gems,matchSeed){
             if(t<actor.userData.horde.invincibleUntil)return;
             impacts.push([s,amount]);
             walk(s,{x:s.x+(s.x-b.x)*100,z:s.z+(s.z-b.z)*100},push);
-          })){remove(b);burst(b,"bomb")}
+          },.1)){remove(b);burst(b,"bomb")}
           continue;
         }
         if(b.kind==="health"||b.kind==="shield"){

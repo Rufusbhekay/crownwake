@@ -1,9 +1,9 @@
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
-import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=c1eb94dda2b4";
+import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=638d83e8b33c";
 import * as THREE from "./vendor/three.module.js";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
-import { isAssignedLootAttacker, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage } from "./loot-interaction.js?v=d4632ff82932";
+import { isAssignedLootAttacker, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage } from "./loot-interaction.js?v=3c3c3815cb86";
 import { hitKnockback, DUEL_PHASE, advanceDuelState, advancePathFailure, arrivalSpeed, canApplyAttackDamage, chooseLocalDetour, duelAttackHits, limitPointToRadius, nextDuelTurn, resolveBoxOverlap, separationVector, smoothAngle, soldierSpacingProfile } from "./sim-runtime-20260724g.js?v=464e77181478";
 
 // Persist these with the existing level settings. Old exports keep Campaign defaults.

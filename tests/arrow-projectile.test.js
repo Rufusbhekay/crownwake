@@ -62,18 +62,20 @@ test("impact oscillates, damps and stops at the configured duration",()=>{
   assert.equal(impactWobble(.02,0,{...arrowDefaults,arrowWobbleAngle:0}),0);
 });
 
-test("arrow aim excludes the configured square of tiles around a moving horde",async()=>{
+test("no-fire circle follows the horde and leaves former corners playable",async()=>{
   const {blockedArrowTile}=await import("../arrow-projectile.js");
   for(const size of [2,4,undefined,8,10,12])for(const origin of [{x:0,z:0},{x:-4.8,z:3.2}]){
-    let blocked=0;
-    for(let x=-12;x<12;x++)for(let z=-12;z<12;z++){
-      const at=f=>blockedArrowTile({x:(x+f)*1.8,z:(z+f)*1.8},origin,1.8,size);
-      assert.equal(at(.01),at(.99));
-      if(at(.5))blocked++;
+    const radius=(size??6)*1.8/2;
+    const at=(x,z)=>blockedArrowTile({x:origin.x+x*radius,z:origin.z+z*radius},origin,1.8,size);
+    assert.ok(at(0,0));
+    for(const sign of [-1,1]){
+      assert.ok(at(.7*sign,.7));
+      assert.ok(!at(.8*sign,.8));
+      assert.ok(at(0,.999*sign));
+      assert.ok(!at(1.001*sign,0));
     }
-    assert.equal(blocked,(size??6)**2);
-    assert.ok(blockedArrowTile(origin,origin,1.8,size));
   }
+  assert.ok(blockedArrowTile({x:3,z:4},{x:0,z:0},1,10));
 });
 
 test("long shots gain height in every direction while retaining the editor arc at close range",()=>{

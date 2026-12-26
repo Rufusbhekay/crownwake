@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=c1eb94dda2b4";
+import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=638d83e8b33c";
 
-import { BOMB_KEY } from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};

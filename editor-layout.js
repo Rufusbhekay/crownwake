@@ -92,6 +92,31 @@ if(arrows){
   const appearance=group("Appearance",["Size","Arrowhead","Shaft","Head binding","Tail binding","Feathers"].map(label=>find(arrows,label)));
   arrows.append(...["No-fire zone","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),appearance);
 }
+// Both hordes use the same saved settings. Move the bound controls so IDs,
+// listeners and preview state stay unique when switching accordions.
+if(arrows&&bp){
+  const ch=find(bp,"CH horde"),en=find(bp,"EN horde");
+  const combat=en&&find(content(en),"Combat");
+  if(ch&&combat){
+    const chSection=arrows.parentElement,enSection=group("Arrows");
+    content(combat).prepend(enSection);
+    const note=document.createElement("p");
+    note.className="editor-help";
+    note.textContent="CH and EN share these settings. EN can hold one volley at a time.";
+    arrows.prepend(note);
+    for(const [side,section] of [[ch,chSection],[en,enSection]]){
+      const activate=()=>{
+        if(arrows.parentElement===section)return;
+        const placeholder=document.createElement("div");
+        placeholder.className="editor-subgroup-content";
+        arrows.replaceWith(placeholder);
+        content(section).replaceWith(arrows);
+      };
+      side.addEventListener("toggle",()=>{if(side.open)activate()});
+      section.addEventListener("toggle",()=>{if(section.open&&side.open)activate()});
+    }
+  }
+}
 const refill=sectionFor("editor-refill-amount");
 if(refill){
   wrapControls(refill,"editor-refill-amount","editor-refill-radius","Effect");

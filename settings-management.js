@@ -51,7 +51,7 @@ export async function newReleaseAvailable(version){
   }catch{return false}
 }
 
-export function wireSettings({release,source,save,snapshot,validate,ready}){
+export function wireSettings({release,source,save,snapshot,validate,ready,onPublished}){
   const el=id=>document.getElementById(id);
   const panel=el("settings-management"),status=el("settings-status");
   const dialog=el("settings-confirm"),key=el("settings-admin-key"),submit=el("settings-submit");
@@ -120,6 +120,7 @@ export function wireSettings({release,source,save,snapshot,validate,ready}){
       const data=await request(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},
         body:JSON.stringify(pending),signal:AbortSignal.timeout(15000)});
       release=remember(readRelease(data,validate));
+      onPublished?.();
       dialog.close();
       layout.checked=false;
       summary();

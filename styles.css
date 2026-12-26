@@ -753,3 +753,12 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
   #title-screen[data-view=home] nav{gap:2.6vw}
   #title-screen[data-view=home] .hq-body{padding-bottom:3dvh}
 }
+
+/* Keep Home visible as a non-interactive preview behind the editor. */
+#title-screen:not([data-view=home]) #home-editor{display:none}
+#title-screen #home-editor{width:44px;height:44px;display:grid;place-items:center}
+#title-screen #home-editor svg{width:clamp(21px,1.8vw,32px);height:auto}
+#hud.home-editing{z-index:21}
+#hud.home-editing>:not(#editor-panel,#placement-gizmo){display:none!important}
+#hud.home-editing #editor-simulation{display:none}
+#hud.home-editing:has(#editor-backdrop[open]) #editor-live-preview{display:none}

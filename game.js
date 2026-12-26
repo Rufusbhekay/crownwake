@@ -2,7 +2,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley} from "./arrow-volley.js?v=c2b625a7be19";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=ba218814b326";
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=55097c3c37df";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=0b7178f83865";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -3141,6 +3141,7 @@ function setActionIcon(id,icon,label){
 setActionIcon("game-home","home","Back to Home");
 setActionIcon("restart","restart","Restart game");
 setActionIcon("editor-open","editor","Open editor");
+setActionIcon("home-editor","editor","Open editor");
 function syncPauseStatus(){
   const paused=mode==="paused",label=paused?STR.resumeGame:STR.pause;
   $("pause-status").hidden=!paused;
@@ -3165,7 +3166,7 @@ document.addEventListener("visibilitychange",()=>{
     if(mode==="playing")togglePause(true);
   }
 });
-addEventListener("keydown",e=>{if(mode==="title"||coop)return;if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(gizmo.dragging)gizmo.cancel();else if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
+addEventListener("keydown",e=>{if(editingHome&&e.code==="Escape"&&mode==="title"){closeEditor();return}if(mode==="title"||coop)return;if(e.code==="Space"&&mode!=="editor"){e.preventDefault();mode==="map"?closeMap():mode==="playing"&&openMap()}if(e.code==="Escape"){if(gizmo.dragging)gizmo.cancel();else if(mode==="editor")closeEditor();else if(mode==="paused")togglePause(false);else if(selectedCompanyId!==null)clearTacticalSelection();else if(mode==="map")closeMap();else if(mode==="companies")closeCompanies()}});
 $("return").onclick=closeMap;
 const heroSelect=$("editor-hero");
 for(const hero of heroes){
@@ -3230,6 +3231,16 @@ for(const input of backdropInputs)input.oninput=()=>{
   if(key==="homeDelayMin")blueprints.homeDelayMax=Math.max(blueprints.homeDelayMin,blueprints.homeDelayMax);
   if(key==="homeDelayMax")blueprints.homeDelayMin=Math.min(blueprints.homeDelayMin,blueprints.homeDelayMax);
   refreshBackdrop();
+  if(editingHome&&homePreview&&key==="homeZoom"){
+    camera.position.copy(homePreview.cameraPosition).sub(gameplayCameraFocus)
+      .multiplyScalar(100/blueprints.homeZoom).add(gameplayCameraFocus);
+    camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
+    camera.updateMatrixWorld(true);
+    updateFloorTiles();
+  }
+};
+for(const input of backdropInputs)input.onchange=()=>{
+  if(editingHome&&homePreview&&["homeLimit","homePickups","homeBoxes","homeRadius"].includes(input.dataset.home))endHomePreview();
 };
 function refreshEditor(){
   refreshBackdrop();
@@ -3439,10 +3450,42 @@ function updateTrailPreview(dt){
   trailPreview.position.y=GROUND_Y;
   return trailPreview;
 }
+let editingHome=false,homePublished=false;
+function leaveBackdropEditor(){
+  if(!editingHome||mode!=="title")return;
+  endHomePreview();
+  mode="editor";
+  $("title-screen").classList.add("hidden");
+  refreshEditor();
+}
+function syncBackdropEditor(){
+  if(!editingHome)return;
+  if(!$("editor-backdrop").open)return leaveBackdropEditor();
+  if(mode!=="editor")return;
+  if(editorSimulation)$("editor-live-preview").click();
+  selectPlacement(null);
+  mode="title";
+  camera.position.copy(gameplayCameraFocus).add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
+  camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
+  refreshEditor();
+  $("title-screen").classList.remove("hidden");
+}
+$("editor-backdrop").addEventListener("toggle",syncBackdropEditor);
+$("home-editor").onclick=()=>{
+  if(mode!=="title"||editingHome||coop)return;
+  endHomePreview();
+  editingHome=true;
+  $("title-screen").inert=true;
+  $("hud").classList.remove("hidden");
+  $("hud").classList.add("home-editing");
+  openEditor();
+  $("editor-backdrop").open=true;
+  syncBackdropEditor();
+};
 function openEditor(){
   previewVolleys=startingVolleys;
   if(coop)return;
-  if(mode!=="playing"&&mode!=="paused")return;
+  if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
   editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom};
   mode="editor";editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
@@ -3451,6 +3494,7 @@ function openEditor(){
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
+  leaveBackdropEditor();
   if(mode!=="editor")return;
   enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;enColourStatus.textContent="";
   colourSlotPreview=null;
@@ -3467,6 +3511,17 @@ function closeEditor(keepSettings=false){
   mode=editorPreviousMode;
   if(gridGroundMaterial.map.image.dataset.palette!==gridPalette()){paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true}
   updateStats();syncPauseStatus();updateFloorTiles();$("editor-panel").classList.add("hidden");$("hud").classList.remove("editing");
+  if(editingHome){
+    editingHome=false;
+    $("hud").classList.remove("home-editing");
+    $("hud").classList.add("hidden");
+    $("title-screen").inert=false;
+    $("title-screen").classList.remove("hidden");
+    $("home-editor").focus();
+    refreshEditor();
+    if(homePublished)location.reload();
+    return;
+  }
   if(mode!=="paused"&&audioOn)sounds.music.play().catch(()=>{});
   $("editor-open").focus();
 }
@@ -3492,6 +3547,7 @@ $("editor-simulation").onclick=()=>{
 const levelReady=loadImportedModels();
 const spawnPoint=({x,z})=>({x,z});
 function editorSnapshot(includeLayout=true){
+  leaveBackdropEditor();
   if(includeLayout && (!lootModelsReady||missingPlacements))throw Error("Wait for placed objects to load or restore any missing GLB files.");
   return {format:"crownwake-level",version:1,settings:currentEditorSettings(),
     models:includeLayout?placedRecords():[],
@@ -3503,8 +3559,10 @@ wireLevelFiles({
 });
 wireSettings({
   release,source,ready:levelReady,validate:checkLevel,
+  onPublished:()=>{if(editingHome)homePublished=true},
   snapshot:includeLayout=>checkLevel(editorSnapshot(includeLayout)),
   save:()=>{
+    leaveBackdropEditor();
     const settings=loadEditorSettings(currentEditorSettings());
     if(!settings)throw Error("Check the editor values before saving.");
     localStorage.setItem(editorSettingsKey,JSON.stringify(settings));
@@ -3554,6 +3612,7 @@ $("editor-grid-lines").onchange=event=>{blueprints.showGridLines=event.target.ch
 $("editor-open").onclick=openEditor;
 $("editor-close").onclick=closeEditor;
 $("editor-done").onclick=()=>{
+  leaveBackdropEditor();
   colourSlotPreview=null;
   const settings=currentEditorSettings();
   try{
@@ -4169,7 +4228,7 @@ for(const [field,key] of [["en-sway","enSway"],["ch-sway","chSway"],["en-roam-sp
 }
 $("editor-coin-drop-min").oninput=event=>{blueprints.coinDropMin=Math.min(Number(event.target.value),blueprints.coinDropMax);refreshEditor()};
 $("editor-coin-drop-max").oninput=event=>{blueprints.coinDropMax=Math.max(Number(event.target.value),blueprints.coinDropMin);refreshEditor()};
-$("editor-reset").onclick=()=>{applyEditorSettings(defaultEditorSettings);updateFloorTiles();refreshEditor()};
+$("editor-reset").onclick=()=>{if(editingHome)endHomePreview();applyEditorSettings(defaultEditorSettings);updateFloorTiles();refreshEditor()};
 $("companies").onclick=openCompanies;$("companies-close").onclick=closeCompanies;
 
 $("pause").onclick=()=>togglePause();

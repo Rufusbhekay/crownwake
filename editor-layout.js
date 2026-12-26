@@ -11,7 +11,7 @@ const group=(label,children=[])=>{
 };
 const wrapControls=(parent,startId,endId,title)=>{
   const start=parent.querySelector(':scope > label[for="'+startId+'"]');
-  const end=parent.querySelector(':scope > input#'+endId);
+  const end=parent.querySelector(':scope > #'+endId);
   if(!start||!end)return;
   const elements=[];let node=start;
   while(node){const next=node.nextElementSibling;elements.push(node);if(node===end){if(next?.matches("p.editor-help"))elements.push(next);break}node=next}
@@ -78,6 +78,32 @@ if(bp){
     }
     wrapTransform(body);
   }
+}
+
+// Move complete control rows before assigning sibling accordion names.
+const sectionFor=id=>document.getElementById(id)?.closest(".editor-subgroup-content, .editor-content");
+const arrows=sectionFor("editor-arrow-scale");
+if(arrows){
+  wrapControls(arrows,"editor-arrow-scale","editor-arrow-length","Size");
+  wrapControls(arrows,"editor-arrows-refill-amount","editor-arrows-refill-amount","Ammunition");
+  wrapControls(arrows,"editor-arrow-speed","editor-arrow-arc","Flight");
+  wrapControls(arrows,"editor-arrow-no-fire-size","editor-arrow-no-fire-opacity","No-fire zone");
+  wrapControls(arrows,"editor-arrow-spread","editor-arrow-stagger","Volley");
+  const appearance=group("Appearance",["Size","Arrowhead","Shaft","Head binding","Tail binding","Feathers"].map(label=>find(arrows,label)));
+  arrows.append(...["No-fire zone","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),appearance);
+}
+const refill=sectionFor("editor-refill-amount");
+if(refill){
+  wrapControls(refill,"editor-refill-amount","editor-refill-radius","Effect");
+  wrapControls(refill,"editor-refill-size","editor-refill-glow","Appearance");
+  wrapControls(refill,"editor-refill-count","editor-refill-delay-range","Spawning");
+}
+const counts=sectionFor("editor-horde-count");
+if(counts){
+  wrapControls(counts,"editor-horde-count","editor-counts-ch-soldier-count","Hordes");
+  wrapControls(counts,"editor-counts-health-count","editor-counts-energy-count","Pickups");
+  wrapControls(counts,"editor-counts-bomb-count","editor-counts-bomb-count","Hazards");
+  wrapControls(counts,"editor-counts-square-count","editor-counts-crate-count","Loot boxes");
 }
 
 const performancePanel=document.getElementById("preview-performance");

@@ -717,3 +717,12 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #settings-admin-key{width:100%;min-height:44px;border:1px solid #aabeb4;border-radius:5px;font-size:16px;padding:8px}
 #settings-local-status:empty,#settings-failure:empty{display:none}
 #settings-form>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Preserve usable control widths inside nested editor sections. */
+.editor-panel .editor-control { gap: 8px; flex-wrap: wrap; }
+.editor-panel .editor-control output { flex: none; margin-left: auto; }
+.editor-panel .editor-subgroup-content > select { width: 100%; min-width: 0; margin: 8px 0 16px; }
+.editor-panel .editor-subgroup-content > :is(.editor-toggle,.pulse-range):last-child { margin-bottom: 16px; }
+.editor-panel .editor-subgroup-content > :is(.editor-toggle,.pulse-range) + .editor-help { margin-top: 10px; }
+.editor-panel .editor-subgroup > summary { min-height: 44px; }
+.editor-panel .editor-subgroup .editor-subgroup .editor-subgroup-content { padding-inline: 9px; }

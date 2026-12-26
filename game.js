@@ -1,22 +1,22 @@
-import {planVolley} from "./arrow-volley.js?v=dab98fbc99c7";
+import {planVolley} from "./arrow-volley.js?v=69a0883afb4e";
 import {updateFuse} from "./bomb-fuse.js?v=32ff9dab2003";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=d34f1d48b6d8";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=9c4a4f217649";
+import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=1448650e7a24";
+import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=276e98168c4c";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=5cd70f39953c";
-import {campaignMatch} from "./campaign-match.js?v=6422c09794e1";
+import {campaignMatch} from "./campaign-match.js?v=ca4fbca7e8b8";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import "./editor-layout.js?v=7e02808f6306";
+import "./editor-layout.js?v=d7997efe9175";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
 import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=872ed4ce7ed6";
-import "./editor-icons.js?v=c8b085cfcef9";
+import "./editor-icons.js?v=0a60e2e11325";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=8ee246512e0a";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
@@ -889,8 +889,9 @@ function createVolleyBoundary(size){
   ctx.save();
   ctx.clip();
   ctx.fillStyle="rgba(255,88,81,.62)";
-  for(let line=1;line<size;line++){
-    const i=Math.round(line*canvas.width/size);
+  const cells=size*2;
+  for(let line=1;line<cells;line++){
+    const i=Math.round(line*canvas.width/cells);
     ctx.fillRect(i-2,0,4,canvas.height);
     ctx.fillRect(0,i-2,canvas.width,4);
   }
@@ -922,6 +923,7 @@ function updateTileHover(){
   }
   volleyBoundary.visible=arrowMode&&canUseArrowMode()&&volleysLeft()>0;
   if(volleyBoundary.visible){
+    volleyBoundary.material.opacity=blueprints.arrowNoFireOpacity/100;
     const center=playerCenter();
     volleyBoundary.position.set(center.x,.045,center.z);
   }
@@ -3888,7 +3890,7 @@ const blueprintFields=[
   ["arrow-rear-band-metalness","arrowRearBandMetalness",""],
   ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
-  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
+  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

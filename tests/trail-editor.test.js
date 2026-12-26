@@ -27,6 +27,15 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.orderSpeed,2.65);
  assert.equal(old.homeLimit,2);
  assert.equal(old.homeZoom,85);
+ const legacy=run('loadEditorSettings({fog:.007,arrowScale:3.25})');
+ assert.equal(legacy.homeFog,.007);
+ assert.equal(legacy.homeArrowScale,3.25);
+ const independent=run('loadEditorSettings({fog:.02,arrowScale:2,homeFog:0,homeArrowScale:1.35})');
+ assert.equal(independent.homeFog,0);
+ assert.equal(independent.homeArrowScale,1.35);
+ assert.equal(independent.fog,.02);
+ assert.equal(independent.arrowScale,2);
+ assert.equal(run('loadEditorSettings({homeFog:.006})').homeFog,.006);
  assert.equal(old.homeBombShake,3);
  assert.equal(run('loadEditorSettings({homeBombShake:4.5})').homeBombShake,4.5);
  assert.equal(run('loadEditorSettings({homeBombShake:0})').homeBombShake,0);

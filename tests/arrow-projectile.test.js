@@ -124,3 +124,12 @@ test("EN fires immediately once per opposing horde at safe range",()=>{
   assert.equal(aim(9,1),null);
   assert.ok(aim(9,2));
 });
+
+test("extra bow range only applies to distant EN rivals, with melee taking priority",()=>{
+  const aim=(enemyHorde,xs,bonus)=>planEnemyVolley({volleys:1},0,{x:0,z:0},xs.map(x=>({x,z:.5,group:1,enemyHorde})),12,1,6,bonus);
+  assert.ok(aim(true,[13.5]));
+  assert.equal(aim(false,[13.5]),null);
+  assert.equal(aim(true,[13.5],0),null);
+  assert.equal(aim(true,[14]),null);
+  assert.equal(aim(true,[2,13.5]),null);
+});

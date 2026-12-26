@@ -762,3 +762,8 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #hud.home-editing>:not(#editor-panel,#placement-gizmo){display:none!important}
 #hud.home-editing #editor-simulation{display:none}
 #hud.home-editing:has(#editor-backdrop[open]) #editor-live-preview{display:none}
+
+/* Keep the battlefield covered until its first render is complete. */
+#title-screen[data-view=home][aria-busy=true]{background:#e7eae8 url("./assets/horde-jade.svg") center/cover no-repeat}
+#title-screen[aria-busy=true] > *{visibility:hidden}
+#title-screen[aria-busy=true] #startup-error{visibility:visible}

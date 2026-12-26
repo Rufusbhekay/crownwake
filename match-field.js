@@ -1,7 +1,7 @@
-import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=034a22d8fd23";
-import {recordEnemyVolley,planEnemyVolley,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=710924dce704";
+import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
+import {recordEnemyVolley,planEnemyVolley,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=f7dfe843d949";
+import {matchSoldiers} from "./match-soldiers.js?v=269749a9d081";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
@@ -189,8 +189,8 @@ export function setupField(game,gems,matchSeed){
       const busy=u.members.some(s=>s.locked!=null&&units.some(v=>v!==u&&v.members.some(q=>q.id===s.locked&&dist(s,q)<400)));
       const origin={x:u.x/10,z:u.z/10};
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
-        .flatMap(v=>v.members.map(s=>({group:v.i,x:s.x/10,z:s.z/10})));
-      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize);
+        .flatMap(v=>v.members.map(s=>({enemyHorde:v.bot,group:v.i,x:s.x/10,z:s.z/10})));
+      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg.enArrowRangeBonus);
       if(aim){
         const shot=[t,u.i,Math.round(aim.x*10),Math.round(aim.z*10),2];
         botShots.set(shot,aim);moves.push(shot);

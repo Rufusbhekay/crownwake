@@ -55,7 +55,7 @@ export function createArrowTrails(capacity=256){
       tangent.subVectors(path[Math.min(steps,i+1)],prev);
       side.crossVectors(view,tangent).normalize();
       const strength=Math.max(0,1-distance/length);
-      side.multiplyScalar(width*.5*strength);
+      side.multiplyScalar(width*.5);
       const a=start+2*i;
       positions.setXYZ(a,point.x+side.x,point.y+side.y,point.z+side.z);
       positions.setXYZ(a+1,point.x-side.x,point.y-side.y,point.z-side.z);

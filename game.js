@@ -1,4 +1,4 @@
-import {createArrowTrails} from "./arrow-trail.js?v=12b4e4204f2e";
+import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
 import {planVolley} from "./arrow-volley.js?v=a2632b29aea7";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";

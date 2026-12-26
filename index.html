@@ -191,6 +191,7 @@
 <details class="editor-group" name="editor-sections" id="editor-backdrop"><summary>Home backdrop</summary><div class="editor-content"><h3>Home backdrop</h3>
 <details class="editor-subgroup"><summary>Camera</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-homeZoom"><span>Campaign zoom</span><output id="editor-homeZoom-value"></output></label><input type="range" id="editor-homeZoom" min="65" max="120" step="1" data-home="homeZoom" data-unit="%">
+<label class="editor-control" for="editor-homeBombShake"><span>Bomb camera shake</span><output id="editor-homeBombShake-value"></output></label><input type="range" id="editor-homeBombShake" min="0" max="10" step="0.5" data-home="homeBombShake" data-unit=""><p class="editor-help">Shake when a blast hits an EN soldier on Home. Set to 0 to turn it off.</p>
 </div></details>
 <details class="editor-subgroup"><summary>EN hordes</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-homeLimit"><span>Maximum hordes</span><output id="editor-homeLimit-value"></output></label><input type="range" id="editor-homeLimit" min="2" max="3" step="1" data-home="homeLimit" data-unit="">
@@ -446,7 +447,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=e4d746d67a38").then(function () {
+      import("./game.js?v=76b9f3e385b0").then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

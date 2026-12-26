@@ -27,6 +27,10 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.orderSpeed,2.65);
  assert.equal(old.homeLimit,2);
  assert.equal(old.homeZoom,85);
+ assert.equal(old.homeBombShake,3);
+ assert.equal(run('loadEditorSettings({homeBombShake:4.5})').homeBombShake,4.5);
+ assert.equal(run('loadEditorSettings({homeBombShake:0})').homeBombShake,0);
+ assert.equal(run('loadEditorSettings({homeBombShake:11})'),null);
  assert.equal(old.homeDelayMin,4);
  assert.equal(old.homeDelayMax,8);
  assert.equal(run('loadEditorSettings({homeLimit:4})'),null);

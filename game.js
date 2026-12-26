@@ -135,8 +135,8 @@ function trailOptions(side){
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
 const floorDefaults={showGridLines:true,floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
-const backdropDefaults={"homeZoom":85,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
-const backdropBounds={"homeZoom":[65,120],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
+const backdropDefaults={"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
+const backdropBounds={"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const blueprintDefaults={...backdropDefaults,...arrowDefaults,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
@@ -228,7 +228,7 @@ function loadEditorSettings(saved){
       const min=type+"DelayMin",max=type+"DelayMax";
       if(stored[min]>=stored[max])stored[max]=stored[min]+1;
     }
-    for(const key of Object.keys(backdropBounds))stored[key]=Math.round(stored[key]);
+    for(const key of Object.keys(backdropBounds))if(key!=="homeBombShake")stored[key]=Math.round(stored[key]);
     stored.homeDelayMax=Math.max(stored.homeDelayMin,stored.homeDelayMax);
     if(stored.lootDelayMin>=stored.lootDelayMax){stored.lootDelayMax=Math.min(60,stored.lootDelayMin+1);stored.lootDelayMin=Math.min(stored.lootDelayMin,stored.lootDelayMax-1)}
     for(const type of ["loot","en"]){
@@ -1208,6 +1208,9 @@ function dealDamage(attacker,victim){
 }
 function damageSoldier(attacker,victim,amount,pushback=2.25){
   if(isInvincible(victim,playerPickupEffects,totalTime))return false;
+  // A missed blast or an invincible horde should leave Home still.
+  if(homePreview&&attacker.userData.placedModelKey===BOMB_KEY&&blueprints.homeBombShake>0&&!reducedMotion&&
+     (waveSpawnIsVisible(attacker.position)||waveSpawnIsVisible(victim.position)))bombShakeStarted=totalTime;
   const previousHealth=victim.userData.hp;
   applySoldierHit(attacker,victim,amount,pushback);
   showActorHealth(victim,previousHealth);
@@ -2477,7 +2480,7 @@ function removePickup(model){
   });
 }
 function showBlast(position){
-  if(!reducedMotion&&blueprints.bombShake>0&&waveSpawnIsVisible(position))bombShakeStarted=totalTime;
+  if(!homePreview&&!reducedMotion&&blueprints.bombShake>0&&waveSpawnIsVisible(position))bombShakeStarted=totalTime;
   burst(position,"amber");
   spawnBombEffects(position);
 }
@@ -4441,6 +4444,7 @@ function endHomePreview(){
     pendingHordes,waveNumber,hordeRetryAt,rngState}=homePreview);
   placedModels.push(...homePreview.models);
   for(const obj of [...followers,...enemyUnits,...placedModels])battle.add(obj);
+  if(bombShakeStarted!==null)applyCameraOffset();
   camera.position.copy(homePreview.cameraPosition);
   camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
   camera.updateMatrixWorld(true);
@@ -5078,10 +5082,11 @@ function loop(now){
   }
   camera.position.lerp(desired,1-Math.pow(.001,frame));const look=focus.clone();look.y=mapMode?0:.4;camera.lookAt(look);
   if(!mapMode){sun.position.set(focus.x-64,144,focus.z+56);sun.target.position.set(focus.x,0,focus.z);fitVisibleSoldierShadows()}
-  if(preview){shake=0;bombShakeStarted=null}
+  if(preview)shake=0;
   if(shake>0&&mode!=="paused"){camera.position.x+=(rand()-.5)*shake;camera.position.y+=(rand()-.5)*shake;shake*=.83}
   if(bombShakeStarted!==null){
-    const offset=mode==="playing"&&!reducedMotion&&bombShakeOffset(totalTime-bombShakeStarted,blueprints.bombShake,Math.min(viewWidth,viewHeight));
+    const strength=preview?blueprints.homeBombShake:blueprints.bombShake;
+    const offset=(preview||mode==="playing")&&!reducedMotion&&bombShakeOffset(totalTime-bombShakeStarted,strength,Math.min(viewWidth,viewHeight));
     if(offset)applyCameraOffset(offset.x,offset.y);
     else{bombShakeStarted=null;applyCameraOffset()}
   }

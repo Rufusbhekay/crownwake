@@ -92,7 +92,7 @@ if(arrows){
   const appearance=group("Appearance",["Size","Arrowhead","Shaft","Head binding","Tail binding","Feathers"].map(label=>find(arrows,label)));
   const trail=group("Arrow trail");
   content(trail).innerHTML='<label class="editor-toggle" for="editor-arrow-trail-visible"><span>Show trail</span><input type="checkbox" role="switch" id="editor-arrow-trail-visible"><span class="editor-toggle-track" aria-hidden="true"></span></label>';
-  for(const [key,min,max,step] of [["Length",.25,8,.05],["Width",.01,.4,.01],["Opacity",0,100,1]]){
+  for(const [key,min,max,step] of [["Length",.25,16,.05],["Width",.01,.4,.01],["Opacity",0,100,1]]){
     const id="editor-arrow-trail-"+key.toLowerCase();
     content(trail).insertAdjacentHTML("beforeend",'<label class="editor-control" for="'+id+'"><span>'+key+'</span><output id="'+id+'-value"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">');
   }

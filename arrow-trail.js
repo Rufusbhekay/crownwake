@@ -23,17 +23,26 @@ export function createArrowTrails(capacity=256){
   mesh.raycast=()=>{};
   let paths=new WeakMap(),count=0,enabled=false,length,width;
   const tail=new THREE.Vector3(),side=new THREE.Vector3(),tangent=new THREE.Vector3(),point=new THREE.Vector3();
-  function begin(settings){
+  const eye=new THREE.Vector3(),back=new THREE.Vector3(),right=new THREE.Vector3(),ray=new THREE.Vector3();
+  function begin(settings,camera){
     count=0;
     const active=settings.arrowTrailVisible&&settings.arrowTrailOpacity>0;
     if(enabled&&!active)paths=new WeakMap();
     enabled=active;
     length=settings.arrowTrailLength;
-    width=settings.arrowTrailWidth;
+    if(!enabled)return;
+    eye.copy(camera.position);
+    back.set(0,0,1).applyQuaternion(camera.quaternion);
+    right.set(1,0,0).applyQuaternion(camera.quaternion);
+    // Anchor the slider to the old apparent width on the ground at the
+    // bottom of the viewport. The inverse projection includes zoom and offset.
+    ray.set(0,-1,0).applyMatrix4(camera.projectionMatrixInverse).applyQuaternion(camera.quaternion);
+    const bottomDepth=eye.y*ray.dot(back)/ray.y;
+    width=settings.arrowTrailWidth/Math.max(camera.near,bottomDepth);
     material.opacity=settings.arrowTrailOpacity/100;
     material.color.setHex(settings.arrowTrailColor);
   }
-  function add(arrow,view,offset){
+  function add(arrow,offset){
     if(!enabled||count>=capacity)return;
     tail.set(0,-offset*arrow.scale.y,0).applyQuaternion(arrow.quaternion).add(arrow.position);
     let path=paths.get(arrow);
@@ -45,6 +54,7 @@ export function createArrowTrails(capacity=256){
     if(tail.distanceTo(path[0])>=length/steps)path.unshift(path.pop().copy(tail));
     let distance=0;
     const start=count++*stride*2;
+    side.copy(right);
     for(let i=0;i<stride;i++){
       const current=i===0?tail:path[i];
       const prev=i<=1?tail:path[i-1];
@@ -53,9 +63,15 @@ export function createArrowTrails(capacity=256){
       point.copy(current);
       if(distance>length&&segment)point.lerp(prev,Math.min(1,(distance-length)/segment));
       tangent.subVectors(path[Math.min(steps,i+1)],prev);
-      side.crossVectors(view,tangent).normalize();
+      // Remove motion along the local sightline before taking the normal.
+      // Each pair of edges then lies at one depth, perpendicular to the
+      // projected path even off centre or during a dive towards the camera.
+      ray.subVectors(point,eye);
+      const depth=Math.max(1e-6,-ray.dot(back));
+      tangent.addScaledVector(ray,tangent.dot(back)/depth);
+      if(tangent.lengthSq()>1e-12)side.crossVectors(back,tangent);
+      side.setLength(width*depth*.5);
       const strength=Math.max(0,1-distance/length);
-      side.multiplyScalar(width*.5);
       const a=start+2*i;
       positions.setXYZ(a,point.x+side.x,point.y+side.y,point.z+side.z);
       positions.setXYZ(a+1,point.x-side.x,point.y-side.y,point.z-side.z);

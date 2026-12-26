@@ -1,5 +1,5 @@
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=656ccf019a83";
-import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
+import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley} from "./arrow-volley.js?v=c2b625a7be19";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
@@ -2247,7 +2247,7 @@ function drawArrow(mesh,focus){
   applyArrowScale(mesh,focus);
   if(mesh.userData.impact)return faceArrowTail(mesh);
   faceArrowTail(mesh);
-  arrowTrails.add(mesh,arrowView,arrowBaseLength/2);
+  arrowTrails.add(mesh,arrowBaseLength/2);
   const {shadowX,shadowZ,shaftAxis}=mesh.userData;
   if(shadowX===undefined||arrowShadows.count>=arrowShadows.instanceMatrix.count)return;
   shadowPose.position.set(shadowX,GROUND_Y+.025,shadowZ);
@@ -4983,7 +4983,7 @@ function loop(now){
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
   arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
   arrowShadows.count=0;
-  arrowTrails.begin(blueprints);
+  arrowTrails.begin(blueprints,camera);
   // All shooters share one depth reference, even across staggered releases.
   for(const {mesh} of arrowProjectiles)drawArrow(mesh,look);
   for(const {mesh} of embeddedArrows)drawArrow(mesh,look);

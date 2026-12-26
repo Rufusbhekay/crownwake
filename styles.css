@@ -767,3 +767,14 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #title-screen[data-view=home][aria-busy=true]{background:#e7eae8 url("./assets/horde-jade.svg") center/cover no-repeat}
 #title-screen[aria-busy=true] > *{visibility:hidden}
 #title-screen[aria-busy=true] #startup-error{visibility:visible}
+
+#spectator-status:not([hidden]){position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;justify-content:center;gap:24px;width:max-content;max-width:96%;background:#102d31ed;color:#fff;padding:14px 18px;border-radius:9px;box-shadow:0 6px 22px #112e3433;font-variant-numeric:tabular-nums}
+#spectator-status strong{font-size:18px;text-transform:uppercase}
+#spectator-label{display:block;color:#9ce5d2;margin-top:3px}
+#spectator-status dl{display:flex;gap:20px;margin:0;text-align:center}
+#spectator-status dt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#bfdbd6}
+#spectator-status dd{margin:0;font-size:19px;font-weight:750}
+#spectator-home{pointer-events:auto;background:var(--paper);color:#103f40;padding:12px 16px;border:0;border-radius:5px;font-weight:750;cursor:pointer}
+#spectator-home:hover{background:#a4f3da}
+#hud:has(#spectator-status:not([hidden])) :is(#editor-open,#companies,#restart){display:none}
+@media(max-width:680px){#spectator-status:not([hidden]){flex-wrap:wrap;text-align:center;gap:10px 16px;padding:10px;width:min(94%,430px)}#spectator-status strong{font-size:14px}#spectator-status dl{gap:12px}#spectator-home{width:100%}}

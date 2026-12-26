@@ -7,7 +7,7 @@ import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,starting
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=1f0118520495";
+import {campaignMatch} from "./campaign-match.js?v=0b0144a7c323";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -107,6 +107,7 @@ const flags = [];
 let rngState = 0xC0FFEE;
 function rand() { rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0; return rngState / 4294967296; }
 let homePreview=null;
+let spectating=null;
 let campaign = makeCampaign(), mode = "title", activeEncounter = null;
 const HORDE_COLORS=[0x22262b,0xf07822,0xc34b48,0x8a4aaf,0x95603a,0x4873bc,0x40934c];
 let CH_ROAM_RADIUS=2.6,EN_ROAM_RADIUS=2.6,CH_ATTACK_RADIUS=4,EN_DETECTION_RADIUS=12;
@@ -1140,7 +1141,7 @@ function updateHordeRings(anchor,center,visible=true){
   if(anchor.evadeRing){anchor.evadeRing.visible=visible&&showRings&&ringVisibility.showEvadeRing;anchor.evadeRing.position.set(center.x,GROUND_Y+.027,center.z)}
 }
 function playerCenter(){
-  if(homePreview)return gameplayCameraFocus.clone();
+  if(homePreview||spectating)return gameplayCameraFocus.clone();
   return mainBodyCenter(followers.filter(unit=>unit.userData.alive),ensureCompanyAnchor(0).position);
 }
 
@@ -1165,7 +1166,7 @@ function enemySpawnColour(slot){
   return homePreview?homeHordeColour(preferred,enemyHordes):preferred;
 }
 function spawnPendingHordes(initial=[]){
-  const count=homePreview?blueprints.homeLimit:hordeCount;
+  const count=homePreview?blueprints.homeLimit:hordeCount-(activeEncounter.losses??0);
   pendingHordes=Math.max(0,count-enemyHordes.length);
   if(!pendingHordes||activeEncounter.done||totalTime<hordeRetryAt)return;
   const positions=enemyHordes.map(horde=>hordeCenter(horde.soldiers.filter(soldier=>soldier.userData.alive),horde.position));
@@ -1447,24 +1448,15 @@ function resolveBattle(){
     for(const soldier of horde.soldiers)removeEnemyUnit(soldier);
     enemyUnits=enemyUnits.filter(soldier=>!horde.soldiers.includes(soldier));
     enemyHordes.splice(index,1);
-    pendingHordes++;
+    if(!homePreview&&mode==="playing")activeEncounter.losses=(activeEncounter.losses??0)+1;
     if(homePreview){
       const left=enemyUnits.filter(s=>s.userData.alive).length;
       hordeRetryAt=totalTime+(left<=blueprints.homeSurvivors?0:blueprints.homeWait);
     }
   }
-  if(homePreview||activeEncounter.done||emptyArmyByChoice||followers.some(unit=>unit.userData.alive))return;
-  const defeatedEncounter=activeEncounter;
-  defeatedEncounter.done=true;clearTacticalSelection();
-  setTimeout(()=>{
-    if(mode==="end"||activeEncounter!==defeatedEncounter)return;
-    if(emptyArmyByChoice||followers.some(unit=>unit.userData.alive)){
-      defeatedEncounter.done=false;
-      return;
-    }
-    resetPlayerArmyAfterDefeat(playerCenter());
-    defeatedEncounter.done=false;
-  },1800);
+  if(mode==="playing"&&!homePreview&&!emptyArmyByChoice&&!spectating&&!followers.some(unit=>unit.userData.alive)){
+    beginSpectating();
+  }
 }
 function spawnBoxHitDebris(target,attacker){
   const o=target.userData.obstacle,center=target.position;
@@ -1507,6 +1499,7 @@ function addHordeSoldiers(horde,center,count,faction){
   }
 }
 function spawnLootAllies(position,count,companyId){
+  if(spectating)return;
   // Friendly recruits join the single player horde and inherit its colour.
   const eligible=ensureCompanyLayout().filter(c=>c.groupIndex===0&&c.soldiers.length);
   if(!eligible.length)return;
@@ -1967,7 +1960,7 @@ function buildOverview(){
     if(!revealed){const mist=new THREE.Mesh(new THREE.SphereGeometry(3.6,12,8),new THREE.MeshBasicMaterial({color:COLORS.water,transparent:true,opacity:.7,depthWrite:false}));mist.scale.y=.35;mist.position.copy(tile.position);mist.position.y=1;overview.add(mist)}
   });
 }
-function openMap(){clearTacticalSelection();mode="map";applyCameraOffset();battle.visible=false;overview.visible=true;buildOverview();$("map-panel").classList.remove("hidden");synthTone(330,.5,"sine",.025);}
+function openMap(){if(spectating)return;clearTacticalSelection();mode="map";applyCameraOffset();battle.visible=false;overview.visible=true;buildOverview();$("map-panel").classList.remove("hidden");synthTone(330,.5,"sine",.025);}
 function closeMap(){mode="playing";applyCameraOffset();overview.visible=false;battle.visible=true;$("map-panel").classList.add("hidden")}
 function ensureCompanyLayout(){
   const companies=Array.from({length:companyCount},(_,groupIndex)=>({groupIndex,soldiers:[]}));
@@ -2029,6 +2022,7 @@ function renderCompanies(){
   if(!list.children.length){const empty=document.createElement("p");empty.textContent=STR.noLivingSoldiers;list.append(empty)}
 }
 function openCompanies(){
+  if(spectating)return;
   if(mode!=="playing")return;
   clearTacticalSelection();
   mode="companies";renderCompanies();$("companies-panel").classList.remove("hidden");synthTone(250,.18,"sine",.018);
@@ -2433,6 +2427,7 @@ function pickCompanyArea(point,rect,pointerType){
   return nearSoldier??nearest??destination;
 }
 function pointerWorld(e){
+  if(spectating)return;
   if(mode!=="map"&&!tacticalInputEnabled(mode))return;
   const rect=viewport.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
   if(mode==="map"){const hit=raycaster.intersectObjects(hoverable,false)[0];if(hit)chooseRegion(hit.object.userData.region);return}
@@ -2458,6 +2453,7 @@ function pointerWorld(e){
   moveToGround(p);
 }
 function hoverTacticalGrid(e){
+  if(spectating)return;
   if(!tacticalInputEnabled(mode))return;
   const rect=viewport.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);
   const target=pickInteractiveLoot(rect,e.pointerType);setHoveredLoot(target);
@@ -3513,6 +3509,7 @@ $("home-editor").onclick=()=>{
   syncBackdropEditor();
 };
 function openEditor(){
+  if(spectating)return;
   previewVolleys=startingVolleys;
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
@@ -4362,6 +4359,29 @@ function updateStats(){
   $("coin-count").textContent=coinsCollected;
 }
 let roundElapsed=0,lastDisplayedSecond=-1;
+function beginSpectating(earned=coinsCollected,kills=chKills,elapsed=roundElapsed){
+  spectating={target:null};
+  arrowMode=false;aimPointer=null;clearTacticalSelection();setHoveredEnemy(null);
+  clearDestinationMarker(0);clearDestinationMarker("aim");
+  if(coop)coop.pending=null;
+  $("spectator-kills").textContent=kills;
+  $("spectator-coins").textContent=earned;
+  $("spectator-time").textContent=formatTime(Math.floor(elapsed));
+  $("spectator-status").hidden=false;
+}
+function spectatorFocus(){
+  const living=coop?coop.game.units.filter(u=>u.hp&&!u.left):enemyHordes.filter(h=>h.soldiers.some(s=>s.userData.alive));
+  const id=h=>coop?h.i+1:h.debugId;
+  const target=living.find(h=>id(h)===spectating.target)??living[0];
+  const next=target?id(target):0;
+  if(next!==spectating.target||living.length!==spectating.count){
+    spectating.target=next;spectating.count=living.length;
+    $("spectator-label").textContent=target?"Spectating horde "+next+" · "+living.length+" left":"No surviving hordes";
+  }
+  if(!target)return gameplayCameraFocus.clone();
+  return coop?new THREE.Vector3(target.x/10,GROUND_Y,target.z/10):
+    hordeCenter(target.soldiers.filter(s=>s.userData.alive),target.position);
+}
 function formatTime(seconds){
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
@@ -4583,10 +4603,13 @@ function campaignFrame(dt){
     for(const coin of game.coins)items.push([coin.id,coin.x*10,coin.z*10,(GROUND_Y+(coin.y??0))*100,COIN_KEY,0]);
     applySnapshot({units,items,time:game.tick/10,duration:game.limit/10,kills:me.kills,coins:me.earned,end:game.tick>=game.limit});
   }
-  const spectator=document.getElementById("spectator-status");
-  const localHorde=game.units[session.me],watched=game.units.find(u=>u.hp&&!u.left);
-  spectator.hidden=!!localHorde?.hp;
-  spectator.textContent=watched?"Eliminated · Spectating horde "+(watched.i+1):"All hordes eliminated";
+  const mine=game.units[session.me];
+  if(!mine.hp&&!spectating&&mode==="playing")beginSpectating(mine.earned,mine.kills,game.tick/10);
+  if(mine.hp&&spectating){
+    // A replay with late inputs corrected a predicted elimination.
+    spectating=null;
+    $("spectator-status").hidden=true;
+  }
   const liveArrows=new Set();
   for(const shot of [...(game.arrows??[]),...(game.embeddedArrows??[])]){
     liveArrows.add(shot.id);
@@ -4752,7 +4775,7 @@ async function beginRound(training){
 $("training").onclick=()=>beginRound(true);
 $("begin").onclick=()=>beginRound(false);
 $("retry").onclick=()=>$("restart").click();
-$("game-home").onclick=$("end-home").onclick=()=>location.reload();
+$("spectator-home").onclick=$("game-home").onclick=$("end-home").onclick=()=>location.reload();
 const lootIndicators=new Map();
 let restart;
 try{restart=sessionStorage.getItem("crownwake.restart");sessionStorage.removeItem("crownwake.restart")}catch{}
@@ -5091,9 +5114,7 @@ function loop(now){
     focus=gameplayCameraFocus;desired=camera.position.clone();
   }else{
     const focusEase=1-Math.pow(.006,frame);
-    const myHorde=coop?.game.units[coop.session.me];
-    const watched=coop&&!myHorde?.hp?coop.game.units.find(u=>u.hp&&!u.left):null;
-    const tracked=watched?new THREE.Vector3(watched.x/10,GROUND_Y,watched.z/10):playerCenter().clone();
+    const tracked=spectating?spectatorFocus():playerCenter().clone();
     gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom,camera.aspect,cameraVerticalOffset,camera.zoom),focusEase);
     focus=gameplayCameraFocus;
     desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));

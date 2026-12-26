@@ -181,7 +181,7 @@ export function setupField(game,gems,matchSeed){
     for(const b of game.items)if(!b.alive&&t>=b.due&&!units.some(u=>u.hp&&dist(u,b)<38**2)){
       b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}
     }
-    for(const u of units)if(u.respawn===t)reset(u);
+    if(gems&&!cfg)for(const u of units)if(u.respawn===t)reset(u);
     volleyQueue.advance(.1);
     const botShots=new Map();
     if(campaignStep&&t%2===0)for(const u of units){

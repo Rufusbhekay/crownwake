@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=6a1cf26f03f4">
+  <link rel="stylesheet" href="./styles.css?v=2262587caefa">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -106,7 +106,11 @@
   </section>
   <section id="hud" class="hidden">
     <time id="round-clock" role="timer" aria-label="Time remaining"></time>
-    <div id="attack-choice" role="group" aria-label="Horde command" hidden><button id="attack-choice-arrow" aria-pressed="false" aria-label="Shoot arrows" title="Toggle arrow mode"><span aria-hidden="true"></span><b id="volley-count"></b></button></div><div id="pause-status" role="status" hidden></div><div id="spectator-status" role="status" hidden style="position:absolute;top:70px;left:50%;transform:translateX(-50%);padding:8px 14px;background:rgba(12,32,38,.85);color:white;border-radius:5px;z-index:4"></div>
+    <div id="attack-choice" role="group" aria-label="Horde command" hidden><button id="attack-choice-arrow" aria-pressed="false" aria-label="Shoot arrows" title="Toggle arrow mode"><span aria-hidden="true"></span><b id="volley-count"></b></button></div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
+  <div><strong>Horde eliminated</strong><small id="spectator-label" role="status"></small></div>
+  <dl><div><dt>Kills</dt><dd id="spectator-kills"></dd></div><div><dt>Coins</dt><dd id="spectator-coins"></dd></div><div><dt>Survived</dt><dd id="spectator-time"></dd></div></dl>
+  <button id="spectator-home" type="button">Return to menu</button>
+</section>
     <div id="horde-overhead" class="horde-overhead" role="group" aria-label="CH company" hidden>
       <span data-stat="sword"><span class="stat-label">Attack power </span><b id="overhead-power">0</b></span>
     </div>
@@ -456,7 +460,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=75fcea5fa031").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=21e012654f36").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

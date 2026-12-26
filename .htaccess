@@ -1,2 +1,3 @@
 RewriteEngine On
-RewriteRule ^(?:index[.]html|[^/]+[.]js|levels/current-level[.]json)?$ browser-access.php [L,NC]
+RewriteRule ^Models/.+[.]blend[0-9]*$ - [F,NC]
+RewriteRule ^(?:Models/.+[.]glb|index[.]html|[^/]+[.]js|levels/current-level[.]json)?$ browser-access.php [L,NC]

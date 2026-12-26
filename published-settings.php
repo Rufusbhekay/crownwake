@@ -120,6 +120,11 @@ $raw=file_get_contents('php://input',false,null,0,8388609);
 if (strlen($raw)>8388608) settingsError(413,'The level exceeds 8 MB.');
 $data=json_decode($raw,true,32);
 if (!is_array($data)) settingsError(400,'Invalid request.');
+if (($data['action']??null)==='revokeSessions') {
+    saveReleaseFile($dir,'session-generation',bin2hex(random_bytes(32)));
+    hordeAudit($dir,'revokeSessions',$state['version']);
+    settingsReply(200,['revoked'=>true]);
+}
 if (($data['version']??null)!==$state['version']) settingsError(409,'Another release is live. Save your draft and load published settings first.');
 $action=$data['action']??'';
 if ($action==='restore') {

@@ -166,6 +166,7 @@
     <small>Include placed objects, lighting and current spawn positions.</small>
     <button type="button" id="settings-publish" disabled>Publish globally</button>
     <button type="button" id="settings-restore" disabled>Restore previous version</button>
+    <button type="button" id="settings-revoke" hidden>Revoke all sessions</button>
     <small id="settings-status" role="status">Publishing and restoring require an admin key.</small>
   </div>
 </details>
@@ -455,7 +456,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ee09046d5b03").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=75fcea5fa031").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

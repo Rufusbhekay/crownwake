@@ -35,8 +35,14 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const key=(await readFile(join(dir,"horde-private/admin-key.txt"),"utf8")).trim();
   assert.equal((await fetch(base+"horde-private/admin-key.txt")).status,404);
   const send=(body,secret=key)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},body:JSON.stringify(body)});
+  const revoke={action:"revokeSessions"};
+  assert.equal((await send(revoke,"wrong")).status,403);
+  const generation=()=>readFile(join(dir,"horde-private/session-generation"),"utf8");
+  await assert.rejects(generation(),{code:"ENOENT"});
+
+
   const payload={action:"publish",version:0,settings:{...settings,arrowSpeed:27}};
-  assert.equal((await send(payload,"wrong")).status,403);
+
   assert.equal((await send({...payload,settings:{...settings,arrowSpeed:999}})).status,422);
   assert.equal((await send(payload)).status,200);
   assert.equal((await send(payload)).status,409);
@@ -120,4 +126,9 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const result=await (await wallet("open",cookie)).json();
   assert.deepEqual(result,{coins:0,owned:[1,2,3],choice:3});
   assert.equal((await (await wallet("open",other)).json()).coins,1);
+  assert.deepEqual(await (await send(revoke)).json(),{revoked:true});
+  const firstGeneration=await generation();
+  assert.equal((await send(revoke)).status,200);
+  assert.notEqual(await generation(),firstGeneration);
+  assert.equal((await get()).version,5);
 });

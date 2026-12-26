@@ -64,6 +64,22 @@ export function wireSettings({release,source,save,snapshot,validate,ready,onPubl
     restore.disabled=release.offline||!release.canRestore;
     el("settings-publish").disabled=!!release.offline;
   }
+  const revoke=el("settings-revoke");
+  async function checkAccess(){
+    if(document.hidden)return;
+    try{
+      const res=await fetch("./browser-access.php?check",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+      if(res.status===401)location.replace("/");
+      if(res.status===204)revoke.hidden=false;
+    }catch{/* A temporary network failure does not mean access expired. */}
+  }
+  if(location.protocol==="https:"){
+    checkAccess();
+    setInterval(checkAccess,30000);
+    document.addEventListener("visibilitychange",checkAccess);
+    window.addEventListener("pageshow",checkAccess);
+  }
+  revoke.onclick=()=>review("revokeSessions");
   summary();
   if(source){
     panel.open=true;
@@ -98,6 +114,11 @@ export function wireSettings({release,source,save,snapshot,validate,ready,onPubl
       el("settings-scope").textContent=(restoring?"This restores the previous settings and layout.":payload.layout?
         "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
       submit.textContent=restoring?"Restore":"Publish";
+      if(action==="revokeSessions"){
+        el("settings-question").textContent="Revoke all sessions?";
+        el("settings-scope").textContent="Everyone, including you, will be signed out. Save your edits first. The game password stays the same.";
+        submit.textContent="Sign everyone out";
+      }
       el("settings-failure").textContent="";
       key.value="";
       dialog.showModal();
@@ -119,6 +140,11 @@ export function wireSettings({release,source,save,snapshot,validate,ready,onPubl
     try{
       const data=await request(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},
         body:JSON.stringify(pending),signal:AbortSignal.timeout(15000)});
+      if(action==="revokeSessions"){
+        if(!data.revoked)throw Error("Revocation was not confirmed.");
+        location.replace("/");
+        return;
+      }
       release=remember(readRelease(data,validate));
       onPublished?.();
       dialog.close();

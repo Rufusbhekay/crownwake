@@ -2,7 +2,7 @@
 const ACCESS_HASH='58db6a4bbb5e204e1290c154fb0b5e145aca2f2bb4f6d89686e92ba28a47e81a';
 const ACCESS_SALT='f3d7f76a04b242fb9e7ff682c61501be';
 const ACCESS_COOKIE='__Host-horde-access';
-const ACCESS_TTL=7776000;
+const ACCESS_TTL=604800;
 
 function accessDirectory(){
     $dir=hordePrivatePath();
@@ -12,7 +12,11 @@ function accessDirectory(){
 }
 
 function accessFile($token){
-    return accessDirectory().'/browser-'.hash('sha256',ACCESS_HASH.$token);
+    $dir=accessDirectory();
+    $path=$dir.'/session-generation';
+    $generation=is_file($path)?@file_get_contents($path):'';
+    if($generation===false)hordeReject(503,'Cannot verify session.');
+    return $dir.'/browser-'.hash('sha256',ACCESS_HASH.$generation.$token);
 }
 
 function browserAllowed(){
@@ -30,6 +34,10 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 $path=rawurldecode(explode('?',$_SERVER['REQUEST_URI'],2)[0]);
 $entry=in_array($path,['/','/index.html','/browser-access.php'],true);
+if($path==='/browser-access.php' && isset($_GET['check'])){
+    http_response_code(browserAllowed()?204:401);
+    exit;
+}
 $error=false;
 if($entry && $_SERVER['REQUEST_METHOD']==='POST'){
     hordeGuard(1024);
@@ -48,6 +56,11 @@ if($entry && $_SERVER['REQUEST_METHOD']==='POST'){
     $error=true;
 }
 if(browserAllowed()){
+    if(preg_match('~^/Models/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.]glb$~iD',$path)&&is_file(__DIR__.$path)){
+        header('Content-Type: model/gltf-binary');
+        readfile(__DIR__.$path);
+        exit;
+    }
     if($entry){readfile(__DIR__.'/index.html');exit;}
     if(!preg_match('~^/(?:[a-zA-Z0-9_-]+[.]js|levels/current-level[.]json)$~D',$path)||!is_file(__DIR__.$path))
         hordeReject(404,'Missing file.');
@@ -71,4 +84,4 @@ label,button{font-weight:750}input,button{display:block;width:100%;padding:15px;
 <label for="password">Game password</label>
 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
 <?php if($error): ?><p role="alert">Incorrect password. Try again.</p><?php endif; ?>
-<button>Enter game</button><small>Remember this browser for 90 days</small></form></html>
+<button>Enter game</button><small>Remember this browser for 7 days</small></form></html>

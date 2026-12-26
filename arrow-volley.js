@@ -1,10 +1,12 @@
-import {timeArrow} from "./arrow-projectile.js?v=f9795fb9169e";
+import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=f9795fb9169e";
 
 // Positions and targets are in world units. The campaign grid is 18 units / 10 cells.
 export function planVolley(origins,targets,cfg,random,cell=1.8){
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-  const minimum=2*cell;
-  const eligible=origins.map((from,i)=>({from,i,aims:targets.filter(to=>distance(from,to)>=minimum)}))
+  // Match the visible ring, centred on each shooter for this eligibility check.
+  const diameter=2*Math.round((cfg.arrowNoFireSize??arrowDefaults.arrowNoFireSize)/2);
+  const inRange=(from,to)=>!blockedArrowTile(to,from,cell,diameter);
+  const eligible=origins.map((from,i)=>({from,i,aims:targets.filter(to=>inRange(from,to))}))
     .filter(s=>s.aims.length);
   if(!eligible.length)return [];
   const shots=[];
@@ -13,7 +15,7 @@ export function planVolley(origins,targets,cfg,random,cell=1.8){
     const aim=aims.length===1?aims[0]:aims[Math.floor(random()*aims.length)];
     const angle=random()*2*Math.PI,spread=Math.sqrt(random())*cfg.arrowSpread;
     const landing={x:aim.x+Math.cos(angle)*spread,y:aim.y,z:aim.z+Math.sin(angle)*spread};
-    const to=distance(from,landing)<minimum?aim:landing;
+    const to=inRange(from,landing)?landing:aim;
     const range=distance(from,to),tiles=range/cell;
     const t=Math.min(1,Math.max(0,(tiles-4)/3));
     const blend=t*t*(3-2*t);

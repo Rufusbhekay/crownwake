@@ -79,3 +79,55 @@ export function blockedArrowTile(point,origin,cell,size=arrowDefaults.arrowNoFir
     return offset>=-half&&offset<half;
   });
 }
+
+// Both simulations pass visible, vulnerable opponents in world coordinates.
+// Aim at a tile, never at a tracking target. Wait briefly for a better cluster.
+const sightings=new WeakMap();
+export function planEnemyVolley(state,now,origin,foes,range,cell,size,settings=arrowDefaults){
+  if(!state.volleys||now<(state.nextVolley??0))return null;
+  size=2*Math.round(size/2);
+  // Lead steady motion by at most one tile. Never adjust the aim after launch.
+  const previous=sightings.get(state),samples=new Map();
+  sightings.set(state,{now,samples});
+  const targets=[];
+  for(const p of foes){
+    const distance=Math.hypot(p.x-origin.x,p.z-origin.z);
+    if(distance>range||blockedArrowTile(p,origin,cell,size))continue;
+    const last=previous?.samples.get(p.key);
+    if(p.key!=null)samples.set(p.key,{x:p.x,z:p.z});
+    if(!last||now<=previous.now||now-previous.now>.5){targets.push(p);continue}
+    const dx=p.x-last.x,dz=p.z-last.z;
+    const lead=Math.min(cell/Math.max(.001,Math.hypot(dx,dz)),
+      (Math.max(.6,distance/settings.arrowSpeed)+settings.arrowStagger*.5)/(now-previous.now));
+    targets.push({x:p.x+dx*lead,z:p.z+dz*lead});
+  }
+  let best=null,score=0;
+  for(const p of targets){
+    const x=(Math.floor(p.x/cell)+.5)*cell,z=(Math.floor(p.z/cell)+.5)*cell;
+    const distance=Math.hypot(x-origin.x,z-origin.z);
+    if(distance>range||blockedArrowTile({x,z},origin,cell,size))continue;
+    let value=0;
+    for(const q of targets){
+      const miss=Math.hypot(q.x-x,q.z-z);
+      if(miss<1.5)value+=1-.35*miss;
+    }
+    if(value>score){score=value;best={x,z}}
+  }
+  if(!best){state.aimSince=null;return null}
+  state.aimSince??=now;
+  const wait=score>=1.5 ? .35 : state.volleys===1?1.8:.8;
+  if(now-state.aimSince<wait)return null;
+  state.aimSince=null;
+  state.nextVolley=now+3.5;
+  return best;
+}
+
+// Stable burial depth for ground impacts, independent of camera and frame rate.
+export function burialFraction({from,to,id=0}){
+  let hash=id|0;
+  for(const n of [from.x,from.z,to.x,to.z]){
+    hash=Math.imul(hash^Math.round(n*1000),0x45d9f3b);
+    hash^=hash>>>16;
+  }
+  return .2+.55*((hash>>>0)/4294967296);
+}

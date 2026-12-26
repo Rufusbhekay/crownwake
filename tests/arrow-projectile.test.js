@@ -86,3 +86,26 @@ test("long shots gain height in every direction while retaining the editor arc a
     assert.deepEqual([end.x,end.y,end.z],[x,1,z]);
   }
 });
+
+import {planEnemyVolley,burialFraction} from "../arrow-projectile.js";
+test("EN holds fire inside the grid and outside detection, prefers groups and respects cooldown",()=>{
+  const state={volleys:5},origin={x:0,z:0};
+  const plan=(t,xs)=>planEnemyVolley(state,t,origin,xs.map(x=>({x,z:.8})),12,1.8,6);
+  for(const t of [0,2,4])assert.equal(plan(t,[3,5,14]),null);
+  const group=[6,9.8,9.9];
+  assert.equal(plan(5,group),null);
+  assert.ok(plan(5.4,group).x>9);
+  assert.equal(plan(6,group),null);
+  state.volleys=1;
+  assert.equal(plan(10,[8]),null);
+  assert.equal(plan(11,[8]),null);
+  assert.ok(plan(12,[8]));
+  state.volleys=0;
+  assert.equal(plan(20,group),null);
+});
+test("burial depth varies with each shot and stays deterministic",()=>{
+  const depths=Array.from({length:40},(_,id)=>burialFraction({id,from:{x:1,z:2},to:{x:8,z:9}}));
+  assert.ok(depths.every(x=>x>=.2&&x<=.75));
+  assert.ok(Math.max(...depths)-Math.min(...depths)>.4);
+  assert.equal(depths[3],burialFraction({id:3,from:{x:1,z:2},to:{x:8,z:9}}));
+});

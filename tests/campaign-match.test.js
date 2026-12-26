@@ -293,3 +293,11 @@ test("arrow pickups stay for full hordes and refill only the collecting player",
   g.advance(3,[]);
   assert.equal(u.volleys,5);
 });
+
+test("multiplayer bots spend their own volleys and replay identically",()=>{
+  const run=()=>{const game=campaignMatch([1],1,{detection:12},3);game.advance(500,[]);return game.units.map(u=>u.volleys)};
+  const counts=run();
+  assert.deepEqual(counts,run());
+  assert.equal(counts[0],5);
+  assert.ok(counts.slice(1).some(n=>n<5));
+});

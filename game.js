@@ -1,7 +1,7 @@
-import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=1f3dd43c514d";
+import {planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=3c240d6d7c6f";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
-import {campaignMatch} from "./campaign-match.js?v=21c15d3db5e9";
+import {campaignMatch} from "./campaign-match.js?v=529d23ed9be2";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=f6e581d2b5b8";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=3bbf06a7ef9b";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -333,7 +333,8 @@ function sizeArrow(mesh){
     }
     // Measure from the centred model origin to the resized tip.
     const model=mesh.children[0];
-    mesh.userData.tipY=model.position.y+model.scale.y*(head.position.y+.20888181*head.scale.y);
+    mesh.userData.headLength=model.scale.y*.20888181*head.scale.y;
+    mesh.userData.tipY=model.position.y+model.scale.y*head.position.y+mesh.userData.headLength;
   }
   const rows=mesh.getObjectByName("Arrow_Feathers")?.children??[];
   for(const [i,row] of rows.entries()){
@@ -1078,7 +1079,7 @@ function makeHordeAnchor(position,roamRadius,range,color,enemy=false){
     return ring;
   };
   const anchor={position,roamRing:makeRing(roamRadius,.38),rangeRing:makeRing(range,.64)};
-  if(enemy){anchor.evadeRing=makeRing(range*.75,.72);anchor.evadeRing.material.color.setHex(0xffffff)}
+  if(enemy){anchor.volleys=startingVolleys;anchor.evadeRing=makeRing(range*.75,.72);anchor.evadeRing.material.color.setHex(0xffffff)}
   return anchor;
 }
 function removeHordeRings(anchor){
@@ -1584,6 +1585,16 @@ function updateBattle(dt){
       }
       if(soldier.userData.pickupPriority&&soldier.userData.charge){soldier.userData.charge=null;soldier.userData.velocity.set(0,0,0);horde.chargeCooldown=enChargeDelay}
     }
+    if(!activeEncounter.done&&living.length&&totalTime>=(horde.checkVolleyAt??0)){
+      horde.checkVolleyAt=totalTime+.2;
+      const busy=horde.fleeing||committed||living.some(s=>s.userData.charge||s.userData.pickupPriority?.kind==="health"||s.userData.lockedTarget&&s.position.distanceToSquared(s.userData.lockedTarget.position)<4);
+      const targets=busy?[]:foes.filter(s=>s.visible&&!isInvincible(s,playerPickupEffects,totalTime)).map(s=>({key:s,x:s.position.x,z:s.position.z}));
+      const aim=planEnemyVolley(horde,totalTime,center,targets,EN_DETECTION_RADIUS,floorCellSize,blueprints.arrowNoFireSize,blueprints);
+      if(aim){
+        horde.volleys--;
+        fireGroundVolley(living,new THREE.Vector3(aim.x,GROUND_Y,aim.z),horde);
+      }
+    }
     if(!committed&&needsHealth(living)){
       const health=living.find(s=>s.userData.pickupPriority?.kind==="health")?.userData.pickupPriority;
       if(health)horde.objective=health;
@@ -1830,10 +1841,16 @@ function updateBattle(dt){
   for(const soldier of livingEnemies)clampBattlefield(soldier.position,searchBounds);
   updateBombs(livingAllies,livingEnemies);
   for(const model of placedModels){
-    if(!model.userData.refillPickup||!model.userData.alive||volleysLeft()>=startingVolleys)continue;
-    if(!livingAllies.some(s=>s.visible&&s.position.distanceToSquared(model.position)<=blueprints.refillRadius**2))continue;
-    const next=Math.min(startingVolleys,volleysLeft()+blueprints.refillAmount);
-    if(mode==="editor")previewVolleys=next;else campaignVolleys=next;
+    if(!model.userData.refillPickup||!model.userData.alive)continue;
+    const inRange=s=>s.visible&&s.userData.alive&&s.position.distanceToSquared(model.position)<=blueprints.refillRadius**2;
+    if(volleysLeft()<startingVolleys&&livingAllies.some(inRange)){
+      const next=Math.min(startingVolleys,volleysLeft()+blueprints.refillAmount);
+      if(mode==="editor")previewVolleys=next;else campaignVolleys=next;
+    }else{
+      const owner=livingEnemies.find(s=>s.userData.horde?.volleys<startingVolleys&&inRange(s))?.userData.horde;
+      if(!owner)continue;
+      owner.volleys=Math.min(startingVolleys,owner.volleys+blueprints.refillAmount);
+    }
     removePickup(model);
     if(!model.userData.automaticLoot)savePlacedModels();
     break;
@@ -2118,14 +2135,17 @@ function shootTile(point){
   if(!shooters.length)return;
   if(mode==="editor")previewVolleys--;else campaignVolleys--;
   clearLootAssignment(anchor,shooters);anchor.moving=false;anchor.commandTargetHorde=null;
+  fireGroundVolley(shooters,center,null);
+  clearTacticalSelection();
+}
+function fireGroundVolley(shooters,center,sourceHorde){
   for(const shooter of shooters){
     const angle=rand()*Math.PI*2,spread=Math.sqrt(rand())*blueprints.arrowSpread;
     const from=shooter.position.clone().add(new THREE.Vector3(0,.7,0));
     const to=center.clone().add(new THREE.Vector3(Math.cos(angle)*spread,0,Math.sin(angle)*spread));
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push(timeArrow({mesh,shooter,from,to,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage},blueprints.arrowSpeed));
+    arrowProjectiles.push(timeArrow({mesh,shooter,sourceHorde,from,to,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage},blueprints.arrowSpeed));
   }
-  clearTacticalSelection();
 }
 // Project the tangent onto the screen while preserving the full feather profile.
 const arrowView=new THREE.Vector3(),arrowRight=new THREE.Vector3(),arrowUp=new THREE.Vector3();
@@ -2157,18 +2177,19 @@ function embedArrow(mesh,shot){
   const contact=new THREE.Vector3(point.x,GROUND_Y,point.z);
   const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
   if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
-  mesh.userData.impact={rest:dir,side:side.normalize(),contact,tip:new THREE.Vector3(),variation:Math.sin(point.x*41+point.z*73)};
+  mesh.userData.impact={burial:burialFraction(shot),rest:dir,side:side.normalize(),contact,tip:new THREE.Vector3(),variation:Math.sin(point.x*41+point.z*73)};
   mesh.userData.shaftAxis=dir.clone();
   poseImpact(mesh,0);
 }
 function poseImpact(mesh,age){
   const {impact,shaftAxis}=mesh.userData;
   const angle=reducedMotion?0:impactWobble(age,impact.variation,blueprints);
-  if(impact.angle===angle&&impact.scale===mesh.scale.x&&impact.length===mesh.scale.y)return;
-  impact.angle=angle;impact.scale=mesh.scale.x;impact.length=mesh.scale.y;
+  const depth=impact.burial*(mesh.userData.headLength??.21)*mesh.scale.y;
+  if(impact.angle===angle&&impact.depth===depth)return;
+  impact.angle=angle;impact.depth=depth;
   shaftAxis.copy(impact.rest).multiplyScalar(Math.cos(angle)).addScaledVector(impact.side,Math.sin(angle));
   // Pivot about the buried arrowhead even when the editor changes shaft length.
-  impact.tip.copy(impact.contact).addScaledVector(impact.rest,.09*mesh.scale.x);
+  impact.tip.copy(impact.contact).addScaledVector(impact.rest,depth);
 }
 function updateArrows(dt){
   for(const shot of embeddedArrows){shot.remaining-=dt;shot.age+=dt;poseImpact(shot.mesh,shot.age)}
@@ -2181,7 +2202,7 @@ function updateArrows(dt){
     a.mesh.visible=point.visible;a.mesh.position.set(point.x,point.y,point.z);
     if(derivative.lengthSq()>0)a.mesh.userData.shaftAxis=derivative.normalize();
     if(point.done){
-      const candidates=enemyUnits.filter(s=>s.userData.alive&&s.visible);
+      const candidates=(a.sourceHorde?followers.concat(enemyUnits):enemyUnits).filter(s=>s.userData.alive&&s.visible&&(!a.sourceHorde||s.userData.horde!==a.sourceHorde));
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
       if(victim&&landingDistanceSq(victim)<2.25){

@@ -1,10 +1,11 @@
+import {planVolley} from "./arrow-volley.js?v=4b7cd66f0afc";
 import {updateFuse} from "./bomb-fuse.js?v=32ff9dab2003";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
+import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=a3919b4bad28";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=583220b465d2";
-import {campaignMatch} from "./campaign-match.js?v=62d4c5745483";
+import {campaignMatch} from "./campaign-match.js?v=5575425edd87";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -2127,14 +2128,14 @@ function shootTile(point){
   clearDestinationMarker(company);
   const anchor=ensureCompanyAnchor(company),shooters=livingCompanyMembers(company);
   if(!shooters.length)return;
+  const origins=shooters.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
+  const volley=planVolley(origins,[center],blueprints,rand,floorCellSize);
+  if(!volley.length){clearDestinationMarker("aim");return}
   if(mode==="editor")previewVolleys--;else campaignVolleys--;
   clearLootAssignment(anchor,shooters);anchor.moving=false;anchor.commandTargetHorde=null;
-  for(const shooter of shooters){
-    const angle=rand()*Math.PI*2,spread=Math.sqrt(rand())*blueprints.arrowSpread;
-    const from=shooter.position.clone().add(new THREE.Vector3(0,.7,0));
-    const to=center.clone().add(new THREE.Vector3(Math.cos(angle)*spread,0,Math.sin(angle)*spread));
+  for(const {index,shot} of volley){
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push(timeArrow({mesh,shooter,from,to,delay:rand()*blueprints.arrowStagger,elapsed:0,arc:blueprints.arrowArc,arrowCurve:blueprints.arrowCurve,arrowStrength:blueprints.arrowStrength,damage:blueprints.arrowDamage},blueprints.arrowSpeed));
+    arrowProjectiles.push(Object.assign(shot,{mesh,shooter:shooters[index],elapsed:0}));
   }
   clearTacticalSelection();
 }

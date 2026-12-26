@@ -3,7 +3,7 @@ import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-
 import * as THREE from "./vendor/three.module.js";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
-import { isAssignedLootAttacker, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage } from "./loot-interaction.js?v=d4632ff82932";
+import { isAssignedLootAttacker, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage } from "./loot-interaction.js?v=3c3c3815cb86";
 import { hitKnockback, DUEL_PHASE, advanceDuelState, advancePathFailure, arrivalSpeed, canApplyAttackDamage, chooseLocalDetour, duelAttackHits, limitPointToRadius, nextDuelTurn, resolveBoxOverlap, separationVector, smoothAngle, soldierSpacingProfile } from "./sim-runtime-20260724g.js?v=464e77181478";
 
 // Persist these with the existing level settings. Old exports keep Campaign defaults.

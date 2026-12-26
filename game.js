@@ -4,8 +4,8 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=a3919b4bad28";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=583220b465d2";
-import {campaignMatch} from "./campaign-match.js?v=5575425edd87";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=5cd70f39953c";
+import {campaignMatch} from "./campaign-match.js?v=fa480321f9a4";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -31,7 +31,7 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
-import { BOX_MAX_HEALTH, isAssignedLootAttacker, clearLootAssignment, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage, rollLootOutcome, advanceIndicatorPulse, lootSpawnSpacing } from "./loot-interaction.js?v=d4632ff82932";
+import { BOX_MAX_HEALTH, isAssignedLootAttacker, clearLootAssignment, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage, rollLootOutcome, advanceIndicatorPulse, lootSpawnSpacing } from "./loot-interaction.js?v=3c3c3815cb86";
 import { DUEL_PHASE, FACTION, actorCollisionProfile, advanceDuelState, advanceGroundFragment, advanceLaggingHealthBar, advancePathFailure, arrivalSpeed, canApplyAttackDamage, canDivideCompany, chooseLocalDetour, combatVisualPose, defeatRosterPlan, duelAttackHits, environmentGrade, floorTileKeys, hitKnockback, limitPointToRadius, makeCampaign, nextDuelTurn, particleBudgetAllows, resolveBoxOverlap, separationVector, smoothAngle, snapTacticalCell, soldierFragmentCount, soldierSpacingProfile, tacticalCellAction, tacticalCellBlocked, tacticalCommandScale, tacticalInputEnabled } from "./sim-runtime-20260724g.js?v=464e77181478";
 
 const $ = id => document.getElementById(id);
@@ -1417,7 +1417,8 @@ function spawnBoxHitDebris(target,attacker){
     particles.push(p);battle.add(p);
   }
 }
-function spawnLootEnemies(position,count,opposingColor){
+function spawnLootEnemies(position,count,opener){
+  const opposingColor=opener?.color;
   if(!count)return;
   const center=position.clone();center.y=GROUND_Y;
   const id=++waveNumber,faction=id%2?FACTION.CORAL:FACTION.AMBER;
@@ -1427,6 +1428,7 @@ function spawnLootEnemies(position,count,opposingColor){
   const color=blueprints["enHorde"+colourSlot+"Color"];
   const horde=makeHordeAnchor(center,EN_ROAM_RADIUS,EN_DETECTION_RADIUS,color,true);
   horde.color=color;horde.colourSlot=colourSlot;horde.debugId=id;horde.soldiers=[];horde.roamTimer=enRoamInterval;horde.roamDestination=null;enemyHordes.push(horde);
+  horde.lootRival=opener??null;
   addHordeSoldiers(horde,center,count,faction);
 }
 function addHordeSoldiers(horde,center,count,faction){
@@ -1439,7 +1441,7 @@ function addHordeSoldiers(horde,center,count,faction){
     horde.soldiers.push(soldier);enemyUnits.push(soldier);battle.add(soldier);
   }
 }
-function spawnLootAllies(position,count,companyId,rejoining=false){
+function spawnLootAllies(position,count,companyId){
   // Friendly recruits join the single player horde and inherit its colour.
   const eligible=ensureCompanyLayout().filter(c=>c.groupIndex===0&&c.soldiers.length);
   if(!eligible.length)return;
@@ -1451,7 +1453,6 @@ function spawnLootAllies(position,count,companyId,rejoining=false){
     const soldier=makeUnit(),angle=i/count*Math.PI*2+rand()*.25;
     soldier.userData.companyId=companyId;
     updateCompanyBodyColor(soldier);
-    soldier.userData.rejoining=rejoining;
     soldier.position.copy(position).add(new THREE.Vector3(Math.cos(angle)*.8,0,Math.sin(angle)*.8));
     soldier.position.y=GROUND_Y;followers.push(soldier);battle.add(soldier);markRecruit(soldier,totalTime);
   }
@@ -1484,21 +1485,8 @@ function destroyLootBox(target,opener){
     }).catch(error=>console.warn("Could not create loot reward",error));
   }
   else if(reward.faction==="horde")addHordeSoldiers(horde,target.position,reward.count,opener.userData.faction);
-  else if(reward.faction==="enemy")spawnLootEnemies(target.position,reward.count,horde?.color);
-  else if(reward.faction==="player"){
-    if(!horde)spawnLootAllies(target.position,reward.count,opener.userData.companyId);
-    else{
-      // CH released at a distant EN box fight there before returning to the closest company.
-      let nearest=null,distance=Infinity;
-      for(const ally of followers){
-        if(!ally.userData.alive)continue;
-        const d=ally.position.distanceToSquared(target.position);
-        if(d<distance){distance=d;nearest=ally}
-      }
-      if(nearest)spawnLootAllies(target.position,reward.count,nearest.userData.companyId,true);
-      else spawnLootEnemies(target.position,reward.count,horde.color);
-    }
-  }
+  else if(reward.faction==="enemy")spawnLootEnemies(target.position,reward.count,horde);
+  else if(reward.faction==="player"&&!horde)spawnLootAllies(target.position,reward.count,opener.userData.companyId);
 }
 const boxEffectColor=new THREE.Color();
 function updateBlueprintAnimations(dt){
@@ -1518,6 +1506,7 @@ function updateBlueprintAnimations(dt){
 function updateEnemyCharges(dt,allies,enemies){
   const boxes=placedObstacleBounds();
   for(const horde of enemyHordes){
+    if(horde.lootRival)continue;
     horde.chargeCooldown=Math.max(0,(horde.chargeCooldown??0)-dt);
     let charger=horde.soldiers.find(unit=>unit.userData.alive&&unit.userData.charge);
     if(!charger&&horde.chargeCooldown===0){
@@ -1576,6 +1565,15 @@ function updateBattle(dt){
     const groups=new Map();
     for(const foe of foes){const key=foe.userData.faction==="player"?"player:"+foe.userData.companyId:foe.userData.horde;groups.set(key,(groups.get(key)??0)+1)}
     if(horde.recovering&&!horde.objective?.source?.userData.alive)horde.recovering=false;
+    if(horde.lootRival){
+      if(horde.lootRival.soldiers.some(s=>s.userData.alive)){
+        horde.fleeing=false;
+        horde.targetCompany=null;
+        horde.targetHorde=horde.lootRival;
+        continue;
+      }
+      horde.lootRival=null;
+    }
     horde.fleeing=shouldFleeHorde(living,horde.peakSize,Math.max(0,...groups.values()))||!!horde.recovering;
     horde.fleeThreat=horde.fleeing?foes.reduce((a,b)=>!a||b.position.distanceToSquared(center)<a.position.distanceToSquared(center)?b:a,null):null;
     if(horde.fleeing)for(const unit of living){
@@ -1610,6 +1608,7 @@ function updateBattle(dt){
       }
     }
     for(const [horde,center] of centers){
+      if(horde.lootRival)continue;
       const injured=needsHealth(horde.soldiers);
       let closest=null,best=EN_DETECTION_RADIUS**2;
       for(const [other,position] of centers){
@@ -1624,7 +1623,7 @@ function updateBattle(dt){
     }
     updateEnemyCharges(dt,livingAllies,livingEnemies);
     updatePlayerCharges(dt,companies,livingEnemies);
-    assignEngagements(livingAllies,livingEnemies);
+    assignEngagements(livingAllies,livingEnemies.filter(s=>!s.userData.horde?.lootRival));
     assignEnemyEngagements(livingEnemies);
   }
   moveCompanies(companies,livingAllies,dt,moveIdle);
@@ -1712,7 +1711,7 @@ function updateBattle(dt){
       if(!evaders.some(ally=>ally.userData.alive&&ally.position.distanceToSquared(detectionCenter)<=EN_DETECTION_RADIUS**2))horde.evadedCompany=null;
     }
     let detected=null,distance=EN_DETECTION_RADIUS**2;
-    if(!activeEncounter.done&&horde.targetCompany==null)for(const ally of livingAllies){
+    if(!activeEncounter.done&&!horde.lootRival&&horde.targetCompany==null)for(const ally of livingAllies){
       const distanceSquared=ally.position.distanceToSquared(detectionCenter);
       if(ally.userData.alive&&ally.userData.companyId!==horde.evadedCompany&&distanceSquared<=distance){detected=ally;distance=distanceSquared}
     }

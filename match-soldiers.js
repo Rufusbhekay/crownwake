@@ -2,9 +2,9 @@ import {startingVolleys} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {triggerBomb} from "./bomb-blueprint.js?v=8ee246512e0a";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=f17d06cd8cc8";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=583220b465d2";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=5cd70f39953c";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
-import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
+import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.

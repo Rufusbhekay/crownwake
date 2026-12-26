@@ -22,7 +22,7 @@ test("loot rewards have the requested chances across forty rolls",()=>{
     }
   }
   assert.deepEqual(counts,{"player:2":5,"player:3":10,"player:4":5,"player:5":4,"enemy:2":4,"enemy:1":2,health:5,bomb:2,speed:3});
-  assert.deepEqual(enemyCounts,{"horde:2":5,"horde:3":10,"horde:4":5,"horde:5":4,"player:2":2,"enemy:2":2,"player:1":1,"enemy:1":1,health:5,bomb:2,speed:3});
+  assert.deepEqual(enemyCounts,{"horde:2":5,"horde:3":10,"horde:4":5,"horde:5":4,"enemy:2":4,"enemy:1":2,health:5,bomb:2,speed:3});
 });
 
 test('box replacement timers honor the target and preserve delayed spawns',()=>{
@@ -98,4 +98,21 @@ test("loot charge speed controls distance travelled before impact",async()=>{
   const slow=advanceLootSlam({phase:"charge"},pos,box,half,.1,[],7);
   const fast=advanceLootSlam({phase:"charge"},pos,box,half,.1,[],14);
   assert.ok(fast.x>slow.x);assert.equal(fast.hit,false);assert.equal(slow.hit,false);
+});
+
+import {campaignMatch} from "../campaign-match.js";
+test("EN box ambush fights its opener without adding remote CH archers",()=>{
+  const game=campaignMatch([1],2,{chSoldierCount:3},1);
+  const [ch,en]=game.units;
+  const count=ch.members.length;
+  game.items=[{id:5678,kind:"box",box:true,x:en.x+18,z:en.z,hp:1,alive:true}];
+  game.advance(8,[]);
+  const rival=game.units[2];
+  assert.ok(rival.bot);
+  assert.equal(rival.lootRival,en.i);
+  assert.ok(rival.members.some(s=>en.members.some(e=>e.id===s.locked)));
+  assert.equal(ch.members.length,count);
+  game.advance(9,[[9,0,0,0,2]]);
+  assert.equal(game.arrows.length,count);
+  assert.ok(game.arrows.every(a=>a.from.x<0));
 });

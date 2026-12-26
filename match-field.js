@@ -1,8 +1,8 @@
 import {planVolley} from "./arrow-volley.js?v=4b7cd66f0afc";
 import {arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=c713de9457ae";
-import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
+import {matchSoldiers} from "./match-soldiers.js?v=fc049c82c3bb";
+import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=f17d06cd8cc8";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=8ee246512e0a";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -93,10 +93,18 @@ export function setupField(game,gems,matchSeed){
   }
   function breakBox(u,b){
     remove(b);burst(b,"box");
-    const result=rollLootOutcome(random());
+    const enemyOpener=!!cfg&&u.bot;
+    const result=rollLootOutcome(random(),enemyOpener);
     if(result.pickup)spawn(result.pickup,b.x,b.z);
-    else{
-      const owner=result.faction==="player"?u:nearest(b,units.filter(v=>v!==u&&v.hp));
+    else if(enemyOpener&&result.faction==="enemy"){
+      // Give ambushers their own simulation seat, never a human player's roster.
+      const rival={i:units.length,id:u.id,bot:true,lootRival:u.i,nextDecision:game.tick+1,
+        home:{x:b.x,z:b.z},count:result.count,stats:u.stats,life:u.life,speed:u.speed,
+        damage:u.damage,rate:u.rate,color:u.color,kills:0,earned:0,volleys:0};
+      reset(rival);
+      units.push(rival);
+    }else{
+      const owner=result.faction!=="enemy"?u:nearest(b,units.filter(v=>v!==u&&v.hp));
       if(owner)add(owner,result.count,b);
     }
     if(b.kind==="tall"&&(cfg||result.pickup!=="health"))spawn("health",b.x,b.z);
@@ -116,6 +124,7 @@ export function setupField(game,gems,matchSeed){
     return point;
   }
   function botGoal(u,enemy){
+    if(units[u.lootRival]?.hp)return units[u.lootRival];
     const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
     const things=game.items.filter(b=>b.alive&&safe(b)&&b.kind!=="refill"&&b.kind!=="bomb");
     const weak=u.members.length<u.peak*.3||u.members.filter(s=>s.hp<s.maxHp*.3).length>u.members.length/2;

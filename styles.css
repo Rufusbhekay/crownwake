@@ -726,3 +726,30 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 .editor-panel .editor-subgroup-content > :is(.editor-toggle,.pulse-range) + .editor-help { margin-top: 10px; }
 .editor-panel .editor-subgroup > summary { min-height: 44px; }
 .editor-panel .editor-subgroup .editor-subgroup .editor-subgroup-content { padding-inline: 9px; }
+
+/* Home uses the gameplay canvas. Keep navigation clear of the centre of play. */
+#title-screen[data-view=home]{
+  --ink:#fffcf1;--accent:#ffac61;--teal:#91f4dd;
+  background:linear-gradient(90deg,rgba(9,29,30,.78),rgba(9,29,30,.42) 19%,transparent 45%),
+    linear-gradient(180deg,rgba(10,28,29,.65),transparent 24%,transparent 84%,rgba(10,28,29,.22));
+  text-shadow:0 2px 5px #13262280;
+}
+#title-screen[data-view=home] :is(#title,.hq-preview){display:none}
+#title-screen[data-view=home] .hq-top{height:var(--top)}
+#title-screen[data-view=home] nav{justify-content:flex-start;gap:clamp(16px,4vw,88px)}
+#title-screen[data-view=home] .hq-body{height:calc(100dvh - var(--top));padding-bottom:var(--top)}
+#title-screen[data-view=home] #mode-cards{transform:none}
+#title-screen[data-view=home] #mode-cards>button{font-weight:550}
+#title-screen[data-view=home] #mode-cards button:is(:hover,:focus-visible){color:var(--teal)}
+#title-screen[data-view=home] #menu-panel{--ink:#123d40;--teal:#106d62;color:var(--ink);text-shadow:none}
+@media(max-aspect-ratio:6/5){
+  #title-screen[data-view=home] .hq-tools{grid-column:1/-1;justify-self:end}
+  #title-screen[data-view=home] nav{justify-content:space-between;gap:0}
+  #title-screen[data-view=home] .hq-body{justify-content:flex-end;align-items:start;padding-bottom:max(7dvh,env(safe-area-inset-bottom))}
+  #title-screen[data-view=home] #mode-cards{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-left:5vw}
+  #title-screen[data-view=home]{background:linear-gradient(180deg,#091d1edb,transparent 22%,transparent 55%,#091d1edb)}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #title-screen[data-view=home] nav{gap:2.6vw}
+  #title-screen[data-view=home] .hq-body{padding-bottom:3dvh}
+}

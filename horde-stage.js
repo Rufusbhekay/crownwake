@@ -222,7 +222,7 @@ export function mountStage(canvas, {soldier, grid, loader, boxURL, skyLight, sun
   }
   function render(now){
     frame=requestAnimationFrame(render);
-    if(document.hidden||(reduced.matches&&!dirty))return;
+    if(canvas.dataset.view==="home"||document.hidden||(reduced.matches&&!dirty))return;
     if(!dirty&&now-last<1000/(touchDisplay.matches?24:30)-.5)return;
     const dt=reduced.matches?0:Math.min(.065,(now-last)/1000);
     turn=reduced.matches?target:THREE.MathUtils.lerp(turn,target,1-Math.exp(-.014*(now-last)));

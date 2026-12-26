@@ -1,3 +1,4 @@
+import {homeBattle} from "./home-battle.js?v=b2e59f9e0da3";
 import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
 import {planVolley} from "./arrow-volley.js?v=f2bb579e0e09";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
@@ -9,7 +10,7 @@ import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldier
 import {campaignMatch} from "./campaign-match.js?v=f3093c1dca7c";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
-import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
+import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=798b97a6986b";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
@@ -4242,18 +4243,20 @@ function updateClock(dt){
   $("end-home").focus();
 }
 function resetRunProgress(){coinsCollected=0;chKills=0;updateStats()}
-let stage;
+let stage,backdrop;
 
-try {
-  stage=mountStage($("menu-stage"), {
-    soldier:modelTemplates.playerServant, grid:gridGroundMaterial, loader:gltfLoader,
-    boxURL:builtinModels.get(SQUARE_KEY).url, skyLight, sun, exposure:renderer.toneMappingExposure
-  });
-  $("spin-stage").onclick=()=>stage?.rotate(1);
-} catch(error) {
-  console.warn("Horde preview unavailable",error);
-  $("spin-stage").hidden=true;
-  $("menu-stage").hidden=true;
+function openIslandPreview(){
+  try {
+    stage=mountStage($("menu-stage"), {
+      soldier:modelTemplates.playerServant, grid:gridGroundMaterial, loader:gltfLoader,
+      boxURL:builtinModels.get(SQUARE_KEY).url, skyLight, sun, exposure:renderer.toneMappingExposure
+    });
+    $("spin-stage").onclick=()=>stage?.rotate(1);
+  } catch(error) {
+    console.warn("Horde preview unavailable",error);
+    $("spin-stage").hidden=true;
+    $("menu-stage").hidden=true;
+  }
 }
 // Both players run the same simulation. The relay owns the clock and command order.
 let coop=null;
@@ -4492,6 +4495,7 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
+  backdrop?.dispose();backdrop=null;
   stage?.dispose();stage=null;
   if(!multiplayer&&activeHeroId!==progress.choice){
     bindHero(savedEditorSettings);
@@ -4823,6 +4827,21 @@ if(showViewport){
 const dev=new URLSearchParams(location.search).has("dev");if(dev)$("dev").style.display="block";
 let frames=0,fps=0,fpsAt=performance.now(),acc=0,last=performance.now();const STEP=SOLDIER_STEP;
 function loop(now){
+  const inMenu=mode==="title"&&!document.hidden;
+  if(inMenu&&$("title-screen").dataset.view!=="home"&&!stage&&!$("menu-stage").hidden)openIslandPreview();
+  if(inMenu&&$("title-screen").dataset.view==="home"&&!$("menu-panel").open){
+    try{
+      if(!backdrop){
+        const arrow=arrowTemplate.clone(true);sizeArrow(arrow);
+        backdrop=homeBattle({renderer,camera,zoom:cameraZoom,grid:gridGroundMaterial,tileSize:TILE_SIZE,skyLight,sun,
+          settings:{...savedEditorSettings,...blueprints},arrow,load:kind=>builtinTemplate(builtinModels.get(matchKeys[kind]).url)});
+      }
+      backdrop.render(now);
+    }catch(error){
+      console.warn("Home battle unavailable",error);
+      backdrop?.dispose();backdrop={render(){},dispose(){}};
+    }
+  }
   if(document.hidden||mode==="title"||mode==="end"){last=now;requestAnimationFrame(loop);return}
   refreshEffectPreview(now/1000);
   const profile=mode==="editor"&&editorSimulation&&!document.hidden;

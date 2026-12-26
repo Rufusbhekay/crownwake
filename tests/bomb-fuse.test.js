@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {triggerBomb,bombDefaults,BOMB_KEY} from "../bomb-blueprint.js";
+import {campaignMatch} from "../campaign-match.js";
+const actor=x=>({position:{x,z:0},userData:{alive:true,hp:50}});
+for(const hz of [10,60])test("fuse resolves once against occupants at impact at "+hz+" Hz",()=>{
+  const bomb=actor(0),a=actor(1),b=actor(9),hits=[];
+  bomb.userData.placedModelKey=BOMB_KEY;
+  const step=()=>triggerBomb(bomb,[a,b],bombDefaults,(_,s)=>hits.push(s),1/hz);
+  assert.equal(step(),false);
+  a.position.x=9;
+  for(let i=1;i<3.5*hz;i++)assert.equal(step(),false);
+  b.position.x=1;
+  assert.equal(step(),true);
+  assert.equal(step(),false);
+  assert.deepEqual(hits,[b]);
+});
+test("campaign advances a burning bomb through a single explosion",()=>{
+ const game=campaignMatch([1,2],123,{bombCount:0,bombRadius:6,bombFuseDuration:3.5});
+ const u=game.units[0];
+ const bomb={kind:"bomb",placedModelKey:BOMB_KEY,id:9999,x:u.x,z:u.z,alive:true,collectAt:0};
+ game.items.push(bomb);
+ game.advance(1,[]);
+ assert.ok(bomb.fuseLeft>3);
+ game.advance(35,[]);
+ assert.ok(bomb.alive);
+ game.advance(36,[]);
+ assert.equal(bomb.alive,false);
+ assert.equal(game.bursts.filter(b=>b.kind==="bomb").length,1);
+});

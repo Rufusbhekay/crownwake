@@ -1,8 +1,8 @@
 import {startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=eeddc5df8ae1";
-import {bombDefaults} from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import {bombDefaults} from "./bomb-blueprint.js?v=8ee246512e0a";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
-import {behaviourDefaults} from "./soldier-logic.js?v=7aa7fddd9417";
-import {setupField} from "./match-field.js?v=2d360e15769f";
+import {behaviourDefaults} from "./soldier-logic.js?v=583220b465d2";
+import {setupField} from "./match-field.js?v=91446f6c8f75";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.

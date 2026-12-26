@@ -1,8 +1,8 @@
 import {startingVolleys} from "./arrow-projectile.js?v=eeddc5df8ae1";
-import {triggerBomb} from "./bomb-blueprint.js?v=a7a7daaaa06f";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=c1eb94dda2b4";
+import {triggerBomb} from "./bomb-blueprint.js?v=8ee246512e0a";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=f17d06cd8cc8";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=583220b465d2";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=d4632ff82932";
 
@@ -69,7 +69,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
             applySoldierHit(source,a,amount,push);
             a.userData.alive=a.userData.hp>0;
             a.record.hurt=tick;
-          }))continue;
+          },SOLDIER_STEP))continue;
           burst(b,"bomb");
         }else if(kind==="refill"){
           const collector=soldiers.find(s=>s.userData.alive&&!s.owner.bot&&s.owner.volleys<startingVolleys&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);

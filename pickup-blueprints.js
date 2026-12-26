@@ -1,5 +1,5 @@
 export const REFILL_KEY="builtin:arrow-refill";
-import { BOMB_KEY } from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=8ee246512e0a";
 
 export const HEALTH_KEY="builtin:health-v2";
 export const SHIELD_KEY="builtin:shield-v9";

@@ -1,9 +1,10 @@
+import {updateFuse} from "./bomb-fuse.js?v=32ff9dab2003";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
 import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=92dc35ed06cc";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=7aa7fddd9417";
-import {campaignMatch} from "./campaign-match.js?v=4b59f569d509";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=583220b465d2";
+import {campaignMatch} from "./campaign-match.js?v=62d4c5745483";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -13,17 +14,17 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=649599b79ae3";
+import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=872ed4ce7ed6";
 import "./editor-icons.js?v=c8b085cfcef9";
-import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=8ee246512e0a";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
-import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=c51e54de6887";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=4ce9f76f0d18";
-import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=3775efe94593";
-import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c1eb94dda2b4";
+import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=dbfbc3a2d0a3";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=499be115beff";
+import { axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=c5fdc75be74f";
+import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=f17d06cd8cc8";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
@@ -226,7 +227,7 @@ function loadEditorSettings(saved){
     }
     if(!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
-    const blueprintFlags={consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
+    const blueprintFlags={bombFuseEnabled:stored.bombFuseEnabled!==false,bombWarningFlash:stored.bombWarningFlash!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
       const key=side+"Trail"+field;
       blueprintFlags[key]=stored[key]!==false;
@@ -241,7 +242,7 @@ function loadEditorSettings(saved){
 }
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
-  const settings={...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
@@ -1834,7 +1835,7 @@ function updateBattle(dt){
   collide(idleSoldiers);
   for(const soldier of livingAllies)clampBattlefield(soldier.position,searchBounds);
   for(const soldier of livingEnemies)clampBattlefield(soldier.position,searchBounds);
-  updateBombs(livingAllies,livingEnemies);
+  updateBombs(livingAllies,livingEnemies,dt);
   for(const model of placedModels){
     if(!model.userData.refillPickup||!model.userData.alive||volleysLeft()>=startingVolleys)continue;
     if(!livingAllies.some(s=>s.visible&&s.position.distanceToSquared(model.position)<=blueprints.refillRadius**2))continue;
@@ -2377,13 +2378,13 @@ function showBlast(position){
   burst(position,"amber");
   spawnBombEffects(position);
 }
-function updateBombs(allies,enemies){
+function updateBombs(allies,enemies,dt){
   let soldiers,changed=false;
   for(let i=placedModels.length-1;i>=0;i--){
     const bomb=placedModels[i];
     if(bomb.userData.placedModelKey!==BOMB_KEY)continue;
     soldiers??=allies.concat(enemies);
-    if(!triggerBomb(bomb,soldiers,blueprints,damageSoldier))continue;
+    if(!triggerBomb(bomb,soldiers,blueprints,damageSoldier,dt))continue;
     showBlast(bomb.position);
     synthTone(65,.24,"triangle",.06);
     if(!bomb.userData.automaticLoot)changed=true;
@@ -2543,7 +2544,7 @@ function recycleDistantItems(){
   const bounds=campaignBounds();
   for(let i=placedModels.length-1;i>=0;i--){
     const model=placedModels[i],data=model.userData;
-    if(!data.ambientSpawn||insideMap(model.position,bounds)||waveSpawnIsVisible(model.position))continue;
+    if(data.fuseLeft!=null||!data.ambientSpawn||insideMap(model.position,bounds)||waveSpawnIsVisible(model.position))continue;
     if(enemyHordes.some(h=>h.objective?.source===model)||
        [...companyAnchors.values()].some(anchor=>anchor.lootTarget===model))continue;
     removePickup(model);
@@ -3214,6 +3215,9 @@ function refreshEditor(){
   $("editor-bomb-slot").value=blueprints.bombFloatOnly?"float":"spin-float";$("editor-bomb-spin-speed").disabled=blueprints.bombFloatOnly;
   $("editor-health-slot").value=blueprints.healthFloatOnly?"float":"spin-float";
   $("editor-health-spin-speed").disabled=blueprints.healthFloatOnly;
+  $("editor-bomb-fuse-enabled").checked=blueprints.bombFuseEnabled;
+  $("editor-bomb-spark-color").value=colourHex(blueprints.bombSparkColor);
+  $("editor-bomb-warning-flash").checked=blueprints.bombWarningFlash;
   $("editor-bomb-debug-rings").checked=blueprints.bombDebugRings;
   $("editor-coin-animation").checked=blueprints.coinAnimation;
   $("editor-coin-animation-fields").disabled=!blueprints.coinAnimation;
@@ -3467,6 +3471,9 @@ $("editor-coin-show-ranges").onchange=event=>{blueprints.coinShowRanges=event.ta
 $("editor-energy-slot").onchange=event=>{blueprints.energyFloatOnly=event.target.value==="float";refreshEditor()};
 $("editor-bomb-slot").onchange=event=>{blueprints.bombFloatOnly=event.target.value==="float";refreshEditor()};
 $("editor-health-slot").onchange=event=>{blueprints.healthFloatOnly=event.target.value==="float";refreshEditor()};
+$("editor-bomb-fuse-enabled").oninput=event=>{blueprints.bombFuseEnabled=event.target.checked;refreshEditor()};
+$("editor-bomb-spark-color").oninput=event=>{blueprints.bombSparkColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
+$("editor-bomb-warning-flash").oninput=event=>{blueprints.bombWarningFlash=event.target.checked;refreshEditor()};
 $("editor-bomb-debug-rings").onchange=event=>{blueprints.bombDebugRings=event.target.checked};
 $("editor-coin-animation").onchange=event=>{blueprints.coinAnimation=event.target.checked;refreshEditor()};
 // The border follows the most recently opened subclass, not its ancestors.
@@ -3855,6 +3862,10 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["bomb-spark-intensity","bombSparkIntensity","×"],
+  ["bomb-spark-size","bombSparkSize","×"],
+  ["bomb-spark-count","bombSparkCount",""],
+  ["bomb-fuse-duration","bombFuseDuration"," s"],
   ["refill-amount","refillAmount",""],["refill-radius","refillRadius",""],["refill-size","refillSize",""],["refill-float","refillFloat",""],["refill-glow","refillGlow",""],["refill-count","refillCount",""],
   ["arrow-head-size","arrowHeadSize","×"],
   ["arrow-head-width","arrowHeadWidth","×"],
@@ -4270,7 +4281,7 @@ function campaignFrame(dt){
           Math.max(0,u.energyUntil-game.tick)/10,Math.max(0,u.invincibleUntil-game.tick)/10,s.job,s.shieldAt>previous,s.healthAt>previous]);
       }
     }
-    for(const b of game.items)if(b.alive)items.push([b.id,b.x*10,b.z*10,GROUND_Y*100,matchKeys[b.kind],b.hp,b.clicked>previous,b.hit>previous?b.attacker:null]);
+    for(const b of game.items)if(b.alive)items.push([b.id,b.x*10,b.z*10,GROUND_Y*100,matchKeys[b.kind],b.hp,b.clicked>previous,b.hit>previous?b.attacker:null,b.fuseLeft,b.fuseDuration]);
     for(const coin of game.coins)items.push([coin.id,coin.x*10,coin.z*10,(GROUND_Y+(coin.y??0))*100,COIN_KEY,0]);
     applySnapshot({units,items,time:game.tick/10,duration:game.limit/10,kills:me.kills,coins:me.earned,end:game.tick>=game.limit});
   }
@@ -4370,7 +4381,7 @@ function applySnapshot(data){
       removeHordeRings(h);coop.groups.delete(key);enemyHordes=enemyHordes.filter(other=>other!==h);
     }
   }
-  for(const [id,x,z,y,key,hp,clicked,attacker] of data.items){
+  for(const [id,x,z,y,key,hp,clicked,attacker,fuseLeft,fuseDuration] of data.items){
     if(!builtinModels.has(key))continue;
     items.add(id);
     let entry=coop.items.get(id);
@@ -4385,6 +4396,7 @@ function applySnapshot(data){
     if(entry.model){
       const m=entry.model;
       m.position.set(x/100,y/100,z/100);
+      if(key===BOMB_KEY)Object.assign(m.userData,{fuseLeft,fuseDuration});
       if(key===COIN_KEY)updateCoinShadow(m);
       if(clicked)m.userData.clickEffectAt=totalTime;
       if(m.userData.obstacle&&m.userData.hp>hp){
@@ -4592,6 +4604,7 @@ function updateDebugVisuals(){
   for(const model of placedModels){
     const {bombRing,blastRing,detectionPulse}=model.userData;
     if(bombRing){
+      updateFuse(model.userData,blueprints,reducedMotion);
       syncBombDebugRings(model.userData);
       const enabled=blueprints.bombDebugRings&&(mode==="playing"||mode==="paused"||mode==="editor");
       bombRing.visible=enabled;

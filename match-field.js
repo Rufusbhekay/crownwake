@@ -1,9 +1,9 @@
 import {arrowPoint,timeArrow,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=fc0bc97e7d58";
+import {matchSoldiers} from "./match-soldiers.js?v=c713de9457ae";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=d4632ff82932";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c1eb94dda2b4";
-import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=a7a7daaaa06f";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=f17d06cd8cc8";
+import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=8ee246512e0a";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -293,7 +293,7 @@ export function setupField(game,gems,matchSeed){
             if(t<actor.userData.horde.invincibleUntil)return;
             impacts.push([s,amount]);
             walk(s,{x:s.x+(s.x-b.x)*100,z:s.z+(s.z-b.z)*100},push);
-          })){remove(b);burst(b,"bomb")}
+          },.1)){remove(b);burst(b,"bomb")}
           continue;
         }
         if(b.kind==="health"||b.kind==="shield"){

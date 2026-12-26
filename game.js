@@ -1,11 +1,11 @@
-import {planVolley} from "./arrow-volley.js?v=4b7cd66f0afc";
+import {planVolley} from "./arrow-volley.js?v=dab98fbc99c7";
 import {updateFuse} from "./bomb-fuse.js?v=32ff9dab2003";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=eeddc5df8ae1";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=a3919b4bad28";
+import {blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=d34f1d48b6d8";
+import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=9c4a4f217649";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=5cd70f39953c";
-import {campaignMatch} from "./campaign-match.js?v=fa480321f9a4";
+import {campaignMatch} from "./campaign-match.js?v=6422c09794e1";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=aa343efdc2dc";
@@ -883,16 +883,12 @@ function createVolleyBoundary(size){
   canvas.width=canvas.height=512;
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="rgba(255,48,48,.22)";
-  ctx.fillRect(0,0,512,512);
-  ctx.fillStyle="rgba(255,88,81,.62)";
-  for(let line=1;line<size;line++){
-    const i=Math.round(line*512/size);
-    ctx.fillRect(i-2,0,4,512);
-    ctx.fillRect(0,i-2,512,4);
-  }
+  ctx.beginPath();
+  ctx.arc(256,256,252,0,Math.PI*2);
+  ctx.fill();
   ctx.strokeStyle="rgba(255,66,58,.94)";
   ctx.lineWidth=8;
-  ctx.strokeRect(4,4,504,504);
+  ctx.stroke();
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
   const grid=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
@@ -918,8 +914,7 @@ function updateTileHover(){
   volleyBoundary.visible=arrowMode&&canUseArrowMode()&&volleysLeft()>0;
   if(volleyBoundary.visible){
     const center=playerCenter();
-    const snap=value=>Math.round(value/floorCellSize)*floorCellSize;
-    volleyBoundary.position.set(snap(center.x),.045,snap(center.z));
+    volleyBoundary.position.set(center.x,.045,center.z);
   }
   if(!aimPointer||!canUseArrowMode()||(!arrowMode&&(hoveredLoot||hoveredEnemy)))return;
   const point=editorGroundPoint(aimPointer);
@@ -3229,7 +3224,7 @@ function refreshEditor(){
   $("editor-arrow-strength").disabled=blueprints.arrowCurve===0;
   for(const [id,key,suffix] of blueprintFields){
     $("editor-"+id).value=blueprints[key];
-    $("editor-"+id+"-value").textContent=key==="arrowNoFireSize"?blueprints[key]+" × "+blueprints[key]:Number(blueprints[key].toFixed(2))+suffix;
+    $("editor-"+id+"-value").textContent=key==="arrowNoFireSize"?blueprints[key]+" tiles":Number(blueprints[key].toFixed(2))+suffix;
   }
   for(const type of ["health","bomb","energy","refill"]){
     const min=blueprints[type+"DelayMin"],max=blueprints[type+"DelayMax"],id="editor-"+type+"-delay-";

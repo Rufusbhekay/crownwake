@@ -71,11 +71,8 @@ export function arrowPoint(shot,elapsed){
   };
 }
 
-// Anchor an even number of cells on each axis to the nearest grid intersection.
+// Test the tap before tile snapping so the visible circle is the exact cutoff.
 export function blockedArrowTile(point,origin,cell,size=arrowDefaults.arrowNoFireSize){
-  const half=size/2;
-  return ["x","z"].every(axis=>{
-    const offset=Math.floor(point[axis]/cell)-Math.round(origin[axis]/cell);
-    return offset>=-half&&offset<half;
-  });
+  const radius=size*cell/2;
+  return (point.x-origin.x)**2+(point.z-origin.z)**2<=radius*radius;
 }

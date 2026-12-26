@@ -92,7 +92,7 @@ test("long shots gain height in every direction while retaining the editor arc a
 import {planEnemyVolley,burialFraction} from "../arrow-projectile.js";
 test("EN holds fire inside the grid and outside detection, prefers groups and respects cooldown",()=>{
   const state={volleys:5},origin={x:0,z:0};
-  const plan=(t,xs)=>planEnemyVolley(state,t,origin,xs.map(x=>({x,z:.8})),12,1.8,6);
+  const plan=(t,xs)=>planEnemyVolley(state,t,origin,xs.map(x=>({x,z:.8})),12,1.8,6,undefined,()=>0);
   for(const t of [0,2,4])assert.equal(plan(t,[3,5,14]),null);
   const group=[6,9.8,9.9];
   assert.equal(plan(5,group),null);
@@ -110,4 +110,18 @@ test("burial depth varies with each shot and stays deterministic",()=>{
   assert.ok(depths.every(x=>x>=.2&&x<=.75));
   assert.ok(Math.max(...depths)-Math.min(...depths)>.4);
   assert.equal(depths[3],burialFraction({id:3,from:{x:1,z:2},to:{x:8,z:9}}));
+});
+
+test("EN uses one roll per engagement, 80% far and 20% near",()=>{
+  for(const [x,expected] of [[9.9,80],[6.3,20]]){
+    let fired=0,rolls=0;
+    for(let i=0;i<100;i++){
+      const state={volleys:3};
+      for(let t=0;t<60;t++){
+        if(planEnemyVolley(state,t/5,{x:0,z:0},[{x,z:.9}],12,1.8,6,undefined,()=>{rolls++;return (i+.5)/100}))fired++;
+      }
+    }
+    assert.equal(rolls,100);
+    assert.equal(fired,expected);
+  }
 });

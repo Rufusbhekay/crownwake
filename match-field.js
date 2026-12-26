@@ -1,7 +1,7 @@
-import {planVolley} from "./arrow-volley.js?v=77986f36939f";
-import {planEnemyVolley,startingVolleys,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=595ac103e452";
+import {planVolley} from "./arrow-volley.js?v=2c07b6b0da1a";
+import {planEnemyVolley,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=8c80aa115e3b";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=75af4ee42fdc";
+import {matchSoldiers} from "./match-soldiers.js?v=30cecbf1953f";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
@@ -126,7 +126,7 @@ export function setupField(game,gems,matchSeed){
   function botGoal(u,enemy){
     if(units[u.lootRival]?.hp)return units[u.lootRival];
     const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
-    const things=game.items.filter(b=>b.alive&&safe(b)&&(b.kind!=="refill"||u.volleys<startingVolleys)&&b.kind!=="bomb");
+    const things=game.items.filter(b=>b.alive&&safe(b)&&b.kind!=="refill"&&b.kind!=="bomb");
     const weak=u.members.length<u.peak*.3||u.members.filter(s=>s.hp<s.maxHp*.3).length>u.members.length/2;
     u.flee=false;
     if(!safe(u))return {x:0,z:0};
@@ -144,6 +144,16 @@ export function setupField(game,gems,matchSeed){
       if(leader)return leader;
     }
     if(u.target?.box&&u.target.alive&&safe(u.target))return u.target;
+    if(cfg&&u.volleys===0){
+      const range2=((cfg.detection??12)*10)**2;
+      const nearby=b=>dist(u,b)<=range2;
+      if(pickup&&nearby(pickup))return pickup;
+      if(enemy&&nearby(enemy))return enemy;
+      const priority=nearest(u,[...things.filter(b=>b.box),...game.drops,...game.coins].filter(nearby));
+      if(priority)return priority;
+      const refill=nearest(u,game.items.filter(b=>b.kind==="refill"&&b.alive&&safe(b)&&nearby(b)));
+      if(refill)return refill;
+    }
     return nearest(u,[...things.filter(b=>b.box),...game.drops])||enemy;
   }
   function spill(s,u){
@@ -178,7 +188,7 @@ export function setupField(game,gems,matchSeed){
       const origin={x:u.x/10,z:u.z/10};
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
         .flatMap(v=>v.members.map(s=>({key:s.id,x:s.x/10,z:s.z/10})));
-      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg);
+      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg,random);
       if(aim){
         const shot=[t,u.i,Math.round(aim.x*10),Math.round(aim.z*10),2];
         botShots.add(shot);moves.push(shot);

@@ -1,4 +1,4 @@
-import {startingVolleys} from "./arrow-projectile.js?v=595ac103e452";
+import {enemyVolleys,startingVolleys} from "./arrow-projectile.js?v=8c80aa115e3b";
 import {triggerBomb} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
 import {Vector3} from "./vendor/three.module.js";
@@ -72,9 +72,9 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
           },SOLDIER_STEP))continue;
           burst(b,"bomb");
         }else if(kind==="refill"){
-          const collector=soldiers.find(s=>s.userData.alive&&s.owner.volleys<startingVolleys&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
+          const collector=soldiers.find(s=>s.userData.alive&&s.owner.volleys<(s.owner.bot?enemyVolleys:startingVolleys)&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
           if(!collector)continue;
-          collector.owner.volleys=Math.min(startingVolleys,collector.owner.volleys+cfg.refillAmount);
+          collector.owner.volleys=Math.min(collector.owner.bot?enemyVolleys:startingVolleys,collector.owner.volleys+cfg.refillAmount);
         }else if(kind==="health"||kind==="shield"){
           const collect=kind==="health"?collectHealth:collectShield;
           if(!collect(model,soldiers,cfg,a=>{a.record[kind+"At"]=tick}))continue;

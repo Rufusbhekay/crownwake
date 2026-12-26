@@ -1,8 +1,8 @@
-import {startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=595ac103e452";
+import {enemyVolleys,startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=8c80aa115e3b";
 import {bombDefaults} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=6943c903ce08";
-import {setupField} from "./match-field.js?v=39efff8ccb8d";
+import {setupField} from "./match-field.js?v=7c4eeb50115e";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
@@ -17,7 +17,7 @@ export function campaignMatch(players,seed,settings={},ai=0){
     const stats=heroValues(roster,id);
     const angle=i*2*Math.PI/seats.length;
     const x=seats.length>2?Math.round(340*Math.cos(angle)):i?120:-120,z=seats.length>2?Math.round(340*Math.sin(angle)):0,count=Math.max(1,stats.chSoldierCount);
-    return {id,i,volleys:startingVolleys,stats,x,z,home:{x,z},bot:i>=players.length,max:stats.chHealth*count,count,
+    return {id,i,volleys:i>=players.length?enemyVolleys:startingVolleys,stats,x,z,home:{x,z},bot:i>=players.length,max:stats.chHealth*count,count,
       speed:2.65*stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
       color:stats.chHorde1Color,respawn:0,kills:0};
   });

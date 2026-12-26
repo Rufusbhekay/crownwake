@@ -299,5 +299,22 @@ test("multiplayer bots spend their own volleys and replay identically",()=>{
   const counts=run();
   assert.deepEqual(counts,run());
   assert.equal(counts[0],10);
-  assert.ok(counts.slice(1).some(n=>n<10));
+  assert.ok(counts.slice(1).every(n=>n<=3));
+  assert.ok(counts.slice(1).some(n=>n<3));
+});
+
+test("empty bots prefer health and cap oversized arrow refills at three",()=>{
+  for(const injured of [true,false]){
+    const g=campaignMatch([1],3,{detection:12,refillCount:1,refillAmount:8,healthCount:1},1),u=g.units[1];
+    u.volleys=0;
+    for(const b of g.items)Object.assign(b,{alive:b.kind==="refill"||injured,x:u.x+(b.kind==="health"?-95:95),z:u.z});
+    if(injured){
+      u.members.forEach(s=>s.hp-=12);
+      u.hp-=12*u.members.length;
+    }
+    g.advance(1,[]);
+    assert.equal(u.target?.kind,injured?"health":"refill");
+    g.advance(15,[]);
+    assert.equal(u.volleys,injured?0:3);
+  }
 });

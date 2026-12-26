@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
-import {campaignMatch} from "./campaign-match.js?v=f3093c1dca7c";
+import {campaignMatch} from "./campaign-match.js?v=898b620d797d";
 import {heroKey} from "./horde-roster.js?v=fd6753a0843f";
-import {arrowSizeFactor,visibleArrowPoint} from "./arrow-view.js?v=a0e34e300ab7";
+import {arrowSizeFactor,visibleArrowPoint} from "./arrow-view.js?v=0b7178f83865";
 import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
 
 // Standalone, command-free match. No profile, wallet, relay or live battle objects.

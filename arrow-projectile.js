@@ -105,13 +105,3 @@ export function planEnemyVolley(state,now,origin,foes,range,cell,size=arrowDefau
   }
   return best;
 }
-
-// Stable burial depth for ground impacts, independent of camera and frame rate.
-export function burialFraction({from,to,id=0}){
-  let hash=id|0;
-  for(const n of [from.x,from.z,to.x,to.z]){
-    hash=Math.imul(hash^Math.round(n*1000),0x45d9f3b);
-    hash^=hash>>>16;
-  }
-  return (hash>>>0)/4294967296 < .8 ? 1 : .5;
-}

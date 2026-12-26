@@ -89,7 +89,7 @@ test("long shots gain height in every direction while retaining the editor arc a
   }
 });
 
-import {recordEnemyVolley,planEnemyVolley,burialFraction} from "../arrow-projectile.js";
+import {recordEnemyVolley,planEnemyVolley} from "../arrow-projectile.js";
 test("EN holds fire inside the grid and outside detection, prefers groups and respects cooldown",()=>{
   const state={volleys:5},origin={x:0,z:0};
   const plan=(t,xs)=>planEnemyVolley(state,t,origin,xs.map(x=>({x,z:.8})),12,1.8,6);
@@ -103,12 +103,14 @@ test("EN holds fire inside the grid and outside detection, prefers groups and re
   state.volleys=0;
   assert.equal(plan(20,group),null);
 });
-test("ground hits bury 80% of heads fully and the rest halfway, repeatably",()=>{
-  const depths=Array.from({length:10000},(_,id)=>burialFraction({id,from:{x:1,z:2},to:{x:8,z:9}}));
-  assert.ok(depths.every(x=>x===1||x===.5));
-  const full=depths.filter(x=>x===1).length;
-  assert.ok(full>7800&&full<8200);
-  assert.equal(depths[3],burialFraction({id:3,from:{x:1,z:2},to:{x:8,z:9}}));
+import {setArrowBuried} from "../arrow-view.js";
+test("ground impacts conceal the entire head and replay restores it in flight",()=>{
+  const head={visible:true};
+  const arrow={getObjectByName:name=>name==="Arrow_Head_Pivot"?head:null};
+  setArrowBuried(arrow,true);
+  assert.equal(head.visible,false);
+  setArrowBuried(arrow,false);
+  assert.equal(head.visible,true);
 });
 
 test("EN fires immediately once per opposing horde at safe range",()=>{

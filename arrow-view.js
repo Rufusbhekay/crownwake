@@ -1,4 +1,4 @@
-import {arrowPoint,arrowDefaults} from "./arrow-projectile.js?v=17d0b3232d7b";
+import {arrowPoint,arrowDefaults} from "./arrow-projectile.js?v=55097c3c37df";
 import {Vector3} from "./vendor/three.module.js";
 
 const up=new Vector3(),back=new Vector3(),right=new Vector3(),ray=new Vector3(),delta=new Vector3();
@@ -127,4 +127,11 @@ export function arrowSizeFactor(position,focus,camera){
   const reference=ray.subVectors(camera.position,focus).dot(back);
   const depth=ray.subVectors(camera.position,position).dot(back);
   return reference>camera.near?Math.max(camera.near,depth)/reference:1;
+}
+
+// The head pivot is where the metal meets the shaft. Hide the buried
+// metal so its wide corners cannot poke through during a shallow wobble.
+export function setArrowBuried(mesh,buried){
+  const head=mesh.getObjectByName("Arrow_Head_Pivot");
+  if(head)head.visible=!buried;
 }

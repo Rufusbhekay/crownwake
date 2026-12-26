@@ -1,13 +1,13 @@
-import {homeBattle} from "./home-battle.js?v=b2e59f9e0da3";
+import {homeBattle} from "./home-battle.js?v=951d241bd19a";
 import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
-import {planVolley} from "./arrow-volley.js?v=f2bb579e0e09";
+import {planVolley} from "./arrow-volley.js?v=c2b625a7be19";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8274726027ae";
-import {enemyVolleys,recordEnemyVolley,planEnemyVolley,burialFraction,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=17d0b3232d7b";
-import {visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=a0e34e300ab7";
+import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=55097c3c37df";
+import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=0b7178f83865";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=f3093c1dca7c";
+import {campaignMatch} from "./campaign-match.js?v=898b620d797d";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -341,10 +341,8 @@ function sizeArrow(mesh){
       band.material.color.setHex(tint);
       band.material.metalness=b[key+"Metalness"];
     }
-    // Measure from the centred model origin to the resized tip.
     const model=mesh.children[0];
-    mesh.userData.headLength=model.scale.y*.20888181*head.scale.y;
-    mesh.userData.tipY=model.position.y+model.scale.y*head.position.y+mesh.userData.headLength;
+    mesh.userData.headBaseY=model.position.y+model.scale.y*head.position.y;
   }
   const rows=mesh.getObjectByName("Arrow_Feathers")?.children??[];
   for(const [i,row] of rows.entries()){
@@ -2257,9 +2255,8 @@ function faceArrowTail(mesh){
   arrowSight.crossVectors(arrowDisplay,arrowView);
   mesh.quaternion.setFromRotationMatrix(arrowFrame.makeBasis(arrowSight,arrowDisplay,arrowView));
   if(impact){
-    // Pin the chosen section of the displayed head to the floor through wobble and zoom.
-    const depth=impact.burial*(mesh.userData.headLength??.21);
-    mesh.position.copy(pivot).addScaledVector(arrowDisplay,(depth-(mesh.userData.tipY??arrowBaseLength/2))*mesh.scale.y);
+    const base=mesh.userData.headBaseY??(arrowBaseLength/2-.21);
+    mesh.position.copy(pivot).addScaledVector(arrowDisplay,-base*mesh.scale.y);
   }
 }
 function embedArrow(mesh,shot){
@@ -2274,7 +2271,8 @@ function embedArrow(mesh,shot){
 
   const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
   if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
-  mesh.userData.impact={burial:burialFraction(shot),rest:dir,side:side.normalize(),contact,variation:Math.sin(point.x*41+point.z*73)};
+  setArrowBuried(mesh,true);
+  mesh.userData.impact={rest:dir,side:side.normalize(),contact,variation:Math.sin(point.x*41+point.z*73)};
   mesh.userData.shaftAxis=dir.clone();
   poseImpact(mesh,0);
 }
@@ -4369,7 +4367,7 @@ function campaignFrame(dt){
       poseImpact(mesh,(clock-shot.expires)/10+embeddedSeconds);
       continue;
     }
-    if(mesh.userData.landingShot){delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
+    if(mesh.userData.landingShot){setArrowBuried(mesh,false);delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
     const point=visibleArrowPoint(shot,Math.max(0,(clock-shot.born)/10),camera,GROUND_Y);
     placeFlyingArrow(mesh,point);
   }

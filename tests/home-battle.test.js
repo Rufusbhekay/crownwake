@@ -1,29 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {homeMatch,advanceHome} from "../home-battle.js";
+import {openingPositions,homeWaypoint} from "../home-battle.js";
 
-test("Home stages two small bot hordes, two boxes and a rotating pickup without modifying level settings",()=>{
-  const settings=Object.freeze({squareCount:15,bombCount:12,chSoldierCount:30});
-  for(const [roll,kind] of [[.1,"health"],[.4,"speed"],[.9,"invincible"]]){
-    const g=homeMatch(settings,()=>roll);
-    assert.equal(g.units.length,2);
-    assert.ok(g.units.every(u=>u.bot&&u.members.length<=9&&u.volleys===1));
-    assert.deepEqual(g.items.map(b=>b.kind),["box","box",kind]);
-    assert.ok(g.items.every(b=>b.alive));
-  }
+test("Home stages a first encounter while preserving the saved Campaign wave",()=>{
+  const wave=Object.freeze([{x:30,z:30},{x:-30,z:30},{x:15,z:45}]);
+  const focus={x:2,z:-3},right={x:.8,z:-.6};
+  const [left,rightSide,other]=openingPositions(wave,focus,right,14);
+  assert.equal(other,wave[2]);
+  assert.equal(wave[0].x,30);
+  const distance=Math.hypot(left.x-rightSide.x,left.z-rightSide.z);
+  assert.ok(distance<14&&distance>5.4);
+  assert.ok(Math.abs((left.x+rightSide.x)/2-focus.x)<1e-6);
 });
 
-test("Home bots fire, loot and admit one reinforcement without reviving eliminated hordes",()=>{
-  const g=homeMatch({},()=>.4);
-  let shot=false,looted=false;
-  const boxes=g.items.filter(b=>b.box);
-  for(let t=1;t<=270;t++){
-    advanceHome(g,t);
-    shot||=g.arrows.length>0;
-    looted||=boxes.some(b=>!b.alive);
+test("Menu waypoints lead idle hordes back near the fixed camera",()=>{
+  const focus={x:-4,z:2};
+  for(let i=0;i<100;i++){
+    const destination=homeWaypoint(focus,()=>i/100);
+    assert.ok(Math.hypot(destination.x-focus.x,destination.z-focus.z)<=6);
   }
-  assert.ok(shot&&looted);
-  assert.equal(g.reserve?.generation,1);
-  assert.ok(g.units.every(u=>u.bot&&u.generation===1));
-  assert.ok(g.units.slice(0,2).some(u=>!u.hp));
 });

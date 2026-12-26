@@ -1,4 +1,4 @@
-import {homeBattle} from "./home-battle.js?v=951d241bd19a";
+import {openingPositions,homeWaypoint} from "./home-battle.js?v=1dc9cc9d45c0";
 import {createArrowTrails} from "./arrow-trail.js?v=0d77b1012480";
 import {planVolley} from "./arrow-volley.js?v=c2b625a7be19";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
@@ -106,6 +106,7 @@ const hoverable = [];
 const flags = [];
 let rngState = 0xC0FFEE;
 function rand() { rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0; return rngState / 4294967296; }
+let homePreview=null;
 let campaign = makeCampaign(), mode = "title", activeEncounter = null;
 const HORDE_COLORS=[0x22262b,0xf07822,0xc34b48,0x8a4aaf,0x95603a,0x4873bc,0x40934c];
 let CH_ROAM_RADIUS=2.6,EN_ROAM_RADIUS=2.6,CH_ATTACK_RADIUS=4,EN_DETECTION_RADIUS=12;
@@ -373,11 +374,11 @@ const sounds = {
   death: Object.assign(new Audio("./assets/commander_death.mp3"), { volume: .34 })
 };
 function playSound(name) {
-  if (!audioOn || !sounds[name]) return;
+  if (homePreview || !audioOn || !sounds[name]) return;
   const a = sounds[name].cloneNode(); a.volume = sounds[name].volume; a.play().catch(()=>{});
 }
 function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
-  if (!audioOn) return;
+  if (homePreview || !audioOn) return;
   const ctx = synthTone.ctx ??= new (window.AudioContext||window.webkitAudioContext)();
   const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,ctx.currentTime);
   g.gain.setValueAtTime(volume,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
@@ -493,7 +494,7 @@ function updateActorHealthWidgets(dt){
 const importedModelUrls=[],importedModels=new Map(),placedModels=[];
 let hoveredLoot=null,hoveredEnemy=null;
 let lootModelsReady=false,missingPlacements=0;
-const spawnStates=[
+let spawnStates=[
   {key:REFILL_KEY,setting:"refillCount",delay:"refill"},
   {key:SQUARE_KEY,setting:"squareCount"},
   {key:TALL_KEY,setting:"tallCount"},
@@ -1120,6 +1121,7 @@ function updateHordeRings(anchor,center,visible=true){
   if(anchor.evadeRing){anchor.evadeRing.visible=visible&&showRings&&ringVisibility.showEvadeRing;anchor.evadeRing.position.set(center.x,GROUND_Y+.027,center.z)}
 }
 function playerCenter(){
+  if(homePreview)return gameplayCameraFocus.clone();
   return mainBodyCenter(followers.filter(unit=>unit.userData.alive),ensureCompanyAnchor(0).position);
 }
 
@@ -1140,7 +1142,8 @@ function offscreenWaveSpawn(baseAngle,avoid=[]){
   return chooseHordeSpawn({center,bounds,baseAngle,avoid,minimumDistance,minGap,isVisible:waveSpawnIsVisible});
 }
 function spawnPendingHordes(initial=[]){
-  pendingHordes=Math.max(0,hordeCount-enemyHordes.length);
+  const count=homePreview?Math.max(2,hordeCount):hordeCount;
+  pendingHordes=Math.max(0,count-enemyHordes.length);
   if(!pendingHordes||activeEncounter.done||totalTime<hordeRetryAt)return;
   const positions=enemyHordes.map(horde=>hordeCenter(horde.soldiers.filter(soldier=>soldier.userData.alive),horde.position));
   while(pendingHordes>0){
@@ -1387,13 +1390,22 @@ function resetPlayerArmyAfterDefeat(center=STARTING_POSITION){
   updateStats();
 }
 
+function removeEnemyUnit(unit){
+  battle.remove(unit);
+  if(!homePreview)return;
+  // Home can run indefinitely. Only release the preview unit's own resources.
+  clearSoldierFeedback(unit);
+  for(const {material} of unit.userData.damageMaterials??[])material.dispose();
+  unit.userData.healthWidget?.traverse(child=>child.material?.dispose());
+  unit.userData.collisionDebug?.dispose();
+}
 function clearEnemyHordes(){
   for(const shot of embeddedArrows)battle.remove(shot.mesh);
   embeddedArrows.length=0;
   for(const shot of arrowProjectiles)battle.remove(shot.mesh);
   arrowProjectiles.length=0;
   for(const horde of enemyHordes)removeHordeRings(horde);
-  enemyUnits.forEach(unit=>battle.remove(unit));
+  enemyUnits.forEach(removeEnemyUnit);
   enemyHordes=[];enemyUnits=[];
   for(const soldier of followers)resetDuel(soldier);
 }
@@ -1403,12 +1415,12 @@ function resolveBattle(){
     const horde=enemyHordes[index];
     if(horde.soldiers.some(soldier=>soldier.userData.alive))continue;
     removeHordeRings(horde);
-    for(const soldier of horde.soldiers)battle.remove(soldier);
+    for(const soldier of horde.soldiers)removeEnemyUnit(soldier);
     enemyUnits=enemyUnits.filter(soldier=>!horde.soldiers.includes(soldier));
     enemyHordes.splice(index,1);
     pendingHordes++;
   }
-  if(activeEncounter.done||emptyArmyByChoice||followers.some(unit=>unit.userData.alive))return;
+  if(homePreview||activeEncounter.done||emptyArmyByChoice||followers.some(unit=>unit.userData.alive))return;
   const defeatedEncounter=activeEncounter;
   defeatedEncounter.done=true;clearTacticalSelection();
   setTimeout(()=>{
@@ -1827,6 +1839,10 @@ function updateBattle(dt){
       if(horde.roamTimer<=0){
         const angle=rand()*Math.PI*2,distance=enRoamDistanceMin+rand()*(enRoamDistance-enRoamDistanceMin);
         const destination=new THREE.Vector3(horde.position.x+Math.sin(angle)*distance,GROUND_Y,horde.position.z+Math.cos(angle)*distance);
+        if(homePreview&&!waveSpawnIsVisible(horde.position)){
+          const point=homeWaypoint(gameplayCameraFocus,rand);
+          destination.set(point.x,GROUND_Y,point.z);
+        }
         beginTravel(clampBattlefield(destination,roamBounds,EN_ROAM_RADIUS));
       }
     }
@@ -2727,6 +2743,7 @@ async function builtinInstance(url,shareCoin=false){
   return instance;
 }
 async function createPlacedModel(modelKey,point,drop=false){
+  const preview=homePreview;
   let result;
   const builtin=builtinModels.get(modelKey);
   if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
@@ -2735,6 +2752,7 @@ async function createPlacedModel(modelKey,point,drop=false){
     if(!model)throw new Error("The imported model is no longer in the library.");
     result=await gltfLoader.parseAsync(await model.file.arrayBuffer(),"");
   }else throw new Error("Model not found.");
+  if(preview!==homePreview)throw new DOMException("Preview ended","AbortError");
   const content=result.scene,group=new THREE.Group();
   if(modelKey===HEALTH_KEY||modelKey===SHIELD_KEY||modelKey===INVINCIBLE_KEY){
     const side=modelKey===HEALTH_KEY?"health":modelKey===SHIELD_KEY?"shield":"invincible";
@@ -2858,6 +2876,7 @@ async function resolveCustomModels(records){
   }
 }
 function savePlacedModels(){
+  if(homePreview)return;
   // Pickup and destruction events in a public game must not edit a private draft.
   if((release.version||source==="published") && mode!=="editor")return;
   if(!lootModelsReady||missingPlacements)return;
@@ -2865,6 +2884,7 @@ function savePlacedModels(){
   catch{$("model-import-status").textContent="The model was placed, but its position could not be saved."}
 }
 async function restorePlacedModels(){
+  const preview=homePreview;
   let records;try{records=localLevel.models?JSON.parse(localLevel.models):(bundledLevel?.models??[])}catch{return}
   if(!Array.isArray(records))return;
   for(const record of records){
@@ -2872,6 +2892,7 @@ async function restorePlacedModels(){
     if(Number.isFinite(record.hp)&&record.hp<=0)continue;
     try{
       await resolveCustomModels([record]);
+      if(preview!==homePreview)return;
       const model=await createPlacedModel(record.key,record);
       if(record.adjustment){model.userData.adjustment=readAdjustment(record.adjustment);applyBlueprintSettings(model)}
       if(mode!=="title"&&(model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup))queueLootIndicator(model);
@@ -2880,7 +2901,7 @@ async function restorePlacedModels(){
         model.userData.hp=Math.min(model.userData.maxHp,record.hp/previousMax*model.userData.maxHp);
         const widget=model.userData.healthWidget;widget.userData.current=model.userData.hp;widget.userData.lagHealth=model.userData.hp;widget.visible=widget.userData.alwaysVisible||model.userData.hp<model.userData.maxHp;
       }
-    }catch(error){missingPlacements++;console.warn("Could not restore placed model",error)}
+    }catch(error){if(preview!==homePreview)return;if(!preview)missingPlacements++;console.warn("Could not restore placed model",error)}
   }
 }
 canvas.addEventListener("dragover",event=>{if(mode==="editor"){event.preventDefault();event.dataTransfer.dropEffect="copy"}});
@@ -4241,7 +4262,62 @@ function updateClock(dt){
   $("end-home").focus();
 }
 function resetRunProgress(){coinsCollected=0;chKills=0;updateStats()}
-let stage,backdrop;
+let stage;
+async function stageHomeItems(preview,right){
+  await restorePlacedModels();
+  if(preview!==homePreview)return;
+  // Campaign replenishes items offscreen. Start with one box and one
+  // pickup in frame, counting both towards the configured level totals.
+  const available=spawnStates.filter(({key,setting})=>
+    placedModels.filter(m=>spawnCategory(m.userData)===key).length<blueprints[setting]);
+  const pick=keys=>{
+    const options=available.filter(s=>keys.includes(s.key));
+    return options[Math.floor(rand()*options.length)]?.key;
+  };
+  const box=pick([SQUARE_KEY,TALL_KEY,CRATE_KEY]);
+  const pickup=pick([HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY,REFILL_KEY]);
+  const down=new THREE.Vector3(-right.z,0,right.x);
+  for(const [key,x,z] of [[box,4,8],[pickup,-4,-8]]){
+    if(!key||preview!==homePreview)continue;
+    const point=gameplayCameraFocus.clone().addScaledVector(right,x).addScaledVector(down,z).setY(GROUND_Y);
+    if(!insideMap(point,campaignBounds(ITEM_MARGIN))||!hasSpawnClearance(point,key,8))continue;
+    try{
+      const model=await createPlacedModel(key,point);
+      model.userData.ambientSpawn=model.userData.automaticLoot=true;
+    }catch(error){if(preview===homePreview)console.warn("Could not place preview item",error)}
+  }
+}
+function beginHomePreview(){
+  // Park the untouched level so pressing Play is synchronous, even during
+  // a volley or while a preview pickup is still loading.
+  homePreview={followers,enemyUnits,enemyHordes,activeEncounter,spawnStates,
+    pendingHordes,waveNumber,hordeRetryAt,rngState,models:placedModels.splice(0)};
+  for(const obj of [...followers,...enemyUnits,...homePreview.models])battle.remove(obj);
+  followers=[];enemyUnits=[];enemyHordes=[];
+  rngState=(Math.random()*4294967296)>>>0;
+  spawnStates=spawnStates.map(s=>({...s,queue:[]}));
+  obstacleRevision++;
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  const positions=homePreview.enemyHordes.map(h=>h.position);
+  spawnWave(openingPositions(positions,gameplayCameraFocus,right,EN_DETECTION_RADIUS));
+  stageHomeItems(homePreview,right);
+}
+function endHomePreview(){
+  if(!homePreview)return;
+  for(const model of [...placedModels])removePickup(model);
+  clearEnemyHordes();
+  updateParticles(Infinity);
+  lungeTrails.dispose();
+  ({followers,enemyUnits,enemyHordes,activeEncounter,spawnStates,
+    pendingHordes,waveNumber,hordeRetryAt,rngState}=homePreview);
+  placedModels.push(...homePreview.models);
+  for(const obj of [...followers,...enemyUnits,...placedModels])battle.add(obj);
+  homePreview=null;
+  obstacleRevision++;
+  totalTime=0;shake=0;bombShakeStarted=null;
+  acc=0;last=performance.now();
+}
+
 
 function openIslandPreview(){
   try {
@@ -4260,6 +4336,7 @@ function openIslandPreview(){
 let coop=null;
 const matchKeys={refill:REFILL_KEY,box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
 function startMultiplayer(session){
+  endHomePreview();
   const settings=bundledLevel?.settings??defaultEditorSettings;
   applyEditorSettings(settings);
   bindHero(settings,session.players[session.me]);
@@ -4493,7 +4570,7 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
-  backdrop?.dispose();backdrop=null;
+  endHomePreview();
   stage?.dispose();stage=null;
   if(!multiplayer&&activeHeroId!==progress.choice){
     bindHero(savedEditorSettings);
@@ -4538,6 +4615,7 @@ function hasActiveDuels(){
 
 
 function queueLootIndicator(model){
+  if(homePreview)return;
   if(lootIndicators.has(model)||model.userData.lootIndicatorShown)return;
   model.userData.lootIndicatorShown=true;
   const element=document.createElement("span");element.className="loot-indicator";
@@ -4827,30 +4905,26 @@ let frames=0,fps=0,fpsAt=performance.now(),acc=0,last=performance.now();const ST
 function loop(now){
   const inMenu=mode==="title"&&!document.hidden;
   if(inMenu&&$("title-screen").dataset.view!=="home"&&!stage&&!$("menu-stage").hidden)openIslandPreview();
-  if(inMenu&&$("title-screen").dataset.view==="home"&&!$("menu-panel").open){
-    try{
-      if(!backdrop){
-        const arrow=arrowTemplate.clone(true);sizeArrow(arrow);
-        backdrop=homeBattle({renderer,camera,zoom:cameraZoom,grid:gridGroundMaterial,tileSize:TILE_SIZE,skyLight,sun,
-          settings:{...savedEditorSettings,...blueprints},arrow,load:kind=>builtinTemplate(builtinModels.get(matchKeys[kind]).url)});
-      }
-      backdrop.render(now);
-    }catch(error){
-      console.warn("Home battle unavailable",error);
-      backdrop?.dispose();backdrop={render(){},dispose(){}};
-    }
+  const preview=inMenu&&$("title-screen").dataset.view==="home"&&!$("menu-panel").open&&lootModelsReady;
+  if(document.hidden||(mode==="title"&&!preview)||mode==="end"){last=now;requestAnimationFrame(loop);return}
+  if(preview){
+    // Limit rendering on Home, keeping Campaign's fixed physics step.
+    if(now-last<1000/(touchDisplay.matches?20:30)-.6){requestAnimationFrame(loop);return}
+    if(!homePreview)beginHomePreview();
   }
-  if(document.hidden||mode==="title"||mode==="end"){last=now;requestAnimationFrame(loop);return}
   refreshEffectPreview(now/1000);
   const profile=mode==="editor"&&editorSimulation&&!document.hidden;
   const frameStart=profile?performance.now():0,frameMs=now-last;
-  requestAnimationFrame(loop);let frame=Math.min(.05,frameMs/1000);last=now;acc+=frame;if(mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag))totalTime+=frame;
+  requestAnimationFrame(loop);
+  const simulating=mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag)||(preview&&!reducedMotion);
+  const frame=Math.min(.05,frameMs/1000);last=now;acc+=frame;
+  if(simulating)totalTime+=frame;
   if(mode==="playing"&&!coop)updateClock(Math.max(0,frameMs)/1000);
   const gp0=navigator.getGamepads?.()[0], padDown=!!gp0?.buttons?.[0]?.pressed;
   if(!coop&&padDown&&!padPrev.has(0)&&mode!=="editor"){mode==="map"?closeMap():mode==="playing"&&openMap()} padDown?padPrev.add(0):padPrev.delete(0);
   const simulationStart=profile?performance.now():0;
   if(coop){acc=0;campaignFrame(frame)}
-  while(acc>=STEP){if(mode==="playing"||(mode==="editor"&&editorSimulation&&!editorDrag))updateBattle(STEP*tacticalCommandScale(selectedCompanyId!==null));acc-=STEP}
+  while(acc>=STEP){if(simulating)updateBattle(STEP*tacticalCommandScale(selectedCompanyId!==null));acc-=STEP}
   const simulationMs=profile?performance.now()-simulationStart:0;
   const mapMode=mode==="map";
   let focus,desired;
@@ -4858,7 +4932,7 @@ function loop(now){
     focus=new THREE.Vector3(0,0,-1);desired=new THREE.Vector3(10,31,26);
   }else if(mode==="editor"){
     focus=editorCamera.focus;desired=camera.position.clone();
-  }else if(mode==="paused"){
+  }else if(mode==="paused"||preview){
     focus=gameplayCameraFocus;desired=camera.position.clone();
   }else{
     const focusEase=1-Math.pow(.006,frame);
@@ -4871,6 +4945,7 @@ function loop(now){
   }
   camera.position.lerp(desired,1-Math.pow(.001,frame));const look=focus.clone();look.y=mapMode?0:.4;camera.lookAt(look);
   if(!mapMode){sun.position.set(focus.x-64,144,focus.z+56);sun.target.position.set(focus.x,0,focus.z);fitVisibleSoldierShadows()}
+  if(preview){shake=0;bombShakeStarted=null}
   if(shake>0&&mode!=="paused"){camera.position.x+=(rand()-.5)*shake;camera.position.y+=(rand()-.5)*shake;shake*=.83}
   if(bombShakeStarted!==null){
     const offset=mode==="playing"&&!reducedMotion&&bombShakeOffset(totalTime-bombShakeStarted,blueprints.bombShake,Math.min(viewWidth,viewHeight));
@@ -4915,14 +4990,14 @@ function loop(now){
   camera.updateMatrixWorld();
   const chTrail=trailOptions("ch"),enTrail=trailOptions("en");
   const trailSample=updateTrailPreview(frame);
-  lungeTrails.update([...followers,...enemyUnits,...(trailSample?[trailSample]:[])],camera,frame,{enabled:mode==="playing"||(mode==="editor"&&(editorSimulation||trailSample)&&!editorDrag),reducedMotion,
+  lungeTrails.update([...followers,...enemyUnits,...(trailSample?[trailSample]:[])],camera,frame,{enabled:simulating||(mode==="editor"&&trailSample&&!editorDrag),reducedMotion,
     settingsFor:actor=>usesPlayerVisuals(actor)?chTrail:enTrail,
     gradientStart:actor=>bodyGradientUniforms[usesPlayerVisuals(actor)?"ch":"en"].value,isLunging:actor=>actor===trailSample||actor.userData.netLunge||actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive),
     isBoosted:actor=>actor===trailSample||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
   const renderStart=profile?performance.now():0;
   renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   const renderMs=profile?performance.now()-renderStart:0;
-  updateHordeOverhead();
+  if(!preview)updateHordeOverhead();
   if(profile&&frameMs>=40){
     const frameData={previousFrame,loadingModels,completedModels,coins:placedModels.filter(m=>m.userData.coinPickup).length,frameMs:+frameMs.toFixed(1),simulationMs:+simulationMs.toFixed(1),
       renderSubmitMs:+renderMs.toFixed(1),cpuFrameMs:+(performance.now()-frameStart).toFixed(1),

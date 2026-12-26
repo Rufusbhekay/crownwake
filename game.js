@@ -3682,6 +3682,12 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     ["Default",floorDefaults[key]],["Sage",0x74806e],["Moss",0x767b60],
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
   ];
+  if(key==="floorColor")palette.push(
+    ["Brick red",0x916e6a],["Burnt orange",0x92715d],
+    ["Antique gold",0x887b58],["Sand",0x897c6a],
+    ["Dusty rose",0x896e79],["Heather purple",0x80718c],
+    ["Smoky indigo",0x73758c],["Storm blue",0x647d8b]
+  );
   for(const [name,base] of palette){
     const color=key==="gridColor"&&name!=="Default"?new THREE.Color(base).multiplyScalar(.46).getHex():base;
     const button=document.createElement("button");

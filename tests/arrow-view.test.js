@@ -165,3 +165,20 @@ test("staggered shooters at threefold depth differences share the same projected
     }
   }
 });
+test("close upward shots crest gently and land on schedule",()=>{
+  for(const zoom of [.35,1,1.5])for(const range of [2,4,6])for(const side of [-2,0,2]){
+    const {camera,shot}=scene(zoom,side,-range,6.5);
+    const end=screenY(shot.to,camera),rise=end-screenY(shot.from,camera);
+    let peak=-Infinity,previous=0;
+    for(let i=0;i<=100;i++){
+      const p=visibleArrowPoint(shot,shot.delay+shot.duration*i/100,camera);
+      const progress=new Vector3().copy(p).sub(shot.from).dot(forward)/-range;
+      assert.ok(progress>=previous-1e-8);
+      previous=progress;
+      peak=Math.max(peak,screenY(p,camera));
+      if(i===50)assert.ok(p.y>shot.from.y);
+      if(i===100)assert.ok(new Vector3().copy(p).distanceTo(shot.to)<1e-8);
+    }
+    assert.ok(peak-end<rise*.3,JSON.stringify({zoom,range,side,ratio:(peak-end)/rise}));
+  }
+});

@@ -49,6 +49,27 @@ export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   const travel=delta.dot(back);
   delta.addScaledVector(ray,-travel/depth);
   const drop=-delta.dot(up),lift=up.y-back.y*ray.dot(up)/depth;
+  // Short upward volleys need a lower crest. Advance along the ground
+  // smoothly through the apex instead of racing over a tall, narrow peak.
+  const range=Math.hypot(p.dx,p.dz);
+  if(drop<0&&lift>0&&range<10&&arc>0){
+    const weight=Math.min(1,(10-range)/3,-drop/Math.hypot(drop,delta.dot(right))/.45);
+    const blend=weight*weight*(3-2*weight);
+    const height=arc-blend*Math.max(0,arc-.28*range);
+    if(height===arc)return p;
+    const t=Math.max(0,Math.min(1,(elapsed-shot.delay)/shot.duration));
+    const curve=shot.arrowCurve??arrowDefaults.arrowCurve;
+    const strength=(shot.arrowStrength??arrowDefaults.arrowStrength)/100;
+    const eased=curve===0?t:curve===3?t*t*(3-2*t):t*(2-t);
+    const original=Math.abs(p.dx)>Math.abs(p.dz)?(p.x-from.x)/p.dx:(p.z-from.z)/p.dz;
+    const smoothing=blend*Math.min(1,(arc-height)/height);
+    const u=original+smoothing*(t+strength*(eased-t)-original);
+    p.x=from.x+p.dx*u;
+    p.z=from.z+p.dz*u;
+    p.y=from.y+offset+(to.y-from.y)*u+4*height*u*(1-u);
+    p.dy=to.y-from.y+4*height*(1-2*u);
+    return p;
+  }
   if(drop<=0||lift<=0)return p;
   // Blend in the limit for oblique shots, leaving sideways volleys unaffected.
   const ratio=drop/Math.hypot(drop,delta.dot(right));

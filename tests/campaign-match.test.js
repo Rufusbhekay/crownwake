@@ -319,3 +319,26 @@ test("empty bots prefer health and cap oversized arrow refills at one",()=>{
     assert.equal(u.volleys,injured?0:1);
   }
 });
+
+test("four waves use one charge and keep the original target on both clients",()=>{
+  const cfg={chSoldierCount:2,arrowWaves:4,arrowWaveDelay:1,arrowDamage:150,arrowSpread:0,arrowStagger:0,arrowSpeed:4};
+  const games=[campaignMatch([1,1],123,cfg),campaignMatch([1,1],123,cfg)];
+  const orders=[[1,0,-220,270,2],[3,0,-90,20,4]];
+  for(const game of games){
+    const ammo=game.units[0].volleys;
+    game.advance(10,orders);
+    assert.equal(game.arrows.length,2);
+    game.advance(32,orders);
+    assert.deepEqual(game.arrows.map(a=>a.born),[1,1,11,11,21,21,31,31]);
+    assert.ok(game.arrows.every(a=>a.damage===150&&a.to.x===-22&&a.to.z===27));
+    assert.equal(game.units[0].volleys,ammo-1);
+  }
+  assert.deepEqual(games[0].arrows,games[1].arrows);
+});
+
+test("leaving a match cancels remaining waves without removing arrows already in flight",()=>{
+  const game=campaignMatch([1,1],123,{chSoldierCount:2,arrowWaves:4,arrowWaveDelay:.5,arrowSpeed:4});
+  game.advance(17,[[1,0,-220,270,2],[3,0,null,null]]);
+  assert.equal(game.arrows.length,2);
+  assert.ok(game.arrows.every(a=>a.born===1));
+});

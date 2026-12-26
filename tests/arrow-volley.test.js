@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {planVolley} from "../arrow-volley.js";
+import {planVolley,createVolleyQueue} from "../arrow-volley.js";
 import {arrowDefaults,timeArrow} from "../arrow-projectile.js";
 import {campaignMatch} from "../campaign-match.js";
 const pos=x=>({x,y:.7,z:0}),aim={x:0,y:.45,z:0};
@@ -44,4 +44,15 @@ test("scattered shooters use the selected tile and configured ring in every dire
    assert.deepEqual(shots.map(s=>s.index),[4,5,4,5,4,5]);
    for(const {shot:{from,to}} of shots)assert.ok(Math.hypot(from.x-to.x,from.z-to.z)>r);
  }
+});
+
+test("separate CH and EN wave counts, delays and damage stop when no shooter remains",()=>{
+  const q=createVolleyQueue(),hits=[];
+  const cfg={arrowWaves:2,arrowWaveDelay:.5,arrowDamage:100,enArrowWaves:4,enArrowWaveDelay:1,enArrowDamage:150};
+  let alive=true;
+  for(const bot of [false,true])assert.ok(q.fire(cfg,bot,damage=>alive&&hits.push(damage)));
+  q.advance(.5);assert.deepEqual(hits,[100,150,100]);
+  q.advance(.5);assert.deepEqual(hits,[100,150,100,150]);
+  alive=false;q.advance(1);alive=true;q.advance(1);
+  assert.equal(hits.length,4);
 });

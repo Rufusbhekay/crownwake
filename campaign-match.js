@@ -1,8 +1,8 @@
-import {enemyVolleys,startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=55097c3c37df";
+import {enemyVolleys,startingVolleys,arrowDefaults} from "./arrow-projectile.js?v=710924dce704";
 import {bombDefaults} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=6943c903ce08";
-import {setupField} from "./match-field.js?v=d5a3c9f1045d";
+import {setupField} from "./match-field.js?v=e605eb1258e3";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
@@ -11,6 +11,7 @@ export function campaignMatch(players,seed,settings={},ai=0){
     healAmount:76,shieldAmount:100,pickupRadius:1.5,energyRadius:1.5,invincibleRadius:1.5,
     energyDuration:25,invincibleDuration:20,energyBoost:1.7,invincibleSpeed:1.5,lootChargeSpeed:20,
     chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};
+  roster.enArrowDamage=settings.enArrowDamage??roster.arrowDamage;
   const bots=Array.from({length:ai},(_,i)=>1+((Math.imul(seed+i,2654435761)>>>0)%6));
   const seats=players.concat(bots);
   const units=seats.map((id,i)=>{

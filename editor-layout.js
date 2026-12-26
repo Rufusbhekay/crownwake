@@ -109,10 +109,13 @@ if(arrows&&bp){
     content(combat).prepend(enSection);
     const note=document.createElement("p");
     note.className="editor-help";
-    note.textContent="CH and EN share these settings. EN can hold one volley at a time.";
+    note.textContent="Damage, waves and interval are specific to each horde type. Other arrow settings are shared.";
     arrows.prepend(note);
     for(const [side,section] of [[ch,chSection],[en,enSection]]){
       const activate=()=>{
+        for(const controls of arrows.querySelectorAll("[data-volley-side]")){
+          controls.hidden=controls.dataset.volleySide!==(side===ch?"CH":"EN");
+        }
         if(arrows.parentElement===section)return;
         const placeholder=document.createElement("div");
         placeholder.className="editor-subgroup-content";

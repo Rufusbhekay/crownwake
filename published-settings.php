@@ -54,10 +54,17 @@ function checkPublishedLevel($level,$base) {
         if (!isset($settings[$name]) || is_bool($settings[$name])!==is_bool($value))
             settingsError(422,'Incomplete settings. Refresh the editor.');
     }
-    foreach (['arrowSpeed'=>[4,50],'arrowDamage'=>[1,50],'arrowArc'=>[0,15],
+    foreach (['arrowSpeed'=>[4,50],'arrowDamage'=>[1,150],'arrowArc'=>[0,15],
               'arrowStrength'=>[0,100],'multiplayerHordeCount'=>[2,10]] as $key=>[$min,$max]) {
         $n=$settings[$key]??null;
         if ((!is_float($n)&&!is_int($n)) || $n<$min || $n>$max) settingsError(422,'Invalid match or arrow properties.');
+    }
+    foreach (['enArrowDamage'=>[1,150],'arrowWaves'=>[1,4],'enArrowWaves'=>[1,4],
+              'arrowWaveDelay'=>[.1,5],'enArrowWaveDelay'=>[.1,5]] as $key=>[$min,$max]) {
+        if (!array_key_exists($key,$settings)) continue;
+        $n=$settings[$key];
+        if (!is_numeric($n) || $n<$min || $n>$max || (strpos($key,'Waves')!==false && floor($n)!=$n))
+            settingsError(422,'Invalid arrow volley settings.');
     }
     $scene=$level['scene']??null;
     if (!validPosition($scene['player']??null) || !is_array($scene['enemies']??null) ||

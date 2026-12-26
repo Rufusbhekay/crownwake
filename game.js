@@ -1,18 +1,18 @@
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=656ccf019a83";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {planVolley} from "./arrow-volley.js?v=c2b625a7be19";
+import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=034a22d8fd23";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=ba218814b326";
-import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=55097c3c37df";
-import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=0b7178f83865";
+import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=710924dce704";
+import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=e2028f3ec214";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=898b620d797d";
+import {campaignMatch} from "./campaign-match.js?v=8d5174aa81e3";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import "./editor-layout.js?v=798b97a6986b";
+import "./editor-layout.js?v=2ed529833211";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
@@ -187,6 +187,8 @@ function loadEditorSettings(saved){
   try{
     const stored=saved&&{...defaultEditorSettings,...saved};
     if(stored){
+      if(saved.enArrowDamage===undefined)stored.enArrowDamage=stored.arrowDamage;
+      if(!Number.isInteger(stored.arrowWaves)||!Number.isInteger(stored.enArrowWaves))return null;
       if(saved.destinationMarkerColor===0x39a9ff)stored.destinationMarkerColor=0xffffff;
       if(saved.enHealthColorVersion!==1){stored.enHealthColor=0xe53935;stored.enHealthColorVersion=1}
       for(let i=1;i<=3;i++)if(saved["chHorde"+i+"SecondaryColor"]===undefined)stored["chHorde"+i+"SecondaryColor"]=stored["chHorde"+i+"Color"];
@@ -252,6 +254,7 @@ const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(e
 const checkLevel=data=>{
   const settings={...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
+  if(data.settings?.enArrowDamage===undefined)settings.enArrowDamage=settings.arrowDamage;
   return validateLevel({...data,settings},levelKeys,loadEditorSettings);
 };
 // Level and soldier files have built-in fallbacks. Don't hold the menu
@@ -1097,6 +1100,7 @@ function makeUnit(faction="player",hordeColor=COLORS.amber,matchSkin=null) {
   outline.material.depthTest=false;outline.visible=false;outline.renderOrder=49;outline.raycast=()=>{};g.add(outline);g.userData.collisionDebug=outline;
   prepareDamageVisual(g);makeActorHealthWidget(g,false);g.userData.healthBarSizeKey=usesPlayerVisuals(g)?"chHealthBarSize":"enHealthBarSize";return g;
 }
+let armyGeneration=0;
 resetPlayerArmyAfterDefeat();
 
 function makeHordeAnchor(position,roamRadius,range,color,enemy=false){
@@ -1177,6 +1181,7 @@ function spawnPendingHordes(initial=[]){
     pendingHordes--;
   }
 }
+const volleyQueue=createVolleyQueue();
 function spawnWave(initial){
   clearEnemyHordes();
   activeEncounter={regionId:selectedRegion,done:false};
@@ -1366,6 +1371,7 @@ function updateParticles(dt){
 }
 
 function resetPlayerArmyAfterDefeat(center=STARTING_POSITION){
+  armyGeneration++;
   playerPickupEffects.energyUntil=0;playerPickupEffects.invincibleUntil=0;
   companyCount=1;emptyArmyByChoice=false;
   for(const anchor of companyAnchors.values())removeHordeRings(anchor);
@@ -1408,6 +1414,7 @@ function removeEnemyUnit(unit){
   unit.userData.collisionDebug?.dispose();
 }
 function clearEnemyHordes(){
+  volleyQueue.clear();
   for(const shot of embeddedArrows)battle.remove(shot.mesh);
   embeddedArrows.length=0;
   for(const shot of arrowProjectiles)battle.remove(shot.mesh);
@@ -1641,12 +1648,9 @@ function updateBattle(dt){
       const targets=busy?[]:foes.filter(s=>s.visible&&!isInvincible(s,playerPickupEffects,totalTime)).map(s=>({group:s.userData.faction==="player"?"player:"+s.userData.companyId:s.userData.horde,x:s.position.x,z:s.position.z}));
       const aim=planEnemyVolley(horde,totalTime,center,targets,EN_DETECTION_RADIUS,floorCellSize,blueprints.arrowNoFireSize);
       if(aim){
-        const origins=living.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
-        const volley=planVolley(origins,[{x:aim.x,z:aim.z,y:GROUND_Y}],blueprints,rand,floorCellSize);
-        if(volley.length){
+        if(startArrowWaves(living,{x:aim.x,z:aim.z,y:GROUND_Y},horde)){
           recordEnemyVolley(horde,aim,totalTime);
           horde.volleys--;
-          fireGroundVolley(living,volley,horde);
         }
       }
     }
@@ -2208,13 +2212,22 @@ function shootTile(point){
   clearDestinationMarker(company);
   const anchor=ensureCompanyAnchor(company),shooters=livingCompanyMembers(company);
   if(!shooters.length)return;
-  const origins=shooters.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
-  const volley=planVolley(origins,[center],blueprints,rand,floorCellSize);
-  if(!volley.length){clearDestinationMarker("aim");return}
+  if(!startArrowWaves(shooters,center,null)){clearDestinationMarker("aim");return}
   if(mode==="editor")previewVolleys--;else campaignVolleys--;
   clearLootAssignment(anchor,shooters);anchor.moving=false;anchor.commandTargetHorde=null;
-  fireGroundVolley(shooters,volley,null);
   clearTacticalSelection();
+}
+function startArrowWaves(original,target,sourceHorde){
+  const generation=armyGeneration;
+  return volleyQueue.fire(blueprints,!!sourceHorde,damage=>{
+    if(!sourceHorde&&generation!==armyGeneration)return false;
+    const shooters=original.filter(s=>s.userData.alive&&s.parent===battle);
+    const origins=shooters.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
+    const volley=planVolley(origins,[target],blueprints,rand,floorCellSize);
+    for(const {shot} of volley)shot.damage=damage;
+    fireGroundVolley(shooters,volley,sourceHorde);
+    return volley.length>0;
+  });
 }
 function fireGroundVolley(shooters,volley,sourceHorde){
   for(const {index,shot} of volley){
@@ -2314,6 +2327,7 @@ function poseImpact(mesh,age){
   shaftAxis.copy(impact.rest).multiplyScalar(Math.cos(angle)).addScaledVector(impact.side,Math.sin(angle));
 }
 function updateArrows(dt){
+  volleyQueue.advance(dt);
   for(const shot of embeddedArrows){shot.remaining-=dt;shot.age+=dt;poseImpact(shot.mesh,shot.age)}
   while(embeddedArrows[0]?.remaining<=0)battle.remove(embeddedArrows.shift().mesh);
   for(let i=arrowProjectiles.length-1;i>=0;i--){
@@ -4063,7 +4077,7 @@ const blueprintFields=[
   ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
   ["arrow-trail-length","arrowTrailLength",""],["arrow-trail-width","arrowTrailWidth",""],["arrow-trail-opacity","arrowTrailOpacity","%"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
-  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["arrow-stagger","arrowStagger"," s"],
+  ["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["en-arrow-damage","enArrowDamage"," HP"],["arrow-waves","arrowWaves",""],["en-arrow-waves","enArrowWaves",""],["arrow-wave-delay","arrowWaveDelay"," s"],["en-arrow-wave-delay","enArrowWaveDelay"," s"],["arrow-stagger","arrowStagger"," s"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

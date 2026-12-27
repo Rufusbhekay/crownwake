@@ -18,10 +18,12 @@ function hordeRelease($dir) {
     foreach (['level','previous'] as $slot) {
         if (!isset($data[$slot]['models'])) continue;
         $spawn = $data[$slot]['scene']['player'];
-        foreach (['grateSize'=>['builtin:gunmetal-grate',-2.5], 'octagonSize'=>['builtin:octagonal-grate',2.5]] as $field=>[$key,$offset]) {
-            if (isset($data[$slot]['settings'][$field]) || in_array($key,array_column($data[$slot]['models'],'key'),true)) continue;
-            $data[$slot]['models'][] = ['key'=>$key,
-                'x'=>(floor($spawn['x']/1.8)+$offset)*1.8, 'z'=>(floor($spawn['z']/1.8)+1.5)*1.8];
+        $data[$slot]['models'] = array_values(array_filter($data[$slot]['models'], static function ($model) {
+            return ($model['key'] ?? null) !== 'builtin:octagonal-grate';
+        }));
+        if (!isset($data[$slot]['settings']['grateSize']) && !in_array('builtin:gunmetal-grate',array_column($data[$slot]['models'],'key'),true)) {
+            $data[$slot]['models'][] = ['key'=>'builtin:gunmetal-grate',
+                'x'=>(floor($spawn['x']/1.8)-2.5)*1.8, 'z'=>(floor($spawn['z']/1.8)+1.5)*1.8];
         }
     }
     return $data;

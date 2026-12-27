@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {floorCutouts} from "../grate-floor.js";
-import {OCTAGON_KEY,GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
+import {GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
 
 function fixture(){
   const base=new THREE.PlaneGeometry(18,18).rotateX(-Math.PI/2);
@@ -24,19 +24,14 @@ function grate(x,z,size=1,angle=0,key=GRATE_KEY){
     rotation:new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle).toArray()
   }};
   model.add(pivot);pivot.add(visual);visual.add(new THREE.Mesh(new THREE.BoxGeometry(7.2,.32,7.2)));
-  applyModelTransform(model,{grateSize:size,grateDepth:1,octagonSize:size,octagonDepth:1});
+  applyModelTransform(model,{grateSize:size,grateDepth:1});
   return model;
 }
 
-test("octagonal floor cut leaves the four clipped corners intact when swapping shapes",()=>{
+test("a retired grate in an old layout cannot leave a floor opening",()=>{
   const {update,sample}=fixture();
-  update([grate(0,0)]);
-  assert.ok(!sample(3.1,3.1));
-  update([grate(0,0,1,0,OCTAGON_KEY)]);
-  for(const x of [-1,1])for(const z of [-1,1]){
-    assert.ok(sample(x*3.1,z*3.1));
-    assert.ok(!sample(x*3.1,z*2.3));
-  }
+  update([grate(0,0,1,0,"builtin:octagonal-grate")]);
+  assert.ok(sample(0,0));
 });
 
 test("a rotated grate cuts every floor tile it straddles and preserves the grid UVs",()=>{
@@ -88,16 +83,11 @@ test("the floor meets the square rim directly without an exterior channel",()=>{
   assert.ok(sample(3.4,.5));
 });
 
-test("the octagonal recess supports the rim below the bevel and clears when removed",()=>{
-  const {tiles,update,sample}=fixture();
-  update([grate(0,0,1,0,OCTAGON_KEY)]);
-  const bevel=sample(3.8,.5),seat=sample(3.65,.5);
-  assert.ok(bevel.point.y<.01&&bevel.point.y>-.04);
-  assert.ok(seat.point.y<-.29);
-  assert.ok(!sample(3.2,.5));
-  const wall=new THREE.Raycaster(new THREE.Vector3(0,-.5,.5),new THREE.Vector3(1,0,0));
-  assert.ok(wall.intersectObjects(tiles).length);
+test("extending the square grate cuts only the extended axis",()=>{
+  const {update,sample}=fixture(),g=grate(0,0);
+  g.userData.grateExtension=[3,0];
+  update([g]);
+  assert.ok(!sample(5,0)&&sample(0,5));
   update([]);
-  assert.ok(tiles.every(tile=>!tile.children.length));
-  assert.ok(Math.abs(sample(3.65,.5).point.y-.01)<1e-6);
+  assert.ok(sample(5,0));
 });

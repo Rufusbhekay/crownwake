@@ -1,5 +1,6 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=b6052a2248cf";
+import {readAdjustment} from "./blueprint-transforms.js?v=4e2efa30dbfa";
 
+export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
 export function readLocalLevel(storage){
   const [settings,models,scene]=keys.map(k=>storage.getItem(k));
@@ -29,7 +30,8 @@ export function validScene(scene){
 export function validateLevel(data,builtins,parseSettings){
   const fail=message=>{throw new Error(message)};
   if(data?.format!=="crownwake-level"||data.version!==1)fail("Unsupported Horde level.");
-  const {settings,models,scene}=data;
+  const {settings,scene}=data;
+  const models=Array.isArray(data.models)?data.models.filter(m=>m?.key!==retiredGrate):data.models;
   if(!settings||typeof settings!=="object"||Array.isArray(settings)||!Object.keys(settings).length)fail("Missing editor settings.");
   const parsed=parseSettings(settings);
   if(!parsed||Object.keys(parsed).some(k=>typeof settings[k]!==typeof parsed[k]))fail("Invalid or incomplete editor settings.");

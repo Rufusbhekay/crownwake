@@ -232,19 +232,7 @@
 <a href="./Models/Floors/Horde_Gunmetal_Grate_V3.glb" download>Download</a></article></div>
 <button type="button" class="model-import" id="open-grate-bp">Edit square grate blueprint</button>
 </div></details>
-<details class="editor-subgroup" data-model-name="Octagonal grate"><summary>Octagonal grate</summary>
-<div class="editor-subgroup-content">
-<div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:octagonal-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">▦</span><div><strong>Octagonal grate</strong><small>Drag into level · GLB</small></div>
-<a href="./Models/Floors/Horde_Octagonal_Grate_V3.glb" download>Download</a></article></div>
-<label class="editor-control" for="editor-octagon-size"><span>Size</span><output id="editor-octagon-size-value"></output></label>
-<input id="editor-octagon-size" type="range" min=".1" max="8" step=".05">
-<label class="editor-control" for="editor-octagon-depth"><span>Depth</span><output id="editor-octagon-depth-value"></output></label>
-<input id="editor-octagon-depth" type="range" min=".25" max="2" step=".05">
-<div class="editor-control"><span>Grid colour</span><output></output></div>
-<div class="body-color-slots" data-floor-key="octagonColor" role="group" aria-label="Octagonal grate colour"></div>
-<p class="editor-help">At 1× the grate spans 4 × 4 tiles. Use 0.25× for one tile. Depth extends below the floor.</p>
-</div></details></div></details></div></details><details class="editor-group" name="editor-sections"><summary>Blueprints</summary><div class="editor-content"><h3>Blueprints</h3>
+</div></details></div></details><details class="editor-group" name="editor-sections"><summary>Blueprints</summary><div class="editor-content"><h3>Blueprints</h3>
 <details class="editor-subgroup" id="square-grate-bp"><summary>Bevelled square grate</summary><div class="editor-subgroup-content">
 <div class="model-list" id="grate-model-list"></div>
 <p>Select a grate and drag X or Z to add or remove cells. Size scales all square grates.</p>
@@ -503,7 +491,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=066656bf69d4").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=ad2a9e5acbe9").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

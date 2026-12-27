@@ -1,15 +1,11 @@
 import * as THREE from "./vendor/three.module.js";
-import {isGrate, OCTAGON_KEY} from "./blueprint-transforms.js?v=b6052a2248cf";
+import {isGrate} from "./blueprint-transforms.js?v=4e2efa30dbfa";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.
 export const GRATE_HALF=3.6;
-function outline(octagonal,offset,[dx,dz]=[0,0]){
+function outline(offset,[dx,dz]=[0,0]){
   const a=GRATE_HALF+offset;
-  if(octagonal){
-    const b=2.34+offset*(Math.SQRT2-1);
-    return [[a,b],[b,a],[-b,a],[-a,b],[-a,-b],[-b,-a],[b,-a],[a,-b]];
-  }
   const corner=3.092,radius=a-corner;
   return Array.from({length:44},(_,i)=>{
     const side=Math.floor(i/11),angle=(side+i%11/10)*Math.PI/2;
@@ -21,22 +17,14 @@ function outline(octagonal,offset,[dx,dz]=[0,0]){
 function aperture(model){
   const {visual,placedModelKey,visualSize}=model.userData;
   visual.updateWorldMatrix(true,false);
-  const octagonal=placedModelKey===OCTAGON_KEY;
   const scale=Math.min(visual.scale.x,visual.scale.z);
   const seatDepth=Math.max(.055*scale,visualSize.y-.005);
-  // Floor bevel, flat lip, inner bevel, clearance, bearing shelf and slab wall.
-  // Height is relative to the floor. The shelf ends under the metal frame.
-  const profile=octagonal?[
-    [.29,0,1.24],[.25,-.022*scale,.79],[.135,-.022*scale,1.15],
-    [.095,-.055*scale,.42],[.095,-seatDepth,.17],
-    [-.22,-seatDepth,.38],
-    [-.22,-Math.max(.6,seatDepth+.18),.13]
-  ]:[
+  const profile=[
     // Butt the floor against the outside bevel. The reveal belongs inside the frame.
     [-.028,0,.36],[-.028,-Math.max(.6,seatDepth+.12),.13]
   ];
   const rings=profile.map(([offset,y,shade])=>({
-    shade,points:outline(octagonal,offset,model.userData.grateExtension).map(([x,z])=>{
+    shade,points:outline(offset,model.userData.grateExtension).map(([x,z])=>{
       const p=new THREE.Vector3(x,0,z).applyMatrix4(visual.matrixWorld);
       p.y=y;
       return p;
@@ -50,7 +38,7 @@ function aperture(model){
   });
   const sides=edges.filter((_,i)=>i%11===10);
   return {rings,bounds:new THREE.Box3().setFromPoints(points),
-    edges:octagonal?edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
+    edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
     key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature].join(":")};
 }
 

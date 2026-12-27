@@ -26,6 +26,38 @@ function browserAllowed(){
     return is_file($file)&&filemtime($file)>time()-ACCESS_TTL;
 }
 
+// Serialize password checks per shard across PHP workers.
+function browserLogin($dir,$address,$verify,$now=null){
+    $id=hash('sha256',inet_pton($address)?:$address);
+    $name='login-'.substr($id,0,2);
+    $lock=@fopen($dir.'/'.$name.'.lock','c');
+    if(!$lock||!flock($lock,LOCK_EX))hordeReject(503,'Sign-in unavailable.');
+    try {
+        $now=$now??time();
+        $file=$dir.'/'.$name.'.json';
+        $rows=is_file($file)?json_decode((string)@file_get_contents($file),true):[];
+        if(!is_array($rows))hordeReject(503,'Sign-in unavailable.');
+        foreach($rows as $key=>$row)if($row['expires']<=$now)unset($rows[$key]);
+        $row=$rows[$id]??[];
+        if(isset($row['until']))return [false,$row['until']-$now];
+        if(!$row&&count($rows)>=256)hordeReject(503,'Sign-in busy.');
+        $valid=$verify();
+        $wait=0;
+        if($valid){
+            unset($rows[$id]);
+        }else{
+            $times=array_values(array_filter($row['times']??[],fn($at)=>$at>$now-1800));
+            $times[]=$now;
+            if(count($times)>5){
+                $wait=1800;
+                $rows[$id]=['until'=>$now+$wait,'expires'=>$now+$wait];
+            }else $rows[$id]=['times'=>$times,'expires'=>$now+1800];
+        }
+        saveReleaseFile($dir,$name.'.json',json_encode($rows));
+        return [$valid,$wait];
+    }finally{fclose($lock);}
+}
+
 if(realpath($_SERVER['SCRIPT_FILENAME']??'')!==__FILE__)return;
 require_once __DIR__.'/api-guard.php';
 require_once __DIR__.'/published-settings.php';
@@ -38,12 +70,16 @@ if($path==='/browser-access.php' && isset($_GET['check'])){
     http_response_code(browserAllowed()?204:401);
     exit;
 }
-$error=false;
+$error=false;$wait=0;
 if($entry && $_SERVER['REQUEST_METHOD']==='POST'){
     hordeGuard(1024);
-    hordeLimit(accessDirectory(),'browser',6,1/15);
-    $password=$_POST['password']??'';
-    if(is_string($password)&&hash_equals(ACCESS_HASH,hash_pbkdf2('sha256',$password,ACCESS_SALT,600000,64))){
+    $dir=accessDirectory();
+    [$valid,$wait]=browserLogin($dir,$_SERVER['REMOTE_ADDR']??'0.0.0.0',function()use($dir){
+        hordeLimit($dir,'browser',6,1/15);
+        $password=$_POST['password']??'';
+        return is_string($password)&&hash_equals(ACCESS_HASH,hash_pbkdf2('sha256',$password,ACCESS_SALT,600000,64));
+    });
+    if($valid){
         $token=bin2hex(random_bytes(32));
         if(!touch(accessFile($token)))hordeReject(503,'Cannot save sign-in.');
         foreach(glob(accessDirectory().'/browser-*')?:[] as $file){
@@ -55,7 +91,7 @@ if($entry && $_SERVER['REQUEST_METHOD']==='POST'){
     }
     $error=true;
 }
-if(browserAllowed()){
+if(!$error&&browserAllowed()){
     if(preg_match('~^/Models/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.]glb$~iD',$path)&&is_file(__DIR__.$path)){
         header('Content-Type: model/gltf-binary');
         readfile(__DIR__.$path);
@@ -69,7 +105,10 @@ if(browserAllowed()){
     exit;
 }
 if(!$entry)hordeReject(401,'Sign in to play.');
-if($error)http_response_code(401);
+if($wait){
+    http_response_code(429);
+    header('Retry-After: '.$wait);
+}elseif($error)http_response_code(401);
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 ?>
 <!doctype html>
@@ -83,5 +122,5 @@ label,button{font-weight:750}input,button{display:block;width:100%;padding:15px;
 <form method="post" action="/browser-access.php"><h1>HORDE</h1>
 <label for="password">Game password</label>
 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
-<?php if($error): ?><p role="alert">Incorrect password. Try again.</p><?php endif; ?>
-<button>Enter game</button><small>Remember this browser for 7 days</small></form></html>
+<?php if($wait): ?><p role="alert">Too many failed attempts from this network. Try again in <?=gmdate("i:s",$wait)?> (minutes:seconds).</p><?php elseif($error): ?><p role="alert">Incorrect password. Try again.</p><?php endif; ?>
+<button>Enter game</button><small>This browser stays signed in for 7 days</small></form></html>

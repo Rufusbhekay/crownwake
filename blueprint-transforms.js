@@ -47,9 +47,12 @@ export function migrateSizes(stored,saved){
 
 // A placement stores only the edits made with its gizmo. Blueprint defaults
 // still apply to every copy, including placements saved before these controls.
+export const grateCells={min:6,max:192,initial:24};
 export function readAdjustment(value){
   if(!value)return;
-  const {scale,rotation}=value,adjustment={};
+  const {scale,rotation,cells}=value,adjustment={};
+  if(Array.isArray(cells)&&cells.length===2&&cells.every(n=>Number.isInteger(n)&&n>=grateCells.min&&n<=grateCells.max))
+    adjustment.cells=cells;
   if(Array.isArray(scale)&&scale.length===3&&scale.every(n=>Number.isFinite(n)&&n>=1/6&&n<=2))
     adjustment.scale=scale;
   if(Array.isArray(rotation)&&rotation.length===4&&rotation.every(Number.isFinite)&&Math.abs(Math.hypot(...rotation)-1)<.001)
@@ -73,10 +76,10 @@ export function applyModelTransform(model,settings){
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth].join(","):"";
+  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,adjustment?.cells].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
-  if(data.updateGrate)data.updateGrate(settings);
+  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,adjustment?.cells));
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

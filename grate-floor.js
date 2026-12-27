@@ -1,10 +1,10 @@
 import * as THREE from "./vendor/three.module.js";
-import {isGrate, OCTAGON_KEY} from "./blueprint-transforms.js?v=bd3584e0ae84";
+import {isGrate, OCTAGON_KEY} from "./blueprint-transforms.js?v=b6052a2248cf";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.
 export const GRATE_HALF=3.6;
-function outline(octagonal,offset){
+function outline(octagonal,offset,[dx,dz]=[0,0]){
   const a=GRATE_HALF+offset;
   if(octagonal){
     const b=2.34+offset*(Math.SQRT2-1);
@@ -13,8 +13,8 @@ function outline(octagonal,offset){
   const corner=3.092,radius=a-corner;
   return Array.from({length:44},(_,i)=>{
     const side=Math.floor(i/11),angle=(side+i%11/10)*Math.PI/2;
-    return [(side===0||side===3?corner:-corner)+radius*Math.cos(angle),
-      (side<2?corner:-corner)+radius*Math.sin(angle)];
+    return [(side===0||side===3?corner+dx:-corner-dx)+radius*Math.cos(angle),
+      (side<2?corner+dz:-corner-dz)+radius*Math.sin(angle)];
   });
 }
 
@@ -36,7 +36,7 @@ function aperture(model){
     [-.028,0,.36],[-.028,-Math.max(.6,seatDepth+.12),.13]
   ];
   const rings=profile.map(([offset,y,shade])=>({
-    shade,points:outline(octagonal,offset).map(([x,z])=>{
+    shade,points:outline(octagonal,offset,model.userData.grateExtension).map(([x,z])=>{
       const p=new THREE.Vector3(x,0,z).applyMatrix4(visual.matrixWorld);
       p.y=y;
       return p;

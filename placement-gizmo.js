@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=bd3584e0ae84";
+import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=b6052a2248cf";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -165,9 +165,20 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
     if(!axis)return false;
     const original=model.userData.adjustment;
     drag={id:e.pointerId,axis,index:layout.indexOf(axis),p,original,
-      locked:!rotate&&isLocked(model),angle:0,last:rotate?ringAngle(axis,p):0,
+      locked:!rotate&&!model.userData.updateGrate&&isLocked(model),angle:0,last:rotate?ringAngle(axis,p):0,
       rotation:new THREE.Quaternion().fromArray(original?.rotation??[0,0,0,1]),
       scale:original?.scale??[1,1,1]};
+    if(!rotate&&model.userData.updateGrate&&drag.index!==1){
+      const {visual,gratePitch}=model.userData;
+      const step=basis[drag.index].clone().applyQuaternion(visual.quaternion)
+        .multiplyScalar(gratePitch*visual.scale.getComponent(drag.index));
+      const delta=model.position.clone().add(step).project(camera).sub(model.position.clone().project(camera));
+      const {width,height}=frame.getBoundingClientRect();
+      const pixels=new THREE.Vector2(delta.x*width/2,-delta.y*height/2).dot(axis.dir);
+      if(pixels<0)step.negate();
+      drag.stretch={step,origin:model.position.clone(),pixels:Math.max(3,Math.abs(pixels)),
+        cells:original?.cells??[grateCells.initial,grateCells.initial]};
+    }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     highlight(axis);remove.hidden=true;
@@ -192,9 +203,20 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
       value=Math.round(THREE.MathUtils.radToDeg(drag.angle))+"°";
     }else{
       const distance=p.sub(drag.p).dot(axis.dir);
-      const scale=scaleFromStart(drag.scale,index,distance,radius,drag.locked);
-      model.userData.adjustment={...original,scale};
-      value=scale[index].toFixed(2)+"×";
+      if(drag.stretch){
+        const {step,origin,pixels,cells}=drag.stretch;
+        const dim=index/2,next=cells.slice();
+        next[dim]=THREE.MathUtils.clamp(cells[dim]+Math.round(distance/pixels),grateCells.min,grateCells.max);
+        if(next[dim]===drag.lastCount)return true;
+        drag.lastCount=next[dim];
+        model.position.copy(origin).addScaledVector(step,(next[dim]-cells[dim])/2);
+        model.userData.adjustment={...original,cells:next};
+        value=next.join(" × ")+" cells";
+      }else{
+        const scale=scaleFromStart(drag.scale,index,distance,radius,drag.locked);
+        model.userData.adjustment={...original,scale};
+        value=scale[index].toFixed(2)+"×";
+      }
     }
     apply(model);
     readout.hidden=false;readout.textContent=(drag.locked?"XYZ":axis.name)+"  "+value;
@@ -204,6 +226,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
   function finish(cancel=false){
     if(!drag)return;
     const {id,original,changed}=drag;
+    if(cancel&&drag.stretch)model.position.copy(drag.stretch.origin);
     drag=null;
     if(cancel){model.userData.adjustment=original;apply(model)}
     else if(changed)save();
@@ -221,6 +244,10 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
     cancel(){finish(true)},
     select(item){
       finish(true);highlight(null);signature=null;model=item;root.hidden=true;
+        const square=!!item?.userData.updateGrate;
+      const scaleButton=buttons.find(button=>button.dataset.tool==="scale");
+      scaleButton.textContent=square?"Stretch":"Scale";
+      if(square)scaleButton.click();
       if(model)update();
     }
   };

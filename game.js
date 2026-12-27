@@ -17,7 +17,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=8312adf84d24";
+import {readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=068124fda370";
 import "./editor-icons.js?v=0a60e2e11325";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -25,10 +25,10 @@ import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, se
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=4c26b068f2a1";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=e42321ee07d7";
-import { squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=cb78a28af7c8";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=0e28598dde6d";
-import { GRATE_KEY, isGrate, OCTAGON_KEY, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=bd3584e0ae84";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=63430a9b7565";
+import { squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=c063ed959a7b";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=303bdc4a7131";
+import { GRATE_KEY, isGrate, OCTAGON_KEY, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=b6052a2248cf";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=638d83e8b33c";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -3035,6 +3035,7 @@ function selectPlacement(model){
     pivot.rotation.y=0;pivot.scale.y=1;pivot.position.y=0;selectedPlacement.userData.bobPhase=0;
   }
   syncScaleLocks();
+  $("placement-lock").hidden=!!selectedPlacement?.userData.updateGrate;
   gizmo.select(selectedPlacement);
 }
 removePlacement.onclick=()=>{
@@ -3092,7 +3093,8 @@ canvas.addEventListener("pointerdown",event=>{
     if(!isGrate(model.userData.placedModelKey))return false;
     const local=model.userData.visual.worldToLocal(point.clone());
     if(model.userData.placedModelKey===OCTAGON_KEY&&Math.abs(local.x)+Math.abs(local.z)>5.94)return false;
-    return Math.abs(local.x)<=GRATE_HALF&&Math.abs(local.z)<=GRATE_HALF;
+    const [dx,dz]=model.userData.grateExtension??[0,0];
+    return Math.abs(local.x)<=GRATE_HALF+dx&&Math.abs(local.z)<=GRATE_HALF+dz;
   });
   if(placedHit){
     let placed=placedHit.object??placedHit;

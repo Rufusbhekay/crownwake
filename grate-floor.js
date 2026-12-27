@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {isGrate, OCTAGON_KEY} from "./blueprint-transforms.js?v=855262036c5f";
+import {isGrate, OCTAGON_KEY} from "./blueprint-transforms.js?v=bd3584e0ae84";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.
@@ -26,11 +26,14 @@ function aperture(model){
   const seatDepth=Math.max(.055*scale,visualSize.y-.005);
   // Floor bevel, flat lip, inner bevel, clearance, bearing shelf and slab wall.
   // Height is relative to the floor. The shelf ends under the metal frame.
-  const profile=[
+  const profile=octagonal?[
     [.29,0,1.24],[.25,-.022*scale,.79],[.135,-.022*scale,1.15],
     [.095,-.055*scale,.42],[.095,-seatDepth,.17],
-    [octagonal?-.22:-.10,-seatDepth,.38],
-    [octagonal?-.22:-.10,-Math.max(.6,seatDepth+.18),.13]
+    [-.22,-seatDepth,.38],
+    [-.22,-Math.max(.6,seatDepth+.18),.13]
+  ]:[
+    // Butt the floor against the outside bevel. The reveal belongs inside the frame.
+    [-.028,0,.36],[-.028,-Math.max(.6,seatDepth+.12),.13]
   ];
   const rings=profile.map(([offset,y,shade])=>({
     shade,points:outline(octagonal,offset).map(([x,z])=>{

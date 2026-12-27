@@ -13,7 +13,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    return elements.get(id);
  }
  const state={$,ENVIRONMENT:(await import("../src/sim.js")).environmentGrade()};
- for(const module of ['arrow-projectile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
+ for(const module of ['square-grate','arrow-projectile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
    Object.assign(state,await import('../'+module+'.js'));
  }
  const block=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
@@ -24,6 +24,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('function loadEditorSettings','const levelKeys=')+
      block('const trailControls=','function bodyEffectsFor'));
  const old=run('loadEditorSettings({})');
+ assert.equal(old.grateFrameWidth,.32);
+ assert.equal(old.grateFrameDepth,.48);
+ assert.equal(old.grateGap,.09);
+ assert.equal(run('loadEditorSettings({grateGap:0})').grateGap,0);
+ assert.equal(run('loadEditorSettings({grateFrameDepth:2.1})'),null);
  assert.equal(old.orderSpeed,2.65);
  assert.equal(old.homeLimit,2);
  assert.equal(old.homeZoom,85);

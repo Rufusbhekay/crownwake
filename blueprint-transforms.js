@@ -67,14 +67,16 @@ export function applyModelTransform(model,settings){
   const grate=isGrate(data.placedModelKey);
   const prefix=data.placedModelKey===OCTAGON_KEY?"octagon":"grate";
   const scale=axes.map((axis,i)=>{
-    const base=grate?settings[prefix+"Size"]*(axis==="Y"?settings[prefix+"Depth"]:1)
+    const base=grate?settings[prefix+"Size"]*(axis==="Y"&&!data.updateGrate?settings[prefix+"Depth"]:1)
       :type?settings[type+"Size"+axis]/6:1;
     return base*(adjustment?.scale?.[i]??1);
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const signature=scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
+  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth].join(","):"";
+  const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
+  if(data.updateGrate)data.updateGrate(settings);
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

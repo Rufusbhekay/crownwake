@@ -1,4 +1,3 @@
-import {createShrubPatch} from "./shrub-patch.js?v=db9aa06698ed";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=656ccf019a83";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
@@ -405,10 +404,7 @@ function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
 function gridPalette(){return blueprints.floorColor+":"+blueprints.gridColor+":"+blueprints.showGridLines}
-const vegetation=createShrubPatch(STARTING_POSITION);
-battle.add(vegetation.patch);
 function paintGrid(canvas){
-  vegetation.recolour(blueprints.floorColor);
   const size=canvas.width;
   const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);

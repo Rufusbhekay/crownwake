@@ -158,7 +158,7 @@ if(panel){
   for(const section of panel.querySelectorAll("details.editor-subgroup")){
     const parent=section.parentElement.closest("details");
     if(!groups.has(parent)){
-      const models=parent?.querySelector("#imported-model-groups");
+      const models=parent?.querySelector(":scope > #imported-model-groups");
       groups.set(parent,models?"editor-model-groups":"editor-siblings-"+groups.size);
     }
     section.setAttribute("name",groups.get(parent));

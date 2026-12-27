@@ -13,6 +13,15 @@ function hordeRelease($dir) {
     if (!file_exists($file)) return ['version'=>0, 'level'=>null, 'updated'=>null];
     $data = json_decode((string)@file_get_contents($file), true);
     if (!is_int($data['version'] ?? null) || !array_key_exists('level',$data)) return null;
+    // Adopt the old fixed preview as an editable model in pre-grate releases.
+    // A layout published with grate controls can intentionally contain none.
+    foreach (['level','previous'] as $slot) {
+        if (!isset($data[$slot]['models']) || isset($data[$slot]['settings']['grateSize'])) continue;
+        if (in_array('builtin:gunmetal-grate',array_column($data[$slot]['models'],'key'),true)) continue;
+        $spawn = $data[$slot]['scene']['player'];
+        $data[$slot]['models'][] = ['key'=>'builtin:gunmetal-grate',
+            'x'=>(floor($spawn['x']/1.8)-2.5)*1.8, 'z'=>(floor($spawn['z']/1.8)+1.5)*1.8];
+    }
     return $data;
 }
 

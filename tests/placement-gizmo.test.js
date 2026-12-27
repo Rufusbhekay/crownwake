@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {axisLayout, pickAxis, ringAngle, rotateFromStart, scaleFromStart} from "../placement-gizmo.js";
-import {applyModelTransform,readAdjustment,transformDefaults,scaleAxes} from "../blueprint-transforms.js";
+import {GRATE_KEY,applyModelTransform,readAdjustment,transformDefaults,scaleAxes} from "../blueprint-transforms.js";
 import {SQUARE_KEY} from "../pickup-blueprints.js";
 
 const camera=new THREE.PerspectiveCamera(45,16/9,.1,1000);
@@ -79,5 +79,18 @@ test("locked in-level scale changes only the selected copy and stays within save
     assert.deepEqual(readAdjustment({scale:next}).scale,next);
     assert.deepEqual(scaleFromStart(start,axis,-500,80,true),[1/6,1/3,.5]);
     assert.deepEqual(start,[.5,1,1.5]);
+  }
+});
+
+test("grate size changes the footprint while preserving the walking surface and individual edits",()=>{
+  const root=new THREE.Group(),pivot=new THREE.Group(),visual=new THREE.Group();
+  root.userData={placedModelKey:GRATE_KEY,visual,adjustment:{scale:[1.5,1,1]}};
+  root.add(pivot);pivot.add(visual);visual.add(new THREE.Mesh(new THREE.BoxGeometry(1.8,.061,1.8)));
+  const settings={...transformDefaults,squareSizeX:2,squareRotationZ:90};
+  for(const grateSize of [.25,1,8]){
+    applyModelTransform(root,{...settings,grateSize});
+    const expected=new THREE.Vector3(1.8*grateSize*1.5,.061*.28,1.8*grateSize);
+    assert.ok(root.userData.visualSize.distanceTo(expected)<1e-6);
+    assert.ok(Math.abs(new THREE.Box3().setFromObject(root).min.y)<1e-6);
   }
 });

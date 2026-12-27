@@ -3,9 +3,11 @@ import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY 
 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 
+export const GRATE_KEY="builtin:gunmetal-grate";
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
+  if(data.placedModelKey===GRATE_KEY)return null;
   if(data.placedModelKey===ENERGY_KEY)return "energy";
   if(data.placedModelKey===BOMB_KEY)return "bomb";
   if(data.placedModelKey===COIN_KEY)return "coin";
@@ -60,7 +62,9 @@ export function applyModelTransform(model,settings){
   const type=transformType(data);
   const visual=data.visual;
   const adjustment=data.adjustment;
-  const scale=axes.map((axis,i)=>(type?settings[type+"Size"+axis]/6:1)*(adjustment?.scale?.[i]??1));
+  // Widen the footprint without lifting the walking surface.
+  const grate=data.placedModelKey===GRATE_KEY;
+  const scale=axes.map((axis,i)=>(grate?(i===1?.28:settings.grateSize):type?settings[type+"Size"+axis]/6:1)*(adjustment?.scale?.[i]??1));
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
   const signature=scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;

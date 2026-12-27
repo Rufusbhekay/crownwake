@@ -1,4 +1,3 @@
-import {installIceFloor} from "./ice-floor.js?v=6b1fda7f1713";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=656ccf019a83";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
@@ -829,9 +828,7 @@ function roundedBox(w, h, d, material, bevel = .12) {
 
 const floorGeometry=new THREE.PlaneGeometry(TILE_SIZE+ENVIRONMENT.tileOverscan,TILE_SIZE+ENVIRONMENT.tileOverscan),floorTiles=new Map(),floorPool=[];
 floorGeometry.rotateX(-Math.PI/2);
-let placeIceFloor,multiplayerFloor=false;
 function updateFloorTiles(){
-  placeIceFloor?.(multiplayerFloor?5:mapSize);
   const floorCenter=mode==="editor"&&editorCamera?editorCamera.focus:playerCenter();
   const bounds=mapBounds(floorCenter,mapSize);
   const needed=bufferedFloorKeys(bounds);
@@ -856,7 +853,6 @@ function updateFloorTiles(){
 const commandGrid=new THREE.Group(),commandCellGeometry=new THREE.PlaneGeometry(COMMAND_CELL-.06,COMMAND_CELL-.06);
 commandCellGeometry.rotateX(-Math.PI/2);commandGrid.visible=false;battle.add(commandGrid);
 const destinationMarkers=new Map(),floorCellSize=TILE_SIZE/ENVIRONMENT.gridCells;
-installIceFloor(gltfLoader,battle,floorCellSize).then(place=>{placeIceFloor=place;place(multiplayerFloor?5:mapSize)}).catch(error=>console.warn('Ice floor unavailable',error));
 const destinationGeometry=new THREE.PlaneGeometry(1,1);
 destinationGeometry.rotateX(-Math.PI/2);
 const destinationCanvas=document.createElement("canvas");
@@ -4513,7 +4509,6 @@ function openIslandPreview(){
 let coop=null;
 const matchKeys={refill:REFILL_KEY,box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
 function startMultiplayer(session){
-  multiplayerFloor=true;
   endHomePreview();
   const settings=bundledLevel?.settings??defaultEditorSettings;
   applyEditorSettings(settings);

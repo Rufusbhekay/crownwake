@@ -3924,11 +3924,15 @@ const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dar
 // Choose a specific shade before applying a palette colour.
 for(const group of document.querySelectorAll("[data-floor-key]")){
   const key=group.dataset.floorKey;
-  const palette=key==="grateColor"?[["Gunmetal",floorDefaults.grateColor],...bodyColors.slice(0,15),
-    ["Platinum",0xe1e4e6],["Brushed steel",0x93a3af],["Titanium",0x798492],["Graphite",0x444e60],
-    ["Carbon",0x232933],["Bronze",0x97714b],["Copper",0xb66a48],["Brass",0xc5a359],
-    ["Weathered iron",0x78534c],["Olive",0x717954],["Patina",0x51857b],["Steel blue",0x49657c],
-    ["Midnight",0x303e59],["Indigo",0x565984],["Amethyst",0x846795],["Rose gold",0xc48d87]
+  const palette=key==="grateColor"?[
+    ["Polished silver",0xf1f4f6],["Platinum",0xe1e4e6],["Chrome",0xd3dce3],["Silver",0xb8c7d1],
+    ["Brushed aluminium",0xacb7bf],["Brushed steel",0x93a3af],["Titanium",0x798492],["Gunmetal",floorDefaults.grateColor],
+    ["Satin silver",0xdadada],["Aluminium",0xc4c5c6],["Nickel",0xacaeae],["Pewter",0x909393],
+    ["Cast iron",0x747778],["Dark iron",0x545759],["Blackened steel",0x373a3d],["Black chrome",0x1e2125],
+    ["Ice silver",0xcce3f1],["Cold steel",0xa3c1d5],["Zinc blue",0x83a3ba],["Alloy blue",0x6688a1],
+    ["Steel blue",0x49657c],["Blued steel",0x394f66],["Navy steel",0x28394e],["Midnight steel",0x172535],
+    ["Frosted alloy",0xc9dbdc],["Satin zinc",0xa5bcbd],["Oxidised steel",0x829b9d],["Parkerised steel",0x637b80],
+    ["Slate steel",0x485e65],["Graphite",0x444e60],["Dark titanium",0x353e4a],["Carbon",0x232933]
   ]:[
     ["Default",floorDefaults[key]],["Sage",0x74806e],["Moss",0x767b60],
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]

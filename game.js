@@ -3931,7 +3931,13 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     ["Brick red",0x916e6a],["Burnt orange",0x92715d],
     ["Antique gold",0x887b58],["Sand",0x897c6a],
     ["Dusty rose",0x896e79],["Heather purple",0x80718c],
-    ["Smoky indigo",0x73758c],["Storm blue",0x647d8b]
+    ["Smoky indigo",0x73758c],["Storm blue",0x647d8b],
+    ["Pearl",0xc6c9c5],["Brushed silver",0xa3adb3],["Concrete",0x92938e],
+    ["Graphite",0x545e65],["Charcoal",0x393f45],
+    ["Pale sand",0xc7b699],["Ochre",0xa68b60],["Terracotta",0xa46d55],
+    ["Umber",0x705345],["Burgundy",0x694552],
+    ["Lichen",0x98a586],["Pine",0x486456],["Lagoon",0x548589],
+    ["Steel blue",0x49657c],["Midnight",0x303e59]
   );
   for(const [name,base] of palette){
     const color=key==="gridColor"&&name!=="Default"?new THREE.Color(base).multiplyScalar(.46).getHex():base;

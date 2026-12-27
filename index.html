@@ -230,12 +230,14 @@
 <details class="editor-subgroup" data-model-name="Gunmetal grate"><summary>Gunmetal grate</summary>
 <div class="editor-subgroup-content">
 <div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:gunmetal-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">▦</span><div><strong>Gunmetal grate</strong><small>Drag into level · GLB</small></div>
-<a href="./Models/Floors/Horde_Gunmetal_Grate_V3.glb" download>Download</a></article></div>
+<span class="model-icon" aria-hidden="true">▦</span><div><strong>Bevelled grate</strong><small>Drag into level · GLB</small></div>
+<a href="./Models/Floors/Horde_Gunmetal_Grate_V3.glb" download>Download</a></article>
+<article class="model-item model-draggable" data-model-key="builtin:straight-grate" draggable="true" title="Drag into the level">
+<span class="model-icon" aria-hidden="true">▦</span><div><strong>Straight-edge grate</strong><small>Drag into level · No bevel</small></div></article></div>
 <button type="button" class="model-import" id="open-grate-bp">Edit square grate blueprint</button>
 </div></details>
 </div></details></div></details><details class="editor-group" name="editor-sections"><summary>Blueprints</summary><div class="editor-content"><h3>Blueprints</h3>
-<details class="editor-subgroup" id="square-grate-bp"><summary>Bevelled square grate</summary><div class="editor-subgroup-content">
+<details class="editor-subgroup" id="square-grate-bp"><summary>Square grates</summary><div class="editor-subgroup-content">
 <div class="model-list" id="grate-model-list"></div>
 <p>Select a grate and drag X or Z to add or remove cells. Size scales all square grates.</p>
 <label class="editor-control" for="editor-grate-size"><span>Size</span><output id="editor-grate-size-value"></output></label>
@@ -493,7 +495,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=e6ffbc145aa1").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=3a801e141e4d").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

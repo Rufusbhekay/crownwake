@@ -1,11 +1,12 @@
 import * as THREE from "./vendor/three.module.js";
-import {isGrate} from "./blueprint-transforms.js?v=4e2efa30dbfa";
+import {isGrate,STRAIGHT_GRATE_KEY} from "./blueprint-transforms.js?v=7d44db1154df";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.
 export const GRATE_HALF=3.6;
-function outline(offset,[dx,dz]=[0,0]){
+function outline(offset,[dx,dz]=[0,0],straight){
   const a=GRATE_HALF+offset;
+  if(straight)return [[a+dx,a+dz],[-a-dx,a+dz],[-a-dx,-a-dz],[a+dx,-a-dz]];
   const corner=3.092,radius=a-corner;
   return Array.from({length:44},(_,i)=>{
     const side=Math.floor(i/11),angle=(side+i%11/10)*Math.PI/2;
@@ -24,7 +25,7 @@ function aperture(model){
     [-.028,0,.36],[-.028,-Math.max(.6,seatDepth+.12),.13]
   ];
   const rings=profile.map(([offset,y,shade])=>({
-    shade,points:outline(offset,model.userData.grateExtension).map(([x,z])=>{
+    shade,points:outline(offset,model.userData.grateExtension,placedModelKey===STRAIGHT_GRATE_KEY).map(([x,z])=>{
       const p=new THREE.Vector3(x,0,z).applyMatrix4(visual.matrixWorld);
       p.y=y;
       return p;

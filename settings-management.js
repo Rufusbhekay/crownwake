@@ -1,4 +1,4 @@
-import {isGrate} from "./blueprint-transforms.js?v=4e2efa30dbfa";
+import {isGrate} from "./blueprint-transforms.js?v=7d44db1154df";
 
 const endpoint="./published-settings.php";
 const editorKey="crownwake.openSettings";
@@ -59,7 +59,7 @@ export function grateLayout(base,models){
   if(!base)throw Error("Load the published level before publishing grates.");
   const incoming=models.filter(m=>isGrate(m.key));
   const current=base.models.filter(m=>isGrate(m.key));
-  const shape=list=>JSON.stringify(list.map(({x,z,adjustment})=>[x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale]));
+  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale]));
   if(shape(current)===shape(incoming))return;
   let i=0;
   const merged=[];

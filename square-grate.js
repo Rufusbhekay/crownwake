@@ -1,7 +1,7 @@
-import {GRATE_HALF} from "./grate-floor.js?v=7de16ab0b283";
+import {GRATE_HALF} from "./grate-floor.js?v=2b4b7b0c694f";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=4e2efa30dbfa";
+import {grateCells} from "./blueprint-transforms.js?v=7d44db1154df";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -101,4 +101,63 @@ export function squareGrateParts(content){
     grid.scale.y=settings.grateDepth;
     return {grateExtension:[dx*ratio,dz*ratio],gratePitch:pitch*ratio};
   };
+}
+
+// One batched mesh for the square frame and one for the open lattice.
+// Both use the same finish and the same pitch as the bevelled V3 panel.
+export function straightGrate(settings){
+  const scene=new THREE.Group(),material=new THREE.MeshStandardMaterial({roughness:.44,metalness:.32});
+  const frame=new THREE.Mesh(new THREE.BufferGeometry(),material);
+  const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
+  frame.name="SquareFrame";grid.name="SquareGrid";
+  scene.add(frame,grid);
+  const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
+  let signature,dimensions;
+  function updateGrate(values,[nx,nz]=[base,base]){
+    const {grateFrameWidth:width,grateFrameDepth:depth,grateGap:gap,grateDepth}=values;
+    const next=[nx,nz,width,depth,gap,grateDepth].join(",");
+    if(next===signature)return dimensions;
+    signature=next;
+    const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
+    const dx=(nx-base)*step/2,dz=(nz-base)*step/2;
+    const hx=GRATE_HALF+dx,hz=GRATE_HALF+dz;
+    const vertices=[];
+    function box(x,z,w,d,top,bottom){
+      for(let i=0;i<cube.count;i++)vertices.push(x+w*cube.getX(i),
+        (top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
+    }
+    function rim(x,z,w,h){
+      for(const sign of [-1,1]){
+        box(0,sign*(z-w/2),2*x,w,0,-h);
+        box(sign*(x-w/2),0,w,2*(z-w),0,-h);
+      }
+    }
+    function flush(mesh){
+      mesh.geometry.dispose();
+      mesh.geometry=new THREE.BufferGeometry();
+      mesh.geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+      mesh.geometry.computeVertexNormals();
+      vertices.length=0;
+    }
+    rim(hx,hz,width,depth);
+    flush(frame);
+    const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
+    rim(x,z,border,.12*grateDepth);
+    for(const vertical of [true,false]){
+      const count=vertical?nx:nz;
+      for(let i=1;i<count;i++){
+        const off=(i-count/2)*step,brace=i%8===0;
+        const w=ratio*(brace?(vertical?.072:.136):.04);
+        const top=grateDepth*(vertical?-.024:brace?-.008:-.020);
+        const bottom=-grateDepth*(brace?.195:vertical?.105:.115);
+        if(vertical)box(off,0,w,2*(z-border),top,bottom);
+        else box(0,off,2*(x-border),w,top,bottom);
+      }
+    }
+    flush(grid);
+    dimensions={gratePitch:step,grateExtension:[dx,dz]};
+    return dimensions;
+  }
+  updateGrate(settings);
+  return {scene,updateGrate};
 }

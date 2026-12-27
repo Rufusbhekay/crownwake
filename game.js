@@ -2,7 +2,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=ab259b080d82";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=262ea376ef37";
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -17,7 +17,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=7b24ea596661";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=dafd8cbdb1af";
 import "./editor-icons.js?v=0a60e2e11325";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -25,10 +25,10 @@ import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, se
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=4c26b068f2a1";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=202732a51651";
-import { squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=6828385cb8e4";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=7de16ab0b283";
-import { GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=4e2efa30dbfa";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=7007b0645ce5";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=5ba0eff2bf73";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=2b4b7b0c694f";
+import { GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=7d44db1154df";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=638d83e8b33c";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -565,9 +565,9 @@ async function loadImportedModels(){
   try{await restorePlacedModels()}finally{lootModelsReady=true}
 }
 const builtinModels=new Map();
-const blueprintLists=new Map([[GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
+const blueprintLists=new Map([[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
-  const key=item.dataset.modelKey,url=item.querySelector("a[download]").getAttribute("href");
+  const key=item.dataset.modelKey,url=key===STRAIGHT_GRATE_KEY?"":item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
   builtinModels.set(key,{url,isBox});
   const startDrag=event=>{event.dataTransfer.setData("text/plain",key);event.dataTransfer.effectAllowed="copy"};
@@ -2802,7 +2802,8 @@ async function createPlacedModel(modelKey,point,drop=false){
   const preview=homePreview;
   let result;
   const builtin=builtinModels.get(modelKey);
-  if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
+  if(modelKey===STRAIGHT_GRATE_KEY)result=straightGrate(blueprints);
+  else if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
   else if(modelKey.startsWith("imported:")){
     const model=importedModels.get(modelKey.slice(9));
     if(!model)throw new Error("The imported model is no longer in the library.");
@@ -2827,7 +2828,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   group.position.set(point.x,GROUND_Y,point.z);
   Object.assign(group.userData,{placedModelKey:modelKey,visual,bounceGroup,visualSize:bounds.getSize(new THREE.Vector3())});
   if(isGrate(modelKey)){
-    group.userData.updateGrate=squareGrateParts(content);
+    group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
     group.userData.grateMaterials=[];
     content.traverse(mesh=>{
       if(!mesh.isMesh)return;
@@ -3923,7 +3924,12 @@ const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dar
 // Choose a specific shade before applying a palette colour.
 for(const group of document.querySelectorAll("[data-floor-key]")){
   const key=group.dataset.floorKey;
-  const palette=key==="grateColor"?[["Gunmetal",floorDefaults.grateColor],...bodyColors.slice(0,15)]:[
+  const palette=key==="grateColor"?[["Gunmetal",floorDefaults.grateColor],...bodyColors.slice(0,15),
+    ["Platinum",0xe1e4e6],["Brushed steel",0x93a3af],["Titanium",0x798492],["Graphite",0x444e60],
+    ["Carbon",0x232933],["Bronze",0x97714b],["Copper",0xb66a48],["Brass",0xc5a359],
+    ["Weathered iron",0x78534c],["Olive",0x717954],["Patina",0x51857b],["Steel blue",0x49657c],
+    ["Midnight",0x303e59],["Indigo",0x565984],["Amethyst",0x846795],["Rose gold",0xc48d87]
+  ]:[
     ["Default",floorDefaults[key]],["Sage",0x74806e],["Moss",0x767b60],
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
   ];

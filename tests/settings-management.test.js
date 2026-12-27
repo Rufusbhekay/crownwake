@@ -11,6 +11,8 @@ import {grateLayout,useLocalLevel,loadRelease,newReleaseAvailable} from "../sett
 test("global grate updates retain cell counts, anchoring and the rest of the published level",()=>{
   const grate={key:"builtin:gunmetal-grate",x:1,z:2},box={key:"builtin:crate",x:4,z:5};
   const base={models:[grate,box],scene:{player:{x:3,z:9},sun:4}};
+  const straight={...grate,key:"builtin:straight-grate"};
+  assert.deepEqual(grateLayout(base,[straight]).models,[straight,box]);
   const stretched={...grate,x:3,adjustment:{cells:[42,17],rotation:[0,0,0,1]}};
   const result=grateLayout(base,[stretched]);
   assert.deepEqual(JSON.parse(JSON.stringify(result)),{models:[stretched,box],scene:base.scene});

@@ -4,7 +4,8 @@ import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 
 export const GRATE_KEY="builtin:gunmetal-grate";
-export const isGrate=key=>key===GRATE_KEY;
+export const STRAIGHT_GRATE_KEY="builtin:straight-grate";
+export const isGrate=key=>key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){

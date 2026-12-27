@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {floorCutouts} from "../grate-floor.js";
-import {GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
+import {straightGrate,squareGrateDefaults} from "../square-grate.js";
+import {GRATE_KEY,STRAIGHT_GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
 
 function fixture(){
   const base=new THREE.PlaneGeometry(18,18).rotateX(-Math.PI/2);
@@ -27,6 +28,26 @@ function grate(x,z,size=1,angle=0,key=GRATE_KEY){
   applyModelTransform(model,{grateSize:size,grateDepth:1});
   return model;
 }
+
+test("straight grate keeps square corners and open cells when extended",()=>{
+  const {update,sample}=fixture();
+  const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
+  const {scene,updateGrate}=straightGrate(settings);
+  const g=grate(0,0,1,0,STRAIGHT_GRATE_KEY),data=g.userData;
+  data.visual.clear().add(scene);
+  data.updateGrate=updateGrate;
+  data.adjustment.cells=[36,12];
+  applyModelTransform(g,settings);
+  update([g]);
+  const [dx,dz]=data.grateExtension;
+  assert.ok(!sample(3.55+dx,3.55+dz));
+  assert.ok(sample(3.61+dx,0));
+  for(let x=0;x<36;x++)for(let z=0;z<12;z++){
+    const p=new THREE.Vector3((x-17.5)*data.gratePitch,1,(z-5.5)*data.gratePitch);
+    assert.equal(new THREE.Raycaster(p,new THREE.Vector3(0,-1,0)).intersectObject(scene).length,0);
+    assert.ok(!sample(p.x,p.z));
+  }
+});
 
 test("a retired grate in an old layout cannot leave a floor opening",()=>{
   const {update,sample}=fixture();

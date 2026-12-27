@@ -76,3 +76,19 @@ test("a grate can cover an entire streamed tile, then shrink to one cell",()=>{
   applyModelTransform(g,{grateSize:.25,grateDepth:.5});
   update([g]);assert.ok(sample(8,8)&&!sample(9,9)&&sample(10,10));
 });
+
+test("recess supports both rims below the bevel and clears when removed",()=>{
+  for(const key of [GRATE_KEY,OCTAGON_KEY]){
+    const {tiles,update,sample}=fixture();
+    update([grate(0,0,1,0,key)]);
+    const bevel=sample(3.8,.5),seat=sample(3.65,.5);
+    assert.ok(bevel.point.y<.01&&bevel.point.y>-.04);
+    assert.ok(seat.point.y<-.29);
+    assert.ok(!sample(3.2,.5));
+    const wall=new THREE.Raycaster(new THREE.Vector3(0,-.5,.5),new THREE.Vector3(1,0,0));
+    assert.ok(wall.intersectObjects(tiles).length);
+    update([]);
+    assert.ok(tiles.every(tile=>!tile.children.length));
+    assert.ok(Math.abs(sample(3.65,.5).point.y-.01)<1e-6);
+  }
+});

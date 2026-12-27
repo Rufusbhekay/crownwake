@@ -26,7 +26,7 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=4c26b068f2a1";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=504905e38a51";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=5cd3f42ba90a";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=239f7af75568";
 import { isGrate, OCTAGON_KEY, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=855262036c5f";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=638d83e8b33c";
 import * as THREE from "./vendor/three.module.js";
@@ -5215,7 +5215,7 @@ function loop(now){
     settingsFor:actor=>usesPlayerVisuals(actor)?chTrail:enTrail,
     gradientStart:actor=>bodyGradientUniforms[usesPlayerVisuals(actor)?"ch":"en"].value,isLunging:actor=>actor===trailSample||actor.userData.netLunge||actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive),
     isBoosted:actor=>actor===trailSample||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
-  grateCuts.sync(placedModels);
+  grateCuts.sync(placedModels,blueprints.floorColor);
   const renderStart=profile?performance.now():0;
   // The editor reads Campaign fog from the scene when taking a snapshot.
   const campaignFog=scene.fog.density;

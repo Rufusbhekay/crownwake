@@ -62,9 +62,13 @@ export function applyModelTransform(model,settings){
   const type=transformType(data);
   const visual=data.visual;
   const adjustment=data.adjustment;
-  // Widen the footprint without lifting the walking surface.
+  // V2 is modelled at four tiles wide. Keep the top flush as depth changes.
   const grate=data.placedModelKey===GRATE_KEY;
-  const scale=axes.map((axis,i)=>(grate?(i===1?.28:settings.grateSize):type?settings[type+"Size"+axis]/6:1)*(adjustment?.scale?.[i]??1));
+  const scale=axes.map((axis,i)=>{
+    const base=grate?settings.grateSize*(axis==="Y"?settings.grateDepth:1)
+      :type?settings[type+"Size"+axis]/6:1;
+    return base*(adjustment?.scale?.[i]??1);
+  });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
   const signature=scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
@@ -77,11 +81,15 @@ export function applyModelTransform(model,settings){
   visual.scale.set(...scale);
   visual.rotation.set(...rotation);
   if(adjustment?.rotation)visual.quaternion.premultiply(new THREE.Quaternion().fromArray(adjustment.rotation));
+  if(grate&&adjustment?.rotation){
+    const yaw=new THREE.Euler().setFromQuaternion(visual.quaternion,"YXZ").y;
+    visual.rotation.set(0,yaw,0);
+  }
   visual.position.set(0,0,0);
   model.updateWorldMatrix(true,true);
   const box=new THREE.Box3().setFromObject(visual,true);
   const center=box.getCenter(new THREE.Vector3());
-  visual.position.set(model.position.x-center.x,model.position.y-box.min.y,model.position.z-center.z);
+  visual.position.set(model.position.x-center.x,model.position.y-(grate?box.max.y:box.min.y),model.position.z-center.z);
   bounce.scale.y=stretch;
   bounce.rotation.y=spin;
   bounce.position.y=lift;

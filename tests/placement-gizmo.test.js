@@ -85,12 +85,12 @@ test("locked in-level scale changes only the selected copy and stays within save
 test("grate size changes the footprint while preserving the walking surface and individual edits",()=>{
   const root=new THREE.Group(),pivot=new THREE.Group(),visual=new THREE.Group();
   root.userData={placedModelKey:GRATE_KEY,visual,adjustment:{scale:[1.5,1,1]}};
-  root.add(pivot);pivot.add(visual);visual.add(new THREE.Mesh(new THREE.BoxGeometry(1.8,.061,1.8)));
+  root.add(pivot);pivot.add(visual);visual.add(new THREE.Mesh(new THREE.BoxGeometry(7.2,.32,7.2)));
   const settings={...transformDefaults,squareSizeX:2,squareRotationZ:90};
-  for(const grateSize of [.25,1,8]){
-    applyModelTransform(root,{...settings,grateSize});
-    const expected=new THREE.Vector3(1.8*grateSize*1.5,.061*.28,1.8*grateSize);
-    assert.ok(root.userData.visualSize.distanceTo(expected)<1e-6);
-    assert.ok(Math.abs(new THREE.Box3().setFromObject(root).min.y)<1e-6);
+  for(const grateSize of [.1,.25,1,8])for(const grateDepth of [.25,1,2]){
+    applyModelTransform(root,{...settings,grateSize,grateDepth});
+    const expected=new THREE.Vector3(7.2*grateSize*1.5,.32*grateSize*grateDepth,7.2*grateSize);
+    assert.ok(root.userData.visualSize.distanceTo(expected)<1e-5);
+    assert.ok(Math.abs(new THREE.Box3().setFromObject(root).max.y)<1e-6);
   }
 });

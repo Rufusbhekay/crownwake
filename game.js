@@ -3028,6 +3028,46 @@ function selectPlacement(model){
   $("placement-lock").hidden=!!selectedPlacement?.userData.updateGrate;
   gizmo.select(selectedPlacement);
 }
+const duplicatePlacement=$("duplicate-placement");
+function duplicatePoint(model){
+  const {visualSize:size}=model.userData;
+  const panel=$("editor-panel").getBoundingClientRect();
+  const bounds=campaignBounds();
+  let best,score=-Infinity;
+  for(const [x,z] of [[1,0],[0,1],[-1,0],[0,-1]]){
+    const point=model.position.clone();
+    point.x+=x*Math.max(floorCellSize,size.x+.15);
+    point.z+=z*Math.max(floorCellSize,size.z+.15);
+    const screen=point.clone().project(camera);
+    const covered=panel.left<(screen.x+1)*viewWidth/2&&panel.top<(1-screen.y)*viewHeight/2;
+    const occupied=placedModels.some(other=>other!==model&&
+      Math.abs(other.position.x-point.x)<(size.x+other.userData.visualSize.x)/2&&
+      Math.abs(other.position.z-point.z)<(size.z+other.userData.visualSize.z)/2);
+    const value=(insideMap(point,bounds)?8:0)+(Math.abs(screen.x)<.95&&Math.abs(screen.y)<.93&&!covered?4:0)
+      +(occupied?0:2)-Math.hypot(screen.x,screen.y)*.1;
+    if(value>score){best=point;score=value}
+  }
+  return best;
+}
+duplicatePlacement.onclick=async()=>{
+  if(mode!=="editor"||!selectedPlacement||editorDrag||gizmo.dragging||duplicatePlacement.disabled)return;
+  const original=selectedPlacement;
+  const {placedModelKey,adjustment}=original.userData;
+  duplicatePlacement.disabled=true;
+  try{
+    // Recreate independent materials and gameplay state, copying only the saved pose.
+    const copy=await createPlacedModel(placedModelKey,duplicatePoint(original));
+    if(mode!=="editor"||!placedModels.includes(original)){removePickup(copy);return}
+    if(adjustment)copy.userData.adjustment=structuredClone(adjustment);
+    applyBlueprintSettings(copy);
+    if(copy.userData.interactable||copy.userData.healthPickup)queueLootIndicator(copy);
+    if(selectedPlacement===original)selectPlacement(copy);
+    savePlacedModels();
+    updateFloorTiles();
+  }catch(error){
+    $("model-import-status").textContent=error.message||"Could not duplicate this item.";
+  }finally{duplicatePlacement.disabled=false}
+};
 removePlacement.onclick=()=>{
   if(mode!=="editor"||!selectedPlacement||editorDrag||gizmo.dragging)return;
   removePickup(selectedPlacement);

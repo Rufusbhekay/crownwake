@@ -141,6 +141,8 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .placement-tools button{border:0;border-radius:6px;height:32px;background:transparent;font-size:12px;font-weight:700;color:#38564c;cursor:pointer;padding:0 11px}
 .placement-tools button:hover{background:#e3e8dc}
 .placement-tools button[aria-pressed=true]{background:#355b4d;color:white}
+#duplicate-placement{display:grid;place-items:center;width:34px;padding:0}
+#duplicate-placement:disabled{opacity:.45;cursor:wait}
 #remove-placement{width:32px;padding:0;color:#943c32}
 #remove-placement:not([hidden]){display:grid;place-items:center}
 #remove-placement[hidden]{display:block;visibility:hidden}
@@ -163,7 +165,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 #game.axis-hover:active{cursor:grabbing}
 @media(pointer:coarse){
   .placement-tools button{height:40px}
-  #remove-placement{width:40px}
+  #duplicate-placement,#remove-placement{width:40px}
   #remove-placement .editor-icon{width:22px;height:22px}
 }
 

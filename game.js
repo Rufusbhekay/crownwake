@@ -981,6 +981,24 @@ function snapTile(out,p){
   const mid=value=>(Math.floor(value/floorCellSize)+.5)*floorCellSize;
   return out.set(mid(p.x),.06,mid(p.z));
 }
+// One walkable floor inset near the opening horde. Keep commands on the ground plane.
+gltfLoader.loadAsync("./Models/Floors/Horde_Gunmetal_Grate_V1.glb").then(({scene:grate})=>{
+  grate.name="Gunmetal grate";
+  snapTile(grate.position,{x:STARTING_POSITION.x-3*floorCellSize,z:STARTING_POSITION.z+floorCellSize});
+  grate.position.y=.011;
+  grate.scale.set(floorCellSize/1.8,.28,floorCellSize/1.8);
+  grate.traverse(part=>{
+    if(!part.isMesh)return;
+    part.receiveShadow=true;
+    // Preserve the blue steel finish under the level's non-reflective sky.
+    part.material.metalness=.32;
+  });
+  const recess=new THREE.Mesh(new THREE.PlaneGeometry(1.72,1.72),new THREE.MeshBasicMaterial({color:0x101620}));
+  recess.rotation.x=-Math.PI/2;
+  recess.position.y=.009;
+  grate.add(recess);
+  battle.add(grate);
+}).catch(error=>console.warn("Could not load gunmetal grate",error));
 function updateDestinationMarkers(){
   updateTileHover();
   for(const [id,marker] of destinationMarkers){

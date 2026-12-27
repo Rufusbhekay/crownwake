@@ -728,7 +728,12 @@ function applyBlueprintSettings(model){
     const tint=new THREE.Color(blueprints[tintKey]);
     const base=new THREE.Color(floorDefaults.grateColor);
     for(const material of data.grateMaterials){
-      // Preserve the authored frame and bevel contrast in linear light.
+      // The square grid and frame share a finish. Lighting shades the bevels.
+      if(data.placedModelKey===GRATE_KEY){
+        material.color.copy(tint);
+        continue;
+      }
+      // Preserve the octagonal grate's authored contrast in linear light.
       const original=material.userData.grateFinish;
       for(const c of ["r","g","b"]){
         material.color[c]=original[c]<=base[c]?tint[c]*original[c]/base[c]:

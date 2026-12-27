@@ -16,11 +16,13 @@ function hordeRelease($dir) {
     // Adopt the old fixed preview as an editable model in pre-grate releases.
     // A layout published with grate controls can intentionally contain none.
     foreach (['level','previous'] as $slot) {
-        if (!isset($data[$slot]['models']) || isset($data[$slot]['settings']['grateSize'])) continue;
-        if (in_array('builtin:gunmetal-grate',array_column($data[$slot]['models'],'key'),true)) continue;
+        if (!isset($data[$slot]['models'])) continue;
         $spawn = $data[$slot]['scene']['player'];
-        $data[$slot]['models'][] = ['key'=>'builtin:gunmetal-grate',
-            'x'=>(floor($spawn['x']/1.8)-2.5)*1.8, 'z'=>(floor($spawn['z']/1.8)+1.5)*1.8];
+        foreach (['grateSize'=>['builtin:gunmetal-grate',-2.5], 'octagonSize'=>['builtin:octagonal-grate',2.5]] as $field=>[$key,$offset]) {
+            if (isset($data[$slot]['settings'][$field]) || in_array($key,array_column($data[$slot]['models'],'key'),true)) continue;
+            $data[$slot]['models'][] = ['key'=>$key,
+                'x'=>(floor($spawn['x']/1.8)+$offset)*1.8, 'z'=>(floor($spawn['z']/1.8)+1.5)*1.8];
+        }
     }
     return $data;
 }

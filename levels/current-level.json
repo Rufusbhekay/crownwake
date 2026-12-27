@@ -660,6 +660,7 @@
     "lootShowIndicatorBlock": true
   },
   "models": [
+    {"key":"builtin:octagonal-grate","x":6.3,"z":-2.7},
     {
       "key": "builtin:gunmetal-grate",
       "x": -2.7,

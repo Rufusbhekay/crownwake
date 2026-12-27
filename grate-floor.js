@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {GRATE_KEY} from "./blueprint-transforms.js?v=e468e5ea170a";
+import {isGrate, OCTAGON_KEY} from "./blueprint-transforms.js?v=855262036c5f";
 
 // V2 has a 7.2 m square profile with 10 segments per corner. Trace a loop
 // under the solid rim, between the bevels, to hide the seam on all sides.
@@ -14,10 +14,14 @@ for(let side=0;side<4;side++){
   }
 }
 
+// The opening runs under the broad flat shoulder of the octagonal frame.
+const octagon=[[3.5,2.30],[2.30,3.5],[-2.30,3.5],[-3.5,2.30],
+  [-3.5,-2.30],[-2.30,-3.5],[2.30,-3.5],[3.5,-2.30]].map(([x,z])=>new THREE.Vector3(x,0,z));
 function aperture(model){
   const visual=model.userData.visual;
   visual.updateWorldMatrix(true,false);
-  const points=rim.map(v=>v.clone().applyMatrix4(visual.matrixWorld));
+  const outline=model.userData.placedModelKey===OCTAGON_KEY?octagon:rim;
+  const points=outline.map(v=>v.clone().applyMatrix4(visual.matrixWorld));
   const edges=points.map((a,i)=>{
     const b=points[(i+1)%points.length];
     const dx=b.x-a.x,dz=b.z-a.z;
@@ -26,8 +30,8 @@ function aperture(model){
   // Split off the four long sides first. Most tiles never need corner cuts.
   const sides=edges.filter((_,i)=>i%11===10);
   return {bounds:new THREE.Box3().setFromPoints(points),
-    edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
-    key:[model.position.x,model.position.z,model.userData.transformSignature].join(":")};
+    edges:outline===octagon?edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
+    key:[model.userData.placedModelKey,model.position.x,model.position.z,model.userData.transformSignature].join(":")};
 }
 
 // Each half-plane split emits only the exterior polygon. The interior
@@ -87,7 +91,7 @@ export function floorCutouts(base,tiles){
   }
   function sync(models){
     if(!dirty)return;
-    const holes=models.filter(m=>m.userData.placedModelKey===GRATE_KEY).map(aperture);
+    const holes=models.filter(m=>isGrate(m.userData.placedModelKey)).map(aperture);
     for(const tile of tiles.values()){
       const {x,z}=tile.position;
       const cuts=holes.filter(({bounds:{min,max}})=>max.x>x-h&&min.x<x+h&&max.z>z-h&&min.z<z+h);

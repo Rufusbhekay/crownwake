@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {floorCutouts} from "../grate-floor.js";
-import {GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
+import {OCTAGON_KEY,GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
 
 function fixture(){
   const base=new THREE.PlaneGeometry(18,18).rotateX(-Math.PI/2);
@@ -17,16 +17,27 @@ function fixture(){
   const update=models=>{cuts.invalidate();cuts.sync(models)};
   return {base,tiles,cuts,update,sample};
 }
-function grate(x,z,size=1,angle=0){
+function grate(x,z,size=1,angle=0,key=GRATE_KEY){
   const model=new THREE.Group(),pivot=new THREE.Group(),visual=new THREE.Group();
   model.position.set(x,.015,z);
-  model.userData={placedModelKey:GRATE_KEY,visual,adjustment:{
+  model.userData={placedModelKey:key,visual,adjustment:{
     rotation:new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle).toArray()
   }};
   model.add(pivot);pivot.add(visual);visual.add(new THREE.Mesh(new THREE.BoxGeometry(7.2,.32,7.2)));
-  applyModelTransform(model,{grateSize:size,grateDepth:1});
+  applyModelTransform(model,{grateSize:size,grateDepth:1,octagonSize:size,octagonDepth:1});
   return model;
 }
+
+test("octagonal floor cut leaves the four clipped corners intact when swapping shapes",()=>{
+  const {update,sample}=fixture();
+  update([grate(0,0)]);
+  assert.ok(!sample(3.1,3.1));
+  update([grate(0,0,1,0,OCTAGON_KEY)]);
+  for(const x of [-1,1])for(const z of [-1,1]){
+    assert.ok(sample(x*3.1,z*3.1));
+    assert.ok(!sample(x*3.1,z*2.3));
+  }
+});
 
 test("a rotated grate cuts every floor tile it straddles and preserves the grid UVs",()=>{
   const {base,tiles,update,sample}=fixture(),g=grate(-.45,.21,1,Math.PI/5);

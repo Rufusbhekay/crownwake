@@ -3,11 +3,12 @@ import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY 
 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 
-export const GRATE_KEY="builtin:gunmetal-grate";
+export const GRATE_KEY="builtin:gunmetal-grate", OCTAGON_KEY="builtin:octagonal-grate";
+export const isGrate=key=>key===GRATE_KEY||key===OCTAGON_KEY;
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
-  if(data.placedModelKey===GRATE_KEY)return null;
+  if(isGrate(data.placedModelKey))return null;
   if(data.placedModelKey===ENERGY_KEY)return "energy";
   if(data.placedModelKey===BOMB_KEY)return "bomb";
   if(data.placedModelKey===COIN_KEY)return "coin";
@@ -63,9 +64,10 @@ export function applyModelTransform(model,settings){
   const visual=data.visual;
   const adjustment=data.adjustment;
   // V2 is modelled at four tiles wide. Keep the top flush as depth changes.
-  const grate=data.placedModelKey===GRATE_KEY;
+  const grate=isGrate(data.placedModelKey);
+  const prefix=data.placedModelKey===OCTAGON_KEY?"octagon":"grate";
   const scale=axes.map((axis,i)=>{
-    const base=grate?settings.grateSize*(axis==="Y"?settings.grateDepth:1)
+    const base=grate?settings[prefix+"Size"]*(axis==="Y"?settings[prefix+"Depth"]:1)
       :type?settings[type+"Size"+axis]/6:1;
     return base*(adjustment?.scale?.[i]??1);
   });

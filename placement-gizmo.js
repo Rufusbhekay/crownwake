@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { GRATE_KEY, axes, scaleAxes } from "./blueprint-transforms.js?v=e468e5ea170a";
+import { isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=855262036c5f";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -116,7 +116,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
   function draw(){
     layout=axisLayout(camera.quaternion,model.userData.visual.quaternion,radius,rotate);
     for(const [i,axis] of layout.entries()){
-      axis.disabled=rotate&&model.userData.placedModelKey===GRATE_KEY&&axis.name!=="Y";
+      axis.disabled=rotate&&isGrate(model.userData.placedModelKey)&&axis.name!=="Y";
       for(const el of [...paths[i],labels[i]])el.style.display=axis.disabled?"none":"";
       const path="M"+axis.points.map(p=>p.x.toFixed(2)+","+p.y.toFixed(2)).join("L");
       for(const line of paths[i])line.setAttribute("d",path);
@@ -130,7 +130,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
     const data=model.userData;
     camera.updateMatrixWorld(true);
     world.copy(model.position);
-    if(data.placedModelKey!==GRATE_KEY)world.y+=data.visualSize.y*data.bounceGroup.scale.y/2;
+    if(!isGrate(data.placedModelKey))world.y+=data.visualSize.y*data.bounceGroup.scale.y/2;
     const depth=-world.clone().applyMatrix4(camera.matrixWorldInverse).z;
     world.project(camera);
     root.hidden=depth<=0||Math.abs(world.z)>1||Math.abs(world.x)>1||Math.abs(world.y)>1;

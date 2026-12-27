@@ -1,4 +1,4 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=e468e5ea170a";
+import {readAdjustment} from "./blueprint-transforms.js?v=855262036c5f";
 
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
 export function readLocalLevel(storage){

@@ -2,7 +2,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=1cc9d5e41673";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=ab259b080d82";
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -3610,11 +3610,11 @@ $("editor-simulation").onclick=()=>{
 // Restore placements after the GLTF loader and template cache are initialised.
 const levelReady=loadImportedModels();
 const spawnPoint=({x,z})=>({x,z});
-function editorSnapshot(includeLayout=true){
+function editorSnapshot(includeLayout=true,includeGrates=false){
   leaveBackdropEditor();
-  if(includeLayout && (!lootModelsReady||missingPlacements))throw Error("Wait for placed objects to load or restore any missing GLB files.");
+  if((includeLayout||includeGrates) && (!lootModelsReady||missingPlacements))throw Error("Wait for placed objects to load or restore any missing GLB files.");
   return {format:"crownwake-level",version:1,settings:currentEditorSettings(),
-    models:includeLayout?placedRecords():[],
+    models:includeLayout?placedRecords():includeGrates?placedRecords().filter(m=>isGrate(m.key)):[],
     scene:includeLayout?{player:spawnPoint(playerCenter()),enemies:enemyHordes.map(h=>spawnPoint(h.position)),sky:skyLight.intensity,sun:sun.intensity}:bundledLevel?.scene};
 }
 wireLevelFiles({
@@ -3624,7 +3624,7 @@ wireLevelFiles({
 wireSettings({
   release,source,ready:levelReady,validate:checkLevel,
   onPublished:()=>{if(editingHome)homePublished=true},
-  snapshot:includeLayout=>checkLevel(editorSnapshot(includeLayout)),
+  originalLevel,snapshot:(layout,grates)=>checkLevel(editorSnapshot(layout,grates)),
   save:()=>{
     leaveBackdropEditor();
     const settings=loadEditorSettings(currentEditorSettings());

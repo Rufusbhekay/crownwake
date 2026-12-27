@@ -6,7 +6,19 @@ import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {once} from "node:events";
-import {useLocalLevel,loadRelease,newReleaseAvailable} from "../settings-management.js";
+import {grateLayout,useLocalLevel,loadRelease,newReleaseAvailable} from "../settings-management.js";
+
+test("global grate updates retain cell counts, anchoring and the rest of the published level",()=>{
+  const grate={key:"builtin:gunmetal-grate",x:1,z:2},box={key:"builtin:crate",x:4,z:5};
+  const base={models:[grate,box],scene:{player:{x:3,z:9},sun:4}};
+  const stretched={...grate,x:3,adjustment:{cells:[42,17],rotation:[0,0,0,1]}};
+  const result=grateLayout(base,[stretched]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),{models:[stretched,box],scene:base.scene});
+  assert.deepEqual(base.models,[grate,box]);
+  assert.equal(grateLayout(result,[stretched]),undefined);
+  assert.deepEqual(grateLayout(result,[]).models,[box]);
+  assert.deepEqual(grateLayout(base,[grate,stretched]).models,[grate,box,stretched]);
+});
 
 test("a published revision takes precedence over browser saves except in draft mode",()=>{
   assert.equal(useLocalLevel({version:0},null),true);

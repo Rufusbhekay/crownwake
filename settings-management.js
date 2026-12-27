@@ -1,3 +1,5 @@
+import {isGrate} from "./blueprint-transforms.js?v=4e2efa30dbfa";
+
 const endpoint="./published-settings.php";
 const editorKey="crownwake.openSettings";
 const cacheKey="crownwake.publishedLevel";
@@ -51,11 +53,33 @@ export async function newReleaseAvailable(version){
   }catch{return false}
 }
 
-export function wireSettings({release,source,save,snapshot,validate,ready,onPublished}){
+// Keep the published scene and non-grate objects, including any loot already
+// collected in the editor session. Preserve placement order where possible.
+export function grateLayout(base,models){
+  if(!base)throw Error("Load the published level before publishing grates.");
+  const incoming=models.filter(m=>isGrate(m.key));
+  const current=base.models.filter(m=>isGrate(m.key));
+  const shape=list=>JSON.stringify(list.map(({x,z,adjustment})=>[x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale]));
+  if(shape(current)===shape(incoming))return;
+  let i=0;
+  const merged=[];
+  for(const model of base.models){
+    if(!isGrate(model.key))merged.push(model);
+    else if(i<incoming.length)merged.push(incoming[i++]);
+  }
+  return {models:merged.concat(incoming.slice(i)),scene:base.scene};
+}
+
+export function wireSettings({release,originalLevel,source,save,snapshot,validate,ready,onPublished}){
   const el=id=>document.getElementById(id);
   const panel=el("settings-management"),status=el("settings-status");
   const dialog=el("settings-confirm"),key=el("settings-admin-key"),submit=el("settings-submit");
   const layout=el("settings-layout"),restore=el("settings-restore");
+  const grates=el("settings-grates");
+  layout.onchange=()=>{
+    if(layout.checked)grates.checked=true;
+    grates.disabled=layout.checked;
+  };
   const report=(message,error=false)=>{status.textContent=message;status.classList.toggle("problem",error)};
   function summary(){
     el("settings-version").textContent=release.version?"Version "+release.version:"Original level";
@@ -102,16 +126,23 @@ export function wireSettings({release,source,save,snapshot,validate,ready,onPubl
   async function review(action){
     try{
       const payload={action,version:release.version};
+      let gratesOnly=false;
       if(action==="publish"){
-        if(layout.checked)await ready;
-        const level=snapshot(layout.checked);
+        const full=layout.checked,includeGrates=grates.checked;
+        if(full||includeGrates)await ready;
+        const level=snapshot(full,includeGrates);
         payload.settings=level.settings;
-        if(layout.checked)payload.layout={models:level.models,scene:level.scene};
+        if(full)payload.layout={models:level.models,scene:level.scene};
+        else if(includeGrates){
+          payload.layout=grateLayout(release.level??originalLevel,level.models);
+          gratesOnly=!!payload.layout;
+        }
       }
       pending=payload;
       const restoring=action==="restore";
       el("settings-question").textContent=restoring?"Restore previous version?":"Publish to all players?";
-      el("settings-scope").textContent=(restoring?"This restores the previous settings and layout.":payload.layout?
+      el("settings-scope").textContent=(restoring?"This restores the previous settings and layout.":gratesOnly?
+        "This publishes settings and square grates, including stretched sizes. Other objects, lighting and spawn positions stay unchanged.":payload.layout?
         "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
       submit.textContent=restoring?"Restore":"Publish";
       if(action==="revokeSessions"){
@@ -149,6 +180,8 @@ export function wireSettings({release,source,save,snapshot,validate,ready,onPubl
       onPublished?.();
       dialog.close();
       layout.checked=false;
+      grates.disabled=false;
+      grates.checked=true;
       summary();
       report(action==="restore"?"Restored for new games. Load published settings to view them here.":"Published for all new games. Your current game is unchanged.");
     }catch(error){

@@ -15,14 +15,14 @@ export function orangeBattle(soldiers){
   return fighting;
 }
 
-export function chooseObjective(horde,signals,radius,busy){
+export function chooseObjective(horde,signals,radius,busy,now=0){
   if(busy)return null;
   const injured=needsHealth(horde.soldiers);
   const previous=horde.objective?.source;
   const checked=horde.checkedSignals??=new WeakSet();
   let health=null,unknown=null,box=null,coin=null,boost=null;
   for(const {source,position} of signals){
-    if(source===horde||source.userData?.alive===false)continue;
+    if(horde.lootRetryAt?.get(source)>now||source===horde||source.userData?.alive===false)continue;
     const d=distance2(horde.position,position);
     if(d<=radius*radius){
       if(source.userData?.healthPickup){
@@ -72,9 +72,10 @@ export function shouldFleeHorde(soldiers,peakSize,opponents){
 }
 
  // Fleeing groups look for recovery resources in the active map.
-export function chooseRecoveryObjective(horde,signals){
+export function chooseRecoveryObjective(horde,signals,now=0){
   const injured=horde.soldiers.some(({userData:d})=>d.alive&&d.hp<d.maxHp);
   const valid=signals.map(({source,position})=>{
+    if(horde.lootRetryAt?.get(source)>now)return null;
     const d=source.userData;
     const kind=d?.healthPickup&&injured?"health":d?.shieldPickup?"shield":
       (d?.invinciblePickup||d?.energyPickup)?"boost":d?.interactable?"loot":null;
@@ -85,4 +86,33 @@ export function chooseRecoveryObjective(horde,signals){
   const priority={health:0,shield:1,boost:2,loot:3};
   valid.sort((a,b)=>priority[a.kind]-priority[b.kind]||a.distance-b.distance);
   return valid[0]??null;
+}
+// Measure progress across the whole attacking group. A retreat is part of a
+// strike, so only a new closest approach or actual damage restarts the timer.
+export function trackLootProgress(horde,target,distance,dt,now){
+  let p=horde.lootProgress;
+  if(p?.target!==target||distance<p.best-.05||target.userData.hp<p.hp){
+    p=horde.lootProgress={target,best:distance,hp:target.userData.hp,elapsed:0};
+  }
+  p.elapsed+=dt;
+  if(p.elapsed>=6){
+    (horde.lootRetryAt??=new WeakMap()).set(target,now+10);
+    return "skip";
+  }
+  if(p.elapsed>=2&&!p.retry){
+    p.retry=true;
+    return "retry";
+  }
+  return p.retry?"direct":"slots";
+}
+
+export function resetEnemyLoot(horde){
+  horde.lootProgress=null;
+  horde.lootSlots=null;
+  horde.lootSlotTarget=null;
+  for(const {userData:d} of horde.soldiers){
+    d.lootSlam=null;
+    d.lootStrikeTarget=null;
+    d.obstacleRoute=null;
+  }
 }

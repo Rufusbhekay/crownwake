@@ -94,3 +94,39 @@ test("fleeing hordes prioritize health, keep a target and fall back to loot",asy
  health.userData.alive=false;
  assert.equal(chooseRecoveryObjective(enemy,signals),null);
 });
+
+test("EN abandons blocked loot in both modes, then retries after cooldown",async()=>{
+  const {soldierLogic}=await import("../soldier-logic.js");
+  const {chooseRecoveryObjective}=await import("../enemy-objectives.js");
+  const h=actor(),box=item(1),other=item(4);
+  const target=box.source;
+  target.position=box.position;
+  Object.assign(target.userData,{hp:50,obstacle:{halfX:1,halfZ:1}});
+  h.objective=chooseObjective(h,[box],10,false);
+  const unit=h.soldiers[0];
+  Object.assign(unit,{id:1,position:{x:0,z:0,set(){}},rotation:{y:0}});
+  Object.assign(unit.userData,{faction:"enemy",velocity:{set(){}},collisionHalf:{x:.1,z:.1},attack:5});
+  const ctx={placedModels:[target],blueprints:{lootChargeSpeed:7},GROUND_Y:0};
+  const {attackLootBox}=soldierLogic(ctx);
+  for(let i=1;i<=360&&h.objective;i++){
+    ctx.totalTime=i/50;
+    attackLootBox(target,h,h.soldiers,h.soldiers,.02);
+    if(i===110)assert.equal(h.lootProgress.retry,true);
+  }
+  assert.equal(target.userData.hp,50);
+  assert.equal(h.objective,null);
+  assert.equal(unit.userData.lootSlam,null);
+  assert.equal(chooseObjective(h,[box,other],10,false,7).source,other.source);
+  assert.equal(chooseRecoveryObjective(h,[box,other],7).source,other.source);
+  assert.equal(chooseObjective(h,[box],10,false,17).source,target);
+});
+
+test("EN keeps looting while closing distance or damaging a box",async()=>{
+  const {trackLootProgress}=await import("../enemy-objectives.js");
+  const h=actor(),target=item(1).source;
+  target.userData.hp=50;
+  for(let i=0;i<20;i++){
+    if(i>10)target.userData.hp--;
+    assert.equal(trackLootProgress(h,target,Math.max(.2,10-i),1,i),"slots");
+  }
+});

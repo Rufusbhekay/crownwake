@@ -1,3 +1,4 @@
+import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=6593a8a039cb";
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
 import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=638d83e8b33c";
 import * as THREE from "./vendor/three.module.js";
@@ -365,9 +366,25 @@ export function soldierLogic(ctx){
   function attackLootBox(target,anchor,soldiers,allies,dt){
     const o=target.userData.obstacle;
     const bounds={minX:target.position.x-o.halfX,maxX:target.position.x+o.halfX,minZ:target.position.z-o.halfZ,maxZ:target.position.z+o.halfZ};
+    const enemy=anchor.objective?.kind==="loot"&&anchor.objective.source===target;
+    let direct=false;
+    if(enemy){
+      let nearest=Infinity;
+      for(const unit of soldiers)if(unit.userData.alive)nearest=Math.min(nearest,boxApproach(unit.position,bounds).distance);
+      const mode=trackLootProgress(anchor,target,nearest,dt,ctx.totalTime);
+      if(mode==="skip"){
+        resetEnemyLoot(anchor);
+        anchor.objective=null;
+        return;
+      }
+      if(mode==="retry"){
+        for(const {userData:d} of soldiers){d.obstacleRoute=null;d.lootSlam=null}
+      }
+      direct=mode!=="slots";
+    }
     const signature=soldiers.map(s=>s.id).join(",")+":"+[bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ].join(",");
     if(anchor.lootSlotTarget!==target||anchor.lootSlotSignature!==signature){
-      const slots=lootAttackSlots(bounds,soldiers.length),assignment=assignLootSlots(soldiers.map(s=>s.position),slots);
+      const slots=lootAttackSlots(bounds,soldiers.length,enemy ? .45 : .6),assignment=assignLootSlots(soldiers.map(s=>s.position),slots);
       anchor.lootSlotTarget=target;anchor.lootSlotSignature=signature;anchor.lootSlots=new Map(soldiers.map((soldier,i)=>[soldier,slots[assignment[i]]]));
     }
     for(const soldier of soldiers){
@@ -377,12 +394,12 @@ export function soldierLogic(ctx){
       if(soldier.userData.lootSlam?.target!==target)soldier.userData.lootSlam=null;
       if(soldier.userData.lootSlam){updateLootSlam(soldier,target,bounds,allies,dt);continue}
       const approach=boxApproach(soldier.position,bounds),slot=anchor.lootSlots.get(soldier);
-      const distanceToSlot=Math.hypot(soldier.position.x-slot.x,soldier.position.z-slot.z);
+      const goal=direct?approach.point:slot;
       const approaching=approach.distance>.8;
       if(soldier.userData.faction==="player")soldier.userData.orderPending=approaching;
       else soldier.userData.hordeTravel=approaching;
       if(approaching){
-        moveSoldier(soldier,allies,new THREE.Vector3(slot.x,ctx.GROUND_Y,slot.z),ctx.blueprints.orderSpeed,dt);
+        moveSoldier(soldier,allies,new THREE.Vector3(goal.x,ctx.GROUND_Y,goal.z),ctx.blueprints.orderSpeed,dt);
         continue;
       }
       soldier.userData.lootSlam={target,phase:"retreat",seed:soldier.id,cycle:0};

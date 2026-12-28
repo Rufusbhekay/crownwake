@@ -6,8 +6,8 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=6943c903ce08";
-import {campaignMatch} from "./campaign-match.js?v=0b0144a7c323";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=9fd7c2a9ba84";
+import {campaignMatch} from "./campaign-match.js?v=58ab77dc98ad";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -21,7 +21,7 @@ import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLe
 import "./editor-icons.js?v=0a60e2e11325";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
-import { chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=7b33056115fa";
+import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=6593a8a039cb";
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=4c26b068f2a1";
@@ -1750,11 +1750,10 @@ function updateBattle(dt){
       const center=hordeCenter(runners,horde.position);
       horde.position.copy(center);
       const previous=horde.objective?.source;
-      const objective=chooseRecoveryObjective(horde,searchSignals);
+      const objective=chooseRecoveryObjective(horde,searchSignals,totalTime);
       horde.recovering=!!objective;
       if(previous!==objective?.source){
-        horde.lootSlots=null;horde.lootSlotTarget=null;
-        for(const soldier of runners)soldier.userData.lootSlam=null;
+        resetEnemyLoot(horde);
       }
       horde.objective=objective;
       if(objective){
@@ -1838,7 +1837,7 @@ function updateBattle(dt){
     const interrupted=!!target||soldiers.some(s=>s.userData.lockedTarget?.userData.alive||s.userData.charge);
     const committed=horde.objective?.kind==="health"&&horde.objective.source?.userData.alive&&needsHealth(horde.soldiers)&&horde.soldiers.some(s=>s.userData.pickupPriority?.kind==="health");
     const busy=interrupted||nearEdge||activeEncounter.done;
-    let objective=committed?horde.objective:chooseObjective(horde,searchSignals,EN_DETECTION_RADIUS,busy);
+    let objective=committed?horde.objective:chooseObjective(horde,searchSignals,EN_DETECTION_RADIUS,busy,totalTime);
     if(!busy&&!objective&&horde.volleys===0){
       let closest=EN_DETECTION_RADIUS**2;
       for(const source of placedModels){
@@ -1850,8 +1849,8 @@ function updateBattle(dt){
       }
     }
     if(horde.objective?.source!==objective?.source){
-      horde.lootSlotTarget=null;horde.lootSlots=null;
-      for(const soldier of soldiers){soldier.userData.roamTarget=null;soldier.userData.lootSlam=null;}
+      resetEnemyLoot(horde);
+      for(const soldier of soldiers){soldier.userData.roamTarget=null;}
     }
     horde.objective=objective;
     if(objective){
@@ -2490,7 +2489,7 @@ function releaseLootOrders(target){
 function removePickup(model){
   if(model.userData.interactable)releaseLootOrders(model);
   for(const horde of enemyHordes)if(horde.objective?.source===model){
-    horde.objective=null;horde.lootSlots=null;horde.lootSlotTarget=null;
+    horde.objective=null;resetEnemyLoot(horde);
   }
   if(isGrate(model.userData.placedModelKey))grateCuts.invalidate();
   if(selectedPlacement===model)selectPlacement(null);

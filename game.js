@@ -1,4 +1,4 @@
-import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=656ccf019a83";
+import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
@@ -1186,7 +1186,7 @@ function enemySpawnColour(slot){
   return homePreview?homeHordeColour(preferred,enemyHordes):preferred;
 }
 function spawnPendingHordes(initial=[]){
-  const count=blueprints.enHordeMax;
+  const count=homePreview?blueprints.homeLimit:blueprints.enHordeMax;
   pendingHordes=Math.max(0,count-enemyHordes.length);
   if(!pendingHordes||activeEncounter.done||totalTime<hordeRetryAt)return;
   const positions=enemyHordes.map(horde=>hordeCenter(horde.soldiers.filter(soldier=>soldier.userData.alive),horde.position));
@@ -1620,6 +1620,8 @@ function updateEnemyCharges(dt,allies,enemies){
   }
 }
 function updateBattle(dt){
+  const approaching=homePreview?.approachLeft>0;
+  if(approaching)homePreview.approachLeft-=dt;
   updateArrows(dt);
   updateBlueprintAnimations(dt);
   if(homePreview)updateHomeItems(homePreview);
@@ -1635,12 +1637,13 @@ function updateBattle(dt){
   const moveIdle=idleMotion(dt,idleSoldiers);
   prepareCompanies(companies);
   reserveLoot(companies);
-  const signals=placedModels.filter(m=>m.userData.alive&&(m.userData.healthPickup||m.userData.shieldPickup||m.userData.energyPickup||m.userData.invinciblePickup||m.userData.coinPickup||m.userData.interactable))
+  const signals=approaching?[]:placedModels.filter(m=>m.userData.alive&&(m.userData.healthPickup||m.userData.shieldPickup||m.userData.energyPickup||m.userData.invinciblePickup||m.userData.coinPickup||m.userData.interactable))
     .map(source=>({source,position:source.position}));
   for(const horde of enemyHordes){
     const living=horde.soldiers.filter(s=>s.userData.alive);
     horde.peakSize=Math.max(horde.peakSize??0,living.length);
     const center=living.length?hordeCenter(living,horde.position):horde.position;
+    if(approaching)continue;
     const foes=[...livingAllies,...livingEnemies.filter(s=>s.userData.horde!==horde)].filter(s=>s.position.distanceToSquared(center)<=EN_DETECTION_RADIUS**2);
     const groups=new Map();
     for(const foe of foes){const key=foe.userData.faction==="player"?"player:"+foe.userData.companyId:foe.userData.horde;groups.set(key,(groups.get(key)??0)+1)}
@@ -1689,7 +1692,7 @@ function updateBattle(dt){
       if(health)horde.objective=health;
     }
   }
-  if(!activeEncounter.done){
+  if(!approaching&&!activeEncounter.done){
     const centers=new Map(),battles=new Set();
     for(const horde of enemyHordes){
       const living=horde.soldiers.filter(s=>s.userData.alive);
@@ -1887,7 +1890,7 @@ function updateBattle(dt){
         const angle=rand()*Math.PI*2,distance=enRoamDistanceMin+rand()*(enRoamDistance-enRoamDistanceMin);
         const destination=new THREE.Vector3(horde.position.x+Math.sin(angle)*distance,GROUND_Y,horde.position.z+Math.cos(angle)*distance);
         if(homePreview){
-          const point=homeWaypoint(gameplayCameraFocus,rand);
+          const point=approaching?gameplayCameraFocus:homeWaypoint(gameplayCameraFocus,rand);
           destination.set(point.x,GROUND_Y,point.z);
         }
         beginTravel(clampBattlefield(destination,roamBounds,EN_ROAM_RADIUS));
@@ -2365,9 +2368,8 @@ function updateArrows(dt){
   for(let i=arrowProjectiles.length-1;i>=0;i--){
     const a=arrowProjectiles[i];a.elapsed+=dt;
     if(a.elapsed<a.delay)continue;
-    const point=visibleArrowPoint(a,a.elapsed,camera);
-    placeFlyingArrow(a.mesh,point);
-    if(point.done){
+    // Resolve damage only on simulation ticks. Render flight after camera movement.
+    if(a.elapsed-a.delay>=a.duration){
       const candidates=(a.sourceHorde?followers.concat(enemyUnits):enemyUnits).filter(s=>s.userData.alive&&s.visible&&(!a.sourceHorde||s.userData.horde!==a.sourceHorde));
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
@@ -4570,7 +4572,7 @@ function beginHomePreview(){
   grateCuts.invalidate();
   // Park the untouched level so pressing Play is synchronous, even during
   // a volley or while a preview pickup is still loading.
-  homePreview={followers,enemyUnits,enemyHordes,activeEncounter,
+  homePreview={approachLeft:1.6,followers,enemyUnits,enemyHordes,activeEncounter,
     pendingHordes,waveNumber,hordeRetryAt,rngState,models:placedModels.splice(0)};
   for(const obj of [...followers,...enemyUnits,...homePreview.models])battle.remove(obj);
   followers=[];enemyUnits=[];enemyHordes=[];
@@ -4592,7 +4594,9 @@ function beginHomePreview(){
   ];
   obstacleRevision++;
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
-  spawnWave(openingPositions([],gameplayCameraFocus,right,EN_DETECTION_RADIUS));
+  // Use the long dimension of the screen for the entrance.
+  if(camera.aspect<1)right.set(-right.z,0,right.x);
+  spawnWave(openingPositions([],gameplayCameraFocus,right,EN_DETECTION_RADIUS,rand));
   restorePlacedModels().then(()=>{preview.ready=true;if(homePreview===preview)updateHomeItems(preview)});
 }
 function endHomePreview(){
@@ -5234,8 +5238,9 @@ function loop(now){
   const preview=inMenu&&$("title-screen").dataset.view==="home"&&!$("menu-panel").open&&lootModelsReady;
   if(document.hidden||(mode==="title"&&!preview)||mode==="end"){last=now;requestAnimationFrame(loop);return}
   if(preview){
-    // Limit rendering on Home, keeping Campaign's fixed physics step.
-    if(now-last<1000/(touchDisplay.matches?20:30)-.6){requestAnimationFrame(loop);return}
+    // Keep the idle menu inexpensive, but let volleys render up to 60 fps.
+    const previewHz=arrowProjectiles.length&&!reducedMotion?60:(touchDisplay.matches?20:30);
+    if(now-last<1000/previewHz-.6){requestAnimationFrame(loop);return}
     if(!homePreview)beginHomePreview();
   }
   refreshEffectPreview(now/1000);
@@ -5305,7 +5310,16 @@ function loop(now){
   arrowShadows.count=0;
   arrowTrails.begin(blueprints,camera);
   // All shooters share one depth reference, even across staggered releases.
-  for(const {mesh} of arrowProjectiles)drawArrow(mesh,look);
+  // Sample the continuous arc at display time, including the fraction of
+  // a physics tick left over. Freeze the last sample when paused.
+  const flightRemainder=acc*tacticalCommandScale(selectedCompanyId!==null);
+  for(const shot of arrowProjectiles){
+    if(simulating)shot.displayTime=Math.max(shot.displayTime??0,shot.elapsed+flightRemainder);
+    const time=shot.displayTime??shot.elapsed;
+    if(time<shot.delay)continue;
+    placeFlyingArrow(shot.mesh,visibleArrowPoint(shot,time,camera));
+    drawArrow(shot.mesh,look);
+  }
   for(const {mesh} of embeddedArrows)drawArrow(mesh,look);
   if(coop)for(const mesh of coop.arrows.values())drawArrow(mesh,look);
   arrowTrails.end();

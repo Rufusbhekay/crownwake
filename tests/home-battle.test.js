@@ -9,7 +9,7 @@ test("Home stages a first encounter while preserving the saved Campaign wave",()
   assert.equal(other,wave[2]);
   assert.equal(wave[0].x,30);
   const distance=Math.hypot(left.x-rightSide.x,left.z-rightSide.z);
-  assert.ok(distance<14&&distance>5.4);
+  assert.ok(distance>14&&distance<=20.000001);
   assert.ok(Math.abs((left.x+rightSide.x)/2-focus.x)<1e-6);
 });
 

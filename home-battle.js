@@ -1,8 +1,12 @@
 // Only the staging is specific to Home. Campaign owns every actor, action,
 // effect, item, timer and frame of the battle.
-export function openingPositions(positions,focus,right,detection){
-  const radius=Math.min(7,detection*.45);
-  const at=sign=>({x:focus.x+sign*radius*right.x,z:focus.z+sign*radius*right.z});
+export function openingPositions(positions,focus,right,detection,random=Math.random){
+  // Stage a crossing on the camera's horizontal axis with some depth variation.
+  const radius=Math.min(10,Math.max(8,detection*.5+3));
+  const angle=(random()-.5)*.75;
+  const x=radius*(right.x*Math.cos(angle)-right.z*Math.sin(angle));
+  const z=radius*(right.z*Math.cos(angle)+right.x*Math.sin(angle));
+  const at=sign=>({x:focus.x+sign*x,z:focus.z+sign*z});
   return [at(-1),at(1),...positions.slice(2)];
 }
 

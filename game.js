@@ -3249,6 +3249,8 @@ canvas.addEventListener("pointermove",event=>{
 });
 canvas.addEventListener("pointerleave",()=>{aimPointer=null;setHoveredLoot(null);setHoveredEnemy(null)});
 const actionIcons={
+  showHud:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  hideHud:'<path d="M3 3l18 18M9 5a10 10 0 0 1 3-.5Q18 4.5 22 12l-3 4M6 6.5Q3.5 8.5 2 12q5 10 14 6.5M10 10a3 3 0 0 0 4 4"/>',
   home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',
   pause:'<path d="M8 5h3v14H8zM14 5h3v14h-3z"/>',
   play:'<path d="M8 4v16l12-8z"/>',
@@ -3264,6 +3266,18 @@ function setActionIcon(id,icon,label){
   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+actionIcons[icon]+'</svg>';
   button.setAttribute("aria-label",label);
   button.title=label;
+}
+function showHudIcons(visible){
+  $("hud").classList.toggle("icons-hidden",!visible);
+  $("hud-toggle").setAttribute("aria-expanded",String(visible));
+  setActionIcon("hud-toggle",visible?"hideHud":"showHud",visible?"Hide HUD icons":"Show HUD icons");
+}
+$("hud-toggle").onclick=()=>showHudIcons($("hud").classList.contains("icons-hidden"));
+showHudIcons(true);
+if(window.ResizeObserver){
+  new ResizeObserver(([entry])=>{
+    $("hud").classList.toggle("actions-wrapped",entry.contentRect.height>70);
+  }).observe($("game-actions"));
 }
 setActionIcon("game-home","home","Back to Home");
 setActionIcon("restart","restart","Restart game");

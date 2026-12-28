@@ -783,3 +783,14 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #spectator-home:hover{background:#a4f3da}
 #hud:has(#spectator-status:not([hidden])) :is(#editor-open,#companies,#restart){display:none}
 @media(max-width:680px){#spectator-status:not([hidden]){flex-wrap:wrap;text-align:center;gap:10px 16px;padding:10px;width:min(94%,430px)}#spectator-status strong{font-size:14px}#spectator-status dl{gap:12px}#spectator-home{width:100%}}
+
+/* Keep the restore control anchored even when the other buttons wrap. */
+#hud .topbar{padding-right:50px}
+#hud-toggle.quiet{
+  position:absolute;top:0;right:0;display:grid!important;place-items:center;
+  width:44px;height:44px;padding:0;pointer-events:auto;touch-action:manipulation;
+}
+#hud-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hud.icons-hidden .topbar>:not(#hud-toggle){display:none!important}
+#hud.icons-hidden #hud-toggle{background:#172827a6;color:white;border-color:#ffffff55}
+#hud.actions-wrapped:not(.icons-hidden) :is(#round-clock,#pause-status){top:calc(112px + env(safe-area-inset-top))}

@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=1e264a177a1d">
+  <link rel="stylesheet" href="./styles.css?v=6f53577df3fe">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -120,13 +120,13 @@
         <div><small id="army-label"></small><strong id="army-count">4</strong></div>
         <div><small id="territory-label"></small><strong id="territory-count">1/7</strong></div>
       </div>
-      <div class="horde-stats" role="group" aria-label="CH horde">
+      <div id="game-stats" class="horde-stats" role="group" aria-label="CH horde">
         <span data-stat="skull"><span class="stat-label">Enemy soldiers killed by CH </span><strong id="ch-kills">0</strong></span>
         <span data-stat="sword"><span class="stat-label">Combined attack power </span><strong id="ch-power">0</strong></span>
         <span data-stat="life"><span class="stat-label">Maximum horde health </span><strong id="ch-max-hp">0</strong></span>
         <span data-stat="coin"><span class="stat-label">Coins collected </span><strong id="coin-count">0</strong></span>
       </div>
-      <div class="actions">
+      <div class="actions" id="game-actions">
         <button id="game-home" class="quiet"></button>
         <button id="pause" class="quiet pause-button"></button>
         <button id="sound" class="quiet"></button>
@@ -135,6 +135,7 @@
         <button id="companies" class="army-button" aria-label="View my companies"><i class="soldier-cube"></i><strong>× <span id="army-button-count">4</span></strong></button>
         <button id="editor-open" class="map-button">EDITOR</button>
       </div>
+      <button type="button" id="hud-toggle" class="quiet" aria-controls="game-actions game-stats" aria-expanded="true" aria-label="Hide HUD icons"></button>
     </div>
     <div id="enemy-indicators" aria-hidden="true"></div><div id="loot-indicators" aria-hidden="true"></div><aside id="debug-panel" class="debug-panel hidden" aria-label="Horde debug"><div class="debug-heading"><div><span class="debug-eyebrow">LIVE SIMULATION</span><h2>Horde debug</h2></div><strong id="debug-fps" class="debug-fps">-- FPS</strong></div><p class="debug-intro">Open Editor to exit debug. Changes affect the current game.</p><div id="debug-hordes" class="debug-hordes"></div></aside>
     <button id="divide-company" class="divide-company hidden"></button>
@@ -501,7 +502,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=9fb94754d861").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=a3d2c158fe65").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

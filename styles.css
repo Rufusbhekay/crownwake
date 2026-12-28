@@ -237,7 +237,7 @@ body{position:relative;overflow:visible;height:100dvh}
   --cutout-right:env(safe-area-inset-right,0px);
 }
 @media(orientation:landscape) and (pointer:coarse) and (display-mode:browser){
-  html{background-color:var(--ground-fill,#73796f)}
+  html{background-color:#000}
   body{
     background:transparent;
     left:var(--frame-left,0px);

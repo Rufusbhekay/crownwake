@@ -261,7 +261,10 @@ body{position:relative;overflow:visible;height:100dvh}
   }
   /* Paint a small overlap for fractional pixels while the toolbar settles.
      renderCamera compensates for these pixels without moving tap targets. */
-  body>#game{left:-8px;width:calc(100% + 16px)}
+  body>#game{
+    left:calc(-8px - var(--cutout-left));
+    width:calc(100% + 16px + var(--cutout-left) + var(--cutout-right));
+  }
 }
 @media(orientation:landscape) and (pointer:coarse){
   #hud .topbar{left:calc(10px + var(--cutout-left));right:calc(10px + var(--cutout-right))}

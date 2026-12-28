@@ -6,7 +6,7 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=9fd7c2a9ba84";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=loot-speed-133";
 import {campaignMatch} from "./campaign-match.js?v=58ab77dc98ad";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";

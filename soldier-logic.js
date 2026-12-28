@@ -415,7 +415,7 @@ export function soldierLogic(ctx){
     const otherBoxes=ctx.placedModels.filter(model=>model!==target&&model.userData.obstacle).map(model=>{
       const o=model.userData.obstacle;return {minX:model.position.x-o.halfX,maxX:model.position.x+o.halfX,minZ:model.position.z-o.halfZ,maxZ:model.position.z+o.halfZ};
     });
-    const step=advanceLootSlam(state,soldier.position,bounds,data.collisionHalf,dt*(data.faction==="player"?(data.stats?.chAttackRate??ctx.blueprints.chAttackRate):1),otherBoxes,ctx.blueprints.lootChargeSpeed);
+    const step=advanceLootSlam(state,soldier.position,bounds,data.collisionHalf,dt*1.33*(data.faction==="player"?(data.stats?.chAttackRate??ctx.blueprints.chAttackRate):1),otherBoxes,ctx.blueprints.lootChargeSpeed);
     soldier.position.set(step.x,ctx.GROUND_Y,step.z);data.velocity.set(0,0,0);data.orderPending=false;data.hordeTravel=false;
     if(step.hit){
       const previous=target.userData.hp;

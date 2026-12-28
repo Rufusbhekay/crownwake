@@ -1,4 +1,4 @@
-// Incremental enclosing disk. Only refit when the set of landing points changes.
+// Incremental enclosing disk. Fit the fixed aim points once per command.
 function fit(points,minRadius){
   let x=0,z=0,r2=-1;
   const distance2=p=>(p.x-x)**2+(p.z-z)**2;
@@ -25,38 +25,9 @@ function fit(points,minRadius){
   return {x,z,radius:Math.max(minRadius,Math.sqrt(r2))};
 }
 
-export function createLandingPredictions(cell){
-  const groups=new Map(),visible=[];
-  function begin(){
-    visible.length=0;
-    for(const g of groups.values()){g.count=0;g.active=false}
-  }
-  function track(shot,elapsed,enemy){
-    if(elapsed-shot.delay>=shot.duration)return;
-    const id=shot.predictionId;
-    let g=groups.get(id);
-    if(!g){
-      g={points:[],count:0,dirty:true,active:false};
-      groups.set(id,g);
-    }
-    if(g.points[g.count]!==shot.to)g.dirty=true;
-    g.points[g.count++]=shot.to;
-    g.enemy=enemy;
-    if(elapsed>=shot.delay)g.active=true;
-  }
-  function end(){
-    for(const [id,g] of groups){
-      if(!g.count){groups.delete(id);continue}
-      if(!g.active)continue;
-      if(g.dirty||g.points.length!==g.count){
-        g.points.length=g.count;
-        g.disk=fit(g.points,cell*.1);
-        g.dirty=false;
-      }
-      g.disk.enemy=g.enemy;
-      visible.push(g.disk);
-    }
-    return visible;
-  }
-  return {begin,track,end};
+// Each shot is sampled within spread of one aim, or falls back to that aim.
+export function landingDisk(aims,spread,cell=1.8){
+  const disk=fit(aims,0);
+  disk.radius=Math.max(cell*.1,disk.radius+spread);
+  return disk;
 }

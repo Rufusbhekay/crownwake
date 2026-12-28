@@ -1,4 +1,5 @@
-import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
+import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
+import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=c735f6f619c8";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=dd4cd61191aa";
@@ -174,6 +175,7 @@ export function setupField(game,gems,matchSeed){
   }
   const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst):null;
   const volleyQueue=createVolleyQueue();
+  game.collectPendingPredictions=volleyQueue.collectPending;
   function step(moves){
     const t=game.tick;
     game.bursts=game.bursts.filter(b=>t-b.t<7);
@@ -216,17 +218,17 @@ export function setupField(game,gems,matchSeed){
         if((!u.bot||botShots.has(command))&&u.hp&&u.volleys>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
           const original=u.members.slice();
           const aims=(kind===2?[{x,z}]:target.members).map(s=>({...world(s),y:.45}));
-          const predictionId=serial+1;
+          const prediction=landingDisk(aims,cfg.arrowSpread);
           const fired=volleyQueue.fire(cfg,u.bot,damage=>{
             if(!u.hp||u.left)return false;
             const shooters=original.filter(s=>s.hp>0&&u.members.includes(s));
             const origins=shooters.map(s=>({...world(s),y:.7}));
             const volley=planVolley(origins,aims,cfg,random);
             for(const {shot,index} of volley){
-              game.arrows.push(Object.assign(shot,{damage,predictionId,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
+              game.arrows.push(Object.assign(shot,{damage,prediction,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
             }
             return volley.length>0;
-          });
+          },prediction);
           if(!fired){cancelled.add(command);continue}
           if(u.bot)recordEnemyVolley(u,botShots.get(command),t/10);
           u.volleys--;

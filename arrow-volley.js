@@ -37,12 +37,12 @@ export function planVolley(origins,targets,cfg,random,cell=1.8){
 // so pausing, frame rate and multiplayer replay do not change the cadence.
 export function createVolleyQueue(){
   const pending=[];
-  function fire(cfg,enemy,launch){
+  function fire(cfg,enemy,launch,prediction){
     const damage=enemy?(cfg.enArrowDamage??cfg.arrowDamage):cfg.arrowDamage;
     const count=Math.min(4,Math.round((enemy?cfg.enArrowWaves:cfg.arrowWaves)??1));
     const interval=(enemy?cfg.enArrowWaveDelay:cfg.arrowWaveDelay)??1;
     if(!launch(damage))return false;
-    if(count>1)pending.push({launch,damage,remaining:count-1,interval,wait:interval});
+    if(count>1)pending.push({launch,prediction,damage,remaining:count-1,interval,wait:interval});
     return true;
   }
   function advance(dt){
@@ -58,5 +58,9 @@ export function createVolleyQueue(){
       else i++;
     }
   }
-  return {fire,advance,clear(){pending.length=0}};
+  // A gap between waves can be longer than the flight of every active arrow.
+  function collectPending(disks){
+    for(const wave of pending)if(wave.prediction)disks.add(wave.prediction);
+  }
+  return {fire,advance,collectPending,clear(){pending.length=0}};
 }

@@ -1,14 +1,14 @@
-import {createLandingPredictions} from "./landing-prediction.js?v=b986a9123765";
+import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
+import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=c735f6f619c8";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e1ff25a740cc";
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=482b645f3634";
-import {campaignMatch} from "./campaign-match.js?v=01ca9ea01ef0";
+import {campaignMatch} from "./campaign-match.js?v=12a972861abd";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -974,7 +974,7 @@ function createVolleyBoundary(size){
 }
 const volleyBoundary=createVolleyBoundary(blueprints.arrowNoFireSize);
 // One shared mask and a reusable decal per distinct impact area.
-const predictions=createLandingPredictions(floorCellSize);
+const predictions=new Set();
 const impactCircles=[];
 const impactMask=document.createElement("canvas");
 impactMask.width=impactMask.height=512;
@@ -982,9 +982,8 @@ paintVolleyBoundary(impactMask,4,4,11,true);
 const impactTexture=new THREE.CanvasTexture(impactMask);
 impactTexture.colorSpace=THREE.SRGBColorSpace;
 function drawPredictions(){
-  const groups=predictions.end();
-  for(let i=0;i<groups.length;i++){
-    const {x,z,radius,enemy}=groups[i];
+  let i=0;
+  for(const {x,z,radius} of predictions){
     let circle=impactCircles[i];
     if(!circle){
       circle=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
@@ -995,12 +994,13 @@ function drawPredictions(){
       battle.add(circle);
       impactCircles.push(circle);
     }
-    circle.material.color.setHex(enemy?0xff423a:0xffc239);
+    circle.material.color.setHex(0xff423a);
     circle.scale.setScalar(radius*2);
     circle.position.set(x,.052,z);
     circle.visible=true;
+    i++;
   }
-  for(let i=groups.length;i<impactCircles.length;i++)impactCircles[i].visible=false;
+  for(;i<impactCircles.length;i++)impactCircles[i].visible=false;
 }
 let aimPointer=null;
 function updateTileHover(){
@@ -2309,21 +2309,23 @@ function shootTile(point){
   clearTacticalSelection();
 }
 function startArrowWaves(original,target,sourceHorde){
-  const generation=armyGeneration,predictionId={};
+  const generation=armyGeneration,aims=[{x:target.x,y:target.y,z:target.z}];
+  const arrowSpread=blueprints.arrowSpread;
+  const prediction=landingDisk(aims,arrowSpread,floorCellSize);
   return volleyQueue.fire(blueprints,!!sourceHorde,damage=>{
     if(!sourceHorde&&generation!==armyGeneration)return false;
     const shooters=original.filter(s=>s.userData.alive&&s.parent===battle);
     const origins=shooters.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
-    const volley=planVolley(origins,[target],blueprints,rand,floorCellSize);
+    const volley=planVolley(origins,aims,{...blueprints,arrowSpread},rand,floorCellSize);
     for(const {shot} of volley)shot.damage=damage;
-    fireGroundVolley(shooters,volley,sourceHorde,predictionId);
+    fireGroundVolley(shooters,volley,sourceHorde,prediction);
     return volley.length>0;
-  });
+  },prediction);
 }
-function fireGroundVolley(shooters,volley,sourceHorde,predictionId){
+function fireGroundVolley(shooters,volley,sourceHorde,prediction){
   for(const {index,shot} of volley){
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push(Object.assign(shot,{mesh,shooter:shooters[index],sourceHorde,predictionId,elapsed:0}));
+    arrowProjectiles.push(Object.assign(shot,{mesh,shooter:shooters[index],sourceHorde,prediction,elapsed:0}));
   }
 }
 // Soft ground references for descending arrows, batched across both game modes.
@@ -4865,8 +4867,7 @@ function campaignFrame(dt){
       continue;
     }
     if(mesh.userData.landingShot){setArrowBuried(mesh,false);delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
-    mesh.userData.flightTime=Math.max(0,(clock-shot.born)/10);
-    const point=visibleArrowPoint(shot,mesh.userData.flightTime,camera,GROUND_Y);
+    const point=visibleArrowPoint(shot,Math.max(0,(clock-shot.born)/10),camera,GROUND_Y);
     placeFlyingArrow(mesh,point);
   }
   for(const [id,mesh] of coop.arrows)if(!liveArrows.has(id)){battle.remove(mesh);coop.arrows.delete(id)}
@@ -5423,7 +5424,9 @@ function loop(now){
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
   arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
   arrowShadows.count=0;
-  predictions.begin();
+  predictions.clear();
+  volleyQueue.collectPending(predictions);
+  coop?.game.collectPendingPredictions?.(predictions);
   arrowTrails.begin(blueprints,camera);
   // All shooters share one depth reference, even across staggered releases.
   // Sample the continuous arc at display time, including the fraction of
@@ -5432,7 +5435,7 @@ function loop(now){
   for(const shot of arrowProjectiles){
     if(simulating)shot.displayTime=Math.max(shot.displayTime??0,shot.elapsed+flightRemainder);
     const time=shot.displayTime??shot.elapsed;
-    predictions.track(shot,time,!!shot.sourceHorde);
+    predictions.add(shot.prediction);
     if(time<shot.delay)continue;
     placeFlyingArrow(shot.mesh,visibleArrowPoint(shot,time,camera));
     drawArrow(shot.mesh,look);
@@ -5440,8 +5443,7 @@ function loop(now){
   for(const {mesh} of embeddedArrows)drawArrow(mesh,look);
   if(coop)for(const mesh of coop.arrows.values())drawArrow(mesh,look);
   if(coop)for(const shot of coop.game.arrows??[]){
-    const mesh=coop.arrows.get(shot.id);
-    if(mesh)predictions.track(shot,mesh.userData.flightTime??0,shot.attacker!==coop.session.me);
+    if(shot.prediction)predictions.add(shot.prediction);
   }
   drawPredictions();
   arrowTrails.end();

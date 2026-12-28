@@ -216,13 +216,14 @@ export function setupField(game,gems,matchSeed){
         if((!u.bot||botShots.has(command))&&u.hp&&u.volleys>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
           const original=u.members.slice();
           const aims=(kind===2?[{x,z}]:target.members).map(s=>({...world(s),y:.45}));
+          const predictionId=serial+1;
           const fired=volleyQueue.fire(cfg,u.bot,damage=>{
             if(!u.hp||u.left)return false;
             const shooters=original.filter(s=>s.hp>0&&u.members.includes(s));
             const origins=shooters.map(s=>({...world(s),y:.7}));
             const volley=planVolley(origins,aims,cfg,random);
             for(const {shot,index} of volley){
-              game.arrows.push(Object.assign(shot,{damage,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
+              game.arrows.push(Object.assign(shot,{damage,predictionId,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
             }
             return volley.length>0;
           });

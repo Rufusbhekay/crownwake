@@ -1,4 +1,4 @@
-import {createLandingPredictions} from "./landing-prediction.js?v=5d606fefd9b4";
+import {createLandingPredictions} from "./landing-prediction.js?v=b986a9123765";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
@@ -8,7 +8,7 @@ import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,starting
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=482b645f3634";
-import {campaignMatch} from "./campaign-match.js?v=7f8ea237ef68";
+import {campaignMatch} from "./campaign-match.js?v=01ca9ea01ef0";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -2309,21 +2309,21 @@ function shootTile(point){
   clearTacticalSelection();
 }
 function startArrowWaves(original,target,sourceHorde){
-  const generation=armyGeneration;
+  const generation=armyGeneration,predictionId={};
   return volleyQueue.fire(blueprints,!!sourceHorde,damage=>{
     if(!sourceHorde&&generation!==armyGeneration)return false;
     const shooters=original.filter(s=>s.userData.alive&&s.parent===battle);
     const origins=shooters.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
     const volley=planVolley(origins,[target],blueprints,rand,floorCellSize);
     for(const {shot} of volley)shot.damage=damage;
-    fireGroundVolley(shooters,volley,sourceHorde);
+    fireGroundVolley(shooters,volley,sourceHorde,predictionId);
     return volley.length>0;
   });
 }
-function fireGroundVolley(shooters,volley,sourceHorde){
+function fireGroundVolley(shooters,volley,sourceHorde,predictionId){
   for(const {index,shot} of volley){
     const mesh=createArrow();mesh.visible=false;
-    arrowProjectiles.push(Object.assign(shot,{mesh,shooter:shooters[index],sourceHorde,elapsed:0}));
+    arrowProjectiles.push(Object.assign(shot,{mesh,shooter:shooters[index],sourceHorde,predictionId,elapsed:0}));
   }
 }
 // Soft ground references for descending arrows, batched across both game modes.
@@ -5432,8 +5432,8 @@ function loop(now){
   for(const shot of arrowProjectiles){
     if(simulating)shot.displayTime=Math.max(shot.displayTime??0,shot.elapsed+flightRemainder);
     const time=shot.displayTime??shot.elapsed;
-    if(time<shot.delay)continue;
     predictions.track(shot,time,!!shot.sourceHorde);
+    if(time<shot.delay)continue;
     placeFlyingArrow(shot.mesh,visibleArrowPoint(shot,time,camera));
     drawArrow(shot.mesh,look);
   }

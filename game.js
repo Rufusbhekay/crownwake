@@ -3365,9 +3365,21 @@ function refreshEditor(){
   }
   for(const group of document.querySelectorAll("[data-floor-key],[data-feather-key]")){
     const current=blueprints[group.dataset.floorKey??group.dataset.featherKey];
-    for(const button of group.children){
-      button.setAttribute("aria-pressed",String(Number(button.dataset.color)===current));
+    const buttons=[...group.children];
+    let selected=group.dataset.floorKey==="grateColor"
+      ?buttons.find(button=>button.dataset.lastShade!==undefined&&Number(button.dataset.lastShade)===current)
+      :null;
+    if(!selected)selected=buttons.find(button=>Number(button.dataset.color)===current);
+    if(!selected&&group.dataset.floorKey==="grateColor"){
+      if(!selected){
+        const white=new THREE.Color(0xffffff),black=new THREE.Color(0x000000);
+        selected=buttons.find(button=>{
+          const base=new THREE.Color(Number(button.dataset.color));
+          return [.22,.10,0,-.16,-.30,-.45].some(amount=>base.clone().lerp(amount>0?white:black,Math.abs(amount)).getHex()===current);
+        });
+      }
     }
+    for(const button of buttons)button.setAttribute("aria-pressed",String(button===selected));
     group.previousElementSibling.querySelector("output").textContent=group.dataset.featherKey==="shaftTint"&&current===arrowDefaults.shaftTint?"Original":colourHex(current);
   }
   for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
@@ -4024,7 +4036,7 @@ document.addEventListener("click",event=>{
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
  let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
- if(group.dataset.floorKey||group.dataset.featherKey){blueprints[key]=Number(button.dataset.color);refreshEditor()}
+ if(group.dataset.floorKey||group.dataset.featherKey){if(group.dataset.floorKey==="grateColor")for(const slot of group.children)delete slot.dataset.lastShade;blueprints[key]=Number(button.dataset.color);refreshEditor()}
  if(button.title==="Original wood")return;
  if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
@@ -4050,6 +4062,7 @@ document.addEventListener("click",event=>{
    shade.onclick=()=>{
      if(/^chHorde[1-8](?:Secondary)?Color$/.test(key)){colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true}
      if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;enColourLoad.disabled=true}
+     if(group.dataset.floorKey==="grateColor")for(const slot of group.children)delete slot.dataset.lastShade;
      blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()
    };popup.append(shade);
  }

@@ -2,12 +2,12 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=fded74269e08";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e1ff25a740cc";
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=024b5d2d231a";
-import {campaignMatch} from "./campaign-match.js?v=ee342dc23d1b";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=482b645f3634";
+import {campaignMatch} from "./campaign-match.js?v=7f8ea237ef68";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -17,19 +17,19 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=2b0414a50c57";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=f7c61e10b8ad";
 import "./editor-icons.js?v=6955fe65f5d8";
-import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=eff2c1bc7a6c";
+import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=6593a8a039cb";
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
-import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=4c26b068f2a1";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=ab99479951bd";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=9adfdc42bbb2";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=0b91da5b07f0";
-import { GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=bb6caa676e93";
-import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=638d83e8b33c";
+import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=b19416ec3788";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=2d48aefcfc02";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=26169edaa7ae";
+import { GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=4e0b6d776bc5";
+import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
@@ -76,9 +76,10 @@ scene.fog = new THREE.FogExp2(ENVIRONMENT.background, 0.013);
 const camera = new THREE.PerspectiveCamera(37, viewWidth / viewHeight, 0.1, 160);
 camera.position.set(12, 18, 18);
 const gameplayCameraFocus = new THREE.Vector3();
-let cameraZoom = 1, cameraVerticalOffset=0, ringThickness = .04, hordeHudSize=1, hordeHudOffset=0, showEnemyHordeHud=true;
+let cameraZoom = 1, ringThickness = .04, hordeHudSize=1, hordeHudOffset=0, showEnemyHordeHud=true;
 // User magnification is transient. Keep the level's authored camera distance.
 const playMagnification={landscape:1,portrait:1};
+const levelOffset={landscape:0,portrait:0};
 const levelZoom={landscape:1,portrait:1};
 function cameraOrientation(){return viewHeight>viewWidth?"portrait":"landscape"}
 function syncLevelZoom(){
@@ -93,6 +94,7 @@ function syncLevelZoom(){
 }
 let bombShakeStarted=null;
 function applyCameraOffset(x=0,y=0){
+  const cameraVerticalOffset=levelOffset[cameraOrientation()];
   camera.aspect=viewWidth/viewHeight;
   camera.zoom=mode==="map"?1:framing(viewWidth,viewHeight)*playMagnification[cameraOrientation()];
   if(cameraVerticalOffset===0&&x===0&&y===0)camera.clearViewOffset();
@@ -155,7 +157,7 @@ const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeAr
 const blueprintDefaults={...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
-const defaultEditorSettings={...blueprintDefaults,chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,portraitZoom:1,cameraVerticalOffset:0,hordeHudSize:1,hordeHudOffset:0,showEnemyHordeHud:true,fog:.013,mapSize:9,hordeCount:10,spawnSeparation:20,enRoamInterval:10,enRoamDistance:20,enRoamDistanceMin:12,enDisengagePercent:75,enChargeDistance:9,enChargeDelay:2.5,enChargeSpeed:16,chChargeDistance:9,chChargeDelay:2.5,chChargeSpeed:16,enSoldierMin:2,enSoldierMax:4,lootBoxHealth:BOX_MAX_HEALTH,lootBoxDelay:5,lootDelayMin:5,lootDelayMax:6,enemyAlertSize:18,enemyAlertWidth:18,enemyAlertHeight:18,enemyAlertText:13,enemyAlertLocked:false,showEnemyAlert:true,indicatorLength:42,indicatorThickness:4,indicatorGlow:1,blobLength:78,indicatorExtent:1,indicatorTiming:2,lootAlertSize:18,lootAlertWidth:18,lootAlertHeight:18,lootAlertText:13,lootAlertLocked:false,lootAlertShow:true,lootIndicatorLength:42,lootIndicatorThickness:4,lootIndicatorGlow:1,lootBlobLength:78,lootIndicatorExtent:1,lootIndicatorTiming:2,lootIndicatorInterval:5,lootPulseMin:5,lootPulseMax:6,enPulseMin:2,enPulseMax:3,lootShowIndicator:true,lootShowIndicatorBlock:true,enRoamSpeed:1,enSeekSpeed:1,enSway:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chSway:1,chDamage:10,chSize:1,chHealth:32,chSoldierCount:4,showRings:true,showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showNoFireRing:true,showEvadeRing:true,showNavigation:false,showCollision:false,showIndicator:false,showIndicatorBlock:false};
+const defaultEditorSettings={...blueprintDefaults,chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,portraitZoom:1,cameraVerticalOffset:0,portraitCameraVerticalOffset:0,hordeHudSize:1,hordeHudOffset:0,showEnemyHordeHud:true,fog:.013,mapSize:9,hordeCount:10,spawnSeparation:20,enRoamInterval:10,enRoamDistance:20,enRoamDistanceMin:12,enDisengagePercent:75,enChargeDistance:9,enChargeDelay:2.5,enChargeSpeed:16,chChargeDistance:9,chChargeDelay:2.5,chChargeSpeed:16,enSoldierMin:2,enSoldierMax:4,lootBoxHealth:BOX_MAX_HEALTH,lootBoxDelay:5,lootDelayMin:5,lootDelayMax:6,enemyAlertSize:18,enemyAlertWidth:18,enemyAlertHeight:18,enemyAlertText:13,enemyAlertLocked:false,showEnemyAlert:true,indicatorLength:42,indicatorThickness:4,indicatorGlow:1,blobLength:78,indicatorExtent:1,indicatorTiming:2,lootAlertSize:18,lootAlertWidth:18,lootAlertHeight:18,lootAlertText:13,lootAlertLocked:false,lootAlertShow:true,lootIndicatorLength:42,lootIndicatorThickness:4,lootIndicatorGlow:1,lootBlobLength:78,lootIndicatorExtent:1,lootIndicatorTiming:2,lootIndicatorInterval:5,lootPulseMin:5,lootPulseMax:6,enPulseMin:2,enPulseMax:3,lootShowIndicator:true,lootShowIndicatorBlock:true,enRoamSpeed:1,enSeekSpeed:1,enSway:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chSway:1,chDamage:10,chSize:1,chHealth:32,chSoldierCount:4,showRings:true,showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showNoFireRing:true,showEvadeRing:true,showNavigation:false,showCollision:false,showIndicator:false,showIndicatorBlock:false};
 let mapSize=9,hordeCount=10,spawnSeparation=20,enRoamInterval=10,enRoamDistance=20,enRoamDistanceMin=12,enDisengagePercent=75,enChargeDistance=9,enChargeDelay=2.5,enChargeSpeed=16,chChargeDistance=9,chChargeDelay=2.5,chChargeSpeed=16,lootBoxHealth=BOX_MAX_HEALTH,lootBoxDelay=5,lootDelayMin=5,lootDelayMax=6;
 let lootIndicatorSettings={},pulseRanges={};
 let ringVisibility={showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showNoFireRing:true,showEvadeRing:true};
@@ -188,7 +190,7 @@ function applyEditorSettings(settings){
   CH_ROAM_RADIUS=settings.chRoam;EN_ROAM_RADIUS=settings.enRoam;CH_ATTACK_RADIUS=settings.attack;EN_DETECTION_RADIUS=settings.detection;
   lootBoxHealth=settings.lootBoxHealth;lootBoxDelay=settings.lootBoxDelay;lootDelayMin=settings.lootDelayMin;lootDelayMax=settings.lootDelayMax;
   mapSize=settings.mapSize;hordeCount=settings.hordeCount;spawnSeparation=settings.spawnSeparation;enRoamInterval=settings.enRoamInterval;enRoamDistance=settings.enRoamDistance;enRoamDistanceMin=settings.enRoamDistanceMin;enDisengagePercent=settings.enDisengagePercent??75;enChargeDistance=settings.enChargeDistance;enChargeDelay=settings.enChargeDelay;enChargeSpeed=settings.enChargeSpeed;chChargeDistance=settings.chChargeDistance;chChargeDelay=settings.chChargeDelay;chChargeSpeed=settings.chChargeSpeed;
-  ringThickness=settings.thickness;levelZoom.landscape=settings.zoom;levelZoom.portrait=settings.portraitZoom??settings.zoom;syncLevelZoom();cameraVerticalOffset=settings.cameraVerticalOffset;hordeHudSize=settings.hordeHudSize;hordeHudOffset=settings.hordeHudOffset;showEnemyHordeHud=settings.showEnemyHordeHud;applyCameraOffset();scene.fog.density=settings.fog;showRings=settings.showRings;showNavigation=settings.showNavigation;showCollision=settings.showCollision;showIndicator=settings.showIndicator;showIndicatorBlock=settings.showIndicatorBlock;enemyAlertSize=settings.enemyAlertSize;enemyAlertWidth=settings.enemyAlertWidth;enemyAlertHeight=settings.enemyAlertHeight;enemyAlertText=settings.enemyAlertText;enemyAlertLocked=settings.enemyAlertLocked;showEnemyAlert=settings.showEnemyAlert;indicatorLength=settings.indicatorLength;indicatorThickness=settings.indicatorThickness;indicatorGlow=settings.indicatorGlow;blobLength=settings.blobLength;indicatorExtent=settings.indicatorExtent;indicatorTiming=settings.indicatorTiming;
+  ringThickness=settings.thickness;levelZoom.landscape=settings.zoom;levelZoom.portrait=settings.portraitZoom??settings.zoom;syncLevelZoom();levelOffset.landscape=settings.cameraVerticalOffset;levelOffset.portrait=settings.portraitCameraVerticalOffset??settings.cameraVerticalOffset;hordeHudSize=settings.hordeHudSize;hordeHudOffset=settings.hordeHudOffset;showEnemyHordeHud=settings.showEnemyHordeHud;applyCameraOffset();scene.fog.density=settings.fog;showRings=settings.showRings;showNavigation=settings.showNavigation;showCollision=settings.showCollision;showIndicator=settings.showIndicator;showIndicatorBlock=settings.showIndicatorBlock;enemyAlertSize=settings.enemyAlertSize;enemyAlertWidth=settings.enemyAlertWidth;enemyAlertHeight=settings.enemyAlertHeight;enemyAlertText=settings.enemyAlertText;enemyAlertLocked=settings.enemyAlertLocked;showEnemyAlert=settings.showEnemyAlert;indicatorLength=settings.indicatorLength;indicatorThickness=settings.indicatorThickness;indicatorGlow=settings.indicatorGlow;blobLength=settings.blobLength;indicatorExtent=settings.indicatorExtent;indicatorTiming=settings.indicatorTiming;
   lootIndicatorSettings={lootAlertSize:settings.lootAlertSize,lootAlertWidth:settings.lootAlertWidth,lootAlertHeight:settings.lootAlertHeight,lootAlertText:settings.lootAlertText,lootAlertLocked:settings.lootAlertLocked,lootAlertShow:settings.lootAlertShow,lootIndicatorLength:settings.lootIndicatorLength,lootIndicatorThickness:settings.lootIndicatorThickness,lootIndicatorGlow:settings.lootIndicatorGlow,lootBlobLength:settings.lootBlobLength,lootIndicatorExtent:settings.lootIndicatorExtent,lootIndicatorTiming:settings.lootIndicatorTiming,lootIndicatorInterval:settings.lootIndicatorInterval,lootShowIndicator:settings.lootShowIndicator,lootShowIndicatorBlock:settings.lootShowIndicatorBlock};
   pulseRanges={lootPulseMin:settings.lootPulseMin,lootPulseMax:settings.lootPulseMax,enPulseMin:settings.enPulseMin,enPulseMax:settings.enPulseMax};
   ringVisibility={showRoamRing:settings.showRoamRing,showChRoamRing:settings.showChRoamRing,showEnRoamRing:settings.showEnRoamRing,showAttackRing:settings.showAttackRing,showDetectionRing:settings.showDetectionRing,showNoFireRing:settings.showNoFireRing,showEvadeRing:settings.showEvadeRing};
@@ -196,12 +198,13 @@ function applyEditorSettings(settings){
   bindHero(settings);
 }
 function currentEditorSettings(){
-  return {...blueprints,chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:levelZoom.landscape,portraitZoom:levelZoom.portrait,cameraVerticalOffset,hordeHudSize,hordeHudOffset,showEnemyHordeHud,fog:scene.fog.density,mapSize,hordeCount,spawnSeparation,enRoamInterval,enRoamDistance,enRoamDistanceMin,enDisengagePercent,enChargeDistance,enChargeDelay,enChargeSpeed,chChargeDistance,chChargeDelay,chChargeSpeed,lootBoxHealth,lootBoxDelay,lootDelayMin,lootDelayMax,showRings,showNavigation,showCollision,showIndicator,showIndicatorBlock,enemyAlertSize,enemyAlertWidth,enemyAlertHeight,enemyAlertText,enemyAlertLocked,showEnemyAlert,indicatorLength,indicatorThickness,indicatorGlow,blobLength,indicatorExtent,indicatorTiming,...lootIndicatorSettings,...pulseRanges,...ringVisibility,...soldierSettings,...rosterPatch()};
+  return {...blueprints,chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:levelZoom.landscape,portraitZoom:levelZoom.portrait,cameraVerticalOffset:levelOffset.landscape,portraitCameraVerticalOffset:levelOffset.portrait,hordeHudSize,hordeHudOffset,showEnemyHordeHud,fog:scene.fog.density,mapSize,hordeCount,spawnSeparation,enRoamInterval,enRoamDistance,enRoamDistanceMin,enDisengagePercent,enChargeDistance,enChargeDelay,enChargeSpeed,chChargeDistance,chChargeDelay,chChargeSpeed,lootBoxHealth,lootBoxDelay,lootDelayMin,lootDelayMax,showRings,showNavigation,showCollision,showIndicator,showIndicatorBlock,enemyAlertSize,enemyAlertWidth,enemyAlertHeight,enemyAlertText,enemyAlertLocked,showEnemyAlert,indicatorLength,indicatorThickness,indicatorGlow,blobLength,indicatorExtent,indicatorTiming,...lootIndicatorSettings,...pulseRanges,...ringVisibility,...soldierSettings,...rosterPatch()};
 }
 function loadEditorSettings(saved){
   try{
     const stored=saved&&{...defaultEditorSettings,...saved};
     if(stored){
+      if(saved.portraitCameraVerticalOffset===undefined)stored.portraitCameraVerticalOffset=stored.cameraVerticalOffset;
       if(saved.portraitZoom===undefined)stored.portraitZoom=stored.zoom;
       if(saved.homeFog===undefined)stored.homeFog=stored.fog;
       if(saved.homeArrowScale===undefined)stored.homeArrowScale=stored.arrowScale;
@@ -239,7 +242,7 @@ function loadEditorSettings(saved){
       if(saved.chRoamSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chRoamSpeed=saved.chSpeed;
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
-    const bounds={...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,...squareGrateBounds,grateSize:[.1,8],grateDepth:[.25,2],grateColor:[0,0xffffff],floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],arrowHudSize:[.5,3],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],portraitZoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enDisengagePercent:[10,120],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
+    const bounds={...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,...squareGrateBounds,grateSize:[.1,8],grateDepth:[.25,2],grateColor:[0,0xffffff],floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],arrowHudSize:[.5,3],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],portraitZoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],portraitCameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enDisengagePercent:[10,120],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing","showNoFireRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy","refill"]){
@@ -309,7 +312,7 @@ savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 if(levelScene){skyLight.intensity=levelScene.sky;sun.intensity=levelScene.sun}
 applyEditorSettings(savedEditorSettings);
 initHordeMenu(savedEditorSettings,startMultiplayer,()=>bundledLevel?.settings.multiplayerHordeCount??10,release.version);
-const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
+const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},
   get CH_ROAM_RADIUS(){return CH_ROAM_RADIUS},
@@ -1580,7 +1583,7 @@ function destroyLootBox(target,opener){
   else if(reward.faction==="enemy")spawnLootEnemies(target.position,reward.count,horde);
   else if(reward.faction==="player"&&!horde)spawnLootAllies(target.position,reward.count,opener.userData.companyId);
 }
-const boxEffectColor=new THREE.Color();
+const boxEffectColor=new THREE.Color(),boxDamageColor=new THREE.Color(0xff302b);
 function updateBlueprintAnimations(dt){
   for(const model of placedModels){
     animateBlueprint(model.userData,blueprints,dt);
@@ -1589,9 +1592,16 @@ function updateBlueprintAnimations(dt){
     if(!data.clickEffectMaterials)continue;
     const prefix=data.clickEffectPrefix,color=boxEffectColor.setHex(blueprints[prefix+"ClickBodyColor"]);
     const strength=editorEffectPreview===prefix+"Click"?previewEffectStrength(editorEffectPreview):bodyEffectPulse(totalTime,data.clickEffectAt,blueprints[prefix+"ClickBodyDuration"]);
+    // Restart a short red fade on each hit, independently of a long selection pulse.
+    const flash=Math.max(0,1-(totalTime-(data.boxDamageAt??-Infinity))/.24);
     for(const {material,color:baseColor,emissive,intensity} of data.clickEffectMaterials){
       if(baseColor)material.color.copy(baseColor).lerp(color,Math.min(1,strength*.35*blueprints[prefix+"ClickBodyIntensity"]));
       if(emissive){material.emissive.copy(emissive).lerp(color,Math.min(1,strength*.35*blueprints[prefix+"ClickBodyGlow"]));material.emissiveIntensity=intensity+strength*blueprints[prefix+"ClickBodyGlow"];}
+      if(flash&&baseColor)material.color.lerp(boxDamageColor,.65*flash);
+      if(flash&&emissive){
+        material.emissive.lerp(boxDamageColor,.65*flash);
+        material.emissiveIntensity+=.4*flash;
+      }
     }
   }
 }
@@ -2248,7 +2258,10 @@ function shootTile(point){
   updateAttackChoice();
   clearDestinationMarker("aim");
   if(blockedArrowTile(point,playerCenter(),floorCellSize,2*Math.round(blueprints.arrowNoFireSize/2)))return;
-  const center=snapTile(point.clone(),point);
+  const tapped=pickInteractiveLoot(null,"mouse",true);
+  const aimedBox=tapped?.userData.interactable?tapped:null;
+  if(aimedBox&&blockedArrowTile(aimedBox.position,playerCenter(),floorCellSize,2*Math.round(blueprints.arrowNoFireSize/2)))return;
+  const center=aimedBox?aimedBox.position.clone():snapTile(point.clone(),point);
   center.y=point.y;
   center.copy(clampBattlefield(center,coop?multiplayerBounds:campaignBounds()));
   clearDestinationMarker(0);
@@ -2383,6 +2396,11 @@ function updateArrows(dt){
     if(a.elapsed<a.delay)continue;
     // Resolve damage only on simulation ticks. Render flight after camera movement.
     if(a.elapsed-a.delay>=a.duration){
+      if(updateBombs(followers,enemyUnits,0,a.to)||hitLootWithArrow(a,a.shooter)){
+        battle.remove(a.mesh);
+        arrowProjectiles.splice(i,1);
+        continue;
+      }
       const candidates=(a.sourceHorde?followers.concat(enemyUnits):enemyUnits).filter(s=>s.userData.alive&&s.visible&&(!a.sourceHorde||s.userData.horde!==a.sourceHorde));
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
@@ -2531,19 +2549,21 @@ function showBlast(position){
   burst(position,"amber");
   spawnBombEffects(position);
 }
-function updateBombs(allies,enemies,dt){
-  let soldiers,changed=false;
+function updateBombs(allies,enemies,dt,impact){
+  let soldiers,changed=false,detonated=false;
   for(let i=placedModels.length-1;i>=0;i--){
     const bomb=placedModels[i];
     if(bomb.userData.placedModelKey!==BOMB_KEY)continue;
     soldiers??=allies.concat(enemies);
-    if(!triggerBomb(bomb,soldiers,blueprints,damageSoldier,dt))continue;
+    if(!triggerBomb(bomb,soldiers,blueprints,damageSoldier,dt,impact))continue;
+    detonated=true;
     showBlast(bomb.position);
     synthTone(65,.24,"triangle",.06);
     if(!bomb.userData.automaticLoot)changed=true;
     removePickup(bomb);
   }
   if(changed)savePlacedModels();
+  return detonated;
 }
 function spawnSoldierCoins(position,carried=0){
   const count=rollCoinDropCount(blueprints.coinDropMin,blueprints.coinDropMax,rand);
@@ -3277,6 +3297,7 @@ showHudIcons(true);
 if(window.ResizeObserver){
   new ResizeObserver(([entry])=>{
     $("hud").classList.toggle("actions-wrapped",entry.contentRect.height>70);
+    $("hud").style.setProperty("--hud-actions-width",entry.contentRect.width+"px");
   }).observe($("game-actions"));
 }
 setActionIcon("game-home","home","Back to Home");
@@ -3386,6 +3407,7 @@ for(const input of backdropInputs)input.oninput=()=>{
 for(const input of backdropInputs)input.onchange=()=>{
   if(editingHome&&homePreview&&["homeLimit","homePickups","homeBoxes","homeRadius"].includes(input.dataset.home))endHomePreview();
 };
+const paletteCache=new WeakMap();
 function refreshEditor(){
   refreshBackdrop();
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
@@ -3400,21 +3422,7 @@ function refreshEditor(){
   }
   for(const group of document.querySelectorAll("[data-floor-key],[data-feather-key]")){
     const current=blueprints[group.dataset.floorKey??group.dataset.featherKey];
-    const buttons=[...group.children];
-    let selected=group.dataset.floorKey==="grateColor"
-      ?buttons.find(button=>button.dataset.lastShade!==undefined&&Number(button.dataset.lastShade)===current)
-      :null;
-    if(!selected)selected=buttons.find(button=>Number(button.dataset.color)===current);
-    if(!selected&&group.dataset.floorKey==="grateColor"){
-      if(!selected){
-        const white=new THREE.Color(0xffffff),black=new THREE.Color(0x000000);
-        selected=buttons.find(button=>{
-          const base=new THREE.Color(Number(button.dataset.color));
-          return [.22,.10,0,-.16,-.30,-.45].some(amount=>base.clone().lerp(amount>0?white:black,Math.abs(amount)).getHex()===current);
-        });
-      }
-    }
-    for(const button of buttons)button.setAttribute("aria-pressed",String(button===selected));
+    syncColourSelection(group,current);
     group.previousElementSibling.querySelector("output").textContent=group.dataset.featherKey==="shaftTint"&&current===arrowDefaults.shaftTint?"Original":colourHex(current);
   }
   for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
@@ -3422,7 +3430,7 @@ function refreshEditor(){
     const value=preview?(part==="primary"?preview.primary:preview.secondary):blueprints["enHorde"+i+(part==="primary"?"Color":"SecondaryColor")];
     const current=$("en-horde-"+part+"-current-"+i),hex="#"+value.toString(16).padStart(6,"0").toUpperCase();
     current.querySelector(".current-colour-swatch").style.backgroundColor=hex;current.querySelector("output").textContent=hex;
-    for(const button of $("en-horde-"+part+"-colors-"+i).querySelectorAll(".body-color-slot"))button.setAttribute("aria-pressed",String(Number(button.dataset.lastShade??button.dataset.color)===value));
+    syncColourSelection($("en-horde-"+part+"-colors-"+i),value);
   }
   for(const sync of trailControls)sync();
   for(const side of ["ch","en"])$("editor-"+side+"-permanent-outline").checked=blueprints[side+"PermanentOutline"];
@@ -3433,17 +3441,17 @@ function refreshEditor(){
     const current=$("ch-horde-"+part+"-current-"+i),hex="#"+value.toString(16).padStart(6,"0").toUpperCase();
     current.querySelector(".current-colour-swatch").style.backgroundColor=hex;
     current.querySelector("output").textContent=hex;
-    for(const button of $("ch-horde-"+part+"-colors-"+i).querySelectorAll(".body-color-slot")){
-      button.setAttribute("aria-pressed",String(Number(button.dataset.lastShade??button.dataset.color)===value));
-    }
+    syncColourSelection($("ch-horde-"+part+"-colors-"+i),value);
   }
-  for(const side of ["health","shield"])for(const button of $("editor-"+side+"-liquid-colors").querySelectorAll("button"))button.setAttribute("aria-pressed",String(Number(button.dataset.color)===blueprints[side+"LiquidColor"]));
-  for(const side of ["ch","en"])for(const kind of ["Health","Shield"]){const group=$("editor-"+side+"-"+kind.toLowerCase()+"-colors");for(const button of group.querySelectorAll("button"))button.setAttribute("aria-pressed",String(Number(button.dataset.color)===blueprints[side+kind+"Color"]))}
+  for(const side of ["health","shield"])syncColourSelection($("editor-"+side+"-liquid-colors"),blueprints[side+"LiquidColor"]);
+  for(const side of ["ch","en"])for(const kind of ["Health","Shield"]){
+    syncColourSelection($("editor-"+side+"-"+kind.toLowerCase()+"-colors"),blueprints[side+kind+"Color"]);
+  }
   for(const side of Object.keys(bodyGradientUniforms)){const value=blueprints[side+"BodyGradient"];$("editor-"+side+"-body-gradient").value=value;$("editor-"+side+"-body-gradient-value").textContent=value+"%";}
   for(const group of document.querySelectorAll("[data-body-effect]")){
     const prefix=group.dataset.bodyEffect;
     for(const property of ["Intensity","Glow","Duration"]){const key=prefix+"Body"+property;const input=group.querySelector("input[data-body-property="+property+"]");if(input){input.value=blueprints[key];input.previousElementSibling.querySelector("output").textContent=blueprints[key].toFixed(2)}}
-    for(const button of group.querySelectorAll(".body-color-slot"))button.setAttribute("aria-pressed",String(Number(button.dataset.color)===blueprints[prefix+"BodyColor"]));
+    syncColourSelection(group.querySelector(".body-color-slots"),blueprints[prefix+"BodyColor"]);
   }
   $("editor-energy-lock").setAttribute("aria-pressed",String(blueprints.energyLocked));
   for(const [name,value] of [["width",enemyAlertWidth],["height",enemyAlertHeight],["text",enemyAlertText]]){$("editor-en-alert-"+name).value=value;$("editor-en-alert-"+name+"-value").textContent=value+" px"}
@@ -3475,7 +3483,11 @@ function refreshEditor(){
   $("editor-en-roam-distance-min").value=enRoamDistanceMin;$("editor-en-roam-distance-max").value=enRoamDistance;
   $("editor-en-roam-distance-value").textContent=enRoamDistanceMin+"–"+enRoamDistance;
   $("editor-en-roam-distance-range").style.setProperty("--from",((enRoamDistanceMin-1)/49*100)+"%");$("editor-en-roam-distance-range").style.setProperty("--to",((enRoamDistance-1)/49*100)+"%");
-  $("editor-camera-offset").value=cameraVerticalOffset;$("editor-camera-offset-value").textContent=Math.round(cameraVerticalOffset*100)+"%";
+  for(const orientation of ["landscape","portrait"]){
+    const id="editor-camera-offset-"+orientation;
+    $(id).value=levelOffset[orientation];
+    $(id+"-value").textContent=Math.round(levelOffset[orientation]*100)+"%";
+  }
   for(const [field,value] of [["distance",chChargeDistance],["delay",chChargeDelay],["speed",chChargeSpeed]]){$("editor-ch-charge-"+field).value=value;$("editor-ch-charge-"+field+"-value").textContent=value}
   $("editor-en-disengage").value=enDisengagePercent;
   $("editor-en-disengage-value").textContent=enDisengagePercent+"%";
@@ -3752,7 +3764,7 @@ function renderEditorSlots(){
     button.textContent="Slot "+slot.number;
     button.onclick=()=>{
       if(!slot.settings||typeof slot.settings!=="object"){$("editor-slot-status").textContent="This slot could not be loaded.";return}
-      applyEditorSettings({...defaultEditorSettings,portraitZoom:slot.settings.zoom??1,...slot.settings});
+      applyEditorSettings({...defaultEditorSettings,portraitZoom:slot.settings.zoom??1,portraitCameraVerticalOffset:slot.settings.cameraVerticalOffset??0,...slot.settings});
       updateFloorTiles();refreshEditor();
       $("editor-slot-status").textContent="Slot "+slot.number+" loaded. Press Save to keep these settings.";
     };
@@ -4071,44 +4083,74 @@ for(const group of document.querySelectorAll("[data-feather-key]")){
     button.style.backgroundColor=colourHex(name==="Original wood"?0x42291c:color);group.append(button);
   }
 }
+function paletteShades(button,group){
+  const base=new THREE.Color(Number(button.dataset.color));
+  const amounts=group.dataset.floorKey?[.22,.10,0,-.16,-.30,-.45]:[.72,.38,0,-.22,-.45,-.65];
+  return amounts.map(a=>base.clone().lerp(new THREE.Color(a>0?0xffffff:0),Math.abs(a)).getHex());
+}
+function syncColourSelection(group,value){
+  if(!group)return;
+  let palette=paletteCache.get(group);
+  if(!palette){
+    const buttons=[...group.querySelectorAll(".body-color-slot")];
+    if(!buttons.length)return;
+    const lookup=new Map();
+    for(const button of buttons){
+      const base=Number(button.dataset.color);
+      if(!lookup.has(base))lookup.set(base,button);
+      button.setAttribute("aria-pressed","false");
+    }
+    palette={buttons,lookup};
+    paletteCache.set(group,palette);
+  }
+  if(!palette.lookup.has(value)&&!palette.indexedShades){
+    for(const button of palette.buttons){
+      if(button.title==="Original"||button.title==="Original wood")continue;
+      for(const shade of paletteShades(button,group))if(!palette.lookup.has(shade))palette.lookup.set(shade,button);
+    }
+    palette.indexedShades=true;
+  }
+  const selected=palette.picked&&palette.picked.value===value?palette.picked.button:palette.lookup.get(value);
+  if(selected===palette.selected)return;
+  palette.selected?.setAttribute("aria-pressed","false");
+  selected?.setAttribute("aria-pressed","true");
+  palette.selected=selected;
+}
+function rememberColour(group,button,value){
+  syncColourSelection(group,value);
+  paletteCache.get(group).picked={button,value};
+}
 let activeShadePopup=null;
 function closeShadePopup(){if(activeShadePopup){activeShadePopup.remove();activeShadePopup=null}}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activeShadePopup){event.stopImmediatePropagation();closeShadePopup()}},true);
 document.addEventListener("pointerdown",event=>{if(activeShadePopup&&!activeShadePopup.contains(event.target)&&!event.target.closest(".body-color-slot"))closeShadePopup()},true);
 document.addEventListener("click",event=>{
  const button=event.target.closest(".body-color-slot");if(!button)return;
- if(button.title==="Original"){closeShadePopup();return}
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
  const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
  let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
- if(group.dataset.floorKey||group.dataset.featherKey){if(group.dataset.floorKey==="grateColor")for(const slot of group.children)delete slot.dataset.lastShade;blueprints[key]=Number(button.dataset.color);refreshEditor()}
- if(button.title==="Original wood")return;
+
  if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
  if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
  if(!key)return;
- if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;blueprints[key]=Number(button.dataset.color);renderEnHordeColourSlots();refreshEditor()}
- // Choosing a horde swatch immediately applies its base colour. The shade
- // picker stays open so a lighter or darker variant can then be chosen.
+ if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;renderEnHordeColourSlots()}
  if(/^chHorde[1-8](?:Secondary)?Color$/.test(key)){
    colourSlotPreview=null;chosenColourSlot=null;deleteColourSlotNumber=null;colourLoad.disabled=true;renderHordeColourSlots();
-   blueprints[key]=Number(button.dataset.color);
-   delete button.dataset.lastShade;
-   refreshEditor();
  }
- const base=new THREE.Color(Number(button.dataset.color)),white=new THREE.Color(0xffffff),black=new THREE.Color(0x000000);
- const shades=group.dataset.floorKey
-   ?[.22,.10,0,-.16,-.30,-.45].map(amount=>base.clone().lerp(amount>0?white:black,Math.abs(amount)).getHex())
-   :[base.clone().lerp(white,.72),base.clone().lerp(white,.38),base.clone(),base.clone().lerp(black,.22),base.clone().lerp(black,.45),base.clone().lerp(black,.65)].map(c=>c.getHex());
+ blueprints[key]=Number(button.dataset.color);
+ rememberColour(group,button,blueprints[key]);
+ refreshEditor();
+ if(button.title==="Original wood"||button.title==="Original")return;
+ const shades=paletteShades(button,group);
  const popup=document.createElement("div");popup.className="color-shades-popup";popup.setAttribute("role","group");popup.setAttribute("aria-label",button.title+" shades, light to dark");
  for(let i=0;i<shades.length;i++){
    const shade=document.createElement("button");shade.type="button";shade.className="color-shade";shade.style.backgroundColor="#"+shades[i].toString(16).padStart(6,"0");shade.title=button.title+" shade "+(i+1);shade.setAttribute("aria-label",shade.title);
    shade.onclick=()=>{
      if(/^chHorde[1-8](?:Secondary)?Color$/.test(key)){colourSlotPreview=null;chosenColourSlot=null;colourLoad.disabled=true}
      if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;enColourLoad.disabled=true}
-     if(group.dataset.floorKey==="grateColor")for(const slot of group.children)delete slot.dataset.lastShade;
-     blueprints[key]=shades[i];button.dataset.lastShade=String(shades[i]);closeShadePopup();refreshEditor()
+     blueprints[key]=shades[i];rememberColour(group,button,shades[i]);closeShadePopup();refreshEditor()
    };popup.append(shade);
  }
  document.body.append(popup);const rect=button.getBoundingClientRect(),width=popup.offsetWidth,height=popup.offsetHeight;
@@ -4355,8 +4397,12 @@ $("editor-thickness").oninput=event=>{ringThickness=Number(event.target.value);r
 $("editor-show-en-hud").onchange=event=>{showEnemyHordeHud=event.target.checked;refreshEditor()};
 $("editor-hud-size").oninput=event=>{hordeHudSize=Number(event.target.value);refreshEditor()};
 $("editor-hud-offset").oninput=event=>{hordeHudOffset=Number(event.target.value);refreshEditor()};
-$("editor-camera-offset").oninput=event=>{cameraVerticalOffset=Number(event.target.value);applyCameraOffset();refreshEditor()};
 for(const orientation of ["landscape","portrait"]){
+  $("editor-camera-offset-"+orientation).oninput=event=>{
+    levelOffset[orientation]=Number(event.target.value);
+    if(cameraOrientation()===orientation)applyCameraOffset();
+    refreshEditor();
+  };
   $("editor-zoom-"+orientation).oninput=event=>{
     levelZoom[orientation]=Number(event.target.value);
     syncLevelZoom();
@@ -4888,13 +4934,15 @@ function applySnapshot(data){
       if(key===BOMB_KEY)Object.assign(m.userData,{fuseLeft,fuseDuration});
       if(key===COIN_KEY)updateCoinShadow(m);
       if(clicked)m.userData.clickEffectAt=totalTime;
-      if(m.userData.obstacle&&m.userData.hp>hp){
+      const previousHp=m.userData.hp;
+      m.userData.hp=hp;
+      if(m.userData.obstacle&&previousHp>hp){
+        m.userData.boxDamageAt=totalTime;
         const striker=coop.actors.get(attacker);
         if(striker)spawnBoxHitDebris(m,striker);
-        showActorHealth(m,m.userData.hp);
+        showActorHealth(m,previousHp);
         m.userData.bounceTime=0;
       }
-      m.userData.hp=hp;
     }
   }
   for(const [id,e] of coop.items)if(!items.has(id)){
@@ -5304,7 +5352,7 @@ function loop(now){
   }else{
     const focusEase=1-Math.pow(.006,frame);
     const tracked=spectating?spectatorFocus():playerCenter().clone();
-    gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom,camera.aspect,cameraVerticalOffset,camera.zoom),focusEase);
+    gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom,camera.aspect,levelOffset[cameraOrientation()],camera.zoom),focusEase);
     focus=gameplayCameraFocus;
     desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }

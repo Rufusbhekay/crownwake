@@ -102,7 +102,8 @@ test("loot charge speed controls distance travelled before impact",async()=>{
 
 import {campaignMatch} from "../campaign-match.js";
 test("EN box ambush fights its opener without adding remote CH archers",()=>{
-  const game=campaignMatch([1],2,{chSoldierCount:3},1);
+  // Seed 4 rolls an ambush with the current roster. Seed 2 drops health.
+  const game=campaignMatch([1],4,{chSoldierCount:3},1);
   const [ch,en]=game.units;
   const count=ch.members.length;
   game.items=[{id:5678,kind:"box",box:true,x:en.x+18,z:en.z,hp:1,alive:true}];

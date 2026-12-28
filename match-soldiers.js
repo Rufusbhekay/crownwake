@@ -1,8 +1,8 @@
 import {enemyVolleys,startingVolleys} from "./arrow-projectile.js?v=4069100220bc";
-import {triggerBomb} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
+import {triggerBomb} from "./bomb-blueprint.js?v=86cda95d9c11";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=315f080662b5";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=024b5d2d231a";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=482b645f3634";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
@@ -50,26 +50,29 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
   }
   function model(b){
     if(!models.has(b)||models.get(b).id!==b.id)models.set(b,{id:b.id,item:b,position:point(b),
-      userData:{automaticLoot:true,obstacle:{halfX:.8,halfZ:.8}}});
+      userData:{automaticLoot:true,interactable:true,obstacle:{halfX:.8,halfZ:.8}}});
     const m=models.get(b);
     Object.assign(m.userData,{hp:b.hp,alive:b.alive});
     return m;
   }
   // Check the same world-space pickup radii after every movement step. A dash
   // may traverse a small trigger completely between two relay messages.
-  function interact(soldiers,now){
+  function interact(soldiers,now,landing){
     const tick=game.tick;
     for(const kind of ["bomb","health","shield","speed","invincible","refill"]){
       for(const b of game.items){
         if(!b.alive||b.kind!==kind||now<b.collectAt)continue;
         const model={position:point(b),userData:b};
         if(kind==="bomb"){
-          if(!triggerBomb(model,soldiers,cfg,(source,a,amount,push)=>{
+          const damage=(source,a,amount,push)=>{
             if(now<a.userData.effects.invincibleUntil)return;
             applySoldierHit(source,a,amount,push);
             a.userData.alive=a.userData.hp>0;
             a.record.hurt=tick;
-          },SOLDIER_STEP))continue;
+          };
+          const shot=landing?.find(a=>triggerBomb(model,soldiers,cfg,damage,0,a.to));
+          if(shot)shot.hitBomb=true;
+          else if(!triggerBomb(model,soldiers,cfg,damage,SOLDIER_STEP))continue;
           burst(b,"bomb");
         }else if(kind==="refill"){
           const collector=soldiers.find(s=>s.userData.alive&&s.owner.volleys<(s.owner.bot?enemyVolleys:startingVolleys)&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
@@ -95,7 +98,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
     }
   }
   return {advance};
-  function advance(living,boxes,moves){
+  function advance(living,boxes,moves,landing){
     const companies=living.map(u=>{
       const soldiers=u.members.map(s=>actor(s,u));
       if(!anchors.has(u.i)||anchors.get(u.i).generation!==u.generation){
@@ -148,7 +151,12 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
       for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
       sim.collide(idle);
       for(const actor of active)clampBattlefield(actor.position,multiplayerBounds);
-      interact(soldiers,ctx.totalTime);
+      interact(soldiers,ctx.totalTime,frame===5?landing:null);
+      if(frame===5&&landing)for(const shot of landing){
+        if(shot.hitBomb)continue;
+        const owner=game.units[shot.attacker];
+        if(sim.hitLootWithArrow(shot,{owner,id:shot.shooterId}))shot.hitBox=true;
+      }
       for(const a of active){
         const d=a.userData,samples=a.record.motion,k=(frame+1)*4;
         samples[k]=a.position.x;samples[k+1]=a.position.z;samples[k+2]=a.rotation.y;

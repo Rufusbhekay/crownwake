@@ -26,15 +26,31 @@ export function bombShakeOffset(age,strength,shortSide){
 const distanceSquared=(a,b)=>(a.position.x-b.position.x)**2+(a.position.z-b.position.z)**2;
 const living=unit=>unit.userData.alive&&unit.userData.hp>0;
 
-// Only a soldier in the inner circle can set off the bomb. Everyone in
-// the blast circle takes the same damage on that simulation step.
-export function triggerBomb(model,soldiers,settings,damage,dt){
+// The shell is a unit sphere. Match the blueprint and placement scale,
+// excluding the fuse, debug rings and particles from the direct-hit area.
+function hitsShell(data,settings,dx,dz){
+  const rx=data.visual?.scale.x??(settings.bombSizeX??6)/6;
+  const rz=data.visual?.scale.z??(settings.bombSizeZ??6)/6;
+  return (dx/rx)**2+(dz/rz)**2<=1;
+}
+
+// Return true only for an explosion. A near miss starts the normal fuse
+// without spending another simulation tick or resetting an existing fuse.
+export function triggerBomb(model,soldiers,settings,damage,dt,impact){
   const data=model.userData;
   if(data.placedModelKey!==BOMB_KEY||!data.alive)return false;
-  if(data.fuseLeft==null){
-    const triggerSquared=settings.bombRadius**2;
-    if(!soldiers.some(s=>living(s)&&distanceSquared(s,model)<=triggerSquared))return false;
-    // Untimed callers resolve an immediate blast. Gameplay supplies simulation seconds.
+  const radius2=settings.bombRadius**2;
+  if(impact){
+    const dx=impact.x-model.position.x,dz=impact.z-model.position.z;
+    if(!hitsShell(data,settings,dx,dz)){
+      if(!(dx*dx+dz*dz<=radius2)||data.fuseLeft!=null)return false;
+      if(settings.bombFuseEnabled!==false){
+        data.fuseLeft=data.fuseDuration=settings.bombFuseDuration??bombDefaults.bombFuseDuration;
+        return false;
+      }
+    }
+  }else if(data.fuseLeft==null){
+    if(!soldiers.some(s=>living(s)&&distanceSquared(s,model)<=radius2))return false;
     if(dt!==undefined&&settings.bombFuseEnabled!==false){
       data.fuseLeft=data.fuseDuration=settings.bombFuseDuration??bombDefaults.bombFuseDuration;
       return false;
@@ -42,9 +58,9 @@ export function triggerBomb(model,soldiers,settings,damage,dt){
   }else{
     data.fuseLeft-=dt??0;
     if(data.fuseLeft>1e-8)return false;
-    delete data.fuseLeft;
-    delete data.fuseDuration;
   }
+  delete data.fuseLeft;
+  delete data.fuseDuration;
   data.alive=false;
   const blastSquared=Math.max(settings.bombRadius,settings.bombBlastRadius??settings.bombRadius)**2;
   for(const soldier of soldiers){

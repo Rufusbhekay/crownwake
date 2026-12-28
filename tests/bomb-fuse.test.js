@@ -28,3 +28,57 @@ test("campaign advances a burning bomb through a single explosion",()=>{
  assert.equal(bomb.alive,false);
  assert.equal(game.bursts.filter(b=>b.kind==="bomb").length,1);
 });
+
+test("only a shell hit bypasses a burning fuse and damages once",()=>{
+  const bomb={position:{x:0,z:0},userData:{placedModelKey:BOMB_KEY,alive:true,fuseLeft:2,fuseDuration:3.5}};
+  const unit={position:{x:4,z:0},userData:{alive:true,hp:100}};
+  const hits=[];
+  const land=x=>triggerBomb(bomb,[unit],{...bombDefaults,bombRadius:3,bombBlastRadius:5},
+    (_,target,damage)=>hits.push([target,damage]),0,{x,z:0});
+  assert.equal(land(3.001),false);
+  assert.equal(bomb.userData.fuseLeft,2);
+  assert.equal(land(3),false);
+  assert.equal(bomb.userData.fuseLeft,2);
+  assert.equal(land(0.5),true);
+  assert.equal(bomb.userData.fuseLeft,undefined);
+  assert.equal(land(0),false);
+  assert.deepEqual(hits,[[unit,bombDefaults.bombDamage]]);
+});
+
+for(const offset of [0,30,31])test("campaign arrow lands "+offset/10+" units from an idle bomb",()=>{
+  const game=campaignMatch([1,1],123,{chSoldierCount:1,arrowSpread:0,arrowStagger:0,bombRadius:3,bombBlastRadius:5});
+  const bomb={kind:"bomb",placedModelKey:BOMB_KEY,id:9999,x:30+offset,z:100,alive:true,collectAt:0};
+  game.items.push(bomb);
+  const moves=[[1,0,30,100,2,0]];
+  game.advance(1,moves);
+  const shot=game.arrows[0];
+  const end=shot.born+Math.ceil((shot.delay+shot.duration)*10);
+  game.advance(end-1,moves);
+  assert.ok(bomb.alive);
+  game.advance(end,moves);
+  assert.equal(bomb.alive,offset!==0);
+  assert.equal(game.embeddedArrows.length,offset!==0?1:0);
+  assert.equal(game.bursts.filter(b=>b.kind==="bomb").length,offset!==0?0:1);
+  if(offset===30){
+    assert.ok(bomb.fuseLeft>3.4);
+    game.advance(end+34,moves);
+    assert.ok(bomb.alive);
+    game.advance(end+35,moves);
+    assert.equal(bomb.alive,false);
+  }else assert.equal(bomb.fuseLeft,undefined);
+});
+
+test("scaled shell, fuse off and repeated nearby arrows",()=>{
+  const b={position:{x:0,z:0},userData:{alive:true,placedModelKey:BOMB_KEY}};
+  const cfg={...bombDefaults,bombSizeX:2.4,bombSizeZ:2.4};
+  const land=x=>triggerBomb(b,[],cfg,()=>{},0,{x,z:0});
+  assert.equal(land(.41),false);
+  assert.equal(b.userData.fuseLeft,3.5);
+  triggerBomb(b,[],cfg,()=>{},1);
+  assert.equal(land(2),false);
+  assert.equal(b.userData.fuseLeft,2.5);
+  assert.equal(land(.39),true);
+  b.userData.alive=true;
+  cfg.bombFuseEnabled=false;
+  assert.equal(land(2),true);
+});

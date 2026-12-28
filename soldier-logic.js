@@ -1,6 +1,6 @@
 import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=6593a8a039cb";
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
-import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=638d83e8b33c";
+import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
@@ -418,13 +418,33 @@ export function soldierLogic(ctx){
     const step=advanceLootSlam(state,soldier.position,bounds,data.collisionHalf,dt*1.33*(data.faction==="player"?(data.stats?.chAttackRate??ctx.blueprints.chAttackRate):1),otherBoxes,ctx.blueprints.lootChargeSpeed);
     soldier.position.set(step.x,ctx.GROUND_Y,step.z);data.velocity.set(0,0,0);data.orderPending=false;data.hordeTravel=false;
     if(step.hit){
-      const previous=target.userData.hp;
-      target.userData.hp=applyBoxDamage(previous,data.attack);
       data.attackAnim=1;data.lootStrikeTarget=target;
-      ctx.showActorHealth(target,previous);ctx.spawnBoxHitDebris(target,soldier);target.userData.bounceTime=0;
-      if(target.userData.hp<=0){data.lootSlam=null;ctx.destroyLootBox(target,soldier)}
-      else if(!target.userData.automaticLoot)ctx.savePlacedModels();
+      damageLootBox(target,soldier,data.attack);
+      if(!target.userData.alive)data.lootSlam=null;
     }
+  }
+  function damageLootBox(target,attacker,amount){
+    const data=target.userData,previous=data.hp;
+    data.hp=applyBoxDamage(previous,amount);
+    if(data.hp===previous)return;
+    data.boxDamageAt=ctx.totalTime;
+    data.bounceTime=0;
+    ctx.showActorHealth(target,previous);
+    ctx.spawnBoxHitDebris(target,attacker);
+    if(data.hp<=0)ctx.destroyLootBox(target,attacker);
+    else if(!data.automaticLoot)ctx.savePlacedModels();
+  }
+  function hitLootWithArrow(shot,attacker){
+    for(const box of ctx.placedModels){
+      const {alive,interactable,obstacle}=box.userData;
+      if(!alive||!interactable||!obstacle)continue;
+      if(Math.abs(shot.to.x-box.position.x)<=obstacle.halfX&&
+         Math.abs(shot.to.z-box.position.z)<=obstacle.halfZ){
+        damageLootBox(box,attacker,shot.damage);
+        return true;
+      }
+    }
+    return false;
   }
   function updatePlayerCharges(dt,companies,enemies){
     const boxes=placedObstacleBounds();
@@ -601,5 +621,5 @@ export function soldierLogic(ctx){
     }
     resolvePlacedModelCollisions();
   }
-  return {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide};
+  return {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide};
 }

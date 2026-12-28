@@ -210,7 +210,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .scale-tools .scale-lock svg{width:12px;height:12px}.transform-copy-button svg{width:13.5px;height:13.5px}.rotation-lock[aria-pressed=false] svg{opacity:.5}
 .scale-tools .rotation-lock[aria-pressed=false] svg:last-child{display:block}
 
-.body-color-slots{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.body-color-slot{width:24px;height:24px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 0 0 1px #a4b4aa}.body-color-slot[aria-pressed=true]{box-shadow:0 0 0 2px #294e4b}.body-color-slots[data-floor-key="grateColor"] .body-color-slot[aria-pressed=true]{box-shadow:0 0 0 2px #000}
+.body-color-slots{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.body-color-slot{width:24px;height:24px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 0 0 1px #a4b4aa}.body-color-slot[aria-pressed=true]{box-shadow:0 0 0 2px #000}
 
 /* Keep consecutive editor controls comfortably separated. */
 .editor-panel input[type=range] + .editor-control,
@@ -819,4 +819,13 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #hud.editing #editor-pane-toggle[aria-expanded="false"]{
   right:max(10px,env(safe-area-inset-right));top:50%;bottom:auto;
   transform:translateY(-50%);border-radius:10px;background:#172827b8;
+}
+
+/* Keep the landscape clock on the top row, clear of the action buttons. */
+@media (orientation:landscape){
+  #hud #round-clock{
+    top:max(10px,env(safe-area-inset-top));
+    left:min(50%,calc(100% - var(--hud-actions-width, 300px) - var(--cutout-right, 0px) - 108px));
+  }
+  #hud.icons-hidden #round-clock{left:50%}
 }

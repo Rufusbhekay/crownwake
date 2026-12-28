@@ -1,10 +1,10 @@
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
-import {recordEnemyVolley,planEnemyVolley,arrowPoint,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
+import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=efc1bf285631";
+import {matchSoldiers} from "./match-soldiers.js?v=dd4cd61191aa";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=638d83e8b33c";
-import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=eff2c1bc7a6c";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=315f080662b5";
+import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=86cda95d9c11";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -218,10 +218,11 @@ export function setupField(game,gems,matchSeed){
           const aims=(kind===2?[{x,z}]:target.members).map(s=>({...world(s),y:.45}));
           const fired=volleyQueue.fire(cfg,u.bot,damage=>{
             if(!u.hp||u.left)return false;
-            const origins=original.filter(s=>s.hp>0&&u.members.includes(s)).map(s=>({...world(s),y:.7}));
+            const shooters=original.filter(s=>s.hp>0&&u.members.includes(s));
+            const origins=shooters.map(s=>({...world(s),y:.7}));
             const volley=planVolley(origins,aims,cfg,random);
-            for(const {shot} of volley){
-              game.arrows.push(Object.assign(shot,{damage,id:++serial,born:game.tick,attacker:i,target:kind===2?null:targetId}));
+            for(const {shot,index} of volley){
+              game.arrows.push(Object.assign(shot,{damage,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
             }
             return volley.length>0;
           });
@@ -241,6 +242,7 @@ export function setupField(game,gems,matchSeed){
     const living=units.filter(u=>u.hp);
     const boxes=game.items.filter(b=>b.box&&b.alive);
     const impacts=[];
+    const landed=a=>(t-a.born)/10-a.delay>=a.duration;
     if(campaignStep){
       for(const u of living)if(u.bot&&(t===1||t>=u.nextDecision)){
         u.nextDecision=t+12+u.i;
@@ -250,7 +252,8 @@ export function setupField(game,gems,matchSeed){
           moves.push([t,u.i,goal.x,goal.z]);
         }
       }
-      campaignStep.advance(living,boxes,moves.filter(m=>m[4]!==1&&!cancelled.has(m)&&!botShots.has(m)));
+      const landing=game.arrows.length?game.arrows.filter(landed):null;
+      campaignStep.advance(living,boxes,moves.filter(m=>m[4]!==1&&!cancelled.has(m)&&!botShots.has(m)),landing);
     }
     else for(const u of living){
       const rivals=living.filter(v=>v!==u);
@@ -359,8 +362,8 @@ export function setupField(game,gems,matchSeed){
     }
     while(game.embeddedArrows[0]?.expires<=t)game.embeddedArrows.shift();
     game.arrows=game.arrows.filter(a=>{
-      const point=arrowPoint(a,(t-a.born)/10);
-      if(!point.done)return true;
+      if(!landed(a))return true;
+      if(a.hitBomb||a.hitBox)return false;
       const candidates=a.target===null?living.filter(u=>u.i!==a.attacker).flatMap(u=>u.members):units[a.target]?.members??[];
       const victim=nearest({x:a.to.x*10,z:a.to.z*10},candidates.filter(s=>s.hp>0));
       if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage]);victim.hitBy=a.attacker;victim.hitAt=t}

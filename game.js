@@ -932,18 +932,19 @@ tileHover.renderOrder=41;
 tileHover.raycast=()=>{};
 battle.add(tileHover);
 // One transparent floor decal shows every blocked tile, even with grid lines off.
-function paintVolleyBoundary(canvas,size,gridWidth,ringWidth,prediction=false){
+const boundaryRed=0xff423a;
+function paintVolleyBoundary(canvas,gridWidth,ringWidth){
   const ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,512,512);
   ctx.save();
   ctx.beginPath();
   ctx.arc(256,256,256,0,Math.PI*2);
-  ctx.fillStyle=prediction?"rgba(255,255,255,.18)":"rgba(255,48,48,.22)";
+  ctx.fillStyle="rgba(255,255,255,.18)";
   ctx.fill();
   ctx.clip();
   if(gridWidth){
-    ctx.fillStyle=prediction?"rgba(255,255,255,.42)":"rgba(255,88,81,.62)";
-    const cells=size*2;
+    ctx.fillStyle="rgba(255,255,255,.42)";
+    const cells=8;
     for(let line=1;line<cells;line++){
       const i=Math.round(line*canvas.width/cells-gridWidth/2);
       ctx.fillRect(i,0,gridWidth,canvas.height);
@@ -952,7 +953,7 @@ function paintVolleyBoundary(canvas,size,gridWidth,ringWidth,prediction=false){
   }
   if(ringWidth){
     // The outer half is clipped so the visible edge stays at the firing radius.
-    ctx.strokeStyle=prediction?"rgba(255,255,255,.98)":"rgba(255,66,58,.94)";
+    ctx.strokeStyle="rgba(255,255,255,.98)";
     ctx.lineWidth=2*ringWidth;
     ctx.stroke();
   }
@@ -964,7 +965,7 @@ function createVolleyBoundary(size){
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
   const grid=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
-    map:texture,transparent:true,depthWrite:false,toneMapped:false
+    color:boundaryRed,map:texture,transparent:true,depthWrite:false,toneMapped:false
   }));
   grid.userData.cells=size;
   grid.scale.setScalar(size*floorCellSize);
@@ -978,7 +979,7 @@ const predictions=new Set();
 const impactCircles=[];
 const impactMask=document.createElement("canvas");
 impactMask.width=impactMask.height=512;
-paintVolleyBoundary(impactMask,4,4,11,true);
+paintVolleyBoundary(impactMask,4,11);
 const impactTexture=new THREE.CanvasTexture(impactMask);
 impactTexture.colorSpace=THREE.SRGBColorSpace;
 function drawPredictions(){
@@ -994,7 +995,7 @@ function drawPredictions(){
       battle.add(circle);
       impactCircles.push(circle);
     }
-    circle.material.color.setHex(0xff423a);
+    circle.material.color.setHex(boundaryRed);
     circle.scale.setScalar(radius*2);
     circle.position.set(x,.052,z);
     circle.visible=true;
@@ -1006,14 +1007,18 @@ let aimPointer=null;
 function updateTileHover(){
   tileHover.visible=false;
   const sizeInTiles=2*Math.round(blueprints.arrowNoFireSize/2);
-  volleyBoundary.visible=arrowMode&&canUseArrowMode()&&volleysLeft()>0;
+  // CH companies share the firing centre. Draw one decal even when aiming
+  // and the editor's no-fire preview are both active.
+  const preview=showRings&&ringVisibility.showNoFireRing&&mode!=="title"&&
+    [...companyAnchors.values()].some(a=>a.ringsActive!==false)&&followers.some(s=>s.userData.alive);
+  volleyBoundary.visible=preview||(arrowMode&&canUseArrowMode()&&volleysLeft()>0);
   if(volleyBoundary.visible){
     const gridWidth=blueprints.arrowGridVisible?4*blueprints.arrowGridWidth:0;
-    const ringWidth=blueprints.arrowRingVisible?8*blueprints.arrowRingWidth:0;
+    const ringWidth=blueprints.arrowRingVisible?11*blueprints.arrowRingWidth:0;
     const style=volleyBoundary.userData;
     if(style.cells!==sizeInTiles||style.gridWidth!==gridWidth||style.ringWidth!==ringWidth){
       const texture=volleyBoundary.material.map;
-      paintVolleyBoundary(texture.image,sizeInTiles,gridWidth,ringWidth);
+      paintVolleyBoundary(texture.image,gridWidth,ringWidth);
       texture.needsUpdate=true;
       volleyBoundary.scale.setScalar(sizeInTiles*floorCellSize);
       Object.assign(style,{cells:sizeInTiles,gridWidth,ringWidth});
@@ -5186,7 +5191,7 @@ function syncNoFireRing(anchor,units,enemy){
   ring.position.set(center.x,GROUND_Y+.031,center.z);
 }
 function updateDebugVisuals(){
-  for(const anchor of companyAnchors.values())syncNoFireRing(anchor,followers,false);
+  for(const anchor of companyAnchors.values())anchor.noFireRing.visible=false;
   for(const horde of enemyHordes)syncNoFireRing(horde,horde.soldiers,true);
   const visible=mode==="editor"||debugActive;
   gridGroundMaterial.emissive.setHex(visible&&showNavigation?0x215c3a:0x000000);

@@ -3640,6 +3640,13 @@ $("home-editor").onclick=()=>{
   $("editor-backdrop").open=true;
   syncBackdropEditor();
 };
+function showEditorPane(visible){
+  if(!visible)closeShadePopup();
+  $("editor-panel").classList.toggle("hidden",!visible);
+  $("editor-pane-toggle").setAttribute("aria-expanded",String(visible));
+  setActionIcon("editor-pane-toggle",visible?"hideHud":"showHud",visible?"Hide editor pane":"Show editor pane");
+}
+$("editor-pane-toggle").onclick=()=>showEditorPane($("editor-panel").classList.contains("hidden"));
 function openEditor(){
   if(spectating)return;
   previewVolleys=startingVolleys;
@@ -3649,7 +3656,7 @@ function openEditor(){
   editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom};
   mode="editor";editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
-  $("editor-panel").classList.remove("hidden");
+  showEditorPane(true);
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){

@@ -764,7 +764,7 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #title-screen #home-editor{width:44px;height:44px;display:grid;place-items:center}
 #title-screen #home-editor svg{width:clamp(21px,1.8vw,32px);height:auto}
 #hud.home-editing{z-index:21}
-#hud.home-editing>:not(#editor-panel,#placement-gizmo){display:none!important}
+#hud.home-editing>:not(#editor-panel,#placement-gizmo,#editor-pane-toggle){display:none!important}
 #hud.home-editing #editor-simulation{display:none}
 #hud.home-editing:has(#editor-backdrop[open]) #editor-live-preview{display:none}
 
@@ -794,3 +794,29 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #hud.icons-hidden .topbar>:not(#hud-toggle){display:none!important}
 #hud.icons-hidden #hud-toggle{background:#172827a6;color:white;border-color:#ffffff55}
 #hud.actions-wrapped:not(.icons-hidden) :is(#round-clock,#pause-status){top:calc(112px + env(safe-area-inset-top))}
+
+/* A sibling of the scrolling panel so the eye is always reachable. */
+#editor-pane-toggle{display:none}
+#hud.editing #editor-pane-toggle{
+  position:absolute;z-index:9;top:50%;right:376px;transform:translateY(-50%);
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:1px solid #fff8;border-radius:10px 0 0 10px;
+  background:#355b50;color:#fff;pointer-events:auto;touch-action:manipulation;
+}
+#editor-pane-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){
+  #hud.editing #editor-pane-toggle{
+    top:auto;bottom:calc(60dvh + max(8px,env(safe-area-inset-bottom)));transform:none;
+    right:max(20px,env(safe-area-inset-right));border-radius:10px 10px 0 0;
+  }
+}
+@media(orientation:landscape) and (max-height:500px){
+  #hud.editing #editor-pane-toggle{
+    top:50%;bottom:auto;transform:translateY(-50%);border-radius:10px 0 0 10px;
+    right:calc(min(360px,48vw) + max(8px,env(safe-area-inset-right)));
+  }
+}
+#hud.editing #editor-pane-toggle[aria-expanded="false"]{
+  right:max(10px,env(safe-area-inset-right));top:50%;bottom:auto;
+  transform:translateY(-50%);border-radius:10px;background:#172827b8;
+}

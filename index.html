@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=6f53577df3fe">
+  <link rel="stylesheet" href="./styles.css?v=308a5b9b7cde">
 </head>
 <body>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
@@ -153,6 +153,7 @@
       </div>
       <output hidden></output>
     </div>
+    <button type="button" id="editor-pane-toggle" aria-controls="editor-panel" aria-expanded="true" aria-label="Hide editor pane"></button>
     <aside id="editor-panel" class="editor-panel hidden" aria-label="Game editor">
       <div class="editor-header"><div><span class="editor-eyebrow">HORDE / EDITOR</span><h2>Game editor</h2></div><button id="editor-close" class="editor-close" aria-label="Close editor">×</button></div>
       <p class="editor-intro">Choose a section to adjust the game.</p>
@@ -502,7 +503,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=a3d2c158fe65").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=3e26e0e513cf").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

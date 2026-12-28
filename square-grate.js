@@ -1,11 +1,16 @@
-import {GRATE_HALF} from "./grate-floor.js?v=2b4b7b0c694f";
+import {GRATE_HALF} from "./grate-floor.js?v=0b91da5b07f0";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=7d44db1154df";
+import {grateCells} from "./blueprint-transforms.js?v=bb6caa676e93";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
-function panel(nx,nz,dx,dz){
+// Placement counts define the footprint. Fit whole openings within that span.
+function ribLayout(units,scale=1){
+  const count=Math.max(1,Math.round(units/scale));
+  return {count,spacing:pitch*units/count};
+}
+function panel(nx,nz,dx,dz,scale){
   const positions=[[],[],[]];
   function quad(k,a,b,c,d){
     for(const [x,y,z] of [a,b,c,a,c,d])positions[k].push(x*3.19/3.5,y,z*3.19/3.5);
@@ -23,9 +28,10 @@ function panel(nx,nz,dx,dz){
       quad(profile[k][2],lo[i],hi[i],hi[j],lo[j]);
     }
   });
-  function ribs(count,along,across,vertical){
+  function ribs(units,along,across,vertical){
+    const {count,spacing}=ribLayout(units,scale);
     for(let i=1;i<count;i++){
-      const off=(i-count/2)*pitch,brace=i%8===0;
+      const off=(i-count/2)*spacing,brace=i%8===0;
       const w=brace?(vertical?.036:.068):.02,ch=.0066;
       const top=vertical?-.024:brace?-.008:-.020,bottom=brace?-.195:vertical?-.105:-.115;
       // Shorten the outermost ribs where they enter the rounded rim.
@@ -50,8 +56,8 @@ function panel(nx,nz,dx,dz){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateDefaults={grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateBounds={grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");
@@ -71,18 +77,19 @@ export function squareGrateParts(content){
   const meshes=[];
   grid.traverse(mesh=>{if(mesh.isMesh)meshes.push(mesh)});
   const templates=meshes.map(mesh=>mesh.geometry);
-  let lastX=base,lastZ=base;
+  let lastX=base,lastZ=base,lastScale=1;
   return (settings,[nx,nz]=[base,base])=>{
     const half=GRATE_HALF-settings.grateFrameWidth;
     const ratio=(half-settings.grateGap)/3.5;
     const dx=(nx-base)*pitch/2,dz=(nz-base)*pitch/2;
-    if(nx!==lastX||nz!==lastZ){
-      const parts=nx===base&&nz===base?templates:panel(nx,nz,dx,dz);
+    const scale=settings.grateCellSize??1;
+    if(nx!==lastX||nz!==lastZ||scale!==lastScale){
+      const parts=nx===base&&nz===base&&scale===1?templates:panel(nx,nz,dx,dz,scale);
       meshes.forEach((mesh,i)=>{
         if(mesh.geometry!==templates[i])mesh.geometry.dispose();
         mesh.geometry=parts[i];
       });
-      lastX=nx;lastZ=nz;
+      lastX=nx;lastZ=nz;lastScale=scale;
     }
     // Translate the four corners without stretching the bevel or the recess.
     for(const {geometry,original,inside} of loops){
@@ -115,7 +122,7 @@ export function straightGrate(settings){
   let signature,dimensions;
   function updateGrate(values,[nx,nz]=[base,base]){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateGap:gap,grateDepth}=values;
-    const next=[nx,nz,width,depth,gap,grateDepth].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
@@ -144,9 +151,9 @@ export function straightGrate(settings){
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
     rim(x,z,border,.12*grateDepth);
     for(const vertical of [true,false]){
-      const count=vertical?nx:nz;
+      const {count,spacing}=ribLayout(vertical?nx:nz,values.grateCellSize);
       for(let i=1;i<count;i++){
-        const off=(i-count/2)*step,brace=i%8===0;
+        const off=(i-count/2)*spacing*ratio,brace=i%8===0;
         const w=ratio*(brace?(vertical?.072:.136):.04);
         const top=grateDepth*(vertical?-.024:brace?-.008:-.020);
         const bottom=-grateDepth*(brace?.195:vertical?.105:.115);

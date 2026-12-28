@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {floorCutouts} from "../grate-floor.js";
-import {straightGrate,squareGrateDefaults} from "../square-grate.js";
+import {straightGrate,squareGrateParts,squareGrateDefaults} from "../square-grate.js";
 import {GRATE_KEY,STRAIGHT_GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
 
 function fixture(){
@@ -111,4 +111,41 @@ test("extending the square grate cuts only the extended axis",()=>{
   assert.ok(!sample(5,0)&&sample(0,5));
   update([]);
   assert.ok(sample(5,0));
+});
+
+test("grid size changes the straight grate openings without moving the frame",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
+  const {scene,updateGrate}=straightGrate(settings);
+  const g=grate(0,0,1,0,STRAIGHT_GRATE_KEY),d=g.userData;
+  d.visual.clear().add(scene);
+  d.updateGrate=updateGrate;
+  for(const cells of [[24,24],[36,12]]){
+    d.adjustment.cells=cells;
+    applyModelTransform(g,settings);
+    const frame=scene.getObjectByName("SquareFrame"),grid=scene.getObjectByName("SquareGrid");
+    const original=frame.geometry.attributes.position.array.slice(),pitch=d.gratePitch;
+    for(const grateCellSize of [2,4,1]){
+      applyModelTransform(g,{...settings,grateCellSize});
+      assert.equal(d.gratePitch,pitch);
+      assert.deepEqual(frame.geometry.attributes.position.array,original);
+      assert.equal(grid.geometry.attributes.position.count,36*(4+cells[0]/grateCellSize+cells[1]/grateCellSize-2));
+    }
+  }
+});
+
+test("rounded grid fits complete cells and restores the original template",()=>{
+  const root=new THREE.Group(),frame=new THREE.Group(),grid=new THREE.Group();
+  frame.name="SquareFrame";grid.name="SquareGrid";root.add(frame,grid);
+  for(let i=0;i<3;i++)grid.add(new THREE.Mesh(new THREE.BufferGeometry()));
+  const original=grid.children.map(m=>m.geometry);
+  const update=squareGrateParts(root);
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const before=update(settings);
+  for(const grateCellSize of [2,4]){
+    assert.deepEqual(update({...settings,grateCellSize}),before);
+    const count=grid.children.reduce((n,m)=>n+m.geometry.attributes.position.count,0);
+    assert.equal(count,44*6*6+2*(24/grateCellSize-1)*6*6);
+  }
+  update(settings);
+  grid.children.forEach((m,i)=>assert.equal(m.geometry,original[i]));
 });

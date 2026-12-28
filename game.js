@@ -1,3 +1,4 @@
+import {createLandingPredictions} from "./landing-prediction.js?v=5d606fefd9b4";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=e454f9a2476c";
@@ -931,17 +932,17 @@ tileHover.renderOrder=41;
 tileHover.raycast=()=>{};
 battle.add(tileHover);
 // One transparent floor decal shows every blocked tile, even with grid lines off.
-function paintVolleyBoundary(canvas,size,gridWidth,ringWidth){
+function paintVolleyBoundary(canvas,size,gridWidth,ringWidth,prediction=false){
   const ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,512,512);
   ctx.save();
   ctx.beginPath();
   ctx.arc(256,256,256,0,Math.PI*2);
-  ctx.fillStyle="rgba(255,48,48,.22)";
+  ctx.fillStyle=prediction?"rgba(255,255,255,.18)":"rgba(255,48,48,.22)";
   ctx.fill();
   ctx.clip();
   if(gridWidth){
-    ctx.fillStyle="rgba(255,88,81,.62)";
+    ctx.fillStyle=prediction?"rgba(255,255,255,.42)":"rgba(255,88,81,.62)";
     const cells=size*2;
     for(let line=1;line<cells;line++){
       const i=Math.round(line*canvas.width/cells-gridWidth/2);
@@ -951,7 +952,7 @@ function paintVolleyBoundary(canvas,size,gridWidth,ringWidth){
   }
   if(ringWidth){
     // The outer half is clipped so the visible edge stays at the firing radius.
-    ctx.strokeStyle="rgba(255,66,58,.94)";
+    ctx.strokeStyle=prediction?"rgba(255,255,255,.98)":"rgba(255,66,58,.94)";
     ctx.lineWidth=2*ringWidth;
     ctx.stroke();
   }
@@ -972,6 +973,35 @@ function createVolleyBoundary(size){
   return grid;
 }
 const volleyBoundary=createVolleyBoundary(blueprints.arrowNoFireSize);
+// One shared mask and a reusable decal per distinct impact area.
+const predictions=createLandingPredictions(floorCellSize);
+const impactCircles=[];
+const impactMask=document.createElement("canvas");
+impactMask.width=impactMask.height=512;
+paintVolleyBoundary(impactMask,4,4,11,true);
+const impactTexture=new THREE.CanvasTexture(impactMask);
+impactTexture.colorSpace=THREE.SRGBColorSpace;
+function drawPredictions(){
+  const groups=predictions.end();
+  for(let i=0;i<groups.length;i++){
+    const {x,z,radius,enemy}=groups[i];
+    let circle=impactCircles[i];
+    if(!circle){
+      circle=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
+        map:impactTexture,transparent:true,depthWrite:false,toneMapped:false
+      }));
+      circle.renderOrder=40;
+      circle.raycast=()=>{};
+      battle.add(circle);
+      impactCircles.push(circle);
+    }
+    circle.material.color.setHex(enemy?0xff423a:0xffc239);
+    circle.scale.setScalar(radius*2);
+    circle.position.set(x,.052,z);
+    circle.visible=true;
+  }
+  for(let i=groups.length;i<impactCircles.length;i++)impactCircles[i].visible=false;
+}
 let aimPointer=null;
 function updateTileHover(){
   tileHover.visible=false;
@@ -4835,7 +4865,8 @@ function campaignFrame(dt){
       continue;
     }
     if(mesh.userData.landingShot){setArrowBuried(mesh,false);delete mesh.userData.impact;delete mesh.userData.landingShot;delete mesh.userData.shaftAxis}
-    const point=visibleArrowPoint(shot,Math.max(0,(clock-shot.born)/10),camera,GROUND_Y);
+    mesh.userData.flightTime=Math.max(0,(clock-shot.born)/10);
+    const point=visibleArrowPoint(shot,mesh.userData.flightTime,camera,GROUND_Y);
     placeFlyingArrow(mesh,point);
   }
   for(const [id,mesh] of coop.arrows)if(!liveArrows.has(id)){battle.remove(mesh);coop.arrows.delete(id)}
@@ -5392,6 +5423,7 @@ function loop(now){
   arrowRight.set(1,0,0).applyQuaternion(camera.quaternion);
   arrowUp.set(0,1,0).applyQuaternion(camera.quaternion);
   arrowShadows.count=0;
+  predictions.begin();
   arrowTrails.begin(blueprints,camera);
   // All shooters share one depth reference, even across staggered releases.
   // Sample the continuous arc at display time, including the fraction of
@@ -5401,11 +5433,17 @@ function loop(now){
     if(simulating)shot.displayTime=Math.max(shot.displayTime??0,shot.elapsed+flightRemainder);
     const time=shot.displayTime??shot.elapsed;
     if(time<shot.delay)continue;
+    predictions.track(shot,time,!!shot.sourceHorde);
     placeFlyingArrow(shot.mesh,visibleArrowPoint(shot,time,camera));
     drawArrow(shot.mesh,look);
   }
   for(const {mesh} of embeddedArrows)drawArrow(mesh,look);
   if(coop)for(const mesh of coop.arrows.values())drawArrow(mesh,look);
+  if(coop)for(const shot of coop.game.arrows??[]){
+    const mesh=coop.arrows.get(shot.id);
+    if(mesh)predictions.track(shot,mesh.userData.flightTime??0,shot.attacker!==coop.session.me);
+  }
+  drawPredictions();
   arrowTrails.end();
   if(arrowShadows.count)arrowShadows.instanceMatrix.needsUpdate=true;
   updateAttackChoice();

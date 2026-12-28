@@ -960,14 +960,41 @@ function paintVolleyBoundary(canvas,gridWidth,ringWidth){
   ctx.restore();
 }
 function createVolleyBoundary(size){
-  const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=512;
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.colorSpace=THREE.SRGBColorSpace;
-  const grid=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
-    color:boundaryRed,map:texture,transparent:true,depthWrite:false,toneMapped:false
+  // Floor projection compresses the far axis. Use screen derivatives so both
+  // directions stay legible even when a texture line would be subpixel.
+  const grid=new THREE.Mesh(destinationGeometry,new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{
+      tint:{value:new THREE.Color(boundaryRed)},
+      gridWidth:{value:1},ringWidth:{value:1},opacity:{value:1}
+    },
+    vertexShader:`
+      varying vec2 vUv;
+      void main(){
+        vUv=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 vUv;
+      uniform vec3 tint;
+      uniform float gridWidth,ringWidth,opacity;
+      void main(){
+        float d=length(vUv-.5);
+        float aa=max(fwidth(d),.00001);
+        float mask=1.-smoothstep(.5-aa*.5,.5+aa*.5,d);
+        if(mask<=0.)discard;
+        vec2 cells=vUv*8.;
+        vec2 px=max(fwidth(cells),vec2(.00001));
+        vec2 dist=abs(fract(cells+.5)-.5)/px;
+        vec2 halfWidth=min(vec2(.18)/px,max(vec2(.6+.35*gridWidth),vec2(.03125*gridWidth)/px));
+        vec2 lines=1.-smoothstep(halfWidth-.5,halfWidth+.5,dist);
+        float ink=gridWidth>0.?max(lines.x,lines.y):0.;
+        float edge=ringWidth>0.?smoothstep(.5-max(.021484375*ringWidth,aa*1.5)-aa*.5,.5,d):0.;
+        float alpha=mix(.18,.84,ink);
+        gl_FragColor=vec4(tint,mix(alpha,.98,edge)*mask*opacity);
+        #include <colorspace_fragment>
+      }`
   }));
-  grid.userData.cells=size;
   grid.scale.setScalar(size*floorCellSize);
   grid.visible=false;grid.renderOrder=39;grid.raycast=()=>{};
   battle.add(grid);
@@ -1013,17 +1040,11 @@ function updateTileHover(){
     [...companyAnchors.values()].some(a=>a.ringsActive!==false)&&followers.some(s=>s.userData.alive);
   volleyBoundary.visible=preview||(arrowMode&&canUseArrowMode()&&volleysLeft()>0);
   if(volleyBoundary.visible){
-    const gridWidth=blueprints.arrowGridVisible?4*blueprints.arrowGridWidth:0;
-    const ringWidth=blueprints.arrowRingVisible?11*blueprints.arrowRingWidth:0;
-    const style=volleyBoundary.userData;
-    if(style.cells!==sizeInTiles||style.gridWidth!==gridWidth||style.ringWidth!==ringWidth){
-      const texture=volleyBoundary.material.map;
-      paintVolleyBoundary(texture.image,gridWidth,ringWidth);
-      texture.needsUpdate=true;
-      volleyBoundary.scale.setScalar(sizeInTiles*floorCellSize);
-      Object.assign(style,{cells:sizeInTiles,gridWidth,ringWidth});
-    }
-    volleyBoundary.material.opacity=blueprints.arrowNoFireOpacity/100;
+    const uniforms=volleyBoundary.material.uniforms;
+    uniforms.gridWidth.value=blueprints.arrowGridVisible===false?0:(blueprints.arrowGridWidth??1);
+    uniforms.ringWidth.value=blueprints.arrowRingVisible===false?0:(blueprints.arrowRingWidth??1);
+    uniforms.opacity.value=(blueprints.arrowNoFireOpacity??100)/100;
+    volleyBoundary.scale.setScalar(sizeInTiles*floorCellSize);
     const center=playerCenter();
     volleyBoundary.position.set(center.x,.045,center.z);
   }

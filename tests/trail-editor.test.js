@@ -25,7 +25,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('const trailControls=','function bodyEffectsFor'));
  const old=run('loadEditorSettings({})');
  assert.equal(old.tileMix,0);
- assert.equal(old.showGridLines,false);
+ assert.equal(old.showGridLines,true);
+ const grid=run('loadEditorSettings({showGridLines:false,gridColor:0x173248})');
+ assert.equal(grid.showGridLines,false);
+ assert.equal(grid.gridColor,0x173248);
+ assert.equal(run('loadEditorSettings({showGridLines:true})').showGridLines,true);
  assert.equal(run('loadEditorSettings({floorColor:0x82776d})').floorColor,0xd4dbc2);
  assert.equal(run('loadEditorSettings({alternateTile:0x919981,floorColor:0x82776d,tileMix:0})').floorColor,0x82776d);
  assert.equal(run('loadEditorSettings({postContrast:141})'),null);

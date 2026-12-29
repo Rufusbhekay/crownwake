@@ -577,7 +577,7 @@ function makeGridGroundMaterial(){
 // colour and lighting still come through the chips and bevels.
 function stoneSamples(){
   const canvas=document.createElement("canvas");
-  canvas.width=512;canvas.height=256;
+  canvas.width=512;canvas.height=1024;
   const ctx=canvas.getContext("2d");
   ctx.scale(256,256);
   function face(points,colour){
@@ -608,6 +608,52 @@ function stoneSamples(){
     face(inset,wash);
     ctx.restore();
   }
+  // Atlas rows 1–3 carry fractures, fine scoring and patches of moss.
+  // Neutral grey leaves the original floor tint unchanged.
+  function split(path,width){
+    ctx.lineJoin="round";
+    ctx.lineCap="round";
+    for(const [offset,ink] of [[width*.68,"#adadad"],[0,"#323232"]]){
+      ctx.beginPath();
+      for(const [x,y] of path)ctx.lineTo(x+offset,y+offset*.4);
+      ctx.strokeStyle=ink;
+      ctx.lineWidth=width;
+      ctx.stroke();
+    }
+  }
+  let seed=913;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let row=1;row<4;row++)for(let i=0;i<2;i++){
+    ctx.save();
+    ctx.translate(i,row);
+    ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
+    ctx.fillStyle="#808080";ctx.fillRect(0,0,1,1);
+    if(row===1){
+      split(i?[[0,.79],[.19,.65],[.26,.52],[.32,.49],[.48,.22],[.47,0]]:
+        [[.28,1],[.48,.79],[.54,.66],[.63,.63],[.83,.43],[1,.34]],.042);
+      split(i?[[.26,.52],[.41,.62],[.44,.73],[.62,1]]:
+        [[.63,.63],[.56,.49],[.58,.35],[.49,.24]],.028);
+      if(!i)face([[1,.23],[.85,.43],[1,.4]],"#555555");
+    }else if(row===2){
+      split(i?[[.02,.28],[.27,.33],[.51,.31],[.68,.35],[.87,.34]]:
+        [[.21,0],[.24,.18],[.35,.34],[.36,.47],[.51,.68]],.025);
+      if(i)split([[0,.37],[.2,.39],[.31,.42]],.014);
+    }else{
+      // Grow overlapping, scalloped clumps out of an edge or corner.
+      const centres=i?[[.18,.04,.21],[.38,.13,.17],[.59,.04,.14]]:
+        [[.02,.31,.19],[.16,.16,.24],[.35,.03,.16],[.06,.49,.09]];
+      for(const [cx,cy,radius] of centres){
+        for(let k=0;k<86;k++){
+          const a=random()*Math.PI*2,r=Math.sqrt(random())*radius*(k>67?1.55:1);
+          const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+          const size=k>67?.009+.018*random():.014+.052*random();
+          ctx.fillStyle=k<32?"#556333":random()<.5?"#8da639":"#778e38";
+          ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
   const texture=new THREE.CanvasTexture(canvas);
   texture.flipY=false;
   return texture;
@@ -626,6 +672,7 @@ function markGrateStones(holes){
   const cell=TILE_SIZE*gridScale/ENVIRONMENT.gridCells;
   const pixels=stoneMask.image.data;
   pixels.fill(0);
+  const nearby=new Map();
   for(const {rings} of holes){
     const points=rings[0].points;
     points.forEach((a,i)=>{
@@ -633,21 +680,35 @@ function markGrateStones(holes){
       const ax=a.x/cell,az=a.z/cell,bx=b.x/cell,bz=b.z/cell;
       const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
       if(!len2)return;
-      for(let z=Math.floor(Math.min(az,bz)-3);z<=Math.max(az,bz)+3;z++){
-        for(let x=Math.floor(Math.min(ax,bx)-3);x<=Math.max(ax,bx)+3;x++){
+      for(let z=Math.floor(Math.min(az,bz)-8);z<=Math.max(az,bz)+8;z++){
+        for(let x=Math.floor(Math.min(ax,bx)-8);x<=Math.max(ax,bx)+8;x++){
           if(Math.max(Math.abs(x),Math.abs(z))>=stoneSize/2)continue;
           const u=x+.5-ax,v=z+.5-az;
           const t=Math.max(0,Math.min(1,(u*dx+v*dz)/len2));
           const distance=Math.hypot(u-dx*t,v-dz*t);
+          if(distance>8)continue;
+          const index=(z+stoneSize/2)*stoneSize+x+stoneSize/2;
+          // Use the nearest edge, including where multiple grate borders meet.
+          if(distance>=(nearby.get(index)??Infinity))continue;
+          nearby.set(index,distance);
           if(distance>2.7)continue;
           let hash=Math.imul(x,73856093)^Math.imul(z,19349663)^gridSeed;
           hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
           const chance=distance<1.15?1:distance<2?.58:.19;
           if((hash>>>0)/4294967296<chance)
-            pixels[(z+stoneSize/2)*stoneSize+x+stoneSize/2]=1+(hash&7);
+            pixels[index]=1+(hash&7);
         }
       }
     });
+  }
+  for(const [index,distance] of nearby){
+    if(distance<3)continue;
+    let h=Math.imul(index^gridSeed,0x45d9f3b);
+    h=Math.imul(h^(h>>>16),0x45d9f3b);
+    if((h>>>0)/4294967296>.19*(8-distance)/5)continue;
+    const kind=(h>>>10)&255;
+    const row=kind<94?1:kind<176?2:3;
+    pixels[index]=1+row*8+(h&7);
   }
   stoneMask.needsUpdate=true;
 }
@@ -669,10 +730,12 @@ gridGroundMaterial.onBeforeCompile=shader=>{
     vec2 stoneUv=localCell*vec2(.5,1.);
     vec2 maskUv=(floor(cell)+.5)/float(${stoneSize})+.5;
     float variant=floor(texture2D(stoneMask,maskUv).r*255.+.5);
+    float row=0.;
     vec2 uv=fract(cell);
     vec2 gx=dFdx(cell),gy=dFdy(cell);
     if(variant>0. && stoneCells>0.){
-      float turn=floor((variant-1.)*.5);
+      row=floor((variant-1.)/8.);
+      float turn=mod(floor((variant-1.)*.5),4.);
       if(turn>=2.)uv=1.-uv;
       if(mod(turn,2.)>0.){
         uv=vec2(1.-uv.y,uv.x);
@@ -682,7 +745,8 @@ gridGroundMaterial.onBeforeCompile=shader=>{
       stoneUv=vec2((uv.x+mod(variant-1.,2.))*.5,uv.y);
     }
     if(all(greaterThanEqual(stoneUv,vec2(0.))) && all(lessThan(stoneUv,vec2(1.)))){
-      diffuseColor.rgb*=textureGrad(stoneMap,stoneUv,gx*vec2(.5,1.),gy*vec2(.5,1.)).r*(255./128.);
+      stoneUv.y=(row+stoneUv.y)*.25;
+      diffuseColor.rgb*=textureGrad(stoneMap,stoneUv,gx*vec2(.5,.25),gy*vec2(.5,.25)).rgb*(255./128.);
     }
   `);
   shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale}};

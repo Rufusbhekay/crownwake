@@ -212,7 +212,8 @@ export function straightGrate(settings,drop=false){
       }
     }
     const seam=rimWidth*.25,rail=rimWidth;
-    const doorX=halfX-seam,doorZ=halfZ-seam;
+    // Each bay supplies one edge. Leave only hinge clearance between neighbours.
+    const doorX=span/2-seam,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
     if(!drop)rim(x,z,border,.12*grateDepth);
@@ -220,7 +221,7 @@ export function straightGrate(settings,drop=false){
       const bottom=-Math.max(.22,panelDepth+.04);
       for(const vertical of [true,false]){
         const count=vertical?cols:rows,limit=vertical?x:z;
-        const lines=Array.from({length:count+1},(_,i)=>(i-count/2)*span);
+        const lines=[-count*span/2-rimWidth/2,count*span/2+rimWidth/2];
         if(limit-count*span/2>rimWidth*1.5)lines.push(-limit+rimWidth/2,limit-rimWidth/2);
         for(const at of lines){
           if(vertical)box(at,0,rimWidth,2*z,0,bottom);
@@ -261,7 +262,7 @@ export function straightGrate(settings,drop=false){
       // sections and the inset moving sections share the same grid lines.
       const vertical=d>w,axis=vertical?1:0;
       const off=vertical?cx:cz,thick=vertical?w:d;
-      const reach=vertical?halfZ:halfX,cross=vertical?halfX:halfZ;
+      const reach=span/2,cross=reach;
       const end=(vertical?d:w)/2;
       const cuts=[];
       centres.forEach((point,i)=>{
@@ -300,7 +301,7 @@ export function straightGrate(settings,drop=false){
         if(drop){
           const count=vertical?cols:rows;
           const line=Math.round(off/span+count/2);
-          if(line>=0&&line<=count&&Math.abs(off-(line-count/2)*span)<rimWidth/2+.02*ratio)continue;
+          if(line>=0&&line<=count&&Math.abs(off-(line-count/2)*span)<rail+seam+.02*ratio)continue;
           if(Math.abs(off)+.02*ratio>=(vertical?x:z)-rimWidth)continue;
         }
         const w=ratio*(brace?(vertical?.072:.136):.04);

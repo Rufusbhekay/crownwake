@@ -217,11 +217,11 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
   const {scene,updateGrate}=straightGrate(settings,true);
   const hinge=hingedGrate(scene,scene,true);
   for(const cells of [[24,24],[36,12],[6,6]]){
-    updateGrate(settings,cells);
+    const dims=updateGrate(settings,cells);
+    const boundary=cells[0]*dims.gratePitch/dims.boxColumns/2;
     for(const name of ["GateLeft","GateRight"]){
       const leaf=scene.getObjectByName(name),cx=leaf.position.x;
       const {halfX,halfZ,centerZ}=leaf.userData;
-      const fixed=scene.getObjectByName("SquareGrid");
       const rim={position:{x:cx,z:centerZ+halfZ+.01},userData:{alive:true}};
       const inside={position:{x:cx,z:centerZ},userData:{alive:true}};
       const lost=[];
@@ -230,11 +230,13 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
         hinge.pose(i/10);
         scene.updateMatrixWorld(true);
         const bounds=new THREE.Box3().setFromObject(leaf,true);
-        assert.ok(bounds.min.x>cx-halfX&&bounds.max.x<cx+halfX);
-        assert.ok(bounds.min.z>centerZ-halfZ&&bounds.max.z<centerZ+halfZ);
+        assert.ok(bounds.min.x>cx-boundary&&bounds.max.x<cx+boundary);
+        assert.ok(bounds.min.z>centerZ-boundary&&bounds.max.z<centerZ+boundary);
       }
       const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,centerZ+halfZ+.01),new THREE.Vector3(0,-1,0));
-      assert.ok(ray.intersectObject(fixed).length);
+      hinge.pose(0);
+      scene.updateMatrixWorld(true);
+      assert.ok(ray.intersectObject(leaf).length);
       hinge.step(4,[rim,inside],[],true,s=>lost.push(s));
       assert.deepEqual(lost,[inside]);
       assert.equal(scene.getObjectByName("DrainWell"),undefined);
@@ -370,5 +372,22 @@ test("three traps on thirty bays cover different rows and columns",()=>{
     const [a,b,c]=points;
     assert.ok(Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))>.1);
     for(const p of points)for(const q of points)if(p!==q)assert.ok(Math.hypot(p[0]-q[0],p[1]-q[1])>=1.99);
+  }
+});
+
+test("shared grate seams have two panel edges and no centre divider on either axis",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  for(const cell of [1,1.7,3]){
+    const span=updateGrate({...settings,grateCellSize:cell},[32,32],3,10).gratePitch*8;
+    scene.updateMatrixWorld(true);
+    for(const swap of [false,true]){
+      const hit=x=>new THREE.Raycaster(new THREE.Vector3(swap?span*.37:x,1,swap?x:span*.37),
+        new THREE.Vector3(0,-1,0)).intersectObject(scene,true).some(hit=>hit.point.y>-.015);
+      for(const seam of [-span,0,span]){
+        assert.ok(hit(seam-.06)&&hit(seam+.06));
+        assert.equal(hit(seam),false);
+      }
+    }
   }
 });

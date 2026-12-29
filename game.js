@@ -608,7 +608,7 @@ function stoneSamples(){
     face(inset,wash);
     ctx.restore();
   }
-  // Atlas row 1 carries fine scoring and rows 2–3 carry leaf sprays.
+  // Atlas row 1 carries fine scoring and rows 2–3 carry moss coverage.
   // Neutral grey leaves the original floor tint unchanged.
   function split(path,width){
     ctx.lineJoin="round";
@@ -623,29 +623,37 @@ function stoneSamples(){
   }
   let seed=913;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  // Each spray has its own silhouette. Angles point from the leaf base to the tip.
-  const sprays=[
-    [[.14,.15,12,.29],[.17,.17,72,.27],[.12,.19,121,.17],[.22,.13,-32,.19],[.42,.28,48,.14],[.2,.52,96,.12],[.52,.17,-9,.09]],
-    [[.37,.17,161,.28],[.39,.18,99,.17],[.43,.17,26,.31],[.46,.14,-22,.21],[.66,.33,68,.21],[.71,.31,11,.14],[.82,.48,49,.1]],
-    [[.1,.42,-62,.27],[.12,.43,-16,.28],[.13,.45,32,.23],[.11,.53,73,.18],[.42,.36,-38,.13],[.47,.59,18,.16],[.2,.78,64,.11]],
-    [[.24,.73,-110,.15],[.24,.73,-22,.25],[.43,.54,-89,.18],[.45,.53,-30,.31],[.48,.55,20,.19],[.7,.29,-65,.17],[.79,.31,-19,.1]]
-  ];
-  function paintSpray(leaves){
-    for(const [x,y,angle,size] of leaves){
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.rotate(angle*Math.PI/180);
-      ctx.scale(size,size*(.82+.35*random()));
-      // Red encodes coverage above neutral grey, green varies the lime tint.
-      ctx.fillStyle="rgb(255,"+Math.round(145+110*random())+",128)";
-      ctx.beginPath();
-      ctx.moveTo(0,0);
-      ctx.quadraticCurveTo(.12,-.44,.55,-.28);
-      ctx.lineTo(1,-.06);
-      ctx.quadraticCurveTo(.59,.38,.24,.23);
-      ctx.closePath();ctx.fill();
-      ctx.restore();
+  // Grow one continuous mat from the stone edge. Broad lobes define the
+  // silhouette, with finer variation along the advancing edge and within it.
+  function paintGrowth(kind){
+    const patch=document.createElement("canvas");
+    const n=patch.width=patch.height=128;
+    const brush=patch.getContext("2d"),image=brush.createImageData(n,n);
+    function noise(scale){
+      const stride=scale+1,values=Float32Array.from({length:stride*stride},()=>random()-.5);
+      return (x,y)=>{
+        const u=x*scale,v=y*scale,i=Math.floor(u),j=Math.floor(v);
+        const a=u-i,b=v-j,k=j*stride+i;
+        return (1-b)*((1-a)*values[k]+a*values[k+1])+b*((1-a)*values[k+stride]+a*values[k+stride+1]);
+      };
     }
+    const broad=noise(4),fine=noise(15),grain=noise(43);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const x=(i+.5)/n,y=(j+.5)/n;
+      const front=kind===0?.52-y:kind===1?(1.04-x-y)*.71:
+        kind===2?.92-Math.hypot(x,y):.38-Math.min(x,y);
+      const a=broad(x,y),b=fine(x,y),c=grain(x,y);
+      const edge=Math.min(x,y,1-x,1-y);
+      const growth=Math.min(1,edge*34,Math.max(0,.5+12*(front+.36*a+.19*b+.09*c)));
+      // Red stores coverage and green stores local colour variation.
+      const k=(j*n+i)*4;
+      image.data[k]=128+127*growth;
+      image.data[k+1]=128+growth*(64+90*a+54*b+30*c);
+      image.data[k+2]=128;
+      image.data[k+3]=255;
+    }
+    brush.putImageData(image,0,0);
+    ctx.drawImage(patch,0,0,1,1);
   }
   for(let row=1;row<4;row++)for(let i=0;i<2;i++){
     ctx.save();
@@ -657,7 +665,7 @@ function stoneSamples(){
         [[.21,0],[.24,.18],[.35,.34],[.36,.47],[.51,.68]],.025);
       if(i)split([[0,.37],[.2,.39],[.31,.42]],.014);
     }else{
-      paintSpray(sprays[(row-2)*2+i]);
+      paintGrowth((row-2)*2+i);
     }
     ctx.restore();
   }
@@ -757,8 +765,8 @@ gridGroundMaterial.onBeforeCompile=shader=>{
       vec3 paint=textureGrad(stoneMap,stoneUv,gx*vec2(.5,.25),gy*vec2(.5,.25)).rgb;
       if(row>=2.){
         float coverage=clamp((paint.r*255.-128.)/127.,0.,1.);
-        vec3 leaf=mix(vec3(.46,.64,.07),vec3(.83,.91,.13),smoothstep(.55,1.,paint.g));
-        diffuseColor.rgb=mix(diffuseColor.rgb,leaf,coverage*.94);
+        vec3 moss=mix(vec3(.13,.215,.075),vec3(.265,.375,.135),smoothstep(.53,.98,paint.g));
+        diffuseColor.rgb=mix(diffuseColor.rgb,moss,coverage*.84);
       }else{
         diffuseColor.rgb*=paint.r*(255./128.);
       }

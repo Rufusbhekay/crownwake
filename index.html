@@ -504,7 +504,13 @@
 <details class="editor-subgroup" name="editor-blueprint-groups"><summary>CH horde</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>CH horde management</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-hero">Horde CH</label><select id="editor-hero"></select><div id="hero-controls"></div><p class="editor-help">Number applies at the start of a round and after defeat. Choose your active horde in Heroes.</p></div></details><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>Skin library</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-ch-wrap">Main CH soldiers</label>
 <select id="editor-ch-wrap"><option value="0">Skin 58</option><option value="1">Cobalt</option></select>
-<div id="ch-wrap-preview" style="width:112px;height:222px;margin:12px auto;background-size:168px 222px;border-radius:6px"></div>
+
+<label class="editor-control">Primary · top <input type="color" id="wrap-primary"></label>
+<label class="editor-control">Secondary · bottom <input type="color" id="wrap-secondary"></label>
+<label class="editor-control">Branding <input type="color" id="wrap-brand"></label>
+<button type="button" id="wrap-copy">Use CH 1 colours</button>
+<button type="button" id="wrap-reset">Restore skin colours</button>
+<canvas id="ch-wrap-preview" width="302" height="600" style="display:block;width:112px;height:222px;margin:12px auto;border-radius:6px"></canvas>
 </div></details><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>Horde colours</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-ch-colour-groups"><summary>Colour management</summary><div class="editor-subgroup-content">
 <div class="horde-colour-target"><label class="editor-control" for="ch-colour-slot-horde"><span>Horde</span></label><div class="horde-colour-target-actions"><select id="ch-colour-slot-horde"><option value="1">Horde 1</option><option value="2">Horde 2</option><option value="3">Horde 3</option><option value="4">Horde 4</option><option value="5">Horde 5</option><option value="6">Horde 6</option><option value="7">Horde 7</option><option value="8">Horde 8</option></select><button type="button" id="ch-colour-slot-delete" aria-label="Delete selected colour slot" title="Delete selected colour slot" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/></svg></button></div></div>
 <div class="horde-colour-actions"><button type="button" id="ch-colour-slot-save">Save colours</button></div>
@@ -612,7 +618,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ee98749d9e77").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=ffa347db833f").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

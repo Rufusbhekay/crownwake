@@ -89,3 +89,18 @@ test("switching main soldier wraps reuses the mapped geometry",()=>{
     assert.equal(mesh.geometry,geometry);
   }
 });
+
+test("wrap colours keep branding independent of the gradient and cap",()=>{
+  const paint=vm.runInNewContext(functionSource("function paintWrap(","const skin58=loadWrap")+";paintWrap");
+  const src=new Uint8ClampedArray(453*600*4),out=src.slice();
+  const pixel=(x,y)=>(y*453+x)*4;
+  const mark=pixel(50,300);
+  src.fill(255,mark,mark+4);
+  paint(src,out,0xffffff,0xff0000,0,false,false);
+  for(const [x,y,rgb] of [[0,3,[255,255,255]],[0,596,[255,0,0]],[50,300,[0,0,0]],[400,100,[255,255,255]]]){
+    const i=pixel(x,y);
+    assert.deepEqual([...out.slice(i,i+3)],rgb);
+  }
+  paint(src,out,0,0,0,true,true);
+  assert.deepEqual(out,src);
+});

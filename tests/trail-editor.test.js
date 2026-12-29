@@ -90,7 +90,9 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  length.value='260';length.input();boost.checked=false;boost.change();
  assert.equal($('editor-ch-trail-length-value').textContent,'260 ms');
  assert.equal(run('trailOptions("ch").lifetime'),.26);
+ run('Object.assign(blueprints,{chWrap:1,wrap0Primary:0,wrap0Secondary:22,wrap0Brand:33,wrap1Primary:44,wrap1Secondary:55,wrap1Brand:66})');
  const saved=run('loadEditorSettings(JSON.parse(JSON.stringify(blueprints)))');
+ assert.deepEqual([saved.chWrap,saved.wrap0Primary,saved.wrap0Secondary,saved.wrap0Brand,saved.wrap1Primary,saved.wrap1Secondary,saved.wrap1Brand],[1,0,22,33,44,55,66]);
  assert.equal(saved.chTrailLength,260);
  assert.equal(saved.enTrailLength,140);
  assert.equal(saved.chTrailBoost,true);

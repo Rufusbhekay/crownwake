@@ -1,4 +1,3 @@
-import {createMeadow} from "./golden-meadow.js?v=fae86ddaae27";
 import {hingedGrate} from "./hinged-grate.js?v=5a139ef6de83";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -5229,13 +5228,7 @@ function applySnapshot(data){
   roundElapsed=data.end?blueprints.roundSeconds:Math.max(0,data.time);
   updateClock(0);
 }
-let meadow,meadowLoad;
 function start(multiplayer=false){
-  if(!multiplayer&&!meadowLoad){
-    meadowLoad=createMeadow(THREE,gltfLoader,STARTING_POSITION).then(group=>{
-      meadow=group;battle.add(group);
-    }).catch(error=>{meadowLoad=null;console.warn("Grass preview unavailable",error)});
-  }
   countArrows=arrowCounter();
   if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();
@@ -5757,7 +5750,6 @@ function loop(now){
   grateCuts.sync(placedModels,blueprints.floorColor);
   const renderStart=profile?performance.now():0;
   // The editor reads Campaign fog from the scene when taking a snapshot.
-  if(meadow)meadow.visible=!coop&&!preview&&mode!=="title";
   const campaignFog=scene.fog.density;
   if(preview)scene.fog.density=blueprints.homeFog;
   try{renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth))}

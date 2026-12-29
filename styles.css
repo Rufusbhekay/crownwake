@@ -756,9 +756,9 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #hud.home-editing:has(#editor-backdrop[open]) #editor-live-preview{display:none}
 
 /* Keep the battlefield covered until its first render is complete. */
-#title-screen[data-view=home][aria-busy=true]{background:var(--menu-surface)}
-#title-screen[aria-busy=true] > *{visibility:hidden}
-#title-screen[aria-busy=true] #startup-error{visibility:visible}
+#home-still{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#697e71}
+#title-screen[aria-busy=true] .hq-tools{visibility:hidden}
+#title-screen[aria-busy=true] button[aria-busy=true]::after{content:"…"}
 
 #spectator-status:not([hidden]){position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;justify-content:center;gap:24px;width:max-content;max-width:96%;background:#102d31ed;color:#fff;padding:14px 18px;border-radius:9px;box-shadow:0 6px 22px #112e3433;font-variant-numeric:tabular-nums}
 #spectator-status strong{font-size:18px;text-transform:uppercase}

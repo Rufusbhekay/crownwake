@@ -11,7 +11,8 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=15e955701f2c">
+  <link rel="preload" as="image" href="./assets/home-first-frame.webp" fetchpriority="high">
+  <link rel="stylesheet" href="./styles.css?v=09c8a5e14e50">
 </head>
 <body>
   <dialog id="grate-instance" aria-labelledby="grate-heading">
@@ -27,8 +28,9 @@
     </form>
   </dialog>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
+  <img id="home-still" src="./assets/home-first-frame.webp" alt="" fetchpriority="high">
   <div id="vignette"></div>
-  <section id="title-screen" aria-busy="true" inert class="screen" aria-label="Horde menu" data-view="home">
+  <section id="title-screen" aria-busy="true" class="screen" aria-label="Horde menu" data-view="home">
     <header class="hq-top">
       <h1 id="title"><button id="open-home" aria-label="Horde home">
         <svg viewBox="0 0 310 100" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
@@ -618,12 +620,12 @@
       home.addEventListener("click",waitForGame,true);
       function releaseMenu() {
         home.removeEventListener("click",waitForGame,true);
-        home.inert=false;
+
         home.removeAttribute("aria-busy");
         if (pending) pending.removeAttribute("aria-busy");
       }
       const timeout = setTimeout(function () {
-        home.inert = false;
+
         status.textContent = "Still connecting. Wait or retry.";
         failure.hidden = false;
       }, 18000);
@@ -634,6 +636,7 @@
       };
       import("./game.js?v=55347b8416df").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
+        document.getElementById("home-still").remove();
         failure.hidden = true;
         releaseMenu();
         if (pending) pending.click();

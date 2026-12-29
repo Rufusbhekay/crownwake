@@ -45,18 +45,24 @@ export function spendArrows(volley,available){
 }
 
 export function arrowCounter(){
-  let target,from,start;
+  let previous;
+  const pending=[];
   return (amount,time,seconds)=>{
-    const read=()=>seconds>0?Math.round(target+(from-target)*Math.max(0,1-(time-start)/seconds)):target;
-    if(!seconds||target===undefined||amount>target){
-      from=target=amount;
-      start=time;
-    }else if(amount<target){
-      from=read();
-      target=amount;
-      start=time;
+    // Each wave has its own hold so rapid shots never restart an earlier countdown.
+    if(!seconds||previous===undefined||amount>previous){
+      pending.length=0;
+    }else if(amount<previous){
+      pending.push({spent:previous-amount,start:time+1,duration:seconds});
     }
-    return read();
+    previous=amount;
+    let shown=amount;
+    for(let i=pending.length-1;i>=0;i--){
+      const {spent,start,duration}=pending[i];
+      const progress=Math.max(0,(time-start)/duration);
+      if(progress>=1)pending.splice(i,1);
+      else shown+=spent*(1-progress*progress);
+    }
+    return Math.round(shown);
   };
 }
 

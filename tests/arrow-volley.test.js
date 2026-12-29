@@ -92,13 +92,29 @@ test("EN telegraphs each wave 500 ms earlier relative to launch, including repea
   }
 });
 
-test("HUD counts down over the configured duration and snaps on refill",()=>{
+test("HUD holds one second, accelerates over the configured duration and snaps on refill",()=>{
   const show=arrowCounter();
   assert.equal(show(120,0,1.5),120);
   assert.equal(show(100,1,1.5),120);
-  assert.equal(show(100,1.75,1.5),110);
-  assert.equal(show(100,2.5,1.5),100);
-  assert.equal(show(95,3,0),95);
+  assert.equal(show(100,2,1.5),120);
+  assert.equal(show(100,2.375,1.5),119);
+  assert.equal(show(100,2.75,1.5),115);
+  assert.equal(show(100,3.125,1.5),109);
+  assert.equal(show(100,3.5,1.5),100);
+  assert.equal(show(95,3.75,0),95);
   assert.equal(show(80,4,1.5),95);
   assert.equal(show(120,4.1,1.5),120);
+});
+
+test("overlapping waves keep their own delays and settle at zero",()=>{
+  const show=arrowCounter();
+  assert.equal(show(40,0,2),40);
+  assert.equal(show(20,1,2),40);
+  assert.equal(show(0,2,2),40);
+  assert.equal(show(0,3,2),35);
+  assert.equal(show(0,4,2),15);
+  assert.equal(show(0,5,2),0);
+  assert.equal(show(20,6,2),20);
+  assert.equal(show(0,7,2),20);
+  assert.equal(show(0,7.1,0),0);
 });

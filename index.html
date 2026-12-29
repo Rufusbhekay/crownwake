@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=891d2eb8734f">
+  <link rel="stylesheet" href="./styles.css?v=a64279b5ea0f">
 </head>
 <body>
   <dialog id="grate-instance" aria-labelledby="grate-heading">
@@ -191,7 +191,11 @@
     <label class="editor-toggle" for="settings-layout">Include full layout<input id="settings-layout" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
     <small>Include placed objects, lighting and current spawn positions.</small>
     <button type="button" id="settings-publish" disabled>Publish globally</button>
-    <button type="button" id="settings-restore" disabled>Restore previous version</button>
+    <label class="settings-release" for="settings-history">
+      <strong class="settings-caption">Version history</strong>
+      <select id="settings-history" disabled></select>
+    </label>
+    <button type="button" id="settings-restore" disabled>Restore selected version</button>
     <button type="button" id="settings-revoke" hidden>Revoke all sessions</button>
     <small id="settings-status" role="status">Publishing and restoring require an admin key.</small>
   </div>
@@ -518,7 +522,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=87faa4a40883").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=ca2f496b42ad").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

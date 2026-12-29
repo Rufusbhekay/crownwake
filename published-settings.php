@@ -8,6 +8,16 @@ function hordePrivatePath() {
     return $dir;
 }
 
+// The first slot preserves existing releases and older clients. Null is the original level.
+const HISTORY_SLOTS = ['previous','previous2','previous3'];
+function settingsHistory($state) {
+    $history=[];
+    foreach (HISTORY_SLOTS as $i=>$slot) {
+        if (!array_key_exists($slot,$state) || $i >= $state['version']) break;
+        $history[$state['version']-1-$i]=$slot;
+    }
+    return $history;
+}
 function hordeRelease($dir) {
     $file = $dir.'/release.json';
     if (!file_exists($file)) return ['version'=>0, 'level'=>null, 'updated'=>null];
@@ -15,7 +25,7 @@ function hordeRelease($dir) {
     if (!is_int($data['version'] ?? null) || !array_key_exists('level',$data)) return null;
     // Adopt the old fixed preview as an editable model in pre-grate releases.
     // A layout published with grate controls can intentionally contain none.
-    foreach (['level','previous'] as $slot) {
+    foreach (array_merge(['level'],HISTORY_SLOTS) as $slot) {
         if (!isset($data[$slot]['models'])) continue;
         $spawn = $data[$slot]['scene']['player'];
         $data[$slot]['models'] = array_values(array_filter($data[$slot]['models'], static function ($model) {
@@ -36,8 +46,9 @@ function settingsReply($status, $body) {
 }
 function settingsError($status,$message) { settingsReply($status,['error'=>$message]); }
 function settingsPublic($state) {
+    $history=settingsHistory($state);
     return ['version'=>$state['version'],'updated'=>$state['updated'],'level'=>$state['level'],
-            'canRestore'=>array_key_exists('previous',$state)];
+            'canRestore'=>!empty($history),'history'=>array_keys($history)];
 }
 function saveReleaseFile($dir,$name,$contents) {
     $temp = @tempnam($dir,'write-');
@@ -141,8 +152,10 @@ if (($data['action']??null)==='revokeSessions') {
 if (($data['version']??null)!==$state['version']) settingsError(409,'Another release is live. Save your draft and load published settings first.');
 $action=$data['action']??'';
 if ($action==='restore') {
-    if (!array_key_exists('previous',$state)) settingsError(409,'No previous release.');
-    $level=$state['previous'];
+    $history=settingsHistory($state);
+    $target=array_key_exists('restoreVersion',$data)?$data['restoreVersion']:$state['version']-1;
+    if (!is_int($target) || !isset($history[$target])) settingsError(409,'That version is no longer available.');
+    $level=$state[$history[$target]];
 } elseif ($action==='publish') {
     $base=json_decode((string)@file_get_contents(__DIR__.'/levels/current-level.json'),true);
     if (!is_array($base['settings']??null)) settingsError(503,'Default level is unavailable.');
@@ -155,6 +168,11 @@ if ($action==='restore') {
     checkPublishedLevel($level,$base);
 } else settingsError(400,'Unknown action.');
 $next=['version'=>$state['version']+1,'updated'=>gmdate('c'),'level'=>$level,'previous'=>$state['level']];
+// Both publishing and restoring create a new revision under the same lock.
+foreach (settingsHistory($state) as $version=>$slot) {
+    $age=$state['version']-$version;
+    if ($age<count(HISTORY_SLOTS)) $next[HISTORY_SLOTS[$age]]=$state[$slot];
+}
 $json=json_encode($next,JSON_UNESCAPED_SLASHES);
 if (!$json) settingsError(422,'Invalid release.');
 saveReleaseFile($dir,'release.json',$json);

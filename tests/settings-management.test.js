@@ -45,7 +45,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const base=status.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]+"/";
   const url=base+"published-settings.php";
   const get=async()=>await (await fetch(url)).json();
-  assert.deepEqual(await get(),{version:0,updated:null,level:null,canRestore:false});
+  assert.deepEqual(await get(),{version:0,updated:null,level:null,canRestore:false,history:[]});
   const key=(await readFile(join(dir,"horde-private/admin-key.txt"),"utf8")).trim();
   assert.equal((await fetch(base+"horde-private/admin-key.txt")).status,404);
   const send=(body,secret=key)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},body:JSON.stringify(body)});
@@ -63,6 +63,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const current=await get();
   assert.deepEqual(current.level,{...initial,settings:payload.settings});
   assert.equal(current.canRestore,true);
+  assert.deepEqual(current.history,[0]);
   assert.equal(JSON.stringify(current).includes(key),false);
   const nativeFetch=globalThis.fetch;
   t.mock.method(globalThis,"fetch",(path,opts)=>nativeFetch(new URL(path,base),opts));
@@ -91,7 +92,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   assert.deepEqual((await get()).level.models,layout.models);
   assert.equal((await send({...payload,version:3,settings})).status,200);
   assert.equal((await get()).level.scene.sun,3);
-  assert.equal((await send({action:"restore",version:4})).status,200);
+  assert.equal((await send({action:"restore",version:4,restoreVersion:3})).status,200);
   assert.equal((await get()).level.settings.arrowSpeed,27);
   const log=await readFile(join(dir,"horde-private/settings-audit.jsonl"),"utf8");
   assert.equal(log.includes(key),false);
@@ -111,6 +112,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   assert.equal((await request({...ticket,action:"sync"})).status,400);
   for(let i=0;i<4;i++)assert.equal((await send(payload,"wrong")).status,403);
   assert.equal((await send(payload,"wrong")).status,429);
+  assert.deepEqual((await get()).history,[4,3,2]);
   assert.equal((await get()).version,5);
   // Seed a local test wallet one coin short of the first paid unit.
   const player=createHash("sha256").update(cookie.split("=")[1]).digest("hex");
@@ -144,6 +146,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const firstGeneration=await generation();
   assert.equal((await send(revoke)).status,200);
   assert.notEqual(await generation(),firstGeneration);
+  assert.deepEqual((await get()).history,[4,3,2]);
   assert.equal((await get()).version,5);
 });
 
@@ -151,12 +154,12 @@ test("publishing reconnects after a failed startup without applying or posting c
   const {wireSettings}=await import("../settings-management.js");
   const elements=new Map(),events={};
   function el(id){
-    if(!elements.has(id))elements.set(id,{classList:{toggle(){}},addEventListener(){}});
+    if(!elements.has(id))elements.set(id,{append(){},classList:{toggle(){}},addEventListener(){}});
     return elements.get(id);
   }
   const requests=[];
   let ok=false;
-  const globals={document:{getElementById:el,addEventListener(){}},window:{addEventListener(k,fn){events[k]=fn}},
+  const globals={document:{createElement:()=>({}),getElementById:el,addEventListener(){}},window:{addEventListener(k,fn){events[k]=fn}},
     location:{protocol:"http:"},fetch:async(url,opts)=>{
       requests.push(opts.method??"GET");
       return ok?Response.json({version:5,level:{settings:{speed:7}},canRestore:true}):Response.json({}, {status:503});
@@ -204,10 +207,10 @@ test("incompatible settings permit an explicit repair with the original revision
   const validate=data=>validateLevel(data,new Set(["builtin:crate"]),s=>({speed:Number(s.speed)}));
   const elements=new Map(),requests=[];
   function el(id){
-    if(!elements.has(id))elements.set(id,{classList:{toggle(){}},addEventListener(){},showModal(){this.open=true},close(){}});
+    if(!elements.has(id))elements.set(id,{append(){},classList:{toggle(){}},addEventListener(){},showModal(){this.open=true},close(){}});
     return elements.get(id);
   }
-  const globals={document:{getElementById:el,addEventListener(){}},window:{addEventListener(){}},
+  const globals={document:{createElement:()=>({}),getElementById:el,addEventListener(){}},window:{addEventListener(){}},
     location:{protocol:"http:"},fetch:async(url,opts)=>{
       requests.push(opts);
       return Response.json({version:9,level});
@@ -230,4 +233,30 @@ test("incompatible settings permit an explicit repair with the original revision
   await el("settings-form").onsubmit({preventDefault(){}});
   assert.equal(requests[1].headers["X-Horde-Key"],"test-key");
   assert.deepEqual(JSON.parse(requests[1].body),{version:9,action:"publish",settings:{speed:4}});
+});
+
+test("history sends the chosen revision separately from the live revision",async t=>{
+  const {wireSettings}=await import("../settings-management.js");
+  const nodes={},options=[];
+  const el=id=>nodes[id]??={classList:{toggle(){}},addEventListener(){},append(o){options.push(o)},showModal(){},close(){}};
+  const requests=[];
+  const globals={document:{createElement:()=>({}),getElementById:el,addEventListener(){}},
+    window:{addEventListener(){}},location:{protocol:"http:"},fetch:async(url,opts)=>{
+      requests.push(JSON.parse(opts.body));
+      return Response.json({version:49,level:null,history:[48,47,46],canRestore:true});
+    }};
+  for(const [name,value] of Object.entries(globals)){
+    const old=globalThis[name];globalThis[name]=value;
+    t.after(()=>{if(old===undefined)delete globalThis[name];else globalThis[name]=old});
+  }
+  wireSettings({release:{version:48,history:[47,46,45],canRestore:true}});
+  assert.deepEqual(options.map(o=>o.value),["47","46","45"]);
+  el("settings-history").value="46";
+  await el("settings-restore").onclick();
+  assert.match(el("settings-question").textContent,/Version 46/);
+  assert.equal(requests.length,0);
+  el("settings-admin-key").value="test-key";
+  await el("settings-form").onsubmit({preventDefault(){}});
+  assert.deepEqual(requests,[{action:"restore",version:48,restoreVersion:46}]);
+  assert.equal(el("settings-version").textContent,"Version 49");
 });

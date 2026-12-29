@@ -49,7 +49,7 @@ export async function loadRelease(validate,signal){
     // A reachable release with obsolete values still has a valid revision.
     // Never play or cache it. Validate its layout with the replacement settings before review.
     if(error.code==="INVALID_SETTINGS"&&data?.level&&Number.isSafeInteger(data.version)&&data.version>0)
-      return {version:data.version,level:null,repair:data.level,updated:data.updated,canRestore:data.canRestore};
+      return {version:data.version,level:null,repair:data.level,updated:data.updated,canRestore:data.canRestore,history:data.history};
     const reason=signal?.aborted?"The settings server took too long to respond.":
       error instanceof TypeError?"Could not connect to the settings server.":
       error instanceof SyntaxError?"The settings server sent an unreadable response.":error.message;
@@ -96,6 +96,8 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
   };
   const report=(message,error=false)=>{status.textContent=message;status.classList.toggle("problem",error)};
   const retry=el("settings-retry"),connection=el("settings-connection");
+  const history=el("settings-history");
+  const versionLabel=v=>v===0?"Original level":"Version "+v;
   let attempts=0,timer,checking=false;
   function summary(){
     retry.hidden=!release.offline;
@@ -105,7 +107,23 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
     el("settings-version").textContent=release.version?"Version "+release.version:"Original level";
     el("settings-date").textContent=release.offline?"Publishing unavailable":
       release.updated?"Published "+new Date(release.updated).toLocaleString():"No changes published yet";
-    restore.disabled=release.offline||!release.canRestore;
+    const versions=release.history??(release.canRestore?[release.version-1]:[]);
+    if(history){
+      history.textContent="";
+      for(const v of versions){
+        const option=document.createElement("option");
+        option.value=String(v);
+        option.textContent=versionLabel(v);
+        history.append(option);
+      }
+      if(!versions.length){
+        const option=document.createElement("option");
+        option.textContent="No previous versions";
+        history.append(option);
+      }
+      history.disabled=!!release.offline||!versions.length;
+    }
+    restore.disabled=!!release.offline||!versions.length;
     el("settings-publish").disabled=!!release.offline;
   }
   function scheduleRetry(){
@@ -196,10 +214,17 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
           gratesOnly=!!payload.layout;
         }
       }
+      if(action==="restore"){
+        const v=Number(history?.value??release.version-1);
+        if(release.history){
+          if(!release.history.includes(v))throw Error("Select a previous version.");
+          payload.restoreVersion=v;
+        }
+      }
       pending=payload;
       const restoring=action==="restore";
-      el("settings-question").textContent=restoring?"Restore previous version?":"Publish to all players?";
-      el("settings-scope").textContent=(restoring?"This restores the previous settings and layout.":gratesOnly?
+      el("settings-question").textContent=restoring?"Restore "+versionLabel(payload.restoreVersion??release.version-1)+"?":"Publish to all players?";
+      el("settings-scope").textContent=(restoring?"This publishes the selected settings and layout as a new version. The current level moves into history.":gratesOnly?
         "This publishes settings and square grates, including stretched sizes. Other objects, lighting and spawn positions stay unchanged.":payload.layout?
         "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
       if(release.repair&&action==="publish")

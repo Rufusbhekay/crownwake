@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=85e857000bc3";
+import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=10b37e207a7e";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;

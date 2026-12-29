@@ -1,7 +1,7 @@
-import {triggerBomb} from "./bomb-blueprint.js?v=86cda95d9c11";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=315f080662b5";
+import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=50b4c1b76bd0";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=c32b85f164e1";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=d199cdb0474b";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
@@ -69,7 +69,9 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
             a.userData.alive=a.userData.hp>0;
             a.record.hurt=tick;
           };
-          const shot=landing?.find(a=>triggerBomb(model,soldiers,cfg,damage,0,a.to));
+          const direct=game.arrows.find(a=>!a.hitBomb&&crossesBombShell(model,cfg,a,now+SOLDIER_STEP-a.born/10,SOLDIER_STEP));
+          const shot=direct??landing?.find(a=>!a.hitBomb&&triggerBomb(model,soldiers,cfg,damage,0,a.to));
+          if(direct)triggerBomb(model,soldiers,cfg,damage,0,model.position);
           if(shot)shot.hitBomb=true;
           else if(!triggerBomb(model,soldiers,cfg,damage,SOLDIER_STEP))continue;
           burst(b,"bomb");

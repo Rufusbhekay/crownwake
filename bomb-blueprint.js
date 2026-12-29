@@ -1,3 +1,5 @@
+import {arrowPoint} from "./arrow-projectile.js?v=11b767f4abea";
+
 export const BOMB_KEY="builtin:bomb";
 export const bombDefaults={
   bombFuseEnabled:true,bombFuseDuration:3.5,bombSparkCount:5,bombSparkSize:1,bombSparkIntensity:1,bombSparkColor:0xff972d,
@@ -32,6 +34,25 @@ function hitsShell(data,settings,dx,dz){
   const rx=data.visual?.scale.x??(settings.bombSizeX??6)/6;
   const rz=data.visual?.scale.z??(settings.bombSizeZ??6)/6;
   return (dx/rx)**2+(dz/rz)**2<=1;
+}
+
+// Sweep the arrow between simulation samples in unit-sphere space. The
+// shell rests on the floor, independent of decorative spin and bob.
+export function crossesBombShell(model,settings,shot,elapsed,step){
+  if(elapsed<shot.delay||elapsed-step>=shot.delay+shot.duration)return false;
+  const scale=model.userData.visual?.scale;
+  const ry=scale?.y??(settings.bombSizeY??6)/6;
+  const p=model.position,cy=(p.y??0)+ry;
+  const end=arrowPoint(shot,elapsed);
+  const start=arrowPoint(shot,elapsed-step);
+  if(Math.min(start.y,end.y)>cy+ry)return false;
+  const rx=scale?.x??(settings.bombSizeX??6)/6;
+  const rz=scale?.z??(settings.bombSizeZ??6)/6;
+  const x=(start.x-p.x)/rx,y=(start.y-cy)/ry,z=(start.z-p.z)/rz;
+  const dx=(end.x-start.x)/rx,dy=(end.y-start.y)/ry,dz=(end.z-start.z)/rz;
+  const length2=dx*dx+dy*dy+dz*dz;
+  const t=length2?Math.max(0,Math.min(1,-(x*dx+y*dy+z*dz)/length2)):0;
+  return (x+t*dx)**2+(y+t*dy)**2+(z+t*dz)**2<=1;
 }
 
 // Return true only for an explosion. A near miss starts the normal fuse

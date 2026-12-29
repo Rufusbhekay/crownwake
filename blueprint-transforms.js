@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=315f080662b5";
+import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=c32b85f164e1";
 
-import { BOMB_KEY } from "./bomb-blueprint.js?v=86cda95d9c11";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=50b4c1b76bd0";
 
 export const GRATE_KEY="builtin:gunmetal-grate";
 export const STRAIGHT_GRATE_KEY="builtin:straight-grate";

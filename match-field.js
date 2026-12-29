@@ -3,10 +3,10 @@ import {multiplayerBounds} from "./map-window.js?v=2d9804f9d2af";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=091dffcda3bb";
+import {matchSoldiers} from "./match-soldiers.js?v=530fde93808c";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=315f080662b5";
-import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=86cda95d9c11";
+import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c32b85f164e1";
+import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -368,8 +368,8 @@ export function setupField(game,gems,matchSeed){
     }
     while(game.embeddedArrows[0]?.expires<=t)game.embeddedArrows.shift();
     game.arrows=game.arrows.filter(a=>{
-      if(!landed(a))return true;
       if(a.hitBomb||a.hitBox)return false;
+      if(!landed(a))return true;
       const candidates=a.target===null?living.filter(u=>u.i!==a.attacker).flatMap(u=>u.members):units[a.target]?.members??[];
       const victim=nearest({x:a.to.x*10,z:a.to.z*10},candidates.filter(s=>s.hp>0));
       if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage]);victim.hitBy=a.attacker;victim.hitAt=t}

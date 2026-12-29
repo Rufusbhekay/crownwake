@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {triggerBomb,bombDefaults,BOMB_KEY} from "../bomb-blueprint.js";
+import {crossesBombShell,triggerBomb,bombDefaults,BOMB_KEY} from "../bomb-blueprint.js";
 import {campaignMatch} from "../campaign-match.js";
 const actor=x=>({position:{x,z:0},userData:{alive:true,hp:50}});
 for(const hz of [10,60])test("fuse resolves once against occupants at impact at "+hz+" Hz",()=>{
@@ -45,6 +45,15 @@ test("only a shell hit bypasses a burning fuse and damages once",()=>{
   assert.deepEqual(hits,[[unit,bombDefaults.bombDamage]]);
 });
 
+test("arrow crosses the side between samples but clears the shell overhead",()=>{
+  const model={position:{x:0,y:0,z:0},userData:{}};
+  const shot={from:{x:-2,y:1,z:.8},to:{x:2,y:1,z:.8},delay:0,duration:1,arc:0};
+  assert.equal(crossesBombShell(model,bombDefaults,shot,1,1),true);
+  assert.equal(crossesBombShell(model,{bombSizeZ:3},shot,1,1),false);
+  shot.arc=4;
+  assert.equal(crossesBombShell(model,bombDefaults,shot,.55,.1),false);
+});
+
 for(const offset of [0,30,31])test("campaign arrow lands "+offset/10+" units from an idle bomb",()=>{
   const game=campaignMatch([1,1],123,{chSoldierCount:1,arrowSpread:0,arrowStagger:0,bombRadius:3,bombBlastRadius:5});
   const bomb={kind:"bomb",placedModelKey:BOMB_KEY,id:9999,x:30+offset,z:100,alive:true,collectAt:0};
@@ -54,7 +63,8 @@ for(const offset of [0,30,31])test("campaign arrow lands "+offset/10+" units fro
   const shot=game.arrows[0];
   const end=shot.born+Math.ceil((shot.delay+shot.duration)*10);
   game.advance(end-1,moves);
-  assert.ok(bomb.alive);
+  assert.equal(bomb.alive,offset!==0);
+  if(!offset)assert.ok(!game.arrows.includes(shot));
   game.advance(end,moves);
   assert.equal(bomb.alive,offset!==0);
   assert.equal(game.embeddedArrows.length,offset!==0?1:0);

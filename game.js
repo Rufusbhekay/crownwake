@@ -5,12 +5,12 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=30ee3ace29eb";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=42d97f074f32";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=d199cdb0474b";
-import {campaignMatch} from "./campaign-match.js?v=cbd78cf10256";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
+import {campaignMatch} from "./campaign-match.js?v=736f40a80b6a";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -20,19 +20,19 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=7cbc58833e77";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=897d123cd9ca";
 import "./editor-icons.js?v=a237f7f4da3c";
-import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
+import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=6593a8a039cb";
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
-import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=7ff2166592f4";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=1eb948388a59";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=f5e92a60433d";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=85e857000bc3";
-import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
+import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=50c79b399818";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=ed6e43172751";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=b3950a91527e";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=8c0b3ecf9228";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=10b37e207a7e";
+import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c32b85f164e1";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
@@ -2649,12 +2649,13 @@ function updateArrows(dt){
     const a=arrowProjectiles[i];a.elapsed+=dt;
     if(a.elapsed<a.delay)continue;
     // Resolve damage only on simulation ticks. Render flight after camera movement.
-    if(a.elapsed-a.delay>=a.duration){
-      if(updateBombs(followers,enemyUnits,0,a.to)||hitLootWithArrow(a,a.shooter)){
-        battle.remove(a.mesh);
-        arrowProjectiles.splice(i,1);
-        continue;
-      }
+    const landed=a.elapsed-a.delay>=a.duration;
+    if(updateBombs(followers,enemyUnits,dt,landed?a.to:null,a)||(landed&&hitLootWithArrow(a,a.shooter))){
+      battle.remove(a.mesh);
+      arrowProjectiles.splice(i,1);
+      continue;
+    }
+    if(landed){
       const candidates=(a.sourceHorde?followers.concat(enemyUnits):enemyUnits).filter(s=>s.userData.alive&&s.visible&&(!a.sourceHorde||s.userData.horde!==a.sourceHorde));
       const landingDistanceSq=s=>(s.position.x-a.to.x)**2+(s.position.z-a.to.z)**2;
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
@@ -2803,18 +2804,21 @@ function showBlast(position){
   burst(position,"amber");
   spawnBombEffects(position);
 }
-function updateBombs(allies,enemies,dt,impact){
+function updateBombs(allies,enemies,dt,impact,shot){
   let soldiers,changed=false,detonated=false;
   for(let i=placedModels.length-1;i>=0;i--){
     const bomb=placedModels[i];
     if(bomb.userData.placedModelKey!==BOMB_KEY)continue;
+    const direct=shot&&crossesBombShell(bomb,blueprints,shot,shot.elapsed,dt);
+    if(shot&&!direct&&!impact)continue;
     soldiers??=allies.concat(enemies);
-    if(!triggerBomb(bomb,soldiers,blueprints,damageSoldier,dt,impact))continue;
+    if(!triggerBomb(bomb,soldiers,blueprints,damageSoldier,shot?0:dt,direct?bomb.position:impact))continue;
     detonated=true;
     showBlast(bomb.position);
     synthTone(65,.24,"triangle",.06);
     if(!bomb.userData.automaticLoot)changed=true;
     removePickup(bomb);
+    if(direct)break;
   }
   if(changed)savePlacedModels();
   return detonated;

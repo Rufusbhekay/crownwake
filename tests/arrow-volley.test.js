@@ -79,3 +79,15 @@ test("speed 23 gives close fast starts more flight time without delaying release
     assert.equal(shot.duration,timeArrow({from:shot.from,to:aim,arc:shot.baseArc},speed).duration);
   }
 });
+
+test("EN telegraphs each wave 500 ms earlier relative to launch, including repeat shooters",()=>{
+  const fire=enemy=>planVolley([pos(12),pos(1),pos(2)],[aim],arrowDefaults,()=>.5,1.8,enemy);
+  const ch=fire(false),en=fire(true);
+  assert.equal(en.length,3);
+  for(const [i,{shot}] of en.entries()){
+    const player=ch[i].shot;
+    assert.ok(Math.abs(shot.delay-player.delay-.5)<1e-9);
+    assert.deepEqual(shot.to,player.to);
+    assert.equal(shot.duration,player.duration);
+  }
+});

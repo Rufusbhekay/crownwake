@@ -1,5 +1,5 @@
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
-import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=191fd15f554e";
+import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=abb8b079433c";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=5dac35a6b10e";
@@ -223,7 +223,7 @@ export function setupField(game,gems,matchSeed){
             if(!u.hp||u.left)return false;
             const shooters=original.filter(s=>s.hp>0&&u.members.includes(s));
             const origins=shooters.map(s=>({...world(s),y:.7}));
-            const volley=planVolley(origins,aims,cfg,random);
+            const volley=planVolley(origins,aims,cfg,random,1.8,!!u.bot);
             for(const {shot,index} of volley){
               game.arrows.push(Object.assign(shot,{damage,prediction,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
             }

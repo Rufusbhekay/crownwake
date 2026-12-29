@@ -1,7 +1,9 @@
 import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=4069100220bc";
 
 // Positions and targets are in world units. The campaign grid is 18 units / 10 cells.
-export function planVolley(origins,targets,cfg,random,cell=1.8){
+export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
+  // Reserve the landing disk immediately. Repeated shots inherit the lead once.
+  const warning=enemy ? .5 : 0;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   // Match the visible ring, centred on each shooter for this eligibility check.
   const diameter=2*Math.round((cfg.arrowNoFireSize??arrowDefaults.arrowNoFireSize)/2);
@@ -22,7 +24,7 @@ export function planVolley(origins,targets,cfg,random,cell=1.8){
     const low=Math.min(cfg.arrowArc,.14*range);
     const arc=low+(cfg.arrowArc-low)*blend;
     const repeat=n>=eligible.length;
-    const delay=repeat?shots[n-eligible.length].shot.delay+.08:random()*cfg.arrowStagger;
+    const delay=repeat?shots[n-eligible.length].shot.delay+.08:warning+random()*cfg.arrowStagger;
     const shot=timeArrow({from,to,arc,delay,arrowCurve:cfg.arrowCurve,
       arrowStrength:cfg.arrowStrength,damage:cfg.arrowDamage},cfg.arrowSpeed);
     // Soften only the short-flight discount. Fast starts cover more ground

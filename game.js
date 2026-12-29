@@ -1,4 +1,4 @@
-import {hingedGrate} from "./hinged-grate.js?v=50710d608683";
+import {hingedGrate} from "./hinged-grate.js?v=372db14977a6";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
@@ -29,7 +29,7 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=f7116ae33547";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=08cb7faa4f7f";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=5b3d4a63012f";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=78cf4c6ad5d1";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=883098331607";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
@@ -210,6 +210,7 @@ function loadEditorSettings(saved){
   try{
     const stored=saved&&{...defaultEditorSettings,...saved};
     if(stored){
+      if(saved.grateEdgeColor===undefined)stored.grateEdgeColor=stored.grateColor;
       if(saved.portraitCameraVerticalOffset===undefined)stored.portraitCameraVerticalOffset=stored.cameraVerticalOffset;
       if(saved.portraitZoom===undefined)stored.portraitZoom=stored.zoom;
       if(saved.homeFog===undefined)stored.homeFog=stored.fog;
@@ -286,6 +287,7 @@ const checkLevel=data=>{
   const {zoom:portraitZoom,cameraVerticalOffset:portraitCameraVerticalOffset}=data.settings??{};
   const settings={arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
+  if(data.settings?.grateEdgeColor===undefined)settings.grateEdgeColor=settings.grateColor;
   if(data.settings?.homeFog===undefined)settings.homeFog=settings.fog;
   if(data.settings?.homeArrowScale===undefined)settings.homeArrowScale=settings.arrowScale;
   if(data.settings?.enArrowDamage===undefined)settings.enArrowDamage=settings.arrowDamage;
@@ -752,7 +754,13 @@ function applyBlueprintSettings(model){
   const changed=applyModelTransform(model,blueprints);
   if(changed&&isGrate(data.placedModelKey))grateCuts.invalidate();
   if(changed&&data.hinge){data.hinge.align();obstacleRevision++}
-  if(isGrate(data.placedModelKey)&&data.grateColor!==blueprints.grateColor){
+  if(data.tintGrate){
+    if(data.grateColor!==blueprints.grateColor||data.grateEdgeColor!==blueprints.grateEdgeColor){
+      data.tintGrate(blueprints);
+      data.grateColor=blueprints.grateColor;
+      data.grateEdgeColor=blueprints.grateEdgeColor;
+    }
+  }else if(isGrate(data.placedModelKey)&&data.grateColor!==blueprints.grateColor){
     for(const material of data.grateMaterials)material.color.setHex(blueprints.grateColor);
     data.grateColor=blueprints.grateColor;
   }
@@ -1698,7 +1706,7 @@ function destroyLootBox(target,opener){
 const boxEffectColor=new THREE.Color(),boxDamageColor=new THREE.Color(0xff302b);
 function updateBlueprintAnimations(dt,simulate=false){
   for(const model of placedModels){
-    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop,simulate?fallThroughGrate:null))obstacleRevision++;
+    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop,simulate?fallThroughGrate:null,blueprints.grateOpeningSpeed))obstacleRevision++;
     animateBlueprint(model.userData,blueprints,dt);
     updateLiquidAura(model);
     const data=model.userData;
@@ -2991,6 +2999,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   if(isGrate(modelKey)){
     if(modelKey===HINGED_KEY||modelKey===DROP_GRATE_KEY)group.userData.hinge=hingedGrate(group,content,modelKey===DROP_GRATE_KEY);
     if(modelKey!==HINGED_KEY)group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
+    group.userData.tintGrate=result.tintGrate;
     group.userData.grateMaterials=[];
     content.traverse(mesh=>{
       if(!mesh.isMesh)return;
@@ -4211,7 +4220,7 @@ const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dar
 // Choose a specific shade before applying a palette colour.
 for(const group of document.querySelectorAll("[data-floor-key]")){
   const key=group.dataset.floorKey;
-  const palette=key==="grateColor"?[
+  const palette=(key==="grateColor"||key==="grateEdgeColor")?[
     ["Polished silver",0xf1f4f6],["Platinum",0xe1e4e6],["Chrome",0xd3dce3],["Silver",0xb8c7d1],
     ["Brushed aluminium",0xacb7bf],["Brushed steel",0x93a3af],["Titanium",0x798492],["Gunmetal",floorDefaults.grateColor],
     ["Satin silver",0xdadada],["Aluminium",0xc4c5c6],["Nickel",0xacaeae],["Pewter",0x909393],
@@ -4224,6 +4233,7 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     ["Default",floorDefaults[key]],["Sage",0x74806e],["Moss",0x767b60],
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
   ];
+  if(key==="grateEdgeColor")palette.push(...bodyColors);
   if(key==="floorColor")palette.push(
     ["Brick red",0x916e6a],["Burnt orange",0x92715d],
     ["Antique gold",0x887b58],["Sand",0x897c6a],
@@ -4485,7 +4495,7 @@ const blueprintFields=[
   ["arrow-target-grid-width","arrowTargetGridWidth","×"],["arrow-target-ring-width","arrowTargetRingWidth","×"],
   ["arrow-hud-size","arrowHudSize","×"],["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["en-arrow-range","enArrowRangeBonus","%"],["en-starting-arrows","enStartingArrows",""],["en-arrow-damage","enArrowDamage"," HP"],["arrow-waves","arrowWaves",""],["en-arrow-waves","enArrowWaves",""],["arrow-wave-delay","arrowWaveDelay"," s"],["en-arrow-wave-delay","enArrowWaveDelay"," s"],["arrow-stagger","arrowStagger"," s"],
   ["grate-frame-width","grateFrameWidth",""],["grate-gap","grateGap",""],["grate-frame-depth","grateFrameDepth",""],
-  ["grate-size","grateSize","×"],["grate-box-size","grateBoxSize"," units"],["grate-cell-size","grateCellSize","×"],["grate-depth","grateDepth","×"],
+  ["grate-opening-speed","grateOpeningSpeed","×"],["grate-size","grateSize","×"],["grate-box-size","grateBoxSize"," units"],["grate-cell-size","grateCellSize","×"],["grate-depth","grateDepth","×"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

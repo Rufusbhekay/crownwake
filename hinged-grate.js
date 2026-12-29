@@ -51,7 +51,7 @@ export function hingedGrate(model,scene,downward=false){
       }
     }
   }
-  function step(dt,allies,enemies,enabled,fall){
+  function step(dt,allies,enemies,enabled,fall,speed=1){
     let next=enabled?(time+dt)%8:0;
     if(downward){
       for(const leaf of leaves){
@@ -62,7 +62,7 @@ export function hingedGrate(model,scene,downward=false){
       for(const leaf of leaves){
         const state=leaf.userData;
         const goal=Math.min(1,state.trapTime/.45);
-        const p=enabled?Math.min(goal,(state.openFraction||0)+dt/.16):0;
+        const p=enabled?Math.min(goal,(state.openFraction||0)+dt*speed/.16):0;
         state.openFraction=p;
         leaf.rotation.x=-p*p*(3-2*p)*77*Math.PI/180;
       }

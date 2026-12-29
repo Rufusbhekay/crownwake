@@ -56,8 +56,8 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateBoxSize:8,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateBoxSize:[4,12],grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateDefaults={grateOpeningSpeed:1,grateEdgeColor:0x596477,grateBoxSize:8,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateBounds={grateOpeningSpeed:[.25,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");
@@ -120,6 +120,22 @@ export function straightGrate(settings,drop=false){
   scene.add(frame,grid);
   const leaves=[];
   if(drop)scene.dropLeaves=leaves;
+  // Frames precede the fine ribs in each buffer. Tint them without extra draw calls.
+  material.vertexColors=drop;
+  function paint(mesh,values){
+    const g=mesh.geometry;
+    const colors=g.getAttribute("color");
+    const edge=new THREE.Color(values.grateEdgeColor??values.grateColor??0x596477);
+    const gridColor=new THREE.Color(values.grateColor??0x596477);
+    for(let i=0;i<colors.count;i++){
+      const c=i<g.userData.edgeCount?edge:gridColor;
+      colors.setXYZ(i,c.r,c.g,c.b);
+    }
+    colors.needsUpdate=true;
+  }
+  function tintGrate(values){
+    for(const mesh of scene.children)paint(mesh,values);
+  }
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
   function updateGrate(values,[nx,nz]=[base,base],openings,seed=0){
@@ -141,11 +157,16 @@ export function straightGrate(settings,drop=false){
         box(sign*(x-w/2),0,w,2*(z-w),0,-h);
       }
     }
-    function flush(mesh){
+    function flush(mesh,edgeCount=vertices.length/3){
       mesh.geometry.dispose();
       mesh.geometry=new THREE.BufferGeometry();
       mesh.geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
       mesh.geometry.computeVertexNormals();
+      if(drop){
+        mesh.geometry.userData.edgeCount=edgeCount;
+        mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
+        paint(mesh,values);
+      }
       vertices.length=0;
     }
     rim(hx,hz,width,depth);
@@ -256,6 +277,7 @@ export function straightGrate(settings,drop=false){
       surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
       panels[i].push(...vertices.splice(start));
     });
+    const gridEdges=vertices.length/3,panelEdges=panels.map(p=>p.length/3);
     function rib(cx,cz,w,d,top,bottom){
       if(!drop)return box(cx,cz,w,d,top,bottom);
       // Split each long rib at every frame along its length. The fixed
@@ -311,14 +333,14 @@ export function straightGrate(settings,drop=false){
         else rib(0,off,2*(x-border),w,top,bottom);
       }
     }
-    flush(grid);
+    flush(grid,gridEdges);
     leaves.forEach((leaf,i)=>{
       for(const value of panels[i])vertices.push(value);
-      flush(leaf);
+      flush(leaf,panelEdges[i]);
     });
     dimensions={boxColumns:cols,boxRows:rows,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;
   }
   updateGrate(settings);
-  return {scene,updateGrate};
+  return {scene,updateGrate,tintGrate:drop?tintGrate:null};
 }

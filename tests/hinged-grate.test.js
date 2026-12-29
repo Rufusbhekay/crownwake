@@ -91,3 +91,14 @@ test("only occupied leaves spring open, catch both factions and rearm",()=>{
   assert.equal(victims.length,3);
   assert.ok(!left.rotation.x&&right.rotation.x< -1);
 });
+
+test("opening speed scales only the downward movement",()=>{
+  for(const speed of [.25,1,4]){
+    const {m,hinge}=fixture(true),leaf=m.getObjectByName("GateLeft");
+    const unit={position:{x:leaf.position.x,z:0},userData:{alive:true}};
+    hinge.step(.08/speed,[unit],[],true,()=>{},speed);
+    assert.equal(leaf.userData.openFraction,.5);
+    hinge.step(.08/speed,[],[],true,()=>{},speed);
+    assert.equal(leaf.userData.openFraction,1);
+  }
+});

@@ -60,3 +60,17 @@ test('Home colours stay on soldiers and recruits without replacing the saved gra
     }
   }finally{state.homePreview=null}
 });
+
+test('Skin 58 shares the wrap on the main company only',()=>{
+  const skin58=new THREE.Texture();
+  Object.assign(state,{THREE,skin58});
+  vm.runInContext(functionSource('const wrappedBodies=', 'function characterVisual(key)'),state);
+  for(const id of [1,2]){
+    const actor=soldier('ch',id);
+    actor.userData.skin58=true;
+    state.updateCompanyBodyColor(actor);
+    const material=actor.userData.damageMaterials[0].material;
+    assert.equal(material.map,id===1?skin58:null);
+    assert.equal(material.color.getHex(),id===1?0xffffff:state.blueprints.chHorde2Color);
+  }
+});

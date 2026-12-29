@@ -1013,6 +1013,38 @@ await Promise.all([arrowReady,...Object.entries(MODEL_SPECS).map(async ([key, sp
     modelTemplates[key]=new THREE.Group().add(body);
   }
 })]);
+const skin58=new THREE.TextureLoader().load("./Models/Horde58.png");
+skin58.colorSpace=THREE.SRGBColorSpace;
+skin58.anisotropy=4;
+const wrappedBodies=new WeakMap();
+function wrapMainHorde(actor){
+  const body=actor.children.find(child=>child.userData.characterVisual);
+  body.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.userData.skin58)return;
+    const source=mesh.geometry;
+    if(!wrappedBodies.has(source)){
+      const geometry=source.clone();
+      geometry.computeBoundingBox();
+      const {position,normal,uv}=geometry.attributes;
+      const p=new THREE.Vector3();
+      for(let i=0;i<position.count;i++){
+        geometry.boundingBox.getParameter(p.fromBufferAttribute(position,i),p);
+        const cap=Math.abs(normal.getY(i))>.5;
+        const side=Math.abs(normal.getX(i))>.5;
+        const u=cap?p.x:side?(normal.getX(i)>0?1-p.z:p.z):(normal.getZ(i)>0?p.x:1-p.x);
+        const col=cap?2:side?1:0;
+        uv.setXY(i,(col*151+3+145*u)/453,cap?1-(3+145*p.z)/600:.005+.99*p.y);
+      }
+      wrappedBodies.set(source,geometry);
+    }
+    mesh.geometry=wrappedBodies.get(source);
+    mesh.userData.skin58=true;
+    for(const mat of [mesh.material].flat()){
+      mat.map=skin58;
+      mat.needsUpdate=true;
+    }
+  });
+}
 function characterVisual(key) {
   const visual = modelTemplates[key]?.clone(true);
   if (visual) visual.userData.characterVisual = true;
@@ -1537,7 +1569,7 @@ function makeUnit(faction="player",hordeColor=COLORS.amber,matchSkin=null) {
   const g=new THREE.Group(), key=matchSkin||faction==="player"?"playerServant":"enemyServant";
   setCharacterVisual(g,key,()=>{const body=roundedBox(.42,1.22,.38,mats.warrior,.1);body.position.y=.03;return body});
   const player=faction==="player",maxHp=player?soldierSettings.chHealth:soldierSettings.enHealth,attack=player?soldierSettings.chDamage:soldierSettings.enDamage;
-  g.userData={faction,matchSkin,carriedCoins:0,hp:maxHp,maxHp,attack,alive:true,companyId:0,collisionHalf:actorCollisionProfile("soldier"),velocity:new THREE.Vector3(),hitPulse:0,attackAnim:0,damageAnim:0};
+  g.userData={faction,matchSkin,skin58:player,carriedCoins:0,hp:maxHp,maxHp,attack,alive:true,companyId:0,collisionHalf:actorCollisionProfile("soldier"),velocity:new THREE.Vector3(),hitPulse:0,attackAnim:0,damageAnim:0};
   if(!player){g.userData.hordeColor=hordeColor;if(!matchSkin)tintCharacter(g,hordeColor)}
   const half=g.userData.collisionHalf;
   const outline=new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-half.x,0,-half.z),new THREE.Vector3(half.x,1.22,half.z)),0xffbd4a);
@@ -4356,9 +4388,11 @@ function updateCompanyBodyColor(actor){
   const data=actor.userData,id=data.companyId;
   if((!data.matchSkin&&data.faction!=="player")||id<0||id>7||!data.damageMaterials)return;
   const preview=colourSlotPreview?.horde===id+1?colourSlotPreview:null;
-  const color=data.matchSkin?.chHorde1Color??preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
-  const secondary=data.matchSkin?.chHorde1SecondaryColor??preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
+  const wrapped=data.skin58&&data.faction==="player"&&id===0;
+  const color=wrapped?0xffffff:data.matchSkin?.chHorde1Color??preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
+  const secondary=wrapped?0xffffff:data.matchSkin?.chHorde1SecondaryColor??preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
   if(data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
+  if(wrapped)wrapMainHorde(actor);
   for(const entry of data.damageMaterials){
     entry.baseColor?.setHex(color);
     entry.material.color?.setHex(color);

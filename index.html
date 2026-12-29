@@ -208,6 +208,9 @@
   <label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
   <div class="editor-control">Floor colour <output></output></div>
   <div class="body-color-slots" role="group" aria-label="Floor colour" data-floor-key="floorColor"></div>
+  <div class="editor-control">Alternate tile <output></output></div><div class="body-color-slots" role="group" aria-label="Alternate tile" data-floor-key="alternateTile"></div>
+<label class="editor-control" for="editor-tile-mix"><span>Checker strength</span><output id="editor-tile-mix-value"></output></label><input id="editor-tile-mix" type="range" min="0" max="100" step="1">
+
   <div class="editor-control">Grid lines <output></output></div>
   <div class="body-color-slots" role="group" aria-label="Grid lines" data-floor-key="gridColor"></div>
 </div></details><details class="editor-subgroup" name="editor-general-level"><summary>Sunlight</summary><div class="editor-subgroup-content">
@@ -229,6 +232,10 @@
 <div class="editor-control">Fog colour <output></output></div><div class="body-color-slots" role="group" aria-label="Fog colour" data-floor-key="mistTint"></div>
 </div></details>
 <details class="editor-subgroup" name="editor-general-level"><summary>Colour grading</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-post-saturation"><span>Saturation</span><output id="editor-post-saturation-value"></output></label><input id="editor-post-saturation" type="range" min="0" max="180" step="1">
+<label class="editor-control" for="editor-post-contrast"><span>Contrast</span><output id="editor-post-contrast-value"></output></label><input id="editor-post-contrast" type="range" min="60" max="140" step="1">
+<label class="editor-control" for="editor-post-brightness"><span>Brightness</span><output id="editor-post-brightness-value"></output></label><input id="editor-post-brightness" type="range" min="60" max="140" step="1">
+
 <label class="editor-control" for="editor-scene-exposure"><span>Exposure</span><output id="editor-scene-exposure-value"></output></label><input id="editor-scene-exposure" type="range" min="0.35" max="1.6" step="0.01">
 <label class="editor-control" for="editor-floor-light"><span>Floor brightness</span><output id="editor-floor-light-value"></output></label><input id="editor-floor-light" type="range" min="0.5" max="3" step="0.05">
 <label class="editor-control" for="editor-floor-roughness"><span>Floor roughness</span><output id="editor-floor-roughness-value"></output></label><input id="editor-floor-roughness" type="range" min="0.3" max="1" step="0.01">
@@ -556,7 +563,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=288ccf3fd917").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=d38f7187030c").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

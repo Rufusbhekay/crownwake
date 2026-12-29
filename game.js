@@ -155,9 +155,9 @@ function trailOptions(side){
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
 // Shared by old level imports, local saves and the global level editor.
-const lightDefaults={sunPower:2.2,sunElevation:52,sunHeading:139,sunTint:16770232,skyPower:1.3,skyTint:16774367,bounceTint:11832434,shadowStrength:90,mistTint:15123352,sceneExposure:0.95,floorLight:1.85,floorRoughness:0.9,edgeShade:12};
-const lightBounds={sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const floorDefaults={...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:ENVIRONMENT.groundColor,gridColor:ENVIRONMENT.gridColor,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
+const lightBounds={postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const floorDefaults={...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:100,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -213,9 +213,12 @@ function applyLighting(){
     floorSurface.roughness=b.floorRoughness;
     floorSurface.color.setScalar(b.floorLight);
   }
+  // Grade the rendered battlefield only. DOM controls retain their original colours.
+  renderer.domElement.style.filter=b.postSaturation===100&&b.postContrast===100&&b.postBrightness===100?"none":
+    "saturate("+b.postSaturation+"%) contrast("+b.postContrast+"%) brightness("+b.postBrightness+"%)";
   const vignette=document.getElementById("vignette");
   vignette.style.mixBlendMode="normal";
-  vignette.style.background=b.edgeShade?"radial-gradient(ellipse at center,transparent 52%,rgba(59,32,20,"+b.edgeShade/100+") 100%)":"none";
+  vignette.style.background=b.edgeShade?"radial-gradient(ellipse at center,transparent 52%,rgba(13,51,58,"+b.edgeShade/100+") 100%)":"none";
 }
 function applyEditorSettings(settings){
   for(const key of Object.keys(blueprints))blueprints[key]=settings[key];
@@ -234,10 +237,19 @@ function applyEditorSettings(settings){
 function currentEditorSettings(){
   return {...blueprints,chRoam:CH_ROAM_RADIUS,enRoam:EN_ROAM_RADIUS,attack:CH_ATTACK_RADIUS,detection:EN_DETECTION_RADIUS,thickness:ringThickness,zoom:levelZoom.landscape,portraitZoom:levelZoom.portrait,cameraVerticalOffset:levelOffset.landscape,portraitCameraVerticalOffset:levelOffset.portrait,hordeHudSize,hordeHudOffset,showEnemyHordeHud,fog:scene.fog.density,mapSize,hordeCount,spawnSeparation,enRoamInterval,enRoamDistance,enRoamDistanceMin,enDisengagePercent,enChargeDistance,enChargeDelay,enChargeSpeed,chChargeDistance,chChargeDelay,chChargeSpeed,lootBoxHealth,lootBoxDelay,lootDelayMin,lootDelayMax,showRings,showNavigation,showCollision,showIndicator,showIndicatorBlock,enemyAlertSize,enemyAlertWidth,enemyAlertHeight,enemyAlertText,enemyAlertLocked,showEnemyAlert,indicatorLength,indicatorThickness,indicatorGlow,blobLength,indicatorExtent,indicatorTiming,...lootIndicatorSettings,...pulseRanges,...ringVisibility,...soldierSettings,...rosterPatch()};
 }
+// Switch old stock lighting to the board palette once. Keep manually edited values.
+function upgradeBoard(settings,source){
+  if(source?.alternateTile!=null)return;
+  const old={sunPower:2.2,sunElevation:52,sunHeading:139,sunTint:16770232,skyPower:1.3,skyTint:16774367,bounceTint:11832434,shadowStrength:90,mistTint:15123352,sceneExposure:.95,floorLight:1.85,floorRoughness:.9,edgeShade:12};
+  for(const key of Object.keys(old))if(source?.[key]===old[key])settings[key]=lightDefaults[key];
+  if([0x82776d,ENVIRONMENT.groundColor].includes(source?.floorColor))settings.floorColor=floorDefaults.floorColor;
+  if(source?.gridColor===ENVIRONMENT.gridColor)settings.gridColor=floorDefaults.gridColor;
+}
 function loadEditorSettings(saved){
   try{
     const stored=saved&&{...defaultEditorSettings,...saved};
     if(stored){
+      upgradeBoard(stored,saved);
       if(saved.grateEdgeColor===undefined)stored.grateEdgeColor=stored.grateColor;
       if(saved.portraitCameraVerticalOffset===undefined)stored.portraitCameraVerticalOffset=stored.cameraVerticalOffset;
       if(saved.portraitZoom===undefined)stored.portraitZoom=stored.zoom;
@@ -315,6 +327,7 @@ const checkLevel=data=>{
   const {zoom:portraitZoom,cameraVerticalOffset:portraitCameraVerticalOffset}=data.settings??{};
   const settings={arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
+  upgradeBoard(settings,data.settings);
   if(data.settings?.grateEdgeColor===undefined)settings.grateEdgeColor=settings.grateColor;
   if(data.settings?.homeFog===undefined)settings.homeFog=settings.fog;
   if(data.settings?.homeArrowScale===undefined)settings.homeArrowScale=settings.arrowScale;
@@ -463,17 +476,34 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
-function gridPalette(){return blueprints.floorColor+":"+blueprints.gridColor+":"+blueprints.showGridLines}
+function gridPalette(){return blueprints.alternateTile+":"+blueprints.tileMix+":"+blueprints.floorColor+":"+blueprints.gridColor+":"+blueprints.showGridLines}
 function paintGrid(canvas){
   const size=canvas.width;
   const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
-  ctx.strokeStyle=`#${blueprints.gridColor.toString(16).padStart(6,"0")}`;ctx.lineWidth=2;
-  if(blueprints.showGridLines)for(let i=0;i<ENVIRONMENT.gridCells;i++){
-    const p=Math.round(i*step)+.5;
-    ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,size);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(size,p);ctx.stroke();
+  const face=new THREE.Color(blueprints.floorColor);
+  const alternate=face.clone().lerp(new THREE.Color(blueprints.alternateTile),blueprints.tileMix/100);
+  const gap=blueprints.showGridLines?1.5:0;
+  if(gap){
+    ctx.fillStyle="#"+blueprints.gridColor.toString(16).padStart(6,"0");
+    ctx.fillRect(0,0,size,size);
+  }
+  // Ten cells per streamed tile keeps parity across neighbouring planes and cutouts.
+  for(let j=0;j<ENVIRONMENT.gridCells;j++)for(let i=0;i<ENVIRONMENT.gridCells;i++){
+    const x=Math.round(i*step)+gap,y=Math.round(j*step)+gap;
+    const w=Math.round((i+1)*step)-gap-x,h=Math.round((j+1)*step)-gap-y;
+    ctx.fillStyle="#"+((i+j)%2?alternate:face).getHexString();
+    ctx.fillRect(x,y,w,h);
+    if(!blueprints.tileMix)continue;
+    ctx.globalAlpha=blueprints.tileMix/100;
+    const lip=ctx.createLinearGradient(0,y,0,y+h);
+    lip.addColorStop(0,"#ffffff55");lip.addColorStop(.045,"#ffffff09");
+    lip.addColorStop(.94,"#26342c08");lip.addColorStop(.95,"#26342c45");lip.addColorStop(1,"#26342c70");
+    ctx.fillStyle=lip;ctx.fillRect(x,y,w,h);
+    ctx.fillStyle="#ffffff26";ctx.fillRect(x,y,3,h-5);
+    ctx.fillStyle="#26342c36";ctx.fillRect(x+w-4,y,4,h);
+    ctx.globalAlpha=1;
   }
   canvas.dataset.palette=gridPalette();
 }
@@ -4271,7 +4301,8 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
   ];
   if(key==="grateEdgeColor")palette.push(...bodyColors);
-  if(key==="floorColor")palette.push(
+  if(key==="floorColor"||key==="alternateTile")palette.push(
+    ["Ivory",0xd4dbc2],["Sage tile",0x919981],["Pale mint",0xb9ccba],["Moss grey",0x777e70],
     ["Sunlit stone",0xf1deae],["Sand",0xd9a66f],["Limestone",0xd6b58c],["Olive",0x686342],
     ["Brick red",0x916e6a],["Burnt orange",0x92715d],
     ["Antique gold",0x887b58],["Sand",0x897c6a],
@@ -4505,6 +4536,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["tile-mix","tileMix","%"],["post-saturation","postSaturation","%"],["post-contrast","postContrast","%"],["post-brightness","postBrightness","%"],
   ["sun-power","sunPower",""],
   ["sun-elevation","sunElevation","°"],
   ["sun-heading","sunHeading","°"],

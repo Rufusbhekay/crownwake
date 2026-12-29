@@ -4788,7 +4788,6 @@ function spectatorFocus(){
   if(spectating.watchAt!==null){
     if(performance.now()<spectating.watchAt)return gameplayCameraFocus.clone();
     spectating.watchAt=null;
-    document.body.classList.remove("defeat-fade");
     $("spectator-status").hidden=false;
   }
   const living=coop?coop.game.units.filter(u=>u.hp&&!u.left):enemyHordes.filter(h=>h.soldiers.some(s=>s.userData.alive));

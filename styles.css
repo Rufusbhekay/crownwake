@@ -829,3 +829,17 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
   }
   #hud.icons-hidden #round-clock{left:50%}
 }
+
+/* Temporary elimination treatment for the rendered world and HUD. */
+@keyframes horde-defeat {
+  0% {filter:grayscale(0) brightness(1)}
+  65%,100% {filter:grayscale(1) brightness(.62)}
+}
+body.defeat-fade :is(#game,#hud,#vignette){
+  animation:horde-defeat 900ms ease-out forwards;
+}
+@media (prefers-reduced-motion:reduce){
+  body.defeat-fade :is(#game,#hud,#vignette){
+    animation:none;filter:grayscale(1) brightness(.62);
+  }
+}

@@ -4625,16 +4625,28 @@ function updateStats(){
 }
 let roundElapsed=0,lastDisplayedSecond=-1;
 function beginSpectating(earned=coinsCollected,kills=chKills,elapsed=roundElapsed){
-  spectating={target:null};
+  // Block orders immediately, but hold the camera until the defeat fade finishes.
+  spectating={target:null,watchAt:performance.now()+900};
+  document.body.classList.add("defeat-fade");
   arrowMode=false;aimPointer=null;clearTacticalSelection();setHoveredEnemy(null);
   clearDestinationMarker(0);clearDestinationMarker("aim");
   if(coop)coop.pending=null;
   $("spectator-kills").textContent=kills;
   $("spectator-coins").textContent=earned;
   $("spectator-time").textContent=formatTime(Math.floor(elapsed));
-  $("spectator-status").hidden=false;
+}
+function clearSpectator(){
+  spectating=null;
+  document.body.classList.remove("defeat-fade");
+  $("spectator-status").hidden=true;
 }
 function spectatorFocus(){
+  if(spectating.watchAt!==null){
+    if(performance.now()<spectating.watchAt)return gameplayCameraFocus.clone();
+    spectating.watchAt=null;
+    document.body.classList.remove("defeat-fade");
+    $("spectator-status").hidden=false;
+  }
   const living=coop?coop.game.units.filter(u=>u.hp&&!u.left):enemyHordes.filter(h=>h.soldiers.some(s=>s.userData.alive));
   const id=h=>coop?h.i+1:h.debugId;
   const target=living.find(h=>id(h)===spectating.target)??living[0];
@@ -4659,6 +4671,7 @@ function updateClock(dt){
   $("round-clock").classList.toggle("urgent",remaining<=10);
   if(remaining>0)return;
   mode="end";
+  clearSpectator();
   sounds.music.pause();
   clearTacticalSelection();
   $("end-title").textContent="Time's up";
@@ -4879,8 +4892,7 @@ function campaignFrame(dt){
   if(!mine.hp&&!spectating&&mode==="playing")beginSpectating(mine.earned,mine.kills,game.tick/10);
   if(mine.hp&&spectating){
     // A replay with late inputs corrected a predicted elimination.
-    spectating=null;
-    $("spectator-status").hidden=true;
+    clearSpectator();
   }
   const liveArrows=new Set();
   for(const shot of [...(game.arrows??[]),...(game.embeddedArrows??[])]){
@@ -5020,6 +5032,7 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
+  clearSpectator();
   endHomePreview();
   stage?.dispose();stage=null;
   if(!multiplayer&&activeHeroId!==progress.choice){

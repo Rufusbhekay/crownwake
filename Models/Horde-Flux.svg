@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="600" viewBox="0 0 604 600">
+<defs>
+ <linearGradient id="graphite" x2="0" y2="1"><stop stop-color="#111215"/><stop offset="1" stop-color="#44474d"/></linearGradient>
+ <g id="links" fill="#f54b10">
+  <path d="M96 159Q139 159 139 116A42 42 0 1 1 181 158Q138 158 138 201A42 42 0 1 1 96 159Z" transform="translate(0 -20)"/>
+  <path d="M17 409A42 42 0 0 1 59 367Q109 367 109 317A42 42 0 0 1 193 317Q193 367 243 367A42 42 0 1 1 201 409Q201 359 151 359Q101 359 101 409A42 42 0 1 1 17 409Z"/>
+  <circle cx="247" cy="192" r="34"/><circle cx="151" cy="513" r="37"/>
+ </g>
+ <clipPath id="rear"><rect x="453" width="151" height="600"/></clipPath>
+</defs>
+<rect width="604" height="600" fill="url(#graphite)"/>
+<use href="#links"/>
+<g clip-path="url(#rear)"><use href="#links" x="453"/></g>
+<rect x="302" width="151" height="600" fill="#111215"/>
+<path stroke="#f54b10" stroke-width="13" d="M31 284L73 326M73 284L31 326"/>
+</svg>

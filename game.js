@@ -476,17 +476,46 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
-function gridPalette(){return String(blueprints.floorColor)}
+function gridPalette(){return blueprints.floorColor+':'+blueprints.gridColor}
 function paintGrid(canvas){
   const size=canvas.width;
   const ctx=canvas.getContext("2d");
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
+  // Paint once per palette. Wrapped endpoints keep the strokes continuous
+  // across streamed terrain and the original cell centres remain unchanged.
+  const cells=ENVIRONMENT.gridCells,step=size/cells;
+  const rgb=[16,8,0].map(shift=>(blueprints.gridColor>>shift)&255).join(",");
+  let seed=513;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const nodes=Array.from({length:cells*cells},()=>.14+.61*random()**1.4);
+  const opacity=(x,y)=>nodes[(y%cells)*cells+x%cells];
+  ctx.save();
+  ctx.scale(step,step);
+  for(let axis=0;axis<2;axis++){
+    ctx.save();
+    if(axis)ctx.transform(0,1,1,0,0,0);
+    for(let y=0;y<cells;y++)for(let x=0;x<cells;x++){
+      const a=axis?opacity(y,x):opacity(x,y);
+      const b=axis?opacity(y,x+1):opacity(x+1,y);
+      const mid=.29+.42*random(),low=random()<.52?0:.09+.19*random();
+      const stroke=ctx.createLinearGradient(x,0,x+1,0);
+      const stop=(u,v)=>stroke.addColorStop(u,"rgba("+rgb+","+v+")");
+      stop(0,a);stop(.09,a*.79);stop(mid-.1,low);stop(mid+.1,low);
+      stop(.91,b*.79);stop(1,b);
+      ctx.fillStyle=stroke;
+      const width=.024+.008*random();
+      ctx.fillRect(x,y-width/2,1,width);
+      if(y===0)ctx.fillRect(x,cells-width/2,1,width);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
   canvas.dataset.palette=gridPalette();
 }
 function makeGridGroundMaterial(){
   const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=2;
+  canvas.width=canvas.height=512;
   paintGrid(canvas);
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;

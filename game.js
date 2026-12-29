@@ -1,3 +1,4 @@
+import {symbols,symbolThumbnail,symbolTexture} from "./horde-symbols.js?v=97443ddceab0";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
 import {hingedGrate} from "./hinged-grate.js?v=a7bf2dc65ba3";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
@@ -159,9 +160,17 @@ function trailOptions(side){
 }
 // Shared by old level imports, local saves and the global level editor.
 const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
-const lightBounds={wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],chWrap:[0,6],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const iconKeys=["ch","en"].flatMap(side=>Array.from({length:8},(_,i)=>side+"Horde"+(i+1)));
+const iconDefaults={},iconBounds={};
+for(const key of iconKeys){
+  iconDefaults[key+"Icon"]=0;
+  iconDefaults[key+"IconColor"]=0xfff9ef;
+  iconBounds[key+"Icon"]=[0,symbols.length];
+  iconBounds[key+"IconColor"]=[0,0xffffff];
+}
+const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],chWrap:[0,6],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
-const floorDefaults={wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -295,6 +304,7 @@ function loadEditorSettings(saved){
     }
     const bounds={arrowTargetOpacity:[0,100],arrowTargetSize:[100,200],arrowTargetGridWidth:[.25,3],arrowTargetRingWidth:[.25,3],arrowTargetColor:[0,0xffffff],...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,...lightBounds,...squareGrateBounds,grateSize:[.1,8],grateDepth:[.25,2],grateColor:[0,0xffffff],floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],arrowHudSize:[.5,3],...trailBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],portraitZoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],portraitCameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[5,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enDisengagePercent:[10,120],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing","showNoFireRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
+    for(const key of Object.keys(iconDefaults))if(!Number.isInteger(stored[key]))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy","refill"]){
       const min=type+"DelayMin",max=type+"DelayMax";
@@ -4472,19 +4482,20 @@ function updateCompanyBodyColor(actor){
   const data=actor.userData,id=data.companyId;
   if((!data.matchSkin&&data.faction!=="player")||id<0||id>7||!data.damageMaterials)return;
   const preview=colourSlotPreview?.horde===id+1?colourSlotPreview:null;
-  const wrapped=data.skin58&&data.faction==="player"&&id===0;
+  const key="chHorde"+(id+1),icon=!data.matchSkin&&blueprints[key+"Icon"];
+  const wrapped=data.skin58&&data.faction==="player"&&id===0&&!icon;
   const color=wrapped?0xffffff:data.matchSkin?.chHorde1Color??preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
   const secondary=wrapped?0xffffff:data.matchSkin?.chHorde1SecondaryColor??preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
-  const wrap=wrapped?(blueprints.chWrap===6?fluxWrap:blueprints.chWrap===5?aquaWrap:blueprints.chWrap===4?stencilWrap:blueprints.chWrap===3?redlineWrap:blueprints.chWrap===2?switchbackWrap:blueprints.chWrap===1?cobaltWrap:skin58):null;
+  const wrap=icon?symbolTexture(key,icon,color,secondary,blueprints[key+"IconColor"]):wrapped?(blueprints.chWrap===6?fluxWrap:blueprints.chWrap===5?aquaWrap:blueprints.chWrap===4?stencilWrap:blueprints.chWrap===3?redlineWrap:blueprints.chWrap===2?switchbackWrap:blueprints.chWrap===1?cobaltWrap:skin58):null;
   wrap?.refreshPalette?.();
   if(data.appliedWrap===wrap&&data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
-  if(wrapped)wrapMainHorde(actor,wrap);
+  if(wrap||data.appliedWrap)wrapMainHorde(actor,wrap);
   data.appliedWrap=wrap;
   for(const entry of data.damageMaterials){
-    entry.baseColor?.setHex(color);
-    entry.material.color?.setHex(color);
+    entry.baseColor?.setHex(icon?0xffffff:color);
+    entry.material.color?.setHex(icon?0xffffff:color);
   }
-  prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.ch,.12,secondary);
+  prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.ch,.12,icon?0xffffff:secondary);
   data.appliedCompanyColor=color;data.appliedCompanySecondaryColor=secondary;data.appliedCompanyMaterials=data.damageMaterials;
 }
 const hordeColourSlotsKey="crownwake.chHordeColourSlots";
@@ -4818,9 +4829,13 @@ function updateEnemyBodyColor(actor){
  const preview=enColourSlotPreview?.horde===slot?enColourSlotPreview:null;
  const primary=homePreview?data.horde.color:preview?.primary??blueprints["enHorde"+slot+"Color"];
  const secondary=preview?.secondary??blueprints["enHorde"+slot+"SecondaryColor"];
- if(data.appliedEnPrimary===primary&&data.appliedEnSecondary===secondary&&data.appliedEnMaterials===data.damageMaterials)return;
- for(const entry of data.damageMaterials){entry.baseColor?.setHex(primary);entry.material.color?.setHex(primary)}
- prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.en,.12,secondary);
+ const key="enHorde"+slot,icon=blueprints[key+"Icon"];
+ const wrap=icon?symbolTexture(key,icon,primary,secondary,blueprints[key+"IconColor"]):null;
+ if(data.appliedWrap===wrap&&data.appliedEnPrimary===primary&&data.appliedEnSecondary===secondary&&data.appliedEnMaterials===data.damageMaterials)return;
+ if(wrap||data.appliedWrap)wrapMainHorde(actor,wrap);
+ data.appliedWrap=wrap;
+ for(const entry of data.damageMaterials){entry.baseColor?.setHex(icon?0xffffff:primary);entry.material.color?.setHex(icon?0xffffff:primary)}
+ prepareBodyGradient(actor.children.find(child=>child.userData.characterVisual),bodyGradientUniforms.en,.12,icon?0xffffff:secondary);
  data.appliedEnPrimary=primary;data.appliedEnSecondary=secondary;data.appliedEnMaterials=data.damageMaterials;data.hordeColor=primary;data.horde.color=primary;
 }
 let copiedBodyEffect=null;
@@ -4976,20 +4991,67 @@ function wireFloorPresets(){
 }
 wireFloorPresets();
 
+const symbolPanels=[];
+function installSymbols(){
+ const library=$("editor-ch-wrap");
+ const extras=document.createElement("optgroup");extras.label="Geometric icons";
+ symbols.forEach(([name],i)=>extras.append(new Option(name,"icon"+(i+1))));
+ library.append(extras);
+ for(const key of iconKeys){
+   const side=key.slice(0,2),number=key.slice(-1),main=key==="chHorde1";
+   const sibling=$(side+"-horde-secondary-current-"+number).closest("details");
+   const section=document.createElement("details");
+   section.className="editor-subgroup";section.name=sibling.name;
+   section.innerHTML='<summary>Icon colour</summary><div class="editor-subgroup-content"><label class="editor-control">Icon colour <input type="color"></label><button type="button" class="model-import"></button><div class="symbol-picker"></div></div>';
+   sibling.after(section);
+   const ink=section.querySelector("input"),clear=section.querySelector("button"),grid=section.querySelector(".symbol-picker");
+   clear.textContent=main?"Use original skin":"No icon";
+   const inkKey=()=>main&&!blueprints[key+"Icon"]?"wrap"+blueprints.chWrap+"Brand":key+"IconColor";
+   ink.oninput=()=>{blueprints[inkKey()]=parseInt(ink.value.slice(1),16);refreshWrap()};
+   clear.onclick=()=>{blueprints[key+"Icon"]=0;refreshWrap()};
+   function populate(){
+   if(grid.childElementCount)return;
+   symbols.forEach(([name],i)=>{
+     const b=document.createElement("button");b.type="button";b.title=name;b.setAttribute("aria-label",name);
+     b.style.setProperty("--shape","url("+symbolThumbnail(i+1)+")");b.onclick=()=>{blueprints[key+"Icon"]=i+1;refreshWrap()};
+     grid.append(b);
+   });
+   }
+   section.addEventListener("toggle",()=>{if(section.open){populate();sync()}});
+   function sync(){
+     if(!section.open)return;
+     populate();
+     ink.value=colourHex(blueprints[inkKey()]);
+     grid.style.setProperty("--symbol-ink",ink.value);
+     grid.style.setProperty("--symbol-bg",new THREE.Color(ink.value).getHSL({}).l<.22?"#e1ebe6":"#20383b");
+     const selected=blueprints[key+"Icon"];
+     clear.disabled=!selected;
+     [...grid.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===selected)));
+   }
+   symbolPanels.push(sync);
+ }
+}
+installSymbols();
+function skinColourKey(part){
+  if(!blueprints.chHorde1Icon)return "wrap"+blueprints.chWrap+part;
+  return part==="Brand"?"chHorde1IconColor":part==="Primary"?"chHorde1Color":"chHorde1SecondaryColor";
+}
 function refreshWrap(){
-  $("editor-ch-wrap").value=String(blueprints.chWrap??0);
-  const prefix="wrap"+blueprints.chWrap;
+  for(const sync of symbolPanels)sync();
+  $("wrap-copy").hidden=!!blueprints.chHorde1Icon;
+  $("editor-ch-wrap").value=blueprints.chHorde1Icon?"icon"+blueprints.chHorde1Icon:String(blueprints.chWrap??0);
   for(const part of ["Primary","Secondary","Brand"]){
-    $("wrap-"+part.toLowerCase()).value=colourHex(blueprints[prefix+part]);
+    $("wrap-"+part.toLowerCase()).value=colourHex(blueprints[skinColourKey(part)]);
   }
 }
 for(const part of ["Primary","Secondary","Brand"]){
   $("wrap-"+part.toLowerCase()).oninput=event=>{
-    blueprints["wrap"+blueprints.chWrap+part]=parseInt(event.target.value.slice(1),16);
+    blueprints[skinColourKey(part)]=parseInt(event.target.value.slice(1),16);
     refreshWrap();
   };
 }
 function copyMainColours(key){
+  if(blueprints.chHorde1Icon)return;
   const prefix="wrap"+blueprints.chWrap;
   if(!key||key==="chHorde1Color")blueprints[prefix+"Primary"]=blueprints.chHorde1Color;
   if(!key||key==="chHorde1SecondaryColor")blueprints[prefix+"Secondary"]=blueprints.chHorde1SecondaryColor;
@@ -4997,11 +5059,13 @@ function copyMainColours(key){
 $("wrap-copy").onclick=()=>{copyMainColours();refreshWrap()};
 $("wrap-reset").onclick=()=>{
   const prefix="wrap"+blueprints.chWrap;
-  for(const part of ["Primary","Secondary","Brand"])blueprints[prefix+part]=floorDefaults[prefix+part];
+  for(const part of ["Primary","Secondary","Brand"]){const key=skinColourKey(part);blueprints[key]=blueprintDefaults[key]}
   refreshWrap();
 };
 $("editor-ch-wrap").onchange=event=>{
-  blueprints.chWrap=Number(event.target.value);
+  const choice=event.target.value;
+  blueprints.chHorde1Icon=choice.startsWith("icon")?Number(choice.slice(4)):0;
+  if(!blueprints.chHorde1Icon)blueprints.chWrap=Number(choice);
   refreshWrap();
   for(const actor of followers)updateCompanyBodyColor(actor);
 };

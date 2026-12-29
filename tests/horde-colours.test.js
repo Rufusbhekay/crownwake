@@ -109,3 +109,19 @@ test("wrap colours keep branding independent of the gradient and cap",()=>{
   paint(src,out,0,0,0,true,true);
   assert.deepEqual(out,src);
 });
+
+test("CH and EN icons switch independently and restore the original appearance",()=>{
+  state.symbolTexture=(key,id,top,bottom,ink)=>({key,id,ink});
+  for(const side of ["ch","en"]){
+    const actor=soldier(side,3),update=side==="ch"?state.updateCompanyBodyColor:state.updateEnemyBodyColor;
+    const key=side+"Horde3",mat=actor.userData.damageMaterials[0].material;
+    state.blueprints[key+"Icon"]=8;
+    state.blueprints[key+"IconColor"]=0x33aaff;
+    update(actor);
+    assert.deepEqual(mat.map,{key,id:8,ink:0x33aaff});
+    state.blueprints[key+"Icon"]=0;
+    update(actor);
+    assert.equal(mat.map,null);
+    assert.equal(mat.color.getHex(),state.blueprints[key+"Color"]);
+  }
+});

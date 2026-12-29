@@ -46,7 +46,7 @@ export function mountStage(canvas, {soldier, grid, loader, boxURL, skyLight, sun
 
   const surface=grid.clone();
   surface.map=grid.map.clone();
-  surface.map.repeat.x=width/depth;
+  surface.map.repeat.set(width/(3*depth),1/3);
   surface.map.needsUpdate=true;
   textures.add(surface.map);materials.add(surface);
   const floor=block(world,width,.14,depth,surface,0,-.07,0);

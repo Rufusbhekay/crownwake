@@ -27,7 +27,7 @@ export function playMatch(session,{renderer,grid,skyLight,sun,heroes,...assets})
     const m=new THREE.Mesh(geo,mat);scene.add(m);return m;
   };
   const flat=color=>new THREE.MeshBasicMaterial({color,toneMapped:false});
-  const ground=grid.clone();ground.map=grid.map.clone();ground.map.repeat.set(200/assets.TILE_SIZE,200/assets.TILE_SIZE);ground.map.needsUpdate=true;
+  const ground=grid.clone();ground.map=grid.map.clone();ground.map.repeat.set(200/(3*assets.TILE_SIZE),200/(3*assets.TILE_SIZE));ground.map.needsUpdate=true;
   const floor=mesh(new THREE.PlaneGeometry(200,200),ground);
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
   const ring=(radius,width,color)=>{

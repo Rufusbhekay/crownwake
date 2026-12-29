@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=11bf332b5307";
+import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=239c3da79982";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -177,7 +177,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
       const pixels=new THREE.Vector2(delta.x*width/2,-delta.y*height/2).dot(axis.dir);
       if(pixels<0)step.negate();
       drag.stretch={step,origin:model.position.clone(),pixels:Math.max(3,Math.abs(pixels)),
-        cells:original?.cells??[grateCells.initial,grateCells.initial]};
+        cells:model.userData.dropCells??original?.cells??[grateCells.initial,grateCells.initial]};
     }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
@@ -211,6 +211,11 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
         drag.lastCount=next[dim];
         model.position.copy(origin).addScaledVector(step,(next[dim]-cells[dim])/2);
         model.userData.adjustment={...original,cells:next};
+        if(model.userData.dropCells){
+          // Bake old horizontal scales into the cell counts only once.
+          model.userData.adjustment.cellReferenceSize=model.userData.cellReferenceSize;
+          if(original?.scale)model.userData.adjustment.scale=[1,original.scale[1],1];
+        }
         value=next.join(" × ")+" cells";
       }else{
         const scale=scaleFromStart(drag.scale,index,distance,radius,drag.locked);

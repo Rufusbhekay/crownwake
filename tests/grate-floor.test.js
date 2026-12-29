@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {floorCutouts} from "../grate-floor.js";
 import {straightGrate,squareGrateParts,squareGrateDefaults} from "../square-grate.js";
-import {GRATE_KEY,STRAIGHT_GRATE_KEY,applyModelTransform} from "../blueprint-transforms.js";
+import {GRATE_KEY,STRAIGHT_GRATE_KEY,readAdjustment,applyModelTransform} from "../blueprint-transforms.js";
 
 function fixture(){
   const base=new THREE.PlaneGeometry(18,18).rotateX(-Math.PI/2);
@@ -178,4 +178,36 @@ test("drop grate uses a square floor cut and moving straight ribs after resizing
     assert.deepEqual(fallen,[x]);
     data.hinge.step(0,[],[],false);
   }
+});
+
+test("Drop Grate size and saved stretch rebuild ribs without stretching the mesh",()=>{
+  const settings={...squareGrateDefaults,grateCellSize:1.7,grateDepth:1,grateSize:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  const g=grate(0,0,1,0,DROP_GRATE_KEY),data=g.userData;
+  data.visual.clear().add(scene);
+  data.hinge=hingedGrate(g,scene,true);
+  data.updateGrate=updateGrate;
+  const measure=()=>{
+    applyModelTransform(g,settings);
+    assert.deepEqual(data.visual.scale.toArray(),[1,1,1]);
+    const pos=scene.getObjectByName("SquareGrid").geometry.attributes.position;
+    const xs=new Set();
+    for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)+.024)<1e-5)xs.add(pos.getX(i));
+    const edges=[...xs].sort((a,b)=>a-b);
+    return [edges.length,edges[1]-edges[0],edges[2]-edges[0]];
+  };
+  const before=measure();
+  settings.grateSize=2;
+  const after=measure();
+  assert.ok(after[0]>before[0]);
+  for(const i of [1,2])assert.ok(Math.abs(before[i]-after[i])<1e-5);
+  assert.deepEqual(data.dropCells,[48,48]);
+  data.adjustment=readAdjustment({cells:[49,48],cellReferenceSize:2});
+  const x=data.grateExtension[0];
+  measure();
+  assert.deepEqual(data.dropCells,[49,48]);
+  assert.ok(Math.abs(data.grateExtension[0]-x-data.gratePitch/2)<1e-6);
+  data.adjustment={scale:[1.5,1,.5]};
+  measure();
+  assert.deepEqual(data.dropCells,[72,24]);
 });

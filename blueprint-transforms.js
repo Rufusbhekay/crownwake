@@ -56,6 +56,8 @@ export function readAdjustment(value){
   const {scale,rotation,cells}=value,adjustment={};
   if(Array.isArray(cells)&&cells.length===2&&cells.every(n=>Number.isInteger(n)&&n>=grateCells.min&&n<=grateCells.max))
     adjustment.cells=cells;
+  if(adjustment.cells&&Number.isFinite(value.cellReferenceSize)&&value.cellReferenceSize>=.1&&value.cellReferenceSize<=8)
+    adjustment.cellReferenceSize=value.cellReferenceSize;
   if(Array.isArray(scale)&&scale.length===3&&scale.every(n=>Number.isFinite(n)&&n>=1/6&&n<=2))
     adjustment.scale=scale;
   if(Array.isArray(rotation)&&rotation.length===4&&rotation.every(Number.isFinite)&&Math.abs(Math.hypot(...rotation)-1)<.001)
@@ -71,17 +73,29 @@ export function applyModelTransform(model,settings){
   const adjustment=data.adjustment;
   // V2 is modelled at four tiles wide. Keep the top flush as depth changes.
   const grate=isGrate(data.placedModelKey);
+  const drop=data.placedModelKey===DROP_GRATE_KEY&&data.updateGrate;
+  let cells=adjustment?.cells;
+  if(drop){
+    const reference=adjustment?.cellReferenceSize??1;
+    cells=(cells??[grateCells.initial,grateCells.initial]).map((n,i)=>{
+      const factor=settings.grateSize/reference*(adjustment?.scale?.[2*i]??1);
+      return THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
+    });
+    data.dropCells=cells;
+    data.cellReferenceSize=settings.grateSize;
+  }
   const scale=axes.map((axis,i)=>{
+    if(drop)return i===1?(adjustment?.scale?.[1]??1):1;
     const base=grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     return base*(adjustment?.scale?.[i]??1);
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,adjustment?.cells].join(","):"";
+  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,cells].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
-  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,adjustment?.cells));
+  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells));
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

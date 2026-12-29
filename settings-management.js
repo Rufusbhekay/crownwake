@@ -1,4 +1,4 @@
-import {isGrate} from "./blueprint-transforms.js?v=11bf332b5307";
+import {isGrate} from "./blueprint-transforms.js?v=239c3da79982";
 
 const endpoint="./published-settings.php";
 const editorKey="crownwake.openSettings";

@@ -1,7 +1,7 @@
-import {GRATE_HALF} from "./grate-floor.js?v=11adf2c75c38";
+import {GRATE_HALF} from "./grate-floor.js?v=122c3b3e2c73";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=11bf332b5307";
+import {grateCells} from "./blueprint-transforms.js?v=239c3da79982";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -185,9 +185,15 @@ export function straightGrate(settings,drop=false){
       segment(Math.max(left,bridge),right,lo,hi,1);
     }
     for(const vertical of [true,false]){
-      const {count,spacing}=ribLayout(vertical?nx:nz,values.grateCellSize);
+      const units=vertical?nx:nz;
+      // Keep full interior cells at the chosen pitch. Trim at the rim only.
+      const cell=values.grateCellSize??1;
+      const {count,spacing}=drop
+        ?{count:Math.max(2,Math.ceil(units/cell)),spacing:pitch*cell}
+        :ribLayout(units,cell);
       for(let i=1;i<count;i++){
-        const off=(i-count/2)*spacing*ratio,brace=i%8===0;
+        const off=(drop?(count===2?0:i*spacing-units*pitch/2):(i-count/2)*spacing)*ratio,brace=i%8===0;
+        if(drop&&Math.abs(off)+.07*ratio>=(vertical?x:z)-border)continue;
         const w=ratio*(brace?(vertical?.072:.136):.04);
         const top=grateDepth*(vertical?-.024:brace?-.008:-.020);
         const bottom=-grateDepth*(brace?.195:vertical?.105:.115);

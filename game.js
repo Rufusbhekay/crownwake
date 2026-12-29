@@ -1013,7 +1013,7 @@ await Promise.all([arrowReady,...Object.entries(MODEL_SPECS).map(async ([key, sp
     modelTemplates[key]=new THREE.Group().add(body);
   }
 })]);
-const skin58=new THREE.TextureLoader().load("./Models/Horde58-X.png");
+const skin58=new THREE.TextureLoader().load("./Models/Horde58-Bold.png");
 skin58.colorSpace=THREE.SRGBColorSpace;
 skin58.anisotropy=4;
 const wrappedBodies=new WeakMap();

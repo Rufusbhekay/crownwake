@@ -854,3 +854,5 @@ body.defeat-fade :is(#game,#hud,#vignette){
 #grate-count{width:100%;height:32px}
 #grate-number{float:right;font-weight:bold}
 #grate-instance button{background:#355b4d;color:white;border:0;border-radius:8px;min-height:42px;font-weight:bold}
+
+.editor-subgroup-content select:not([multiple]){box-sizing:border-box;width:100%;min-width:0;padding:9px 10px;border:1px solid #becfc6;border-radius:7px;background-color:#fff;color:#25463f;font:inherit}

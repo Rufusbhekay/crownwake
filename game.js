@@ -1,4 +1,4 @@
-import {hingedGrate} from "./hinged-grate.js?v=f6059328e1e8";
+import {hingedGrate} from "./hinged-grate.js?v=248fc53968ff";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
@@ -29,8 +29,8 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=1604a75696b9";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=34d2bea556fb";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a73aa9f3ac36";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=82d2ca607044";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=11adf2c75c38";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=11bf332b5307";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
@@ -591,7 +591,7 @@ async function loadImportedModels(){
 const builtinModels=new Map();
 const blueprintLists=new Map([[DROP_GRATE_KEY,"grate-model-list"],[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
-  const key=item.dataset.modelKey,url=key===STRAIGHT_GRATE_KEY?"":item.querySelector("a[download]").getAttribute("href");
+  const key=item.dataset.modelKey,url=(key===STRAIGHT_GRATE_KEY||key===DROP_GRATE_KEY)?"":item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
   builtinModels.set(key,{url,isBox});
   const startDrag=event=>{event.dataTransfer.setData("text/plain",key);event.dataTransfer.effectAllowed="copy"};
@@ -2959,7 +2959,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   const preview=homePreview;
   let result;
   const builtin=builtinModels.get(modelKey);
-  if(modelKey===STRAIGHT_GRATE_KEY)result=straightGrate(blueprints);
+  if(modelKey===STRAIGHT_GRATE_KEY||modelKey===DROP_GRATE_KEY)result=straightGrate(blueprints,modelKey===DROP_GRATE_KEY);
   else if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
   else if(modelKey.startsWith("imported:")){
     const model=importedModels.get(modelKey.slice(9));
@@ -2986,7 +2986,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   Object.assign(group.userData,{placedModelKey:modelKey,visual,bounceGroup,visualSize:bounds.getSize(new THREE.Vector3())});
   if(isGrate(modelKey)){
     if(modelKey===HINGED_KEY||modelKey===DROP_GRATE_KEY)group.userData.hinge=hingedGrate(group,content,modelKey===DROP_GRATE_KEY);
-    else group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
+    if(modelKey!==HINGED_KEY)group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
     group.userData.grateMaterials=[];
     content.traverse(mesh=>{
       if(!mesh.isMesh)return;

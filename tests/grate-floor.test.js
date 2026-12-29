@@ -1,3 +1,5 @@
+import {hingedGrate} from "../hinged-grate.js";
+import {DROP_GRATE_KEY} from "../blueprint-transforms.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
@@ -148,4 +150,32 @@ test("rounded grid fits complete cells and restores the original template",()=>{
   }
   update(settings);
   grid.children.forEach((m,i)=>assert.equal(m.geometry,original[i]));
+});
+
+test("drop grate uses a square floor cut and moving straight ribs after resizing",()=>{
+  const {update,sample}=fixture();
+  const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  const g=grate(0,0,1,0,DROP_GRATE_KEY),data=g.userData;
+  data.visual.clear().add(scene);
+  data.hinge=hingedGrate(g,scene,true);
+  data.updateGrate=updateGrate;
+  for(const cells of [[24,24],[36,12]]){
+    data.adjustment.cells=cells;
+    applyModelTransform(g,settings);
+    update([g]);
+    const [dx,dz]=data.grateExtension;
+    assert.ok(!sample(3.55+dx,3.55+dz));
+    const leaf=scene.getObjectByName("GateRight");
+    const x=leaf.position.x;
+    const hit=()=>new THREE.Raycaster(new THREE.Vector3(x,2,0),new THREE.Vector3(0,-1,0)).intersectObject(scene).length;
+    g.updateMatrixWorld(true);
+    assert.ok(hit());
+    const fallen=[];
+    data.hinge.step(4,[x,0].map(x=>({position:{x,z:0},userData:{alive:true}})),[],true,s=>fallen.push(s.position.x));
+    g.updateMatrixWorld(true);
+    assert.equal(hit(),0);
+    assert.deepEqual(fallen,[x]);
+    data.hinge.step(0,[],[],false);
+  }
 });

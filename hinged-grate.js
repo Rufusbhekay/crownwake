@@ -38,9 +38,9 @@ export function hingedGrate(model,scene,downward=false){
       if(!unit.userData.alive)continue;
       const dx=unit.position.x-m[12],dz=unit.position.z-m[14];
       const z=(dz*m[0]-dx*m[2])/det;
-      if(Math.abs(z)>=.92)continue;
+      if(Math.abs(z)>=(leaves[0].userData.halfZ??.92))continue;
       const x=(dx*m[10]-dz*m[8])/det;
-      if(leaves.some(leaf=>Math.abs(x-leaf.position.x)<1))fall(unit);
+      if(leaves.some(leaf=>Math.abs(x-leaf.position.x)<(leaf.userData.halfX??1)))fall(unit);
     }
   }
   function step(dt,allies,enemies,enabled,fall){

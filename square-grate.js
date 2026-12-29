@@ -1,4 +1,4 @@
-import {GRATE_HALF} from "./grate-floor.js?v=a73aa9f3ac36";
+import {GRATE_HALF} from "./grate-floor.js?v=11adf2c75c38";
 
 import * as THREE from "./vendor/three.module.js";
 import {grateCells} from "./blueprint-transforms.js?v=11bf332b5307";
@@ -112,12 +112,18 @@ export function squareGrateParts(content){
 
 // One batched mesh for the square frame and one for the open lattice.
 // Both use the same finish and the same pitch as the bevelled V3 panel.
-export function straightGrate(settings){
+export function straightGrate(settings,drop=false){
   const scene=new THREE.Group(),material=new THREE.MeshStandardMaterial({roughness:.44,metalness:.32});
   const frame=new THREE.Mesh(new THREE.BufferGeometry(),material);
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
   scene.add(frame,grid);
+  const leaves=drop?["GateLeft","GateRight"].map(name=>{
+    const leaf=new THREE.Mesh(new THREE.BufferGeometry(),material);
+    leaf.name=name;
+    scene.add(leaf);
+    return leaf;
+  }):[];
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
   function updateGrate(values,[nx,nz]=[base,base]){
@@ -150,6 +156,34 @@ export function straightGrate(settings){
     flush(frame);
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
     rim(x,z,border,.12*grateDepth);
+    // Partition the same ribs at the panel edges. Local +Z is the hinge.
+    const inner=x-border,halfZ=(z-border)*.297,bridge=inner*.368;
+    const halfX=(inner-bridge)/2;
+    const panels=[[],[]];
+    leaves.forEach((leaf,i)=>{
+      leaf.position.set((i?1:-1)*(bridge+halfX),0,halfZ);
+      leaf.userData.halfX=halfX;
+      leaf.userData.halfZ=halfZ;
+    });
+    function rib(cx,cz,w,d,top,bottom){
+      if(!drop)return box(cx,cz,w,d,top,bottom);
+      const left=cx-w/2,right=cx+w/2,back=cz-d/2,front=cz+d/2;
+      if(front<=-halfZ||back>=halfZ||(left>=-bridge&&right<=bridge))
+        return box(cx,cz,w,d,top,bottom);
+      function segment(x0,x1,z0,z1,index){
+        if(x1<=x0||z1<=z0)return;
+        const leaf=leaves[index];
+        const start=vertices.length;
+        box((x0+x1)/2-(leaf?.position.x??0),(z0+z1)/2-(leaf?.position.z??0),x1-x0,z1-z0,top,bottom);
+        if(leaf)panels[index].push(...vertices.splice(start));
+      }
+      segment(left,right,back,-halfZ);
+      segment(left,right,halfZ,front);
+      const lo=Math.max(back,-halfZ),hi=Math.min(front,halfZ);
+      segment(left,Math.min(right,-bridge),lo,hi,0);
+      segment(Math.max(left,-bridge),Math.min(right,bridge),lo,hi);
+      segment(Math.max(left,bridge),right,lo,hi,1);
+    }
     for(const vertical of [true,false]){
       const {count,spacing}=ribLayout(vertical?nx:nz,values.grateCellSize);
       for(let i=1;i<count;i++){
@@ -157,11 +191,15 @@ export function straightGrate(settings){
         const w=ratio*(brace?(vertical?.072:.136):.04);
         const top=grateDepth*(vertical?-.024:brace?-.008:-.020);
         const bottom=-grateDepth*(brace?.195:vertical?.105:.115);
-        if(vertical)box(off,0,w,2*(z-border),top,bottom);
-        else box(0,off,2*(x-border),w,top,bottom);
+        if(vertical)rib(off,0,w,2*(z-border),top,bottom);
+        else rib(0,off,2*(x-border),w,top,bottom);
       }
     }
     flush(grid);
+    leaves.forEach((leaf,i)=>{
+      for(const value of panels[i])vertices.push(value);
+      flush(leaf);
+    });
     dimensions={gratePitch:step,grateExtension:[dx,dz]};
     return dimensions;
   }

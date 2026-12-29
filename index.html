@@ -182,6 +182,8 @@
       <strong id="settings-version"></strong>
       <small id="settings-date"></small>
     </div>
+    <small id="settings-connection" role="status" aria-live="polite"></small>
+    <button type="button" id="settings-retry" hidden>Retry connection</button>
     <button type="button" id="settings-load">Load published settings</button>
     <label class="editor-toggle" for="settings-grates">Include square grates<input id="settings-grates" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
     <small>Save grate positions, rotations and stretched cell counts.</small>
@@ -512,7 +514,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=d60c22e98fb6").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=16e5dffbb235").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

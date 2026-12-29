@@ -5,7 +5,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=cfcb34206fd3";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8864fe3fcd4b";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=97a453d8de5b";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -20,7 +20,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=0cd04eed3cb5";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=a6e524009709";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -3191,7 +3191,10 @@ $("grate-properties").onclick=()=>{
 autoGrate.onchange=grateCount.oninput=()=>{
   const d=selectedPlacement.userData;
   d.adjustment??={};
-  if(autoGrate.checked)delete d.adjustment.openings;
+  if(autoGrate.checked){
+    delete d.adjustment.openings;
+    if(!Object.keys(d.adjustment).length)delete d.adjustment;
+  }
   else d.adjustment.openings=Number(grateCount.value);
   applyBlueprintSettings(selectedPlacement);
   syncGrateProperties();

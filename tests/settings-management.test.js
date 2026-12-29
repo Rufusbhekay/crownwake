@@ -146,3 +146,44 @@ test("publishing requires the private key, preserves layouts and supports rollba
   assert.notEqual(await generation(),firstGeneration);
   assert.equal((await get()).version,5);
 });
+
+test("publishing reconnects after a failed startup without applying or posting changes",async t=>{
+  const {wireSettings}=await import("../settings-management.js");
+  const elements=new Map(),events={};
+  function el(id){
+    if(!elements.has(id))elements.set(id,{classList:{toggle(){}},addEventListener(){}});
+    return elements.get(id);
+  }
+  const requests=[];
+  let ok=false;
+  const globals={document:{getElementById:el,addEventListener(){}},window:{addEventListener(k,fn){events[k]=fn}},
+    location:{protocol:"http:"},fetch:async(url,opts)=>{
+      requests.push(opts.method??"GET");
+      return ok?Response.json({version:5,level:{settings:{speed:7}},canRestore:true}):Response.json({}, {status:503});
+    }};
+  for(const [key,value] of Object.entries(globals)){
+    const old=globalThis[key];globalThis[key]=value;
+    t.after(()=>{if(old===undefined)delete globalThis[key];else globalThis[key]=old});
+  }
+  const release=await loadRelease(x=>x);
+  assert.equal(release.offline,true);
+  wireSettings({release,validate:x=>x,snapshot(){assert.fail("No publish on retry")}});
+  assert.equal(el("settings-publish").disabled,true);
+  assert.match(el("settings-connection").textContent,/503/);
+  await el("settings-retry").onclick();
+  assert.equal(el("settings-publish").disabled,true);
+  ok=true;
+  await events.online();
+  assert.equal(el("settings-publish").disabled,false);
+  assert.equal(el("settings-retry").hidden,true);
+  assert.equal(el("settings-version").textContent,"Version 5");
+  assert.deepEqual(requests,["GET","GET","GET"]);
+});
+test("legacy PHP empty adjustments load while malformed adjustments are rejected",async()=>{
+  const {validateLevel}=await import("../level-json.js");
+  const parse=adjustment=>validateLevel({format:"crownwake-level",version:1,settings:{speed:5},
+    models:[{key:"builtin:drop-grate",x:0,z:0,adjustment}],scene:{player:{x:0,z:0},enemies:[],sky:1,sun:1}},
+    new Set(["builtin:drop-grate"]),x=>x);
+  assert.equal(parse([]).models[0].adjustment,undefined);
+  assert.throws(()=>parse([1]),/rotation or scale/);
+});

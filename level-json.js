@@ -45,6 +45,8 @@ export function validateLevel(data,builtins,parseSettings){
       if(files.has(m.file)&&files.get(m.file)!==m.key)fail("Duplicate GLB filename: "+m.file);
       files.set(m.file,m.key);
     }
+    // PHP associative JSON decoding round-trips an empty object as [].
+    if(Array.isArray(m.adjustment)&&m.adjustment.length===0)delete m.adjustment;
     if(m.adjustment!==undefined){
       const a=readAdjustment(m.adjustment);
       if(!a||typeof m.adjustment!=="object"||Array.isArray(m.adjustment)||Object.keys(m.adjustment).some(k=>!Object.prototype.hasOwnProperty.call(a,k)))fail("Invalid rotation or scale.");

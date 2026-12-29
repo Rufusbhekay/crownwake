@@ -25,6 +25,8 @@ function readRelease(data,validate){
 }
 async function request(url,options={}){
   const res=await fetch(url,{cache:"no-store",redirect:"error",...options});
+  if(res.status===401)throw Error("Sign-in expired. Save locally, then sign in again.");
+  if(res.status>=500)throw Error("Settings server unavailable ("+res.status+"). Try again shortly.");
   if(!res.headers.get("content-type")?.includes("application/json"))throw Error("Publishing requires the live game server.");
   const data=await res.json();
   if(!res.ok)throw Error(data.error||"Could not reach the settings server.");
@@ -39,9 +41,13 @@ function remember(release){
 }
 export async function loadRelease(validate,signal){
   try{return remember(readRelease(await request(endpoint,{signal}),validate))}
-  catch{
-    try{return {...readRelease(JSON.parse(localStorage.getItem(cacheKey)),validate),offline:true}}
-    catch{return {version:0,level:null,offline:true}}
+  catch(error){
+    const reason=signal?.aborted?"The settings server took too long to respond.":
+      error instanceof TypeError?"Could not connect to the settings server.":
+      error instanceof SyntaxError?"The settings server sent an unreadable response.":error.message;
+    let cached;
+    try{cached=readRelease(JSON.parse(localStorage.getItem(cacheKey)),validate)}catch{}
+    return {...(cached??{version:0,level:null}),offline:true,reason};
   }
 }
 
@@ -81,13 +87,55 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
     grates.disabled=layout.checked;
   };
   const report=(message,error=false)=>{status.textContent=message;status.classList.toggle("problem",error)};
+  const retry=el("settings-retry"),connection=el("settings-connection");
+  let attempts=0,timer,checking=false;
   function summary(){
+    retry.hidden=!release.offline;
+    connection.classList.toggle("problem",!!release.offline);
+    connection.textContent=release.offline?release.reason:"";
+    el("settings-load").disabled=!!release.offline;
     el("settings-version").textContent=release.version?"Version "+release.version:"Original level";
-    el("settings-date").textContent=release.offline?"Offline · publishing unavailable":
+    el("settings-date").textContent=release.offline?"Publishing unavailable":
       release.updated?"Published "+new Date(release.updated).toLocaleString():"No changes published yet";
     restore.disabled=release.offline||!release.canRestore;
     el("settings-publish").disabled=!!release.offline;
   }
+  function scheduleRetry(){
+    clearTimeout(timer);
+    if(release.offline&&attempts<3&&!document.hidden)
+      timer=setTimeout(reconnect,[3000,10000,30000][attempts]);
+  }
+  async function reconnect(){
+    if(!release.offline||checking||document.hidden)return;
+    clearTimeout(timer);
+    checking=retry.disabled=true;
+    retry.textContent="Connecting…";
+    attempts++;
+    const controller=new AbortController();
+    const limit=setTimeout(()=>controller.abort(),15000);
+    try{
+      const fresh=await loadRelease(validate,controller.signal);
+      if(fresh.offline)release.reason=fresh.reason;
+      else{
+        // Only the publishing controls adopt the server state. Keep the editor draft intact.
+        const changed=fresh.version!==release.version;
+        release=fresh;
+        report(changed?"Connected to a different release. Review your draft before publishing.":"Reconnected. Your editor changes are intact.");
+        if(changed){layout.checked=false;grates.checked=false}
+        layout.onchange();
+      }
+    }finally{
+      clearTimeout(limit);
+      checking=retry.disabled=false;
+      retry.textContent="Retry connection";
+      summary();
+      scheduleRetry();
+    }
+  }
+  retry.onclick=reconnect;
+  panel.addEventListener("toggle",()=>{if(panel.open)reconnect()});
+  window.addEventListener("online",reconnect);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)reconnect()});
   const revoke=el("settings-revoke");
   async function checkAccess(){
     if(document.hidden)return;
@@ -105,6 +153,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
   }
   revoke.onclick=()=>review("revokeSessions");
   summary();
+  scheduleRetry();
   if(source){
     panel.open=true;
     report(source==="draft"?"Editing the draft saved on this device.":release.offline?"Offline. Showing the last available settings.":"Published settings loaded.");

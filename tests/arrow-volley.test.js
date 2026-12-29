@@ -56,3 +56,26 @@ test("separate CH and EN wave counts, delays and damage stop when no shooter rem
   alive=false;q.advance(1);alive=true;q.advance(1);
   assert.equal(hits.length,4);
 });
+
+test("speed 23 gives close fast starts more flight time without delaying release",()=>{
+  const fire=(tiles,opts={})=>planVolley([pos(tiles*1.8)],[aim],{
+    ...arrowDefaults,arrowSpeed:23,arrowCurve:2,arrowStrength:80,arrowSpread:0,...opts
+  },()=>.5)[0].shot;
+  const close=fire(3.01),linear=fire(3.01,{arrowCurve:0});
+  assert.ok(close.duration>.45&&close.duration<.48);
+  assert.ok(close.duration>linear.duration);
+  assert.equal(close.delay,linear.delay);
+  assert.equal(close.arrowStrength,80);
+  assert.equal(close.arrowCurve,2);
+  assert.deepEqual(close.to,aim);
+  let last=0;
+  for(let i=301;i<=800;i++){
+    const shot=fire(i/100);
+    assert.ok(shot.duration>=last&&(!last||shot.duration-last<.01));
+    last=shot.duration;
+  }
+  for(const [tiles,speed] of [[3.01,4],[7,23],[10,23],[8,50]]){
+    const shot=fire(tiles,{arrowSpeed:speed});
+    assert.equal(shot.duration,timeArrow({from:shot.from,to:aim,arc:shot.baseArc},speed).duration);
+  }
+});

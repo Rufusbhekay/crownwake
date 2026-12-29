@@ -25,9 +25,12 @@ export function planVolley(origins,targets,cfg,random,cell=1.8){
     const delay=repeat?shots[n-eligible.length].shot.delay+.08:random()*cfg.arrowStagger;
     const shot=timeArrow({from,to,arc,delay,arrowCurve:cfg.arrowCurve,
       arrowStrength:cfg.arrowStrength,damage:cfg.arrowDamage},cfg.arrowSpeed);
-    // Relax the usual 600 ms floor for nearby shots, respecting slow speed settings.
+    // Soften only the short-flight discount. Fast starts cover more ground
+    // in the first frames, so retain more of the normal 600 ms minimum.
+    const fastStart=shot.arrowCurve===2?(shot.arrowStrength??arrowDefaults.arrowStrength)/100:0;
+    const discount=.6-.25*fastStart;
     const short=Math.max(.22,Math.hypot(range,to.y-from.y,4*arc/Math.sqrt(3))/cfg.arrowSpeed);
-    shot.duration-=Math.max(0,shot.duration-short)*(1-blend);
+    shot.duration-=Math.max(0,shot.duration-short)*(1-blend)*discount;
     shots.push({index:i,shot});
   }
   return shots;

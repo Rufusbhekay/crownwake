@@ -5558,7 +5558,7 @@ function loop(now){
   while(acc>=STEP){if(simulating)updateBattle(STEP*tacticalCommandScale(selectedCompanyId!==null));acc-=STEP}
   const simulationMs=profile?performance.now()-simulationStart:0;
   const mapMode=mode==="map";
-  let focus,desired;
+  let focus,desired,cut=false;
   if(mapMode){
     focus=new THREE.Vector3(0,0,-1);desired=new THREE.Vector3(10,31,26);
   }else if(mode==="editor"){
@@ -5566,13 +5566,15 @@ function loop(now){
   }else if(mode==="paused"||preview){
     focus=gameplayCameraFocus;desired=camera.position.clone();
   }else{
-    const focusEase=1-Math.pow(.006,frame);
+    const previousTarget=spectating?.target;
     const tracked=spectating?spectatorFocus():playerCenter().clone();
+    cut=!!spectating&&spectating.target!==0&&spectating.target!==previousTarget;
+    const focusEase=cut?1:1-Math.pow(.006,frame);
     gameplayCameraFocus.lerp(edgeFocus(tracked,coop?multiplayerBounds:campaignBounds(),cameraZoom,camera.aspect,levelOffset[cameraOrientation()],camera.zoom),focusEase);
     focus=gameplayCameraFocus;
     desired=focus.clone().add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
   }
-  camera.position.lerp(desired,1-Math.pow(.001,frame));const look=focus.clone();look.y=mapMode?0:.4;camera.lookAt(look);
+  camera.position.lerp(desired,cut?1:1-Math.pow(.001,frame));const look=focus.clone();look.y=mapMode?0:.4;camera.lookAt(look);
   if(!mapMode){sun.position.set(focus.x-64,144,focus.z+56);sun.target.position.set(focus.x,0,focus.z);fitVisibleSoldierShadows()}
   if(preview)shake=0;
   if(shake>0&&mode!=="paused"){camera.position.x+=(rand()-.5)*shake;camera.position.y+=(rand()-.5)*shake;shake*=.83}

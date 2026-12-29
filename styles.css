@@ -843,3 +843,15 @@ body.defeat-fade :is(#game,#hud,#vignette){
     animation:none;filter:grayscale(1) brightness(.62);
   }
 }
+
+.saved-palette{display:grid;gap:12px;margin:12px 0 20px;min-width:0;color:#35524d}
+.saved-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px}
+.saved-palette :is(.save-colour,.delete-colour){min-height:40px;padding:8px 12px;font:600 12px system-ui;border:1px solid #c9d6c9;background:white;color:#35524d;border-radius:6px;cursor:pointer}
+.saved-palette button:disabled{opacity:.5;cursor:default}
+.saved-chips{display:flex;flex-wrap:wrap;gap:10px;padding:2px}
+.saved-chips button{width:30px;height:30px;min-width:0;min-height:0;padding:0;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #a4b4aa;cursor:pointer}
+.saved-chips button[aria-pressed=true]{box-shadow:0 0 0 2px black}
+.saved-palette.confirming .saved-chips button[aria-pressed=true]{box-shadow:0 0 0 3px #c33138}
+.saved-palette.confirming .delete-colour{background:#ac2730;color:white}
+.saved-palette small{font-size:12px;line-height:1.4}
+.saved-palette :is(small,.saved-chips):empty{display:none}

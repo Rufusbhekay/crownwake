@@ -1,3 +1,4 @@
+import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
@@ -3479,6 +3480,7 @@ for(const input of backdropInputs)input.onchange=()=>{
   if(editingHome&&homePreview&&["homeLimit","homePickups","homeBoxes","homeRadius"].includes(input.dataset.home))endHomePreview();
 };
 const paletteCache=new WeakMap();
+const savedColours=savedColourLibrary();
 function refreshEditor(){
   refreshBackdrop();
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
@@ -4164,6 +4166,7 @@ function paletteShades(button,group){
 }
 function syncColourSelection(group,value){
   if(!group)return;
+  savedColours.sync(group);
   let palette=paletteCache.get(group);
   if(!palette){
     const buttons=[...group.querySelectorAll(".body-color-slot")];
@@ -4194,6 +4197,16 @@ function rememberColour(group,button,value){
   syncColourSelection(group,value);
   paletteCache.get(group).picked={button,value};
 }
+function paletteKey(group){
+ const holder=group.closest("[data-body-effect]");
+ let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
+
+ if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
+ if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
+ if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
+ if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
+ return key;
+}
 let activeShadePopup=null;
 function closeShadePopup(){if(activeShadePopup){activeShadePopup.remove();activeShadePopup=null}}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&activeShadePopup){event.stopImmediatePropagation();closeShadePopup()}},true);
@@ -4201,13 +4214,8 @@ document.addEventListener("pointerdown",event=>{if(activeShadePopup&&!activeShad
 document.addEventListener("click",event=>{
  const button=event.target.closest(".body-color-slot");if(!button)return;
  event.preventDefault();event.stopImmediatePropagation();closeShadePopup();
- const group=button.closest(".body-color-slots"),holder=button.closest("[data-body-effect]");
- let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
-
- if(!key){const m=group.id.match(/^en-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="enHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
- if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
- if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
- if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
+ const group=button.closest(".body-color-slots");
+ const key=paletteKey(group);
  if(!key)return;
  if(/^enHorde[1-8](?:Secondary)?Color$/.test(key)){enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;renderEnHordeColourSlots()}
  if(/^chHorde[1-8](?:Secondary)?Color$/.test(key)){
@@ -4304,6 +4312,15 @@ for(const group of document.querySelectorAll("[data-body-effect]")){
     palette.append(button);
   }
   group.append(palette);
+}
+for(const group of document.querySelectorAll(".body-color-slots")){
+  const key=paletteKey(group);
+  if(!key||/^(ch|en)Horde[1-8](Secondary)?Color$/.test(key))continue;
+  savedColours.attach(group,()=>blueprints[key],value=>{
+    closeShadePopup();
+    blueprints[key]=value;
+    refreshEditor();
+  });
 }
 function addSettingsCopyPaste(groups,fields,label){
   let copied=null;

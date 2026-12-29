@@ -270,6 +270,32 @@ test("expansion adds repeatable fixed-size hatches and updates active fall zones
   };
   assert.equal(check(),wide.length);
   assert.deepEqual(layout(24,24),base);
+  // Even division counts put the origin on a rail. Old centres now lie on rails.
+  assert.equal(check(),0);
+  for(const [x,z] of base)units.push({position:{x,z},userData:{alive:true}});
   assert.equal(check(),2);
   assert.deepEqual(layout(48,48),wide);
+});
+
+test("drop openings span whole divisions with equal fixed and moving borders",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  for(const cells of [[24,24],[48,48],[37,28]]){
+    const pitch=updateGrate(settings,cells).gratePitch*8;
+    const grid=scene.getObjectByName("SquareGrid").geometry.attributes.position;
+    const width=(pos,axis)=>{
+      const values=Array.from({length:36},(_,i)=>pos[axis](i));
+      return Math.max(...values)-Math.min(...values);
+    };
+    const fixed=width(grid,"getX");
+    for(const leaf of scene.dropLeaves){
+      const rail=width(leaf.geometry.attributes.position,"getZ");
+      assert.ok(Math.abs(fixed-rail)<1e-6);
+      for(const [i,centre] of [leaf.position.x,leaf.userData.centerZ].entries()){
+        const line=centre/pitch+Math.floor(cells[i]/8)/2-.5;
+        assert.ok(Math.abs(line-Math.round(line))<1e-6);
+        assert.ok(Math.abs(2*leaf.userData[i?"halfZ":"halfX"]+fixed-pitch)<1e-6);
+      }
+    }
+  }
 });

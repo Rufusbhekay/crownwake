@@ -159,28 +159,30 @@ export function straightGrate(settings,drop=false){
     flush(frame);
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
     const inner=x-border,innerZ=z-border;
-    // The original 24-cell grate has two eight-cell hatches. Only shrink
-    // them when the entire grate is too small for the original pair.
-    const baseHalfX=(3.5*ratio-border-4*step)/2;
-    const halfX=Math.min(baseHalfX,inner/3),halfZ=Math.min(4*step,innerZ*.68);
-    const offset=Math.min(inner-halfX,4*step+baseHalfX);
-    const centres=drop?[[-offset,0],[offset,0]]:[];
+    // One shared division lattice drives the fixed rails, doors and fall bounds.
+    // Keep incomplete strips at the perimeter solid.
+    const span=Math.min(8,nx/3,nz)*step;
+    const cols=Math.floor(nx*step/span+1e-6),rows=Math.floor(nz*step/span+1e-6);
+    const rimWidth=Math.min(.088*ratio,span*.09);
+    const halfX=(span-rimWidth)/2,halfZ=halfX;
+    const centres=[];
     if(drop){
-      // Hash each slot independently so extending either axis never rerolls
-      // existing hatches. Keep a continuous safe lane through the middle.
-      for(let col=0;offset+col*11*step+halfX<=inner+1e-6;col++){
-        for(let row=0;row*11*step+halfZ<=innerZ+1e-6;row++){
-          if(!col&&!row)continue;
-          for(const side of [-1,1])for(const sign of row?[-1,1]:[1]){
-            let h=Math.imul(side*(col+1),73856093)^Math.imul(sign*row,19349663);
-            h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;
-            if((col+row>1)&&h%5===0)continue;
-            const cx=side*(offset+(col*11-(col?((h>>>8)%3):0))*step);
-            const cz=sign*(row*11-(row?(h>>>16)%3:0))*step;
-            centres.push([cx,cz]);
-          }
-        }
+      const cx=(cols-1)/2,cz=(rows-1)/2;
+      const add=(i,j)=>centres.push([(i-cx)*span,(j-cz)*span]);
+      const left=Math.floor(cx)-1,right=Math.ceil(cx)+1,middle=Math.floor(cz);
+      add(left,middle);
+      add(right,middle);
+      // Sample division indices only. Leave the central walkway intact.
+      const candidates=[];
+      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+        if(Math.abs(i-cx)<1||j===middle&&(i===left||i===right))continue;
+        let hash=Math.imul(i+1,73856093)^Math.imul(j+1,19349663);
+        hash=Math.imul(hash^(hash>>>16),0x45d9f3b)>>>0;
+        candidates.push({i,j,hash});
       }
+      candidates.sort((a,b)=>a.hash-b.hash);
+      const extra=Math.max(0,Math.round(cols*rows*.25)-2);
+      for(const {i,j} of candidates.slice(0,extra))add(i,j);
       while(leaves.length>centres.length){
         const old=leaves.pop();
         scene.remove(old);
@@ -194,9 +196,8 @@ export function straightGrate(settings,drop=false){
         scene.add(leaf);
       }
     }
-    const rimWidth=Math.min(.155*ratio,.24*halfX,.24*halfZ);
-    const seam=rimWidth*.19,rail=rimWidth*.52;
-    const doorX=halfX-rimWidth-seam,doorZ=halfZ-rimWidth-seam;
+    const seam=rimWidth*.25,rail=rimWidth;
+    const doorX=halfX-seam,doorZ=halfZ-seam;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
     if(drop){
@@ -209,7 +210,19 @@ export function straightGrate(settings,drop=false){
       }
       flush(well);
     }
-    rim(x,z,border,.12*grateDepth);
+    if(!drop)rim(x,z,border,.12*grateDepth);
+    else{
+      const bottom=-Math.max(.22,panelDepth+.04);
+      for(const vertical of [true,false]){
+        const count=vertical?cols:rows,limit=vertical?x:z;
+        const lines=Array.from({length:count+1},(_,i)=>(i-count/2)*span);
+        if(limit-count*span/2>rimWidth*1.5)lines.push(-limit+rimWidth/2,limit-rimWidth/2);
+        for(const at of lines){
+          if(vertical)box(at,0,rimWidth,2*z,0,bottom);
+          else box(0,at,2*x,rimWidth,-.0005,bottom);
+        }
+      }
+    }
     function surround(cx,cz,w,d,t,top,bottom){
       for(const side of [-1,1]){
         box(cx,cz+side*(d-t/2),2*w,t,top,bottom);
@@ -218,12 +231,11 @@ export function straightGrate(settings,drop=false){
     }
     leaves.forEach((leaf,i)=>{
       const [cx,cz]=centres[i];
-      // The fixed jamb stays solid. The thinner rail swings inside its reveal.
-      surround(cx,cz,halfX,halfZ,rimWidth,0,-Math.max(.22,panelDepth+.04));
+
       leaf.position.set(cx,-panelDepth,cz+doorZ);
       leaf.userData.centerZ=cz;
-      leaf.userData.halfX=halfX-rimWidth;
-      leaf.userData.halfZ=halfZ-rimWidth;
+      leaf.userData.halfX=halfX;
+      leaf.userData.halfZ=halfZ;
       const start=vertices.length;
       surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
       panels[i].push(...vertices.splice(start));
@@ -269,8 +281,13 @@ export function straightGrate(settings,drop=false){
         ?{count:Math.max(2,Math.ceil(units/cell)),spacing:pitch*cell}
         :ribLayout(units,cell);
       for(let i=1;i<count;i++){
-        const off=(drop?(count===2?0:i*spacing-units*pitch/2):(i-count/2)*spacing)*ratio,brace=i%8===0;
-        if(drop&&Math.abs(off)+.07*ratio>=(vertical?x:z)-border)continue;
+        const off=(drop?(count===2?0:i*spacing-units*pitch/2):(i-count/2)*spacing)*ratio,brace=!drop&&i%8===0;
+        if(drop){
+          const count=vertical?cols:rows;
+          const line=Math.round(off/span+count/2);
+          if(line>=0&&line<=count&&Math.abs(off-(line-count/2)*span)<rimWidth/2+.02*ratio)continue;
+          if(Math.abs(off)+.02*ratio>=(vertical?x:z)-rimWidth)continue;
+        }
         const w=ratio*(brace?(vertical?.072:.136):.04);
         const top=grateDepth*(vertical?-.024:brace?-.008:-.020);
         const bottom=-grateDepth*(brace?.195:vertical?.105:.115);

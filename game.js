@@ -118,6 +118,8 @@ const COLORS = { player: 0x35c9c2, playerDark: 0x4383bd, coral: 0xef6d78, amber:
 const GROUND_Y=.015;
 const battle = new THREE.Group(), overview = new THREE.Group();
 scene.add(battle, overview); overview.visible = false;
+import {createDust} from "./movement-dust.js?v=400b9d0ff0d7";
+const dust=createDust(battle);
 const lungeTrails=createLungeTrails(battle);
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 const spawnProjection=new THREE.Matrix4(),spawnFrustum=new THREE.Frustum(),spawnSphere=new THREE.Sphere(new THREE.Vector3(),1.5);
@@ -156,9 +158,9 @@ function trailOptions(side){
 }
 // Shared by old level imports, local saves and the global level editor.
 const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
-const lightBounds={stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const lightBounds={dustOpacity:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
-const floorDefaults={...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={dustEnabled:true,dustOpacity:15,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -307,7 +309,7 @@ function loadEditorSettings(saved){
     }
     if(!Number.isInteger(stored.enStartingArrows)||!Number.isInteger(stored.startingArrows)||!Number.isInteger(stored.arrowsPerPickup)||!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
-    const blueprintFlags={...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
+    const blueprintFlags={dustEnabled:stored.dustEnabled!==false,...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
       const key=side+"Trail"+field;
       blueprintFlags[key]=stored[key]!==false;
@@ -3939,6 +3941,7 @@ for(const input of backdropInputs)input.onchange=()=>{
 const paletteCache=new WeakMap();
 const savedColours=savedColourLibrary();
 function refreshEditor(){
+  $("editor-dust-enabled").checked=blueprints.dustEnabled;
   applyLighting();
   refreshBackdrop();
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
@@ -4887,7 +4890,9 @@ function wireFloorPresets(){
 }
 wireFloorPresets();
 
+$("editor-dust-enabled").onchange=event=>{blueprints.dustEnabled=event.target.checked};
 const blueprintFields=[
+  ["dust-opacity","dustOpacity","%"],["dust-size","dustSize",""],["dust-life","dustLife"," s"],["dust-rate","dustRate","/s"],["dust-delay","dustDelay"," s"],["dust-angle","dustAngle","°"],["dust-limit","dustLimit",""],
   ["stone-master","stoneMaster","%"],["stone-wear","stoneWear","%"],["stone-moss","stoneMoss","%"],
   ["grid-scale","gridScale","×"],
   ["grid-depth","gridDepth","%"],
@@ -5343,6 +5348,7 @@ function endHomePreview(){
   for(const model of [...placedModels])removePickup(model);
   clearEnemyHordes();
   updateParticles(Infinity);
+  dust.update([],0,blueprints,false);
   lungeTrails.dispose();
   ({followers,enemyUnits,enemyHordes,activeEncounter,
     pendingHordes,waveNumber,hordeRetryAt,rngState}=homePreview);
@@ -6133,7 +6139,10 @@ function loop(now){
   camera.updateMatrixWorld();
   const chTrail=trailOptions("ch"),enTrail=trailOptions("en");
   const trailSample=updateTrailPreview(frame);
-  lungeTrails.update([...followers,...enemyUnits,...(trailSample?[trailSample]:[])],camera,frame,{enabled:simulating||(mode==="editor"&&trailSample&&!editorDrag),reducedMotion,
+  const trailUnits=[...followers,...enemyUnits];
+  dust.update(trailUnits,frame,blueprints,simulating&&!reducedMotion);
+  if(trailSample)trailUnits.push(trailSample);
+  lungeTrails.update(trailUnits,camera,frame,{enabled:simulating||(mode==="editor"&&trailSample&&!editorDrag),reducedMotion,
     settingsFor:actor=>usesPlayerVisuals(actor)?chTrail:enTrail,
     gradientStart:actor=>bodyGradientUniforms[usesPlayerVisuals(actor)?"ch":"en"].value,isLunging:actor=>actor===trailSample||actor.userData.netLunge||actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive),
     isBoosted:actor=>actor===trailSample||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});

@@ -1020,7 +1020,7 @@ await Promise.all([arrowReady,...Object.entries(MODEL_SPECS).map(async ([key, sp
 // Retain the source atlas and rebuild a single shared texture only on palette changes.
 function loadWrap(url,id){
   const canvas=document.createElement("canvas");
-  canvas.width=453;canvas.height=600;
+  canvas.width=604;canvas.height=600;
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.anisotropy=4;
@@ -1035,7 +1035,7 @@ function loadWrap(url,id){
     if(a===top&&b===bottom&&c===brand)return;
     top=a;bottom=b;brand=c;
     const original=a===floorDefaults[prefix+"Primary"]&&b===floorDefaults[prefix+"Secondary"];
-    const result=ctx.createImageData(453,600);
+    const result=ctx.createImageData(canvas.width,600);
     paintWrap(source.data,result.data,a,b,c,original,c===floorDefaults[prefix+"Brand"],id===3);
     ctx.putImageData(result,0,0);
     texture.needsUpdate=true;
@@ -1043,7 +1043,9 @@ function loadWrap(url,id){
   const image=new Image();
   image.onload=()=>{
     ctx.drawImage(image,0,0);
-    source=ctx.getImageData(0,0,453,600);
+    // Legacy wraps repeat their front on the rear. Four-column skins supply a separate rear.
+    if(image.naturalWidth===453)ctx.drawImage(image,0,0,151,600,453,0,151,600);
+    source=ctx.getImageData(0,0,canvas.width,600);
     texture.refreshPalette();
     if(blueprints.chWrap===id)refreshWrap();
   };
@@ -1051,11 +1053,12 @@ function loadWrap(url,id){
   return texture;
 }
 function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false){
+  const width=src.length/(600*4);
   if(original&&originalBrand){out.set(src);return}
   for(let y=0;y<600;y++){
     const t=Math.max(0,Math.min(1,(y-3)/593));
-    for(let x=0;x<453;x++){
-      const i=(y*453+x)*4;
+    for(let x=0;x<width;x++){
+      const i=(y*width+x)*4;
       // The source artwork is white on saturated blue or pink. Read its
       // coverage before tinting so even a white body can have dark markings.
       const mask=Math.max(0,Math.min(1,(Math.min(src[i],src[i+1],src[i+2])-145)/100));
@@ -1063,7 +1066,7 @@ function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false){
         const shift=16-8*k;
         const a=(top>>shift)&255,b=(bottom>>shift)&255;
         const blend=panel ? (src[i]>src[i+1]+60 ? .72+.28*t : .13*t) : t;
-        const base=original?src[i+k]:a+(b-a)*(x>=302?0:blend);
+        const base=original?src[i+k]:a+(b-a)*(x>=302&&x<453?0:blend);
         out[i+k]=base+(((brand>>shift)&255)-base)*mask;
       }
       out[i+3]=src[i+3];
@@ -1073,7 +1076,7 @@ function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false){
 const skin58=loadWrap("./Models/Horde58-White.png",0);
 const cobaltWrap=loadWrap("./Models/Horde-Cobalt.svg?v=5",1);
 const switchbackWrap=loadWrap("./Models/Horde-Switchback.svg",2);
-const redlineWrap=loadWrap("./Models/Horde-Redline.svg",3);
+const redlineWrap=loadWrap("./Models/Horde-Redline.svg?v=2",3);
 const wrappedBodies=new WeakMap();
 function wrapMainHorde(actor,texture){
   const body=actor.children.find(child=>child.userData.characterVisual);
@@ -1091,8 +1094,8 @@ function wrapMainHorde(actor,texture){
         const cap=Math.abs(normal.getY(i))>.5;
         const side=Math.abs(normal.getX(i))>.5;
         const u=cap?p.x:side?(normal.getX(i)>0?1-p.z:p.z):(normal.getZ(i)>0?p.x:1-p.x);
-        const col=cap?2:side?1:0;
-        uv.setXY(i,(col*151+3+145*u)/453,cap?1-(3+145*p.z)/600:.005+.99*p.y);
+        const col=cap?2:side?1:normal.getZ(i)>0?0:3;
+        uv.setXY(i,(col*151+3+145*u)/604,cap?1-(3+145*p.z)/600:.005+.99*p.y);
       }
       wrappedBodies.set(source,geometry);
     }

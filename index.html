@@ -210,6 +210,11 @@
   <label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
   <div class="editor-control">Grid colour <output></output></div>
   <div class="body-color-slots" role="group" aria-label="Grid colour" data-floor-key="gridColor"></div>
+<details class="editor-subgroup"><summary>Stone details</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-stone-master"><span>Master coverage</span><output id="editor-stone-master-value"></output></label><input id="editor-stone-master" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-stone-wear"><span>Stone deformation</span><output id="editor-stone-wear-value"></output></label><input id="editor-stone-wear" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-stone-moss"><span>Green patches</span><output id="editor-stone-moss-value"></output></label><input id="editor-stone-moss" type="range" min="0" max="100" step="1">
+<p class="editor-help">Wear and green patches can overlap. Grate borders stay clear of greenery. Use Random seed in Grid depth to change the pattern.</p></div></details>
 <details class="editor-subgroup"><summary>Grid depth</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-grid-scale"><span>Grid scale</span><output id="editor-grid-scale-value"></output></label><input id="editor-grid-scale" type="range" min="0.5" max="3" step="0.05">
 <label class="editor-control" for="editor-grid-depth"><span>Depth intensity</span><output id="editor-grid-depth-value"></output></label><input id="editor-grid-depth" type="range" min="0" max="100" step="1">
@@ -581,7 +586,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=b0fc06e219bb").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=31e72ab67e0d").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

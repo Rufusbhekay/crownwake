@@ -156,8 +156,8 @@ function trailOptions(side){
 }
 // Shared by old level imports, local saves and the global level editor.
 const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
-const lightBounds={gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const gridDefaults={gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
+const lightBounds={stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
 const floorDefaults={...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
@@ -676,18 +676,17 @@ function stoneSamples(){
 // One byte per grid cell. Rebuild only when the cutouts or grid settings change.
 const stoneSize=1024;
 const stoneMask=new THREE.DataTexture(new Uint8Array(stoneSize**2),stoneSize,stoneSize,THREE.RedFormat);
-let stoneKey,lastHoles,lastScale,lastSeed;
+let stoneKey,lastHoles,lastScale;
 function markGrateStones(holes){
-  const {gridScale,gridSeed}=blueprints;
-  if(holes===lastHoles&&gridScale===lastScale&&gridSeed===lastSeed)return;
-  lastHoles=holes;lastScale=gridScale;lastSeed=gridSeed;
-  const key=[gridScale,gridSeed,...holes.map(h=>h.key)].join("|");
+  const {gridScale}=blueprints;
+  if(holes===lastHoles&&gridScale===lastScale)return;
+  lastHoles=holes;lastScale=gridScale;
+  const key=[gridScale,...holes.map(h=>h.key)].join("|");
   if(key===stoneKey)return;
   stoneKey=key;
   const cell=TILE_SIZE*gridScale/ENVIRONMENT.gridCells;
   const pixels=stoneMask.image.data;
   pixels.fill(0);
-  const nearby=new Map();
   for(const {rings} of holes){
     const points=rings[0].points;
     points.forEach((a,i)=>{
@@ -695,36 +694,19 @@ function markGrateStones(holes){
       const ax=a.x/cell,az=a.z/cell,bx=b.x/cell,bz=b.z/cell;
       const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
       if(!len2)return;
-      for(let z=Math.floor(Math.min(az,bz)-8);z<=Math.max(az,bz)+8;z++){
-        for(let x=Math.floor(Math.min(ax,bx)-8);x<=Math.max(ax,bx)+8;x++){
+      for(let z=Math.floor(Math.min(az,bz)-3);z<=Math.max(az,bz)+3;z++){
+        for(let x=Math.floor(Math.min(ax,bx)-3);x<=Math.max(ax,bx)+3;x++){
           if(Math.max(Math.abs(x),Math.abs(z))>=stoneSize/2)continue;
           const u=x+.5-ax,v=z+.5-az;
           const t=Math.max(0,Math.min(1,(u*dx+v*dz)/len2));
           const distance=Math.hypot(u-dx*t,v-dz*t);
-          if(distance>8)continue;
+          if(distance>3)continue;
           const index=(z+stoneSize/2)*stoneSize+x+stoneSize/2;
-          // Use the nearest edge, including where multiple grate borders meet.
-          if(distance>=(nearby.get(index)??Infinity))continue;
-          nearby.set(index,distance);
-          if(distance>2.7)continue;
-          let hash=Math.imul(x,73856093)^Math.imul(z,19349663)^gridSeed;
-          hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
-          const chance=distance<1.15?1:distance<2?.58:.19;
-          if((hash>>>0)/4294967296<chance)
-            pixels[index]=1+(hash&7);
+          const weight=distance<1.15?255:distance<2?148:48;
+          pixels[index]=Math.max(pixels[index],weight);
         }
       }
     });
-  }
-  for(const [index,distance] of nearby){
-    if(distance<3)continue;
-    let h=Math.imul(index^gridSeed,0x45d9f3b);
-    h=Math.imul(h^(h>>>16),0x45d9f3b);
-    if((h>>>0)/4294967296>.19*(8-distance)/5)continue;
-    const kind=(h>>>10)&255;
-    if(kind<94)continue; // Keep the existing scoring and leaf locations.
-    const row=kind<176?1:2+((h>>>8)&1);
-    pixels[index]=1+row*8+(h&7);
   }
   stoneMask.needsUpdate=true;
 }
@@ -735,40 +717,54 @@ const gridGroundMaterial=makeGridGroundMaterial();
 gridGroundMaterial.onBeforeCompile=shader=>{
   shader.uniforms.stoneMask={value:stoneMask};
   shader.uniforms.stoneMap={value:stoneMap};
-  shader.uniforms.stoneOrigin={value:new THREE.Vector2(STARTING_POSITION.x,STARTING_POSITION.z)};
+  const controls=new THREE.Vector4();
+  shader.uniforms.stoneControls={get value(){
+    return controls.set(blueprints.stoneMaster/100,blueprints.stoneWear/100,blueprints.stoneMoss/100,blueprints.gridSeed);
+  }};
   shader.uniforms.stoneCells={get value(){return blueprints.showGridLines?ENVIRONMENT.gridCells:0}};
   shader.fragmentShader=`uniform sampler2D stoneMap, stoneMask;
-    uniform vec2 stoneOrigin;
+    uniform vec4 stoneControls;
     uniform float stoneCells, gridPeriod;
-  `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
-    vec2 cell=vMapUv*vec2(1.,-1.)*stoneCells;
-    vec2 localCell=cell-floor(stoneOrigin*stoneCells/gridPeriod)-vec2(3.,2.);
-    vec2 stoneUv=localCell*vec2(.5,1.);
-    vec2 maskUv=(floor(cell)+.5)/float(${stoneSize})+.5;
-    float variant=floor(texture2D(stoneMask,maskUv).r*255.+.5);
-    float row=0.;
-    vec2 uv=fract(cell);
-    vec2 gx=dFdx(cell),gy=dFdy(cell);
-    if(variant>0. && stoneCells>0.){
-      row=floor((variant-1.)/8.);
-      float turn=mod(floor((variant-1.)*.5),4.);
+    // Stable world-cell rolls for eligibility, wear, moss and orientation.
+    vec4 stoneRolls(ivec2 tile){
+      uint key=uint(tile.x)*73856093u ^ uint(tile.y)*19349663u ^ uint(stoneControls.w);
+      uvec4 h=key+uvec4(0u,3581u,5987u,9973u);
+      h=(h^(h>>16u))*0x45d9f3bu;
+      h=(h^(h>>16u))*0x45d9f3bu;
+      return vec4((h^(h>>16u))&65535u)/65536.;
+    }
+    vec3 sampleStone(vec2 uv,vec2 gx,vec2 gy,float variant){
+      float turn=mod(floor(variant*.5),4.);
       if(turn>=2.)uv=1.-uv;
       if(mod(turn,2.)>0.){
         uv=vec2(1.-uv.y,uv.x);
         gx=vec2(-gx.y,gx.x);
         gy=vec2(-gy.y,gy.x);
       }
-      stoneUv=vec2((uv.x+mod(variant-1.,2.))*.5,uv.y);
+      vec2 atlas=vec2(.5,.25);
+      uv+=vec2(mod(variant,2.),floor(variant/8.));
+      return textureGrad(stoneMap,uv*atlas,gx*atlas,gy*atlas).rgb;
     }
-    if(all(greaterThanEqual(stoneUv,vec2(0.))) && all(lessThan(stoneUv,vec2(1.)))){
-      stoneUv.y=(row+stoneUv.y)*.25;
-      vec3 paint=textureGrad(stoneMap,stoneUv,gx*vec2(.5,.25),gy*vec2(.5,.25)).rgb;
-      if(row>=2.){
+  `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+    vec2 cell=vMapUv*vec2(1.,-1.)*stoneCells;
+    vec2 uv=fract(cell),gx=dFdx(cell),gy=dFdy(cell);
+    if(stoneCells>0. && stoneControls.x>0.){
+      vec2 maskUv=(floor(cell)+.5)/float(${stoneSize})+.5;
+      float border=texture2D(stoneMask,maskUv).r;
+      vec4 roll=stoneRolls(ivec2(floor(cell)));
+      bool eligible=roll.x<stoneControls.x;
+      bool worn=eligible && roll.y<stoneControls.y;
+      // Retain a denser chipped border, tapering to zero with either slider.
+      if(border>0.) worn=worn || roll.y<border*min(1.,stoneControls.x/.3)*min(1.,stoneControls.y/.55);
+      if(worn){
+        float variant=floor(roll.w*8.)+(border==0. && mod(floor(roll.w*1024.),8.)==0.?8.:0.);
+        diffuseColor.rgb*=sampleStone(uv,gx,gy,variant).r*(255./128.);
+      }
+      if(border==0. && eligible && roll.z<stoneControls.z){
+        vec3 paint=sampleStone(uv,gx,gy,16.+mod(floor(roll.w*128.),16.));
         float coverage=clamp((paint.r*255.-128.)/127.,0.,1.);
-        vec3 moss=mix(vec3(.13,.215,.075),vec3(.265,.375,.135),smoothstep(.53,.98,paint.g));
+        vec3 moss=mix(vec3(.13,.215,.075),vec3(.265,.375,.135),smoothstep(.53,1.,paint.g));
         diffuseColor.rgb=mix(diffuseColor.rgb,moss,coverage*.84);
-      }else{
-        diffuseColor.rgb*=paint.r*(255./128.);
       }
     }
   `);
@@ -4799,6 +4795,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["stone-master","stoneMaster","%"],["stone-wear","stoneWear","%"],["stone-moss","stoneMoss","%"],
   ["grid-scale","gridScale","×"],
   ["grid-depth","gridDepth","%"],
   ["grid-variation","gridVariation","%"],

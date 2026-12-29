@@ -28,6 +28,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.showGridLines,true);
  assert.equal(old.gridScale,1);
  assert.equal(old.gridDepth,12);
+ for(const [key,value] of Object.entries({stoneMaster:30,stoneWear:55,stoneMoss:18})){
+   assert.equal(old[key],value);
+   for(const amount of [0,47,100])assert.equal(run('loadEditorSettings({'+key+':'+amount+'})')[key],amount);
+   assert.equal(run('loadEditorSettings({'+key+':101})'),null);
+ }
  assert.equal(run('loadEditorSettings({gridScale:3.1})'),null);
  const relief=run('loadEditorSettings({gridScale:1.75,gridDepth:0,gridSeed:1000})');
  assert.equal(relief.gridScale,1.75);

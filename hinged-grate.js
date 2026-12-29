@@ -30,35 +30,52 @@ export function hingedGrate(model,scene,downward=false){
   }
   // Transform feet into the grate plane so rotation and non-uniform scale
   // never turn the bridge or the solid frame into a hazard.
-  function checkFalls(allies,enemies,fall){
+  // The margin is in world units even on rotated, stretched or scaled placements.
+  function margin(distance,m){
+    return {x:distance/Math.hypot(m[0],m[2]),z:distance/Math.hypot(m[8],m[10])};
+  }
+  function previewBounds(distance,draw){
+    scene.updateWorldMatrix(true,false);
+    const pad=margin(distance,scene.matrixWorld.elements);
+    for(const leaf of leaves){
+      const {halfX=1,halfZ=.92,centerZ=0}=leaf.userData;
+      draw(scene,leaf.position.x,centerZ,halfX,halfZ,pad);
+    }
+  }
+  function checkFalls(dt,allies,enemies,fall,speed,distance){
     scene.updateWorldMatrix(true,false);
     const m=scene.matrixWorld.elements;
     const det=m[0]*m[10]-m[8]*m[2];
     if(Math.abs(det)<1e-9)return;
+    const pad=margin(distance,m);
     for(const units of [allies,enemies])for(const unit of units){
       if(!unit.userData.alive)continue;
       const dx=unit.position.x-m[12],dz=unit.position.z-m[14];
       const z=(dz*m[0]-dx*m[2])/det;
       const x=(dx*m[10]-dz*m[8])/det;
       for(const leaf of leaves){
-        if(Math.abs(x-leaf.position.x)<(leaf.userData.halfX??1)&&
-           Math.abs(z-(leaf.userData.centerZ??0))<(leaf.userData.halfZ??.92)){
-          // Each contact holds this panel open, including a second horde.
-          leaf.userData.trapTime=Math.max(leaf.userData.trapTime||0,1.95);
+        const state=leaf.userData;
+        const edgeX=Math.abs(x-leaf.position.x)-(state.halfX??1);
+        const edgeZ=Math.abs(z-(state.centerZ??0))-(state.halfZ??.92);
+        if(edgeX>=pad.x||edgeZ>=pad.z)continue;
+        state.trapTime=1.95;
+        // A nearby soldier opens the door, but only unsupported feet can fall.
+        const open=(state.openFraction||0)+dt*speed/.16;
+        if(edgeX<0&&edgeZ<0&&(distance===0||open>=.5)){
           fall(unit);
           break;
         }
       }
     }
   }
-  function step(dt,allies,enemies,enabled,fall,speed=1){
+  function step(dt,allies,enemies,enabled,fall,speed=1,distance=0){
     let next=enabled?(time+dt)%8:0;
     if(downward){
       for(const leaf of leaves){
         const state=leaf.userData;
         state.trapTime=enabled?Math.max(0,(state.trapTime||0)-dt):0;
       }
-      if(enabled&&fall&&dt>0)checkFalls(allies,enemies,fall);
+      if(enabled&&fall&&dt>0)checkFalls(dt,allies,enemies,fall,speed,distance);
       for(const leaf of leaves){
         const state=leaf.userData;
         const goal=Math.min(1,state.trapTime/.45);
@@ -80,5 +97,5 @@ export function hingedGrate(model,scene,downward=false){
     data.barriers=open?barriers:null;
     return true;
   }
-  return {step,align,pose,frame:scene.getObjectByName("SquareFrame")};
+  return {step,align,pose,previewBounds,frame:scene.getObjectByName("SquareFrame")};
 }

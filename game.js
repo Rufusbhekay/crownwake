@@ -1,4 +1,4 @@
-import {hingedGrate} from "./hinged-grate.js?v=372db14977a6";
+import {hingedGrate} from "./hinged-grate.js?v=5a139ef6de83";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
@@ -29,7 +29,7 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=7ff2166592f4";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=d588370660da";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=54b3a266611b";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=f5e92a60433d";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=85e857000bc3";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
@@ -1706,7 +1706,7 @@ function destroyLootBox(target,opener){
 const boxEffectColor=new THREE.Color(),boxDamageColor=new THREE.Color(0xff302b);
 function updateBlueprintAnimations(dt,simulate=false){
   for(const model of placedModels){
-    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop,simulate?fallThroughGrate:null,blueprints.grateOpeningSpeed))obstacleRevision++;
+    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop,simulate?fallThroughGrate:null,blueprints.grateOpeningSpeed,blueprints.grateTriggerDistance))obstacleRevision++;
     animateBlueprint(model.userData,blueprints,dt);
     updateLiquidAura(model);
     const data=model.userData;
@@ -4495,7 +4495,7 @@ const blueprintFields=[
   ["arrow-target-grid-width","arrowTargetGridWidth","×"],["arrow-target-ring-width","arrowTargetRingWidth","×"],
   ["arrow-hud-size","arrowHudSize","×"],["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["en-arrow-range","enArrowRangeBonus","%"],["en-starting-arrows","enStartingArrows",""],["en-arrow-damage","enArrowDamage"," HP"],["arrow-waves","arrowWaves",""],["en-arrow-waves","enArrowWaves",""],["arrow-wave-delay","arrowWaveDelay"," s"],["en-arrow-wave-delay","enArrowWaveDelay"," s"],["arrow-stagger","arrowStagger"," s"],
   ["grate-frame-width","grateFrameWidth",""],["grate-gap","grateGap",""],["grate-frame-depth","grateFrameDepth",""],
-  ["grate-opening-speed","grateOpeningSpeed","×"],["grate-size","grateSize","×"],["grate-box-size","grateBoxSize"," units"],["grate-box-edge-thickness","grateBoxEdgeThickness","×"],["grate-cell-size","grateCellSize","×"],["grate-depth","grateDepth","×"],
+  ["grate-trigger-distance","grateTriggerDistance"," units"],["grate-opening-speed","grateOpeningSpeed","×"],["grate-size","grateSize","×"],["grate-box-size","grateBoxSize"," units"],["grate-box-edge-thickness","grateBoxEdgeThickness","×"],["grate-cell-size","grateCellSize","×"],["grate-depth","grateDepth","×"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],
@@ -5369,13 +5369,63 @@ function syncNoFireRing(anchor,units,enemy){
   }
   ring.position.set(center.x,GROUND_Y+.031,center.z);
 }
+const triggerControl=$("editor-grate-trigger-distance");
+function showTriggerBounds(model,visible){
+  const d=model.userData;
+  if(d.triggerOverlay)d.triggerOverlay.visible=visible;
+  if(!visible)return;
+  const distance=blueprints.grateTriggerDistance;
+  const key=[distance,d.transformSignature,d.openingLayout].join(":");
+  if(d.triggerOverlay?.userData.key===key)return;
+  const positions=[],colors=[];
+  const point=new THREE.Vector3();
+  model.updateWorldMatrix(true,false);
+  const inverse=model.matrixWorld.clone().invert();
+  d.hinge.previewBounds(distance,(content,x,z,hx,hz,pad)=>{
+    function outline(w,h,tint){
+      const color=new THREE.Color(tint);
+      const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+      const m=content.matrixWorld.elements;
+      const tx=Math.min(.04/Math.hypot(m[0],m[2]),w*.2);
+      const tz=Math.min(.04/Math.hypot(m[8],m[10]),h*.2);
+      for(const [u,v] of corners)for(const sign of [-1,1]){
+        point.set(x+u*(w+sign*tx),0,z+v*(h+sign*tz)).applyMatrix4(content.matrixWorld).applyMatrix4(inverse);
+        positions.push(point.x,.06,point.z);
+        colors.push(color.r,color.g,color.b);
+      }
+    }
+    if(distance>0)outline(hx+pad.x,hz+pad.z,0xffbd32);
+    outline(hx,hz,0xff423a);
+  });
+  const geometry=new THREE.BufferGeometry(),indices=[];
+  for(let i=0;i<positions.length/3;i+=8)for(let j=0;j<8;j+=2){
+    const a=i+j,b=i+(j+2)%8;
+    indices.push(a,b,a+1,a+1,b,b+1);
+  }
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  if(!d.triggerOverlay){
+    const overlay=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,
+      vertexColors:true,transparent:true,depthTest:false,depthWrite:false,toneMapped:false
+    }));
+    overlay.renderOrder=65;overlay.raycast=()=>{};
+    model.add(overlay);d.triggerOverlay=overlay;
+  }else{
+    d.triggerOverlay.geometry.dispose();
+    d.triggerOverlay.geometry=geometry;
+  }
+  d.triggerOverlay.userData.key=key;
+}
 function updateDebugVisuals(){
+  const previewTriggers=mode==="editor"&&!triggerControl.closest("details:not([open]),[hidden],.hidden");
   for(const anchor of companyAnchors.values())anchor.noFireRing.visible=false;
   for(const horde of enemyHordes)syncNoFireRing(horde,horde.soldiers,true);
   const visible=mode==="editor"||debugActive;
   gridGroundMaterial.emissive.setHex(visible&&showNavigation?0x215c3a:0x000000);
   gridGroundMaterial.emissiveIntensity=.3;
   for(const model of placedModels){
+    if(model.userData.placedModelKey===DROP_GRATE_KEY)showTriggerBounds(model,previewTriggers);
     const {bombRing,blastRing,detectionPulse}=model.userData;
     if(bombRing){
       updateFuse(model.userData,blueprints,reducedMotion);

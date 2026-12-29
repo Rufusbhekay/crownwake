@@ -102,3 +102,25 @@ test("opening speed scales only the downward movement",()=>{
     assert.equal(leaf.userData.openFraction,1);
   }
 });
+
+test("trigger padding opens a rotated panel before contact without extending the fall area",()=>{
+  const {m,hinge}=fixture(true),leaf=m.getObjectByName("GateLeft");
+  m.rotation.y=.71;m.scale.set(2,1,.5);
+  const unit=z=>({position:m.localToWorld(new THREE.Vector3(leaf.position.x,0,z)),userData:{alive:true}});
+  const near=unit(2),far=unit(3),inside=unit(0),fallen=[];
+  const run=(dt,ch,en,distance)=>hinge.step(dt,ch,en,true,s=>fallen.push(s),1,distance);
+  run(.2,[near],[],0);
+  assert.equal(leaf.userData.openFraction,0);
+  run(.2,[],[far],.9);
+  assert.equal(leaf.userData.openFraction,0);
+  run(.2,[near],[],.9);
+  assert.equal(leaf.userData.openFraction,1);
+  assert.deepEqual(fallen,[]);
+  run(.05,[near],[inside],.9);
+  assert.deepEqual(fallen,[inside]);
+  run(2,[],[],.9);
+  assert.equal(leaf.userData.openFraction,0);
+  hinge.previewBounds(.9,(scene,x,z,w,h,pad)=>{
+    assert.ok(Math.abs(pad.x-.45)<1e-6&&Math.abs(pad.z-1.8)<1e-6);
+  });
+});

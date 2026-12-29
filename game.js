@@ -157,7 +157,7 @@ function trailOptions(side){
 // Shared by old level imports, local saves and the global level editor.
 const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
 const lightBounds={postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const floorDefaults={...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:100,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:false,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -306,7 +306,7 @@ function loadEditorSettings(saved){
     }
     if(!Number.isInteger(stored.enStartingArrows)||!Number.isInteger(stored.startingArrows)||!Number.isInteger(stored.arrowsPerPickup)||!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
-    const blueprintFlags={...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
+    const blueprintFlags={...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
       const key=side+"Trail"+field;
       blueprintFlags[key]=stored[key]!==false;
@@ -476,40 +476,17 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
-function gridPalette(){return blueprints.alternateTile+":"+blueprints.tileMix+":"+blueprints.floorColor+":"+blueprints.gridColor+":"+blueprints.showGridLines}
+function gridPalette(){return String(blueprints.floorColor)}
 function paintGrid(canvas){
   const size=canvas.width;
-  const ctx=canvas.getContext("2d"),step=size/ENVIRONMENT.gridCells;
+  const ctx=canvas.getContext("2d");
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
-  const face=new THREE.Color(blueprints.floorColor);
-  const alternate=face.clone().lerp(new THREE.Color(blueprints.alternateTile),blueprints.tileMix/100);
-  const gap=blueprints.showGridLines?1.5:0;
-  if(gap){
-    ctx.fillStyle="#"+blueprints.gridColor.toString(16).padStart(6,"0");
-    ctx.fillRect(0,0,size,size);
-  }
-  // Ten cells per streamed tile keeps parity across neighbouring planes and cutouts.
-  for(let j=0;j<ENVIRONMENT.gridCells;j++)for(let i=0;i<ENVIRONMENT.gridCells;i++){
-    const x=Math.round(i*step)+gap,y=Math.round(j*step)+gap;
-    const w=Math.round((i+1)*step)-gap-x,h=Math.round((j+1)*step)-gap-y;
-    ctx.fillStyle="#"+((i+j)%2?alternate:face).getHexString();
-    ctx.fillRect(x,y,w,h);
-    if(!blueprints.tileMix)continue;
-    ctx.globalAlpha=blueprints.tileMix/100;
-    const lip=ctx.createLinearGradient(0,y,0,y+h);
-    lip.addColorStop(0,"#ffffff55");lip.addColorStop(.045,"#ffffff09");
-    lip.addColorStop(.94,"#26342c08");lip.addColorStop(.95,"#26342c45");lip.addColorStop(1,"#26342c70");
-    ctx.fillStyle=lip;ctx.fillRect(x,y,w,h);
-    ctx.fillStyle="#ffffff26";ctx.fillRect(x,y,3,h-5);
-    ctx.fillStyle="#26342c36";ctx.fillRect(x+w-4,y,4,h);
-    ctx.globalAlpha=1;
-  }
   canvas.dataset.palette=gridPalette();
 }
 function makeGridGroundMaterial(){
   const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=1024;
+  canvas.width=canvas.height=2;
   paintGrid(canvas);
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
@@ -3653,7 +3630,6 @@ function refreshEditor(){
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
-  $("editor-grid-lines").checked=blueprints.showGridLines;
   $("editor-destination-marker-color").value="#"+blueprints.destinationMarkerColor.toString(16).padStart(6,"0");
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -4031,7 +4007,6 @@ $("editor-load-slots").onclick=()=>{
   $("editor-load-slots").setAttribute("aria-expanded",String(!list.hidden));
   if(!list.hidden)renderEditorSlots();
 };
-$("editor-grid-lines").onchange=event=>{blueprints.showGridLines=event.target.checked;refreshEditor()};
 $("editor-open").onclick=openEditor;
 $("editor-close").onclick=closeEditor;
 $("editor-done").onclick=()=>{
@@ -4301,7 +4276,7 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
   ];
   if(key==="grateEdgeColor")palette.push(...bodyColors);
-  if(key==="floorColor"||key==="alternateTile")palette.push(
+  if(key==="floorColor")palette.push(
     ["Ivory",0xd4dbc2],["Sage tile",0x919981],["Pale mint",0xb9ccba],["Moss grey",0x777e70],
     ["Sunlit stone",0xf1deae],["Sand",0xd9a66f],["Limestone",0xd6b58c],["Olive",0x686342],
     ["Brick red",0x916e6a],["Burnt orange",0x92715d],
@@ -4536,7 +4511,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
-  ["tile-mix","tileMix","%"],["post-saturation","postSaturation","%"],["post-contrast","postContrast","%"],["post-brightness","postBrightness","%"],
+  ["post-saturation","postSaturation","%"],["post-contrast","postContrast","%"],["post-brightness","postBrightness","%"],
   ["sun-power","sunPower",""],
   ["sun-elevation","sunElevation","°"],
   ["sun-heading","sunHeading","°"],

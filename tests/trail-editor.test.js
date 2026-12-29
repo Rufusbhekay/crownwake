@@ -13,7 +13,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    return elements.get(id);
  }
  const state={$,ENVIRONMENT:(await import("../src/sim.js")).environmentGrade()};
- for(const module of ['horde-symbols','square-grate','arrow-projectile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
+ for(const module of ['square-grate','arrow-projectile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
    Object.assign(state,await import('../'+module+'.js'));
  }
  const block=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
@@ -23,8 +23,8 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('const rotationLockDefaults=','let mapSize=')+
      block('function upgradeBoard','const levelKeys=')+
      block('const trailControls=','function bodyEffectsFor'));
- assert.equal(run('loadEditorSettings({chHorde1Icon:1.5})'),null);
- assert.equal(run('loadEditorSettings({enHorde8Icon:32,enHorde8IconColor:0})').enHorde8IconColor,0);
+ assert.equal(run('loadEditorSettings({enHorde8IconColor:0})').enHorde8IconColor,0);
+ assert.equal(run('loadEditorSettings({chHorde2IconColor:123})').chHorde2IconColor,123);
  const old=run('loadEditorSettings({})');
  assert.equal(old.tileMix,0);
  assert.equal(old.showGridLines,true);

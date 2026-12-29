@@ -84,13 +84,14 @@ test("switching main soldier wraps reuses the mapped geometry",()=>{
   state.stencilWrap=new THREE.Texture();
   state.aquaWrap=new THREE.Texture();
   state.fluxWrap=new THREE.Texture();
+  state.rotorWrap=new THREE.Texture();
   const mesh=actor.children[0].children[0];
   state.updateCompanyBodyColor(actor);
   const geometry=mesh.geometry;
-  for(const id of [1,2,3,4,5,6,0]){
+  for(const id of [1,2,3,4,5,6,7,0]){
     state.blueprints.chWrap=id;
     state.updateCompanyBodyColor(actor);
-    assert.equal(mesh.material.map,[state.skin58,state.cobaltWrap,state.switchbackWrap,state.redlineWrap,state.stencilWrap,state.aquaWrap,state.fluxWrap][id]);
+    assert.equal(mesh.material.map,[state.skin58,state.cobaltWrap,state.switchbackWrap,state.redlineWrap,state.stencilWrap,state.aquaWrap,state.fluxWrap,state.rotorWrap][id]);
     assert.equal(mesh.geometry,geometry);
   }
 });

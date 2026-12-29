@@ -166,9 +166,9 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],chWrap:[0,6],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],chWrap:[0,7],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
-const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -1043,7 +1043,7 @@ function loadWrap(url,id){
     top=a;bottom=b;brand=c;
     const original=a===floorDefaults[prefix+"Primary"]&&b===floorDefaults[prefix+"Secondary"];
     const result=ctx.createImageData(canvas.width,600);
-    paintWrap(source.data,result.data,a,b,c,original,c===floorDefaults[prefix+"Brand"],id===3,id===5,id===6);
+    paintWrap(source.data,result.data,a,b,c,original,c===floorDefaults[prefix+"Brand"],id===3,id===5,id===6,id===7);
     ctx.putImageData(result,0,0);
     texture.needsUpdate=true;
   };
@@ -1059,7 +1059,7 @@ function loadWrap(url,id){
   image.src=url;
   return texture;
 }
-function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false,serial=false,flux=false){
+function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false,serial=false,flux=false,rotor=false){
   const width=src.length/(600*4);
   if(original&&originalBrand){out.set(src);return}
   for(let y=0;y<600;y++){
@@ -1069,7 +1069,7 @@ function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false,s
       // The source artwork is white on saturated blue or pink. Read its
       // coverage before tinting so even a white body can have dark markings.
       if(serial&&x<105&&y>=253&&y<266&&src[i+1]<80){out.set(src.subarray(i,i+4),i);continue}
-      const mask=flux?Math.max(0,Math.min(1,(src[i]-src[i+2]+6)/235)):Math.max(0,Math.min(1,(Math.min(src[i],src[i+1],src[i+2])-145)/100));
+      const mask=rotor?Math.max(0,(src[i+1]-120)/135):flux?Math.max(0,Math.min(1,(src[i]-src[i+2]+6)/235)):Math.max(0,Math.min(1,(Math.min(src[i],src[i+1],src[i+2])-145)/100));
       for(let k=0;k<3;k++){
         const shift=16-8*k;
         const a=(top>>shift)&255,b=(bottom>>shift)&255;
@@ -1088,6 +1088,7 @@ const redlineWrap=loadWrap("./Models/Horde-Redline.svg?v=2",3);
 const stencilWrap=loadWrap("./Models/Horde-Stencil3.svg",4);
 const aquaWrap=loadWrap("./Models/Horde-Aqua.svg",5);
 const fluxWrap=loadWrap("./Models/Horde-Flux.svg",6);
+const rotorWrap=loadWrap("./Models/Horde-Rotor.svg",7);
 const wrappedBodies=new WeakMap();
 function wrapMainHorde(actor,texture){
   const body=actor.children.find(child=>child.userData.characterVisual);
@@ -4482,7 +4483,7 @@ function updateCompanyBodyColor(actor){
   const wrapped=data.skin58&&data.faction==="player"&&id===0;
   const color=wrapped?0xffffff:data.matchSkin?.chHorde1Color??preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
   const secondary=wrapped?0xffffff:data.matchSkin?.chHorde1SecondaryColor??preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
-  const wrap=wrapped?(blueprints.chWrap===6?fluxWrap:blueprints.chWrap===5?aquaWrap:blueprints.chWrap===4?stencilWrap:blueprints.chWrap===3?redlineWrap:blueprints.chWrap===2?switchbackWrap:blueprints.chWrap===1?cobaltWrap:skin58):null;
+  const wrap=wrapped?(blueprints.chWrap===7?rotorWrap:blueprints.chWrap===6?fluxWrap:blueprints.chWrap===5?aquaWrap:blueprints.chWrap===4?stencilWrap:blueprints.chWrap===3?redlineWrap:blueprints.chWrap===2?switchbackWrap:blueprints.chWrap===1?cobaltWrap:skin58):null;
   wrap?.refreshPalette?.();
   if(data.appliedWrap===wrap&&data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
   if(wrapped)wrapMainHorde(actor,wrap);

@@ -577,7 +577,7 @@ function makeGridGroundMaterial(){
 // colour and lighting still come through the chips and bevels.
 function stoneSamples(){
   const canvas=document.createElement("canvas");
-  canvas.width=512;canvas.height=1024;
+  canvas.width=512;canvas.height=768;
   const ctx=canvas.getContext("2d");
   ctx.scale(256,256);
   function face(points,colour){
@@ -608,7 +608,7 @@ function stoneSamples(){
     face(inset,wash);
     ctx.restore();
   }
-  // Atlas rows 1–3 carry fractures, fine scoring and patches of moss.
+  // Atlas rows 1 and 2 carry fine scoring and patches of moss.
   // Neutral grey leaves the original floor tint unchanged.
   function split(path,width){
     ctx.lineJoin="round";
@@ -623,18 +623,12 @@ function stoneSamples(){
   }
   let seed=913;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let row=1;row<4;row++)for(let i=0;i<2;i++){
+  for(let row=1;row<3;row++)for(let i=0;i<2;i++){
     ctx.save();
     ctx.translate(i,row);
     ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
     ctx.fillStyle="#808080";ctx.fillRect(0,0,1,1);
     if(row===1){
-      split(i?[[0,.79],[.19,.65],[.26,.52],[.32,.49],[.48,.22],[.47,0]]:
-        [[.28,1],[.48,.79],[.54,.66],[.63,.63],[.83,.43],[1,.34]],.042);
-      split(i?[[.26,.52],[.41,.62],[.44,.73],[.62,1]]:
-        [[.63,.63],[.56,.49],[.58,.35],[.49,.24]],.028);
-      if(!i)face([[1,.23],[.85,.43],[1,.4]],"#555555");
-    }else if(row===2){
       split(i?[[.02,.28],[.27,.33],[.51,.31],[.68,.35],[.87,.34]]:
         [[.21,0],[.24,.18],[.35,.34],[.36,.47],[.51,.68]],.025);
       if(i)split([[0,.37],[.2,.39],[.31,.42]],.014);
@@ -707,7 +701,8 @@ function markGrateStones(holes){
     h=Math.imul(h^(h>>>16),0x45d9f3b);
     if((h>>>0)/4294967296>.19*(8-distance)/5)continue;
     const kind=(h>>>10)&255;
-    const row=kind<94?1:kind<176?2:3;
+    if(kind<94)continue; // Keep the existing scoring and moss locations.
+    const row=kind<176?1:2;
     pixels[index]=1+row*8+(h&7);
   }
   stoneMask.needsUpdate=true;
@@ -745,8 +740,8 @@ gridGroundMaterial.onBeforeCompile=shader=>{
       stoneUv=vec2((uv.x+mod(variant-1.,2.))*.5,uv.y);
     }
     if(all(greaterThanEqual(stoneUv,vec2(0.))) && all(lessThan(stoneUv,vec2(1.)))){
-      stoneUv.y=(row+stoneUv.y)*.25;
-      diffuseColor.rgb*=textureGrad(stoneMap,stoneUv,gx*vec2(.5,.25),gy*vec2(.5,.25)).rgb*(255./128.);
+      stoneUv.y=(row+stoneUv.y)/3.;
+      diffuseColor.rgb*=textureGrad(stoneMap,stoneUv,gx*vec2(.5,1./3.),gy*vec2(.5,1./3.)).rgb*(255./128.);
     }
   `);
   shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale}};

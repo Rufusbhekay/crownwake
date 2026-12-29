@@ -1,6 +1,7 @@
 @font-face{font-family:ui;src:local("Segoe UI")}*{box-sizing:border-box}
 :root{--ink:#27363b;--paper:#f6f1dd;--mist:#adc4c7;--cyan:#35c9c2;--blue:#4383bd;--coral:#ef6d78;--gold:#e5c85f}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--mist);font-family:ui,system-ui,sans-serif;color:var(--ink)}
+:root{--menu-surface:#becbbd}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--menu-surface);font-family:ui,system-ui,sans-serif;color:var(--ink)}
 button{font:inherit;color:inherit}#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;filter:saturate(.9) contrast(1.035) brightness(1.025)}
 #vignette{pointer-events:none;position:fixed;inset:0;background:linear-gradient(#fff4 0%,transparent 28%),radial-gradient(ellipse at center,transparent 58%,#526a702b 100%);mix-blend-mode:soft-light}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#bdd0d2c7,#9fb9bec7);backdrop-filter:blur(6px);z-index:20;padding:24px;transition:.5s opacity,.5s transform}
@@ -237,27 +238,12 @@ body{position:relative;overflow:visible;height:100dvh}
   --cutout-right:env(safe-area-inset-right,0px);
 }
 @media(orientation:landscape) and (pointer:coarse) and (display-mode:browser){
-  html{background-color:#000}
+  html{background-color:var(--menu-surface)}
   body{
     background:transparent;
     left:var(--frame-left,0px);
     width:var(--frame-width,100%);height:var(--frame-height,100dvh);
     overflow:visible;overflow-anchor:none;
-  }
-  /* Paint the menu on the page canvas too. Some browser insets expose
-     only the page colour. Blend into it where the inset meets the art. */
-  html:has(>body>:is(#title-screen,#end-screen):not(.hidden)){
-    --bleed:max(0px,calc(0px - var(--frame-left,0px)));
-    --fade:min(6vw,var(--bleed));
-    --menu-art:linear-gradient(to right,#e7eae8 calc(var(--bleed)),#e7eae800 calc(var(--bleed) + var(--fade))),url("./assets/horde-jade.svg");
-    background-color:#e7eae8;
-    background-image:var(--menu-art);
-    background-position:var(--frame-left,0px) top;
-    background-size:var(--frame-width,100%) var(--frame-height,100dvh);
-    background-repeat:no-repeat;
-  }
-  body>:is(#title-screen,#end-screen):not(.hidden){
-    background-image:var(--menu-art,url("./assets/horde-jade.svg"));
   }
   /* Paint a small overlap for fractional pixels while the toolbar settles.
      renderCamera compensates for these pixels without moving tap targets. */
@@ -367,7 +353,7 @@ body{position:relative;overflow:visible;height:100dvh}
   --edge:clamp(24px,2.8vw,68px);
   display:block;overflow:auto;overscroll-behavior:contain;padding:0;
   font:500 16px/1.25 "Segoe UI",system-ui,sans-serif;text-align:left;color:var(--ink);
-  background:#e7eae8 url("./assets/horde-jade.svg") center/100% 100% no-repeat;backdrop-filter:none;
+  background:var(--menu-surface);backdrop-filter:none;
 }
 #title-screen *,#title-screen *:before,#title-screen *:after{box-sizing:border-box}
 #title-screen [hidden]{display:none!important}
@@ -532,7 +518,7 @@ body{position:relative;overflow:visible;height:100dvh}
 #round-clock.urgent{color:#ffced0}
 #hud.editing #round-clock,#hud:has(#pause-status:not([hidden])) #round-clock{display:none}
 #end-screen{
-  background:#e7eae8 url("./assets/horde-jade.svg") center/100% 100% no-repeat;
+  background:var(--menu-surface);
   backdrop-filter:none;color:#123d40;font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif;
 }
 #end-screen .kicker{display:flex;align-items:center;gap:.7em;color:#006964;opacity:1;font-size:clamp(13px,1.35vw,22px);text-transform:uppercase}
@@ -770,7 +756,7 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #hud.home-editing:has(#editor-backdrop[open]) #editor-live-preview{display:none}
 
 /* Keep the battlefield covered until its first render is complete. */
-#title-screen[data-view=home][aria-busy=true]{background:#e7eae8 url("./assets/horde-jade.svg") center/cover no-repeat}
+#title-screen[data-view=home][aria-busy=true]{background:var(--menu-surface)}
 #title-screen[aria-busy=true] > *{visibility:hidden}
 #title-screen[aria-busy=true] #startup-error{visibility:visible}
 

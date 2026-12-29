@@ -4827,6 +4827,66 @@ $("editor-arrow-curve").onchange=event=>{
   blueprints.arrowCurve=Number(event.target.value);
   refreshEditor();
 };
+// Snapshot of published revision 66. Keep the original recoverable on every device.
+const originalFloor={showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
+function wireFloorPresets(){
+  const key="crownwake.floorPresets.v1";
+  const list=$("floor-preset"),name=$("floor-name"),status=$("floor-status"),update=$("floor-update");
+  const fields=Object.keys(originalFloor);
+  const valid=p=>typeof p?.name==="string"&&fields.every(k=>{
+    const value=p.settings?.[k];
+    if(k==="showGridLines")return typeof value==="boolean";
+    const [min,max]=lightBounds[k]??[0,0xffffff];
+    return Number.isFinite(value)&&value>=min&&value<=max;
+  });
+  function read(){
+    const entries=JSON.parse(localStorage.getItem(key)??"[]");
+    if(!Array.isArray(entries)||!entries.every(valid))throw Error();
+    return entries;
+  }
+  let copies=[];
+  function render(index){
+    list.replaceChildren(new Option("01 · Original stone","0"),...copies.map((p,i)=>new Option(p.name,String(i+1))));
+    list.selectedIndex=index;
+    list.onchange();
+  }
+  list.onchange=()=>{
+    name.value=copies[list.selectedIndex-1]?.name??"";
+    update.disabled=true;
+    status.textContent="Load a floor to edit it, or save the current floor as a copy on this device.";
+  };
+  $("floor-load").onclick=()=>{
+    const entry=copies[list.selectedIndex-1];
+    Object.assign(blueprints,entry?.settings??originalFloor);
+    refreshEditor();
+    update.disabled=!entry;
+    status.textContent="Loaded in the editor. Use level settings to save or publish the active floor.";
+  };
+  function save(replace){
+    const title=name.value.trim(),index=replace?list.selectedIndex-1:copies.length;
+    if(!title||index<0){status.textContent="Enter a floor name.";return}
+    if(copies.some((p,i)=>i!==index&&p.name.toLowerCase()===title.toLowerCase())){
+      status.textContent="Choose a different floor name.";return;
+    }
+    const next=copies.slice();
+    next[index]={name:title,settings:Object.fromEntries(fields.map(k=>[k,blueprints[k]]))};
+    try{
+      if(JSON.stringify(read())!==JSON.stringify(copies)){status.textContent="Floor list changed. Reload before saving.";return}
+      if(!valid(next[index]))throw Error();
+      localStorage.setItem(key,JSON.stringify(next));
+    }catch{status.textContent="Could not save this floor in browser storage.";return}
+    copies=next;
+    render(index+1);
+    update.disabled=false;
+    status.textContent="Saved on this device.";
+  }
+  $("floor-copy").onclick=()=>save(false);
+  update.onclick=()=>save(true);
+  render(0);
+  try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. The original is still available."}
+}
+wireFloorPresets();
+
 const blueprintFields=[
   ["stone-master","stoneMaster","%"],["stone-wear","stoneWear","%"],["stone-moss","stoneMoss","%"],
   ["grid-scale","gridScale","×"],

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {planVolley,createVolleyQueue} from "../arrow-volley.js";
+import {arrowCounter,planVolley,createVolleyQueue} from "../arrow-volley.js";
 import {arrowDefaults,timeArrow} from "../arrow-projectile.js";
 import {campaignMatch} from "../campaign-match.js";
 const pos=x=>({x,y:.7,z:0}),aim={x:0,y:.45,z:0};
@@ -29,7 +29,7 @@ test("network ground command preserves ammunition when blocked and reassigns a m
  assert.equal(u.volleys,ammo);
  assert.equal(g.arrows.length,0);
  g.advance(2,moves);
- assert.equal(u.volleys,ammo-1);
+ assert.equal(u.volleys,ammo-2);
  assert.equal(g.arrows.length,2);
  assert.deepEqual(g.arrows[0].from,g.arrows[1].from);
 });
@@ -90,4 +90,15 @@ test("EN telegraphs each wave 500 ms earlier relative to launch, including repea
     assert.deepEqual(shot.to,player.to);
     assert.equal(shot.duration,player.duration);
   }
+});
+
+test("HUD counts down over the configured duration and snaps on refill",()=>{
+  const show=arrowCounter();
+  assert.equal(show(120,0,1.5),120);
+  assert.equal(show(100,1,1.5),120);
+  assert.equal(show(100,1.75,1.5),110);
+  assert.equal(show(100,2.5,1.5),100);
+  assert.equal(show(95,3,0),95);
+  assert.equal(show(80,4,1.5),95);
+  assert.equal(show(120,4.1,1.5),120);
 });

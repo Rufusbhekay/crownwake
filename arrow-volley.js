@@ -1,4 +1,4 @@
-import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=4069100220bc";
+import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=42f72a6503c8";
 
 // Positions and targets are in world units. The campaign grid is 18 units / 10 cells.
 export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
@@ -38,7 +38,29 @@ export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
   return shots;
 }
 
-// One accepted command spends one charge. Follow-ups run on simulation time
+// Charge each wave when it actually launches, including a partial last wave.
+export function spendArrows(volley,available){
+  volley.length=Math.min(volley.length,Math.max(0,Math.floor(available)));
+  return available-volley.length;
+}
+
+export function arrowCounter(){
+  let target,from,start;
+  return (amount,time,seconds)=>{
+    const read=()=>seconds>0?Math.round(target+(from-target)*Math.max(0,1-(time-start)/seconds)):target;
+    if(!seconds||target===undefined||amount>target){
+      from=target=amount;
+      start=time;
+    }else if(amount<target){
+      from=read();
+      target=amount;
+      start=time;
+    }
+    return read();
+  };
+}
+
+// Follow-ups run on simulation time
 // so pausing, frame rate and multiplayer replay do not change the cadence.
 export function createVolleyQueue(){
   const pending=[];

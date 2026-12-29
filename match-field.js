@@ -1,8 +1,8 @@
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
-import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=abb8b079433c";
-import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
+import {spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=face9d9ea1bd";
+import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=42f72a6503c8";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=5dac35a6b10e";
+import {matchSoldiers} from "./match-soldiers.js?v=0c86011cbdbb";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=315f080662b5";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=86cda95d9c11";
@@ -224,6 +224,7 @@ export function setupField(game,gems,matchSeed){
             const shooters=original.filter(s=>s.hp>0&&u.members.includes(s));
             const origins=shooters.map(s=>({...world(s),y:.7}));
             const volley=planVolley(origins,aims,cfg,random,1.8,!!u.bot);
+            if(!u.bot)u.volleys=spendArrows(volley,u.volleys);
             for(const {shot,index} of volley){
               game.arrows.push(Object.assign(shot,{damage,prediction,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
             }
@@ -231,7 +232,7 @@ export function setupField(game,gems,matchSeed){
           },prediction);
           if(!fired){cancelled.add(command);continue}
           if(u.bot)recordEnemyVolley(u,botShots.get(command),t/10);
-          u.volleys--;
+          if(u.bot)u.volleys--;
           if(!u.bot)u.target=null;
 
         }

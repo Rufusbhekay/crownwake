@@ -267,13 +267,13 @@ test("ground shots keep their aim and direct melee uses the requested opponent",
   assert.deepEqual(game.units[0].target,{x:120,z:0});
 });
 
-test("ten volleys per player, regardless of soldier count",()=>{
-  const game=campaignMatch([1,1],123,{chSoldierCount:3,arrowStagger:0});
+test("partial final volley stops at the individual arrow limit",()=>{
+  const game=campaignMatch([1,1],123,{startingArrows:29,chSoldierCount:3,arrowStagger:0});
   const orders=Array.from({length:11},()=>[1,0,0,100,2,0]);
   game.advance(1,orders);
   assert.equal(game.units[0].volleys,0);
-  assert.equal(game.units[1].volleys,10);
-  assert.equal(game.arrows.length,30);
+  assert.equal(game.units[1].volleys,29);
+  assert.equal(game.arrows.length,29);
 });
 
 test("arrow pickups stay for full hordes and refill only the collecting player",()=>{
@@ -285,27 +285,27 @@ test("arrow pickups stay for full hordes and refill only the collecting player",
   assert.equal(item.alive,true);
   u.volleys=2;g.units[1].volleys=1;
   g.advance(2,[]);
-  assert.equal(u.volleys,4);
+  assert.equal(u.volleys,62);
   assert.equal(g.units[1].volleys,1);
   assert.equal(item.alive,false);
   assert.ok(item.due>=152&&item.due<=302);
-  item.alive=true;u.volleys=9;
+  item.alive=true;u.volleys=99;
   g.advance(3,[]);
-  assert.equal(u.volleys,10);
+  assert.equal(u.volleys,120);
 });
 
 test("multiplayer bots spend their own volleys and replay identically",()=>{
   const run=()=>{const game=campaignMatch([1],1,{detection:12},3);game.advance(500,[]);return game.units.map(u=>u.volleys)};
   const counts=run();
   assert.deepEqual(counts,run());
-  assert.equal(counts[0],10);
+  assert.equal(counts[0],120);
   assert.ok(counts.slice(1).every(n=>n<=1));
   assert.ok(counts.slice(1).some(n=>n===0));
 });
 
 test("empty bots prefer health and cap oversized arrow refills at one",()=>{
   for(const injured of [true,false]){
-    const g=campaignMatch([1],3,{detection:12,refillCount:1,refillAmount:8,healthCount:1},1),u=g.units[1];
+    const g=campaignMatch([1],3,{detection:12,refillCount:1,arrowsPerPickup:8,healthCount:1},1),u=g.units[1];
     assert.equal(u.volleys,1);
     u.volleys=0;
     for(const b of g.items)Object.assign(b,{alive:b.kind==="refill"||injured,x:u.x+(b.kind==="health"?-95:95),z:u.z});
@@ -320,7 +320,7 @@ test("empty bots prefer health and cap oversized arrow refills at one",()=>{
   }
 });
 
-test("four waves use one charge and keep the original target on both clients",()=>{
+test("four waves spend eight arrows and keep the original target on both clients",()=>{
   const cfg={chSoldierCount:2,arrowWaves:4,arrowWaveDelay:1,arrowDamage:150,arrowSpread:0,arrowStagger:0,arrowSpeed:4};
   const games=[campaignMatch([1,1],123,cfg),campaignMatch([1,1],123,cfg)];
   const orders=[[1,0,-220,270,2],[3,0,-90,20,4]];
@@ -331,7 +331,7 @@ test("four waves use one charge and keep the original target on both clients",()
     game.advance(32,orders);
     assert.deepEqual(game.arrows.map(a=>a.born),[1,1,11,11,21,21,31,31]);
     assert.ok(game.arrows.every(a=>a.damage===150&&a.to.x===-22&&a.to.z===27));
-    assert.equal(game.units[0].volleys,ammo-1);
+    assert.equal(game.units[0].volleys,ammo-8);
   }
   assert.deepEqual(games[0].arrows,games[1].arrows);
 });

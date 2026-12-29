@@ -3,14 +3,14 @@ import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=abb8b079433c";
+import {spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=face9d9ea1bd";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=b85196c6bf4a";
-import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
-import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
+import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=42f72a6503c8";
+import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=f11f0381b488";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=d199cdb0474b";
-import {campaignMatch} from "./campaign-match.js?v=20009a403e50";
+import {campaignMatch} from "./campaign-match.js?v=dbdd10e66dc4";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -263,7 +263,7 @@ function loadEditorSettings(saved){
       const min=type+"PulseMin",max=type+"PulseMax";
       if(stored[min]>=stored[max]){stored[max]=Math.min(10,stored[min]+1);stored[min]=Math.min(stored[min],stored[max]-1)}
     }
-    if(!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
+    if(!Number.isInteger(stored.startingArrows)||!Number.isInteger(stored.arrowsPerPickup)||!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
     const blueprintFlags={...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])for(const field of trailSwitches){
@@ -396,7 +396,8 @@ function sizeArrow(mesh){
 }
 const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowBaseLength,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
-let arrowMode=false,campaignVolleys=startingVolleys,previewVolleys=startingVolleys;
+let arrowMode=false,campaignVolleys=blueprints.startingArrows,previewVolleys=blueprints.startingArrows;
+let countArrows=arrowCounter();
 function volleysLeft(){
   if(coop)return coop.game.units[coop.session.me]?.volleys??0;
   return mode==="editor"?previewVolleys:campaignVolleys;
@@ -2046,13 +2047,13 @@ function updateBattle(dt){
   for(const model of placedModels){
     if(!model.userData.refillPickup||!model.userData.alive)continue;
     const inRange=s=>s.visible&&s.userData.alive&&s.position.distanceToSquared(model.position)<=blueprints.refillRadius**2;
-    if(volleysLeft()<startingVolleys&&livingAllies.some(inRange)){
-      const next=Math.min(startingVolleys,volleysLeft()+blueprints.refillAmount);
+    if(volleysLeft()<blueprints.startingArrows&&livingAllies.some(inRange)){
+      const next=Math.min(blueprints.startingArrows,volleysLeft()+blueprints.arrowsPerPickup);
       if(mode==="editor")previewVolleys=next;else campaignVolleys=next;
     }else{
       const owner=livingEnemies.find(s=>s.userData.horde?.volleys<enemyVolleys&&inRange(s))?.userData.horde;
       if(!owner)continue;
-      owner.volleys=Math.min(enemyVolleys,owner.volleys+blueprints.refillAmount);
+      owner.volleys=Math.min(enemyVolleys,owner.volleys+blueprints.arrowsPerPickup);
     }
     removePickup(model);
     if(!model.userData.automaticLoot)savePlacedModels();
@@ -2267,11 +2268,11 @@ function updateAttackChoice(){
   if(el.hidden){arrowFollow.time=0;return}
   const left=volleysLeft();
   if(!left)arrowMode=false;
-  if($("volley-count").textContent!==String(left)){
-    $("volley-count").textContent=String(left);
-    arrowButton.setAttribute("aria-label","Shoot arrows, "+left+" volleys left");
-    arrowButton.disabled=!left;
-  }
+  const shown=countArrows(left,performance.now()/1000,blueprints.arrowCountdown);
+  if($("volley-count").textContent!==String(shown))$("volley-count").textContent=String(shown);
+  if(arrowButton.disabled!==!left)arrowButton.disabled=!left;
+  const label="Shoot arrows, "+left+" arrows left";
+  if(arrowButton.getAttribute("aria-label")!==label)arrowButton.setAttribute("aria-label",label);
   const pressed=String(arrowMode);
   if(arrowButton.getAttribute("aria-pressed")!==pressed)arrowButton.setAttribute("aria-pressed",pressed);
   const x=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,32,viewWidth-32);
@@ -2347,7 +2348,7 @@ function shootTile(point){
   const anchor=ensureCompanyAnchor(company),shooters=livingCompanyMembers(company);
   if(!shooters.length)return;
   if(!startArrowWaves(shooters,center,null)){clearDestinationMarker("aim");return}
-  if(mode==="editor")previewVolleys--;else campaignVolleys--;
+
   clearLootAssignment(anchor,shooters);anchor.moving=false;anchor.commandTargetHorde=null;
   clearTacticalSelection();
 }
@@ -2360,6 +2361,10 @@ function startArrowWaves(original,target,sourceHorde){
     const shooters=original.filter(s=>s.userData.alive&&s.parent===battle);
     const origins=shooters.map(s=>s.position.clone().add(new THREE.Vector3(0,.7,0)));
     const volley=planVolley(origins,aims,{...blueprints,arrowSpread},rand,floorCellSize,!!sourceHorde);
+    if(!sourceHorde){
+      if(mode==="editor")previewVolleys=spendArrows(volley,previewVolleys);
+      else campaignVolleys=spendArrows(volley,campaignVolleys);
+    }
     for(const {shot} of volley)shot.damage=damage;
     fireGroundVolley(shooters,volley,sourceHorde,prediction);
     return volley.length>0;
@@ -3636,8 +3641,8 @@ function refreshEditor(){
   }
   for(const section of ["counts","arrows"]){
     const id="editor-"+section+"-refill-amount";
-    $(id).value=blueprints.refillAmount;
-    $(id+"-value").textContent=blueprints.refillAmount;
+    $(id).value=blueprints.arrowsPerPickup;
+    $(id+"-value").textContent=blueprints.arrowsPerPickup;
   }
   $("editor-coin-drop-min").value=blueprints.coinDropMin;$("editor-coin-drop-max").value=blueprints.coinDropMax;
   $("editor-coin-drop-value").textContent=blueprints.coinDropMin+"–"+blueprints.coinDropMax;
@@ -3743,7 +3748,8 @@ function showEditorPane(visible){
 $("editor-pane-toggle").onclick=()=>showEditorPane($("editor-panel").classList.contains("hidden"));
 function openEditor(){
   if(spectating)return;
-  previewVolleys=startingVolleys;
+  previewVolleys=blueprints.startingArrows;
+  countArrows=arrowCounter();
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
@@ -3754,6 +3760,7 @@ function openEditor(){
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
+  countArrows=arrowCounter();
   leaveBackdropEditor();
   if(mode!=="editor")return;
   enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;enColourStatus.textContent="";
@@ -4371,7 +4378,7 @@ const blueprintFields=[
   ["bomb-spark-size","bombSparkSize","×"],
   ["bomb-spark-count","bombSparkCount",""],
   ["bomb-fuse-duration","bombFuseDuration"," s"],
-  ["refill-amount","refillAmount",""],["refill-radius","refillRadius",""],["refill-size","refillSize",""],["refill-float","refillFloat",""],["refill-glow","refillGlow",""],["refill-count","refillCount",""],
+  ["starting-arrows","startingArrows",""],["arrow-countdown","arrowCountdown"," s"],["refill-amount","arrowsPerPickup",""],["refill-radius","refillRadius",""],["refill-size","refillSize",""],["refill-float","refillFloat",""],["refill-glow","refillGlow",""],["refill-count","refillCount",""],
   ["arrow-head-size","arrowHeadSize","×"],
   ["arrow-head-width","arrowHeadWidth","×"],
   ["arrow-head-length","arrowHeadLength","×"],
@@ -4476,6 +4483,7 @@ for(const [id,key] of blueprintFields)$("editor-"+id).oninput=event=>{
       const change=Math.max(...axes.map(axis=>transformBounds[prefix+axis][0]-blueprints[prefix+axis]),Math.min(delta,...axes.map(axis=>transformBounds[prefix+axis][1]-blueprints[prefix+axis])));
       for(const axis of axes)blueprints[prefix+axis]+=change;
     }else blueprints[key]=value;
+    if(key==="startingArrows")previewVolleys=value;
   }
   if(key==="enHordeMin")blueprints.enHordeMax=Math.max(blueprints.enHordeMin,blueprints.enHordeMax);
   if(key==="enHordeMax")blueprints.enHordeMin=Math.min(blueprints.enHordeMin,blueprints.enHordeMax);
@@ -5074,6 +5082,8 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
+  countArrows=arrowCounter();
+  if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();
   endHomePreview();
   stage?.dispose();stage=null;

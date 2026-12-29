@@ -1,4 +1,4 @@
-import {hingedGrate} from "./hinged-grate.js?v=5a139ef6de83";
+import {hingedGrate} from "./hinged-grate.js?v=c1a9cd4fd362";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";

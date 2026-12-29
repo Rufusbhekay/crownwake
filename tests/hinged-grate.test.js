@@ -124,3 +124,36 @@ test("trigger padding opens a rotated panel before contact without extending the
     assert.ok(Math.abs(pad.x-.45)<1e-6&&Math.abs(pad.z-1.8)<1e-6);
   });
 });
+
+test("drop panel rebounds after impact without opening the fall area",()=>{
+  for(const fps of [30,60,120]){
+    const {m,hinge}=fixture(true);
+    const leaf=m.getObjectByName("GateLeft"),other=m.getObjectByName("GateRight");
+    const run=dt=>hinge.step(dt,[],[],true);
+    const unit={position:{x:leaf.position.x,z:0},userData:{alive:true}};
+    hinge.step(.2,[unit],[],true,()=>{});
+    run(1.95);
+    const angles=[];
+    for(let i=0;i<fps*.35;i++){
+      run(1/fps);
+      assert.equal(leaf.userData.openFraction,0);
+      assert.ok(!other.rotation.x);
+      angles.push(leaf.rotation.x);
+    }
+    assert.ok(angles[0]>0&&Math.min(...angles)<0);
+    assert.ok(Math.abs(angles[0])>Math.abs(angles[Math.round(fps*.15)]));
+    assert.equal(angles.at(-1),0);
+  }
+});
+test("timed grate settles after the first cycle and resets immediately",()=>{
+  const {m,hinge}=fixture();
+  const leaf=m.getObjectByName("GateLeft");
+  hinge.step(.03,[],[],true);
+  assert.equal(leaf.rotation.x,0);
+  hinge.step(7.8,[],[],true);
+  hinge.step(.2,[],[],true);
+  assert.ok(leaf.rotation.x<0);
+  assert.equal(m.userData.barriers,null);
+  hinge.step(0,[],[],false);
+  assert.equal(leaf.rotation.x,0);
+});

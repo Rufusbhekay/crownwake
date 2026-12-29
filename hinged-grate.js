@@ -1,12 +1,22 @@
 // Blender's two leaf origins sit on their front hinges. Cover the full
 // opening until the leaves are flush again. Positions are in world units.
+const swing=77*Math.PI/180;
+const easeOpen=p=>p*p*(3-2*p);
+const closeAngle=p=>swing*p*(2-p);
+function rebound(seconds){
+  if(seconds>=.3)return 0;
+  const t=seconds/.3;
+  const angle=(4*Math.PI/180)*(1-t)**2*Math.sin(4*Math.PI*t);
+  return Math.abs(angle)<1e-10?0:angle;
+}
+
 export function hingedGrate(model,scene,downward=false){
   const leaves=scene.dropLeaves??["GateLeft","GateRight"].map(name=>scene.getObjectByName(name));
   const data=model.userData;
-  let time=0,blocked=false;
+  let time=0,blocked=false,cycled=false;
   const barriers=leaves.map(()=>({position:{x:0,z:0},userData:{obstacle:{}}}));
   function pose(progress){
-    const angle=progress*progress*(3-2*progress)*77*Math.PI/180;
+    const angle=easeOpen(progress)*swing;
     for(const leaf of leaves)leaf.rotation.x=downward?-angle:angle;
   }
   function align(){
@@ -73,15 +83,31 @@ export function hingedGrate(model,scene,downward=false){
     if(downward){
       for(const leaf of leaves){
         const state=leaf.userData;
-        state.trapTime=enabled?Math.max(0,(state.trapTime||0)-dt):0;
+        const remaining=(state.trapTime||0)-dt;
+        state.trapTime=enabled?Math.max(0,remaining):0;
+        // Carry the part of this frame after contact into the visual bounce.
+        if(!enabled)state.settleAge=.3;
+        else if(remaining<=0&&state.openFraction)state.settleAge=-remaining;
+        else if(state.settleAge<.3)state.settleAge+=dt;
       }
       if(enabled&&fall&&dt>0)checkFalls(dt,allies,enemies,fall,speed,distance);
       for(const leaf of leaves){
         const state=leaf.userData;
         const goal=Math.min(1,state.trapTime/.45);
         const p=enabled?Math.min(goal,(state.openFraction||0)+dt*speed/.16):0;
+        const previous=state.openFraction||0;
         state.openFraction=p;
-        leaf.rotation.x=-p*p*(3-2*p)*77*Math.PI/180;
+        if(!enabled||!state.trapTime){
+          leaf.rotation.x=rebound(state.settleAge??.3);
+        }else if(p===goal&&goal<1){
+          leaf.rotation.x=-closeAngle(p);
+        }else if(p>=1){
+          leaf.rotation.x=-swing;
+        }else if(p>previous){
+          // Resume from the visible angle if a soldier interrupts the return.
+          const fraction=1-easeOpen(1-p)/easeOpen(1-previous);
+          leaf.rotation.x+=(-swing-leaf.rotation.x)*fraction;
+        }
       }
       return false;
     }
@@ -89,9 +115,12 @@ export function hingedGrate(model,scene,downward=false){
       align();
       if(allies.some(occupied)||enemies.some(occupied))next=2.5;
     }
+    cycled=enabled&&(cycled||next<time||dt>=8);
     time=next;
     const open=time>2.5;
-    pose(Math.max(0,Math.min(1,time-2.5,8-time)));
+    if(enabled&&time>7)for(const leaf of leaves)leaf.rotation.x=closeAngle(8-time);
+    else if(enabled&&time<.3&&cycled)for(const leaf of leaves)leaf.rotation.x=-rebound(time);
+    else pose(Math.max(0,Math.min(1,time-2.5,8-time)));
     if(open===blocked)return false;
     blocked=open;
     data.barriers=open?barriers:null;

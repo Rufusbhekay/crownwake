@@ -210,6 +210,15 @@
   <label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
   <div class="editor-control">Grid colour <output></output></div>
   <div class="body-color-slots" role="group" aria-label="Grid colour" data-floor-key="gridColor"></div>
+<details class="editor-subgroup"><summary>Grid depth</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-grid-scale"><span>Grid scale</span><output id="editor-grid-scale-value"></output></label><input id="editor-grid-scale" type="range" min="0.5" max="3" step="0.05">
+<label class="editor-control" for="editor-grid-depth"><span>Depth intensity</span><output id="editor-grid-depth-value"></output></label><input id="editor-grid-depth" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-grid-variation"><span>Height variation</span><output id="editor-grid-variation-value"></output></label><input id="editor-grid-variation" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-grid-softness"><span>Edge softness</span><output id="editor-grid-softness-value"></output></label><input id="editor-grid-softness" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-grid-shadow"><span>Shadow strength</span><output id="editor-grid-shadow-value"></output></label><input id="editor-grid-shadow" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-grid-highlight"><span>Highlight strength</span><output id="editor-grid-highlight-value"></output></label><input id="editor-grid-highlight" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-grid-seed"><span>Random seed</span><output id="editor-grid-seed-value"></output></label><input id="editor-grid-seed" type="range" min="1" max="1000" step="1">
+<p class="editor-help">Scale changes the visible grid only. Set depth to zero for flat lines.</p></div></details>
 
 </div></details><details class="editor-subgroup" name="editor-general-level"><summary>Sunlight</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-sun-power"><span>Intensity</span><output id="editor-sun-power-value"></output></label><input id="editor-sun-power" type="range" min="0" max="5" step="0.05">
@@ -561,7 +570,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=3216a50879fd").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=adfbe5437b24").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

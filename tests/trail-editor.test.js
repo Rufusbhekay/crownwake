@@ -26,6 +26,13 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  const old=run('loadEditorSettings({})');
  assert.equal(old.tileMix,0);
  assert.equal(old.showGridLines,true);
+ assert.equal(old.gridScale,1);
+ assert.equal(old.gridDepth,12);
+ assert.equal(run('loadEditorSettings({gridScale:3.1})'),null);
+ const relief=run('loadEditorSettings({gridScale:1.75,gridDepth:0,gridSeed:1000})');
+ assert.equal(relief.gridScale,1.75);
+ assert.equal(relief.gridDepth,0);
+ assert.equal(relief.gridSeed,1000);
  const grid=run('loadEditorSettings({showGridLines:false,gridColor:0x173248})');
  assert.equal(grid.showGridLines,false);
  assert.equal(grid.gridColor,0x173248);

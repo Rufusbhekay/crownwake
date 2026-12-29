@@ -156,8 +156,9 @@ function trailOptions(side){
 }
 // Shared by old level imports, local saves and the global level editor.
 const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
-const lightBounds={postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const floorDefaults={...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const lightBounds={gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const gridDefaults={gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
+const floorDefaults={...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -476,7 +477,54 @@ function synthTone(freq=180, duration=.16, type="sine", volume=.035) {
 function mat(color, rough = .82) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .02, flatShading: true });
 }
-function gridPalette(){return blueprints.floorColor+':'+blueprints.gridColor+':'+blueprints.showGridLines}
+// Fake shallow stone faces in the existing colour map. Keep the stroke RNG
+// independent so that adjusting depth never moves the faded grid segments.
+function paintGridDepth(ctx,cells,step,b){
+  if(!b.gridDepth)return;
+  let seed=b.gridSeed;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const heights=Array.from({length:cells*cells},(_,i)=>i%4===0?1:i%4===1?-1:0);
+  for(let i=heights.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [heights[i],heights[j]]=[heights[j],heights[i]];
+  }
+  const width=step*(.035+.0016*b.gridSoftness);
+  function edge(colour){
+    const g=ctx.createLinearGradient(0,0,0,width);
+    g.addColorStop(0,colour);
+    g.addColorStop(.28,colour+"a0");
+    g.addColorStop(1,colour+"00");
+    return g;
+  }
+  const light=edge("#fffbed"),shade=edge("#19232c");
+  ctx.save();
+  for(let i=0;i<heights.length;i++){
+    const sign=heights[i];
+    if(!sign)continue;
+    const amount=b.gridDepth/100*(1+(2*random()-1)*b.gridVariation/100);
+    const bright=Math.min(.85,amount*b.gridHighlight/20);
+    const dark=Math.min(.85,amount*b.gridShadow/20);
+    ctx.save();
+    ctx.translate((i%cells+.5)*step,(Math.floor(i/cells)+.5)*step);
+    ctx.globalAlpha=.26*(sign>0?bright:dark);
+    ctx.fillStyle=sign>0?"#fffbed":"#19232c";
+    ctx.fillRect(-step/2,-step/2,step,step);
+    for(let side=0;side<4;side++){
+      const lit=(side===0||side===3)===(sign>0);
+      ctx.globalAlpha=lit?bright:dark;
+      ctx.fillStyle=lit?light:shade;
+      ctx.save();ctx.translate(-step/2,-step/2);
+      ctx.fillRect(0,0,step,width);
+      ctx.restore();ctx.rotate(Math.PI/2);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function gridPalette(){
+  const b=blueprints;
+  return [b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
+}
 function paintGrid(canvas){
   const size=canvas.width;
   const ctx=canvas.getContext("2d");
@@ -487,6 +535,7 @@ function paintGrid(canvas){
   // Paint once per palette. Wrapped endpoints keep the strokes continuous
   // across streamed terrain and the original cell centres remain unchanged.
   const cells=ENVIRONMENT.gridCells,step=size/cells;
+  paintGridDepth(ctx,cells,step,blueprints);
   const rgb=[16,8,0].map(shift=>(blueprints.gridColor>>shift)&255).join(",");
   let seed=513;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -525,6 +574,15 @@ function makeGridGroundMaterial(){
   return new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:ENVIRONMENT.roughness,metalness:ENVIRONMENT.metalness});
 }
 const gridGroundMaterial=makeGridGroundMaterial();
+// Anchor the artwork in world space even when the scale is fractional.
+// The terrain geometry, movement and targeting cells stay unchanged.
+gridGroundMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale}};
+  shader.vertexShader="uniform float gridPeriod;\n"+shader.vertexShader.replace(
+    "#include <uv_vertex>",
+    "#include <uv_vertex>\n vMapUv=(modelMatrix*vec4(position,1.0)).xz*vec2(1.0,-1.0)/gridPeriod;"
+  );
+};
 floorSurface=gridGroundMaterial;
 applyLighting();
 const mats = {
@@ -4542,6 +4600,13 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 const blueprintFields=[
+  ["grid-scale","gridScale","×"],
+  ["grid-depth","gridDepth","%"],
+  ["grid-variation","gridVariation","%"],
+  ["grid-softness","gridSoftness","%"],
+  ["grid-shadow","gridShadow","%"],
+  ["grid-highlight","gridHighlight","%"],
+  ["grid-seed","gridSeed",""],
   ["post-saturation","postSaturation","%"],["post-contrast","postContrast","%"],["post-brightness","postBrightness","%"],
   ["sun-power","sunPower",""],
   ["sun-elevation","sunElevation","°"],

@@ -90,9 +90,9 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  length.value='260';length.input();boost.checked=false;boost.change();
  assert.equal($('editor-ch-trail-length-value').textContent,'260 ms');
  assert.equal(run('trailOptions("ch").lifetime'),.26);
- run('Object.assign(blueprints,{chWrap:5,wrap5Primary:121,wrap5Secondary:122,wrap5Brand:123,wrap4Primary:111,wrap4Secondary:112,wrap4Brand:113,wrap3Primary:101,wrap3Secondary:102,wrap3Brand:103,wrap2Primary:77,wrap2Secondary:88,wrap2Brand:99,wrap0Primary:0,wrap0Secondary:22,wrap0Brand:33,wrap1Primary:44,wrap1Secondary:55,wrap1Brand:66})');
+ run('Object.assign(blueprints,{chWrap:6,wrap6Primary:131,wrap6Secondary:132,wrap6Brand:133,wrap5Primary:121,wrap5Secondary:122,wrap5Brand:123,wrap4Primary:111,wrap4Secondary:112,wrap4Brand:113,wrap3Primary:101,wrap3Secondary:102,wrap3Brand:103,wrap2Primary:77,wrap2Secondary:88,wrap2Brand:99,wrap0Primary:0,wrap0Secondary:22,wrap0Brand:33,wrap1Primary:44,wrap1Secondary:55,wrap1Brand:66})');
  const saved=run('loadEditorSettings(JSON.parse(JSON.stringify(blueprints)))');
- assert.deepEqual([saved.chWrap,saved.wrap0Primary,saved.wrap0Secondary,saved.wrap0Brand,saved.wrap1Primary,saved.wrap1Secondary,saved.wrap1Brand,saved.wrap2Primary,saved.wrap2Secondary,saved.wrap2Brand,saved.wrap3Primary,saved.wrap3Secondary,saved.wrap3Brand,saved.wrap4Primary,saved.wrap4Secondary,saved.wrap4Brand,saved.wrap5Primary,saved.wrap5Secondary,saved.wrap5Brand],[5,0,22,33,44,55,66,77,88,99,101,102,103,111,112,113,121,122,123]);
+ assert.deepEqual([saved.chWrap,saved.wrap0Primary,saved.wrap0Secondary,saved.wrap0Brand,saved.wrap1Primary,saved.wrap1Secondary,saved.wrap1Brand,saved.wrap2Primary,saved.wrap2Secondary,saved.wrap2Brand,saved.wrap3Primary,saved.wrap3Secondary,saved.wrap3Brand,saved.wrap4Primary,saved.wrap4Secondary,saved.wrap4Brand,saved.wrap5Primary,saved.wrap5Secondary,saved.wrap5Brand,saved.wrap6Primary,saved.wrap6Secondary,saved.wrap6Brand],[6,0,22,33,44,55,66,77,88,99,101,102,103,111,112,113,121,122,123,131,132,133]);
  assert.equal(saved.chTrailLength,260);
  assert.equal(saved.enTrailLength,140);
  assert.equal(saved.chTrailBoost,true);

@@ -5,7 +5,8 @@ import { BOMB_KEY } from "./bomb-blueprint.js?v=86cda95d9c11";
 
 export const GRATE_KEY="builtin:gunmetal-grate";
 export const STRAIGHT_GRATE_KEY="builtin:straight-grate";
-export const isGrate=key=>key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
+export const HINGED_KEY="builtin:hinged-grate";
+export const isGrate=key=>key===HINGED_KEY||key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
@@ -92,9 +93,10 @@ export function applyModelTransform(model,settings){
     const yaw=new THREE.Euler().setFromQuaternion(visual.quaternion,"YXZ").y;
     visual.rotation.set(0,yaw,0);
   }
+  data.hinge?.pose(0);
   visual.position.set(0,0,0);
   model.updateWorldMatrix(true,true);
-  const box=new THREE.Box3().setFromObject(visual,true);
+  const box=new THREE.Box3().setFromObject(data.hinge?.frame??visual,true);
   const center=box.getCenter(new THREE.Vector3());
   visual.position.set(model.position.x-center.x,model.position.y-(grate?box.max.y:box.min.y),model.position.z-center.z);
   bounce.scale.y=stretch;

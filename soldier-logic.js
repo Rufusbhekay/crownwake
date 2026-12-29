@@ -191,8 +191,16 @@ export function soldierLogic(ctx){
     const difference=Math.atan2(Math.sin(smoothed-current),Math.cos(smoothed-current));
     unit.rotation.y=current+THREE.MathUtils.clamp(difference,-4*dt,4*dt);
   }
+  function solidModels(){
+    const solids=[];
+    for(const model of ctx.placedModels){
+      if(model.userData.obstacle)solids.push(model);
+      if(model.userData.barriers)solids.push(...model.userData.barriers);
+    }
+    return solids;
+  }
   function placedObstacleBounds(){
-    return ctx.placedModels.filter(model=>model.userData.obstacle).map(model=>{
+    return solidModels().map(model=>{
       const o=model.userData.obstacle;return {minX:model.position.x-o.halfX,maxX:model.position.x+o.halfX,minZ:model.position.z-o.halfZ,maxZ:model.position.z+o.halfZ};
     });
   }
@@ -233,8 +241,8 @@ export function soldierLogic(ctx){
     }
   }
   function resolvePlacedModelCollisions(){
-    for(const model of ctx.placedModels){
-      const o=model.userData.obstacle;if(!o)continue;
+    for(const model of solidModels()){
+      const o=model.userData.obstacle;
       for(const unit of [...ctx.followers,...ctx.enemyUnits]){
         if(!unit.visible||!unit.userData.alive)continue;
         const correction=resolveBoxOverlap(unit.position,unit.userData.collisionHalf,model.position,{x:o.halfX,z:o.halfZ});
@@ -412,7 +420,7 @@ export function soldierLogic(ctx){
     const closest=boxApproach(soldier.position,bounds,0).point;
     const dx=closest.x-soldier.position.x,dz=closest.z-soldier.position.z;
     if(dx*dx+dz*dz>.000001)turnSoldier(soldier,Math.atan2(dx,dz),dt);
-    const otherBoxes=ctx.placedModels.filter(model=>model!==target&&model.userData.obstacle).map(model=>{
+    const otherBoxes=solidModels().filter(model=>model!==target).map(model=>{
       const o=model.userData.obstacle;return {minX:model.position.x-o.halfX,maxX:model.position.x+o.halfX,minZ:model.position.z-o.halfZ,maxZ:model.position.z+o.halfZ};
     });
     const step=advanceLootSlam(state,soldier.position,bounds,data.collisionHalf,dt*1.33*(data.faction==="player"?(data.stats?.chAttackRate??ctx.blueprints.chAttackRate):1),otherBoxes,ctx.blueprints.lootChargeSpeed);

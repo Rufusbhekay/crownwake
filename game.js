@@ -1,15 +1,16 @@
+import {hingedGrate} from "./hinged-grate.js?v=0138ab39b9d5";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {planVolley,createVolleyQueue} from "./arrow-volley.js?v=c735f6f619c8";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e1ff25a740cc";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=b85196c6bf4a";
 import {enemyVolleys,recordEnemyVolley,planEnemyVolley,blockedArrowTile,startingVolleys,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=4069100220bc";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=4bfbd57249bf";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=482b645f3634";
-import {campaignMatch} from "./campaign-match.js?v=12a972861abd";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=d199cdb0474b";
+import {campaignMatch} from "./campaign-match.js?v=9af4ae00ba59";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
@@ -19,7 +20,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=f7c61e10b8ad";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=f889adfd90a3";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -27,10 +28,10 @@ import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, 
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=b19416ec3788";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=2d48aefcfc02";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=26169edaa7ae";
-import { GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=4e0b6d776bc5";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=6eaa82fac97d";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=58b08584cff7";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=c17a78b36c3a";
+import { HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=f557c523ce81";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -587,7 +588,7 @@ async function loadImportedModels(){
   try{await restorePlacedModels()}finally{lootModelsReady=true}
 }
 const builtinModels=new Map();
-const blueprintLists=new Map([[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
+const blueprintLists=new Map([[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
   const key=item.dataset.modelKey,url=key===STRAIGHT_GRATE_KEY?"":item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
@@ -745,6 +746,7 @@ function applyBlueprintSettings(model){
   const data=model.userData;
   const changed=applyModelTransform(model,blueprints);
   if(changed&&isGrate(data.placedModelKey))grateCuts.invalidate();
+  if(changed&&data.hinge){data.hinge.align();obstacleRevision++}
   if(isGrate(data.placedModelKey)&&data.grateColor!==blueprints.grateColor){
     for(const material of data.grateMaterials)material.color.setHex(blueprints.grateColor);
     data.grateColor=blueprints.grateColor;
@@ -1656,6 +1658,7 @@ function destroyLootBox(target,opener){
 const boxEffectColor=new THREE.Color(),boxDamageColor=new THREE.Color(0xff302b);
 function updateBlueprintAnimations(dt){
   for(const model of placedModels){
+    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop))obstacleRevision++;
     animateBlueprint(model.userData,blueprints,dt);
     updateLiquidAura(model);
     const data=model.userData;
@@ -2607,7 +2610,7 @@ function removePickup(model){
   battle.remove(model);
   const index=placedModels.indexOf(model);
   if(index>=0)placedModels.splice(index,1);
-  if(model.userData.obstacle)obstacleRevision++;
+  if(model.userData.obstacle||model.userData.hinge)obstacleRevision++;
   // Cached geometry and the drop material live for the session.
   model.traverse(child=>{
     if((coinMaterials.has(child.material)||child.material===coinShadowMaterial)&&child.isMesh)return;
@@ -2942,12 +2945,14 @@ async function createPlacedModel(modelKey,point,drop=false){
   group.position.set(point.x,GROUND_Y,point.z);
   Object.assign(group.userData,{placedModelKey:modelKey,visual,bounceGroup,visualSize:bounds.getSize(new THREE.Vector3())});
   if(isGrate(modelKey)){
-    group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
+    if(modelKey===HINGED_KEY)group.userData.hinge=hingedGrate(group,content);
+    else group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
     group.userData.grateMaterials=[];
     content.traverse(mesh=>{
       if(!mesh.isMesh)return;
       mesh.castShadow=false;
       const material=mesh.material;
+      if(material.name.startsWith("Ochre"))return;
       material.metalness=.32;
       group.userData.grateMaterials.push(material);
     });
@@ -3291,6 +3296,7 @@ canvas.addEventListener("pointermove",event=>{
     }
     const offset=point.clone().sub(editorDrag.point);editorDrag.placed.position.add(offset);editorDrag.point.copy(point);
     if(isGrate(editorDrag.placed.userData.placedModelKey))grateCuts.invalidate();
+    if(editorDrag.placed.userData.hinge){editorDrag.placed.userData.hinge.align();obstacleRevision++}
     if(editorDrag.placed.userData.obstacle)obstacleRevision++;
   }else if(editorDrag.group){
     const offset=point.clone().sub(editorDrag.point),{anchor,soldiers}=editorDrag.group;

@@ -1,7 +1,7 @@
-import {GRATE_HALF} from "./grate-floor.js?v=26169edaa7ae";
+import {GRATE_HALF} from "./grate-floor.js?v=c17a78b36c3a";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=4e0b6d776bc5";
+import {grateCells} from "./blueprint-transforms.js?v=f557c523ce81";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;

@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "../vendor/three.module.js";
+import {hingedGrate} from "../hinged-grate.js";
+import {soldierLogic} from "../soldier-logic.js";
+import {findObstaclePath} from "../navigation.js";
+import {readFileSync} from "node:fs";
+
+function fixture(){
+  const bytes=readFileSync(new URL("../Models/Floors/Horde_Hinged_Grate.glb",import.meta.url));
+  const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+  const m=new THREE.Group();
+  for(const node of gltf.nodes){
+    const part=new THREE.Group();part.name=node.name;
+    if(node.translation)part.position.fromArray(node.translation);
+    m.add(part);
+  }
+  const hinge=hingedGrate(m,m);
+  const sim=soldierLogic({placedModels:[m],followers:[],enemyUnits:[]});
+  return {m,hinge,sim};
+}
+test("hinged grate blocks both side openings but leaves the bridge navigable",()=>{
+  const {m,hinge,sim}=fixture();
+  assert.equal(hinge.step(1,[],[],true),false);
+  assert.equal(hinge.step(3,[],[],true),true);
+  assert.ok(m.getObjectByName("GateLeft").rotation.x>1);
+  const boxes=sim.placedObstacleBounds();
+  assert.equal(boxes.length,2);
+  const route=x=>findObstaclePath({x,z:3},{x,z:-3},boxes,.32);
+  assert.equal(route(0).length,1);
+  assert.ok(route(2.17).length>1);
+  assert.ok(route(-2.17).length>1);
+  assert.equal(hinge.step(4,[],[],true),true);
+  assert.equal(sim.placedObstacleBounds().length,0);
+});
+test("occupied leaf waits for either faction, transformed barriers reset when disabled",()=>{
+  const {m,hinge,sim}=fixture();
+  m.position.x=10;m.rotation.y=Math.PI/2;m.scale.setScalar(2);
+  const s={visible:true,position:{x:10,z:4.34},userData:{alive:true,collisionHalf:{x:.2,z:.2}}};
+  assert.equal(hinge.step(3,[s],[],true),false);
+  assert.equal(hinge.step(.4,[],[s],true),false);
+  assert.equal(hinge.step(.5,[],[],true),true);
+  assert.ok(sim.placedObstacleBounds()[0].minZ>2);
+  hinge.step(0,[],[],false);
+  assert.equal(sim.placedObstacleBounds().length,0);
+});

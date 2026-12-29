@@ -319,6 +319,17 @@
 <p class="editor-help">Amber marks where CH or EN starts opening a panel. Only soldiers inside the red outline can fall. Set to 0 for contact only.</p>
 <label class="editor-control" for="editor-grate-opening-speed"><span>Opening speed</span><output id="editor-grate-opening-speed-value"></output></label>
 <input id="editor-grate-opening-speed" type="range" min="0.25" max="4" step="0.05" value="1">
+<details class="editor-subgroup"><summary>Slam effect</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-grate-slam-strength"><span>Slam strength</span><output id="editor-grate-slam-strength-value"></output></label>
+<input id="editor-grate-slam-strength" type="range" min="0" max="100" step="1" value="100">
+<label class="editor-control" for="editor-grate-slam-angle"><span>Wobble angle</span><output id="editor-grate-slam-angle-value"></output></label>
+<input id="editor-grate-slam-angle" type="range" min="0" max="12" step="0.5" value="4">
+<label class="editor-control" for="editor-grate-slam-duration"><span>Settle time</span><output id="editor-grate-slam-duration-value"></output></label>
+<input id="editor-grate-slam-duration" type="range" min="0.1" max="1" step="0.05" value="0.3">
+<label class="editor-control" for="editor-grate-slam-cycles"><span>Wobbles</span><output id="editor-grate-slam-cycles-value"></output></label>
+<input id="editor-grate-slam-cycles" type="range" min="1" max="4" step="1" value="2">
+<p class="editor-help">Set strength to 0 for a smooth close, or angle to 0 for a slam without wobble.</p>
+</div></details>
 <label class="editor-control" for="editor-grate-box-size"><span>Box size</span><output id="editor-grate-box-size-value"></output></label>
 <input id="editor-grate-box-size" type="range" min="4" max="12" step="1" value="8">
 <p class="editor-help">Sets the width and length of each trap square. Smaller boxes fit more divisions.</p>
@@ -570,7 +581,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f0e6e537ba49").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=716c6806fc1c").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

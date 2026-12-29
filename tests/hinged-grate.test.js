@@ -157,3 +157,21 @@ test("timed grate settles after the first cycle and resets immediately",()=>{
   hinge.step(0,[],[],false);
   assert.equal(leaf.rotation.x,0);
 });
+
+test("slam controls vary the pose without extending the fall window",()=>{
+  function sample(settings,elapsed){
+    const {m,hinge}=fixture(true),leaf=m.getObjectByName("GateLeft");
+    leaf.userData.trapTime=1.95;
+    leaf.userData.openFraction=1;
+    hinge.step(elapsed,[],[],true,null,1,0,settings);
+    if(elapsed>=1.95)assert.equal(leaf.userData.openFraction,0);
+    return leaf.rotation.x;
+  }
+  assert.equal(sample({grateSlamStrength:0},2),0);
+  assert.equal(sample({grateSlamAngle:0},2),0);
+  assert.ok(sample({grateSlamStrength:0},1.8)>sample({},1.8));
+  assert.equal(sample({grateSlamAngle:8},2),2*sample({},2));
+  assert.equal(sample({grateSlamDuration:.1},2.08),0);
+  assert.ok(sample({grateSlamCycles:4},2)<0);
+  assert.ok(sample({grateSlamDuration:.8},2.3)<0);
+});

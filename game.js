@@ -1,3 +1,4 @@
+import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
 import {hingedGrate} from "./hinged-grate.js?v=a7bf2dc65ba3";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -5,7 +6,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=42d97f074f32";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=c0b06af37a8d";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -20,7 +21,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=897d123cd9ca";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=03cb68535ef4";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -28,10 +29,10 @@ import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, 
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=50c79b399818";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=ed6e43172751";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=82371fcabce0";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=bf2f8ff7d86b";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=10b37e207a7e";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=e0d91069bf4a";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=aca3d7854589";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a2f9cc95bb40";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=c4218810a29f";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c32b85f164e1";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -324,6 +325,7 @@ function loadEditorSettings(saved){
 }
 const obsoleteGrate=key=>key===retiredGrate||(isGrate(key)&&key!==DROP_GRATE_KEY);
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
+levelKeys.add(DECAL);
 const checkLevel=data=>{
   // Legacy releases predate independent camera offsets and HUD controls.
   const {arrowHudSize,enDisengagePercent}=defaultEditorSettings;
@@ -1152,6 +1154,7 @@ function syncBombDebugRings(data){
 }
 function applyBlueprintSettings(model){
   const data=model.userData;
+  if(data.decalMesh&&data.adjustment?.decal)paintDecal(data.decalMesh,data.adjustment.decal);
   const changed=applyModelTransform(model,blueprints);
   if(changed&&isGrate(data.placedModelKey))grateCuts.invalidate();
   if(changed&&data.hinge){data.hinge.align();obstacleRevision++}
@@ -3063,6 +3066,7 @@ function removePickup(model){
   if(selectedPlacement===model)selectPlacement(null);
   model.userData.alive=false;
   if(hoveredLoot===model)setHoveredLoot(null);
+  model.userData.decalMesh?.material.map.dispose();
   battle.remove(model);
   const index=placedModels.indexOf(model);
   if(index>=0)placedModels.splice(index,1);
@@ -3240,7 +3244,7 @@ function hasSpawnClearance(point,key,spacing,ignore){
   const tooClose=unit=>unit.userData.alive&&unit.position.distanceToSquared(point)<clearance**2;
   if(followers.some(tooClose)||enemyUnits.some(tooClose))return false;
   return !placedModels.some(model=>{
-    if(model===ignore||isGrate(model.userData.placedModelKey))return false;
+    if(model===ignore||model.userData.decalMesh||isGrate(model.userData.placedModelKey))return false;
     const data=model.userData,otherBomb=data.placedModelKey===BOMB_KEY;
     const sameKind=bomb?otherBomb:health?data.healthPickup:data.interactable;
     const gap=Math.max(sameKind?spacing:8,bomb||otherBomb?blueprints.bombRadius+1:0);
@@ -3378,7 +3382,8 @@ async function createPlacedModel(modelKey,point,drop=false){
   const preview=homePreview;
   let result;
   const builtin=builtinModels.get(modelKey);
-  if(modelKey===STRAIGHT_GRATE_KEY||modelKey===DROP_GRATE_KEY)result=straightGrate(blueprints,modelKey===DROP_GRATE_KEY);
+  if(modelKey===DECAL)result={scene:decalMesh()};
+  else if(modelKey===STRAIGHT_GRATE_KEY||modelKey===DROP_GRATE_KEY)result=straightGrate(blueprints,modelKey===DROP_GRATE_KEY);
   else if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
   else if(modelKey.startsWith("imported:")){
     const model=importedModels.get(modelKey.slice(9));
@@ -3403,6 +3408,12 @@ async function createPlacedModel(modelKey,point,drop=false){
   visual.add(content);bounceGroup.add(visual);group.add(bounceGroup);
   group.position.set(point.x,GROUND_Y,point.z);
   Object.assign(group.userData,{placedModelKey:modelKey,visual,bounceGroup,visualSize:bounds.getSize(new THREE.Vector3())});
+  if(modelKey===DECAL){
+    content.castShadow=content.receiveShadow=false;
+    group.userData.decalMesh=content;
+    group.userData.adjustment={decal:{kind:"number",text:"01",size:2,color:"#fff5da"}};
+    applyBlueprintSettings(group);
+  }
   if(isGrate(modelKey)){
     if(modelKey===HINGED_KEY||modelKey===DROP_GRATE_KEY)group.userData.hinge=hingedGrate(group,content,modelKey===DROP_GRATE_KEY);
     if(modelKey!==HINGED_KEY)group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
@@ -3639,6 +3650,7 @@ function selectPlacement(model){
   if(grateDialog.open)grateDialog.close();
   $("grate-properties").hidden=model?.userData.placedModelKey!==DROP_GRATE_KEY;
   selectedPlacement=model?.userData.automaticLoot?null:model;
+  syncDecalSelection(selectedPlacement);
   if(selectedPlacement){
     // Edit the saved pose, independent of playback.
     const pivot=selectedPlacement.userData.bounceGroup;
@@ -3648,6 +3660,65 @@ function selectPlacement(model){
   $("placement-lock").hidden=!!selectedPlacement?.userData.updateGrate;
   gizmo.select(selectedPlacement);
 }
+const decalKind=$("decal-kind"),decalNumber=$("decal-number"),decalSize=$("decal-size"),decalColor=$("decal-color");
+let placingDecal=false;
+function setPlacing(value){
+  placingDecal=value;
+  $("decal-new").hidden=!selectedPlacement?.userData.decalMesh;
+  $("decal-place").textContent=value?"Cancel placement":"Place on floor";
+  $("decal-tip").textContent=value?"Tap a floor tile to place the decal.":selectedPlacement?.userData.decalMesh?"Editing selected decal. Drag it to move.":"Select a decal on the floor to edit it.";
+}
+function snapFloor(p){
+  if($("decal-snap").checked)snapDecal(p,floorCellSize*blueprints.gridScale);
+}
+function decalValues(){
+  return {kind:decalKind.value,text:decalNumber.value||"01",size:Number(decalSize.value),color:decalColor.value};
+}
+function syncDecalSelection(model){
+  if(model?.userData.decalMesh){
+    const d=model.userData.adjustment.decal;
+    $("floor-decals").open=true;
+    decalKind.value=d.kind;decalNumber.value=d.text;decalSize.value=d.size;decalColor.value=d.color;
+  }
+  setPlacing(false);
+  refreshDecalFields();
+}
+function refreshDecalFields(){
+  decalNumber.disabled=decalKind.value!=="number";
+  $("decal-value").textContent=decalSize.value;
+  $("decal-place").disabled=!placingDecal&&!decalNumber.disabled&&!decalNumber.value;
+}
+function editDecal(model){
+  model.userData.adjustment.decal=decalValues();
+  model.userData.transformSignature=null;
+  applyBlueprintSettings(model);
+  savePlacedModels();
+}
+for(const field of [decalKind,decalNumber,decalSize,decalColor]){
+  field.oninput=()=>{
+    decalNumber.value=decalNumber.value.replace(/[^0-9]/g,"");
+    refreshDecalFields();
+    if(selectedPlacement?.userData.decalMesh&&(decalNumber.disabled||decalNumber.value))editDecal(selectedPlacement);
+  };
+}
+$("floor-decals").addEventListener("toggle",()=>{if(!$("floor-decals").open)setPlacing(false)});
+$("decal-new").onclick=()=>selectPlacement(null);
+$("decal-place").onclick=()=>{
+  if(editorSimulation)$("editor-live-preview").click();
+  if(placingDecal){setPlacing(false);return}
+  selectPlacement(null);
+  setPlacing(true);
+};
+async function placeDecal(p){
+  if(editorSimulation||(!decalNumber.disabled&&!decalNumber.value))return;
+  snapFloor(p);
+  if(!insideMap(p,campaignBounds())){$("decal-tip").textContent="Choose a tile inside the level.";return}
+  setPlacing(false);
+  const model=await createPlacedModel(DECAL,p);
+  editDecal(model);
+  selectPlacement(model);
+}
+
 const duplicatePlacement=$("duplicate-placement");
 function duplicatePoint(model){
   const {visualSize:size}=model.userData;
@@ -3679,6 +3750,7 @@ duplicatePlacement.onclick=async()=>{
     const copy=await createPlacedModel(placedModelKey,duplicatePoint(original));
     if(mode!=="editor"||!placedModels.includes(original)){removePickup(copy);return}
     if(adjustment)copy.userData.adjustment=structuredClone(adjustment);
+    if(copy.userData.decalMesh)snapFloor(copy.position);
     applyBlueprintSettings(copy);
     if(copy.userData.interactable||copy.userData.healthPickup)queueLootIndicator(copy);
     if(selectedPlacement===original)selectPlacement(copy);
@@ -3734,6 +3806,11 @@ canvas.addEventListener("pointerdown",event=>{
     const point=editorGroundPoint(event);if(!point)return;
     editorDrag={pointerId:event.pointerId,point,previewCommand:true,startX:event.clientX,startY:event.clientY,moved:false};
     canvas.setPointerCapture(event.pointerId);return;
+  }
+  if(mode==="editor"&&placingDecal&&event.button===0&&!editorDrag){
+    const target=editorGroundPoint(event);
+    if(target)placeDecal(target);
+    return;
   }
   if(mode!=="editor"||event.button!==0||editorDrag||gizmo.begin(event))return;
   const point=editorGroundPoint(event);
@@ -3825,7 +3902,10 @@ function endEditorDrag(event){
     else if(destination)moveToGround(destination);
   }
   if(editorDrag.placed){
-    if(editorDrag.moved)savePlacedModels();
+    if(editorDrag.moved){
+      if(editorDrag.placed.userData.decalMesh)snapFloor(editorDrag.placed.position);
+      savePlacedModels();
+    }
     else if(event.type==="pointerup"&&!passedDragThreshold(event))selectPlacement(editorDrag.placed);
   }
   editorDrag=null;canvas.classList.remove("editor-dragging");
@@ -4263,6 +4343,7 @@ function openEditor(){
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
+  setPlacing(false);
   countArrows=arrowCounter();
   leaveBackdropEditor();
   if(mode!=="editor")return;
@@ -4320,7 +4401,7 @@ function editorSnapshot(includeLayout=true,includeGrates=false){
   leaveBackdropEditor();
   if((includeLayout||includeGrates) && (!lootModelsReady||missingPlacements))throw Error("Wait for placed objects to load or restore any missing GLB files.");
   return {format:"crownwake-level",version:1,settings:currentEditorSettings(),
-    models:includeLayout?placedRecords():includeGrates?placedRecords().filter(m=>isGrate(m.key)):[],
+    models:includeLayout?placedRecords():includeGrates?placedRecords().filter(m=>isGrate(m.key)||m.key===DECAL):[],
     scene:includeLayout?{player:spawnPoint(playerCenter()),enemies:enemyHordes.map(h=>spawnPoint(h.position)),sky:skyLight.intensity,sun:sun.intensity}:bundledLevel?.scene};
 }
 wireLevelFiles({
@@ -5386,7 +5467,7 @@ function updateHomeItems(preview){
       const screen=point.clone().project(camera);
       if(Math.abs(screen.x)>.72||Math.abs(screen.y)>.62||!insideMap(point,campaignBounds(ITEM_MARGIN)))continue;
       if(enemyUnits.some(u=>u.userData.alive&&u.position.distanceToSquared(point)<9))continue;
-      if(placedModels.some(m=>!isGrate(m.userData.placedModelKey)&&!m.userData.coinPickup&&m.position.distanceToSquared(point)<12))continue;
+      if(placedModels.some(m=>!m.userData.decalMesh&&!isGrate(m.userData.placedModelKey)&&!m.userData.coinPickup&&m.position.distanceToSquared(point)<12))continue;
       if(preview.items.some(s=>s.pending&&s.pending.distanceToSquared(point)<12))continue;
       slot.pending=point;
       slot.busy=true;
@@ -5488,7 +5569,7 @@ function startMultiplayer(session){
   for(const s of followers)battle.remove(s);
   followers=[];
   for(const m of [...placedModels]){
-    if(isGrate(m.userData.placedModelKey))applyBlueprintSettings(m);
+    if(m.userData.decalMesh||isGrate(m.userData.placedModelKey))applyBlueprintSettings(m);
     else removePickup(m);
   }
   blueprints.roundSeconds=coop.game.limit/10;

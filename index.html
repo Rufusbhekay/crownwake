@@ -186,7 +186,7 @@
     <small id="settings-connection" role="status" aria-live="polite"></small>
     <button type="button" id="settings-retry" hidden>Retry connection</button>
     <button type="button" id="settings-load">Load published settings</button>
-    <label class="editor-toggle" for="settings-grates">Include square grates<input id="settings-grates" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
+    <label class="editor-toggle" for="settings-grates">Include grates and floor decals<input id="settings-grates" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
     <small>Save grate positions, rotations and stretched cell counts.</small>
     <label class="editor-toggle" for="settings-layout">Include full layout<input id="settings-layout" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
     <small>Include placed objects, lighting and current spawn positions.</small>
@@ -311,6 +311,20 @@
 <label class="editor-control" for="editor-homeHeader"><span>Header brush</span><output id="editor-homeHeader-value"></output></label><input type="range" id="editor-homeHeader" min="0" max="100" step="1" data-home="homeHeader" data-unit="%">
 <label class="editor-control" for="editor-homeSide"><span>Side brush</span><output id="editor-homeSide-value"></output></label><input type="range" id="editor-homeSide" min="0" max="100" step="1" data-home="homeSide" data-unit="%">
 </div></details>
+</div></details>
+<details class="editor-group" name="editor-sections" id="floor-decals"><summary>Floor decals</summary>
+<div class="editor-content">
+<button type="button" id="decal-new" class="model-import" hidden>New decal</button>
+<label class="editor-control" for="decal-kind">Design</label>
+<select id="decal-kind" style="width:100%;padding:8px;border:1px solid #c9d6c9;border-radius:6px;color:inherit;font:inherit"><option value="number">Number</option><option value="danger">Danger</option><option value="skull">Skull</option></select>
+<label class="editor-control" for="decal-number">Number</label>
+<input id="decal-number" type="text" inputmode="numeric" maxlength="32" value="01" style="width:100%;padding:8px;box-sizing:border-box">
+<label class="editor-control" for="decal-size">Size <output id="decal-value">2</output></label>
+<input type="range" id="decal-size" min=".25" max="12" step=".25" value="2">
+<label class="editor-control">Colour <input type="color" id="decal-color" value="#fff5da"></label>
+<label class="editor-toggle">Snap to grid<input id="decal-snap" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
+<button type="button" class="model-import" id="decal-place">Place on floor</button>
+<p class="library-intro" id="decal-tip" role="status">Select a decal on the floor to edit it.</p>
 </div></details>
 <details class="editor-group" name="editor-sections"><summary>Model library</summary><div class="editor-content"><h3>Model library</h3><p class="library-intro">Project models and imports saved in this browser.</p><button type="button" id="model-import" class="model-import">Import model</button><input id="model-import-file" type="file" accept=".glb,model/gltf-binary" hidden><p id="model-import-status" class="model-import-status" role="status">Import a GLB model to add it to the library.</p><details class="editor-subgroup" name="editor-model-groups"><summary>CH soldier</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item"><span class="model-icon" aria-hidden="true">◆</span><div><strong>CH soldier</strong><small>Player horde · GLB</small></div><a href="./Models/CH_Servant.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>EN soldier</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item"><span class="model-icon" aria-hidden="true">◆</span><div><strong>EN soldier</strong><small>Enemy horde · GLB</small></div><a href="./Models/Enemy_Servant.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>Speed drink</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:arrow-refill" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Arrow refill</strong><small>Drag into level</small></div><a href="./Models/Horde_Arrow_Pickup_V1.glb" download>Download</a></article><article class="model-item model-draggable" data-model-key="builtin:energy-can" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Speed drink</strong><small>Drag into level · GLB</small></div><a href="./Models/Energy/Horde_Energy_Can_V2.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>Health</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:invincibility-canister" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Invincibility canister</strong><small>Drag into level · GLB</small></div><a href="./Models/Health/Horde_Health_V9_Polished_Wide.glb" download>Download</a></article><article class="model-item model-draggable" data-model-key="builtin:shield-v9" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Shield Canister</strong><small>Drag into level · GLB</small></div><a href="./Models/Health/Horde_Shield_V9_Polished_Wide.glb" download>Download</a></article><article class="model-item model-draggable" data-model-key="builtin:health-v2" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Health Canister V9</strong><small>Drag into level · GLB</small></div><a href="./Models/Health/Horde_Health_V9_Polished_Wide.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>Bomb</summary><div class="editor-subgroup-content"><div class="model-list">
 <article class="model-item model-draggable" data-model-key="builtin:bomb" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">●</span><div><strong>Horde Bomb V5</strong><small>Drag into level · GLB</small></div><a href="./Models/Bombs/Horde_Bomb_V5.glb" download>Download</a></article>
@@ -618,7 +632,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ffa347db833f").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=55347b8416df").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

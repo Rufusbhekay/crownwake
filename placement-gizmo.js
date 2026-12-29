@@ -1,5 +1,6 @@
+import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=10b37e207a7e";
+import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=c4218810a29f";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -116,7 +117,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
   function draw(){
     layout=axisLayout(camera.quaternion,model.userData.visual.quaternion,radius,rotate);
     for(const [i,axis] of layout.entries()){
-      axis.disabled=rotate&&isGrate(model.userData.placedModelKey)&&axis.name!=="Y";
+      axis.disabled=rotate&&(model.userData.placedModelKey===DECAL||isGrate(model.userData.placedModelKey))&&axis.name!=="Y";
       for(const el of [...paths[i],labels[i]])el.style.display=axis.disabled?"none":"";
       const path="M"+axis.points.map(p=>p.x.toFixed(2)+","+p.y.toFixed(2)).join("L");
       for(const line of paths[i])line.setAttribute("d",path);

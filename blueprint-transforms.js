@@ -1,3 +1,4 @@
+import {DECAL,validDecal} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
 import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=c32b85f164e1";
 
@@ -11,7 +12,7 @@ export const isGrate=key=>key===DROP_GRATE_KEY||key===HINGED_KEY||key===GRATE_KE
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
-  if(isGrate(data.placedModelKey))return null;
+  if(data.placedModelKey===DECAL||isGrate(data.placedModelKey))return null;
   if(data.placedModelKey===ENERGY_KEY)return "energy";
   if(data.placedModelKey===BOMB_KEY)return "bomb";
   if(data.placedModelKey===COIN_KEY)return "coin";
@@ -54,6 +55,7 @@ export const grateCells={min:6,max:192,initial:24};
 export function readAdjustment(value){
   if(!value)return;
   const {scale,rotation,cells}=value,adjustment={};
+  if(validDecal(value.decal))adjustment.decal={...value.decal};
   if(Number.isInteger(value.openings)&&value.openings>=0&&value.openings<=2304)adjustment.openings=value.openings;
   if(Number.isInteger(value.openingSeed)&&value.openingSeed>0&&value.openingSeed<=0x7fffffff)adjustment.openingSeed=value.openingSeed;
   if(Array.isArray(cells)&&cells.length===2&&cells.every(n=>Number.isInteger(n)&&n>=grateCells.min&&n<=grateCells.max))
@@ -106,7 +108,7 @@ export function applyModelTransform(model,settings){
   visual.scale.set(...scale);
   visual.rotation.set(...rotation);
   if(adjustment?.rotation)visual.quaternion.premultiply(new THREE.Quaternion().fromArray(adjustment.rotation));
-  if(grate&&adjustment?.rotation){
+  if((grate||data.placedModelKey===DECAL)&&adjustment?.rotation){
     const yaw=new THREE.Euler().setFromQuaternion(visual.quaternion,"YXZ").y;
     visual.rotation.set(0,yaw,0);
   }

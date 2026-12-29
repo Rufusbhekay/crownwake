@@ -1,4 +1,5 @@
-import {isGrate} from "./blueprint-transforms.js?v=10b37e207a7e";
+import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
+import {isGrate} from "./blueprint-transforms.js?v=c4218810a29f";
 
 const endpoint="./published-settings.php";
 const editorKey="crownwake.openSettings";
@@ -71,14 +72,14 @@ export async function newReleaseAvailable(version){
 // collected in the editor session. Preserve placement order where possible.
 export function grateLayout(base,models){
   if(!base)throw Error("Load the published level before publishing grates.");
-  const incoming=models.filter(m=>isGrate(m.key));
-  const current=base.models.filter(m=>isGrate(m.key));
-  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed]));
+  const incoming=models.filter(m=>isGrate(m.key)||m.key===DECAL);
+  const current=base.models.filter(m=>isGrate(m.key)||m.key===DECAL);
+  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed,adjustment?.decal]));
   if(shape(current)===shape(incoming))return;
   let i=0;
   const merged=[];
   for(const model of base.models){
-    if(!isGrate(model.key))merged.push(model);
+    if(!isGrate(model.key)&&model.key!==DECAL)merged.push(model);
     else if(i<incoming.length)merged.push(incoming[i++]);
   }
   return {models:merged.concat(incoming.slice(i)),scene:base.scene};
@@ -225,7 +226,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
       const restoring=action==="restore";
       el("settings-question").textContent=restoring?"Restore "+versionLabel(payload.restoreVersion??release.version-1)+"?":"Publish to all players?";
       el("settings-scope").textContent=(restoring?"This publishes the selected settings and layout as a new version. The current level moves into history.":gratesOnly?
-        "This publishes settings and square grates, including stretched sizes. Other objects, lighting and spawn positions stay unchanged.":payload.layout?
+        "This publishes settings, floor decals and square grates, including stretched sizes. Other objects, lighting and spawn positions stay unchanged.":payload.layout?
         "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
       if(release.repair&&action==="publish")
         el("settings-question").textContent="Replace incompatible settings with this draft?";

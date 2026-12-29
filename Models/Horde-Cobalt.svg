@@ -1,22 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="453" height="600" viewBox="0 0 453 600">
 <defs>
- <linearGradient id="blue" x2="0.2" y2="1"><stop stop-color="#536eff"/><stop offset=".37" stop-color="#234aff"/><stop offset="1" stop-color="#1d34f3"/></linearGradient>
- <g id="panel">
-  <rect width="151" height="600" fill="url(#blue)"/>
-  <path fill="#0b1567" d="M0 65H95L109 79H151V84H106L92 70H0Z"/>
-  <path fill="#e8eeff" d="M19 36h44v8H19zM70 36h9v8h-9zM85 36h9v8h-9zM100 36h9v8h-9z"/>
- </g>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#101c99"/><stop offset=".38" stop-color="#2343f5"/><stop offset=".72" stop-color="#4285ff"/><stop offset="1" stop-color="#84cdff"/></linearGradient>
 </defs>
-<use href="#panel"/><use href="#panel" x="151"/>
-<g fill="#fff9f5">
- <!-- Opposite faces repeat every 296 pixels including the UV gutters. -->
- <path d="M-6 107H107L215 215H108L71 178H-6Z M215 107H307V178H246L215 147Z"/>
- <path d="M-6 243H72L246 417V515L-6 263Z M290 243H307V280L290 263Z"/>
- <path d="M122 243H259L185 306Z"/>
- <path d="M-6 390L65 461V620H-6Z M290 390L307 407V620H290Z"/>
- <path d="M97 454L263 620H154L97 563Z"/>
-</g>
-<rect x="302" width="151" height="600" fill="#3354ff"/>
-<path fill="#fff9f5" d="M319 71L367 23H435V54H379L319 114ZM369 89L393 65L435 107V130H410Z"/>
-<circle cx="340" cy="124" r="10" fill="#fff9f5"/>
+<rect width="302" height="600" fill="url(#blue)"/>
+<rect x="302" width="151" height="600" fill="#101c99"/>
+<!-- The gutter between the two faces is centred at x=151. -->
+<path fill="#fff9f5" d="M12 54Q12 46 20 46H151L290 185V289Q290 298 281 298H248L103 153H20Q12 153 12 145Z"/>
+<circle cx="151" cy="448" r="102" fill="none" stroke="#fff9f5" stroke-width="65"/>
 </svg>

@@ -5,7 +5,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=cfcb34206fd3";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=7aadbf0e90b0";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=d1153dc1551c";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -20,7 +20,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=2c5d4ee42640";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=bb0cca19aaef";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -281,7 +281,10 @@ function loadEditorSettings(saved){
 const obsoleteGrate=key=>key===retiredGrate||(isGrate(key)&&key!==DROP_GRATE_KEY);
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
-  const settings={...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  // Legacy releases predate independent camera offsets and HUD controls.
+  const {arrowHudSize,enDisengagePercent}=defaultEditorSettings;
+  const {zoom:portraitZoom,cameraVerticalOffset:portraitCameraVerticalOffset}=data.settings??{};
+  const settings={arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   if(data.settings?.homeFog===undefined)settings.homeFog=settings.fog;
   if(data.settings?.homeArrowScale===undefined)settings.homeArrowScale=settings.arrowScale;

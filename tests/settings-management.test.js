@@ -187,3 +187,47 @@ test("legacy PHP empty adjustments load while malformed adjustments are rejected
   assert.equal(parse([]).models[0].adjustment,undefined);
   assert.throws(()=>parse([1]),/rotation or scale/);
 });
+
+test("grate-only publishing detects an opening count or shuffle change",()=>{
+  const grate={key:"builtin:drop-grate",x:1,z:2,adjustment:{cells:[48,40],openings:3,openingSeed:6}};
+  for(const change of [{openings:4},{openingSeed:7}]){
+    const next={...grate,adjustment:{...grate.adjustment,...change}};
+    assert.deepEqual(grateLayout({models:[grate]},[next]).models,[next]);
+  }
+});
+
+test("incompatible settings permit an explicit repair with the original revision and layout",async t=>{
+  const {wireSettings}=await import("../settings-management.js");
+  const {validateLevel}=await import("../level-json.js");
+  const level={format:"crownwake-level",version:1,settings:{speed:"old"},
+    models:[{key:"builtin:crate",x:4,z:3}],scene:{player:{x:1,z:1},enemies:[],sun:1,sky:2}};
+  const validate=data=>validateLevel(data,new Set(["builtin:crate"]),s=>({speed:Number(s.speed)}));
+  const elements=new Map(),requests=[];
+  function el(id){
+    if(!elements.has(id))elements.set(id,{classList:{toggle(){}},addEventListener(){},showModal(){this.open=true},close(){}});
+    return elements.get(id);
+  }
+  const globals={document:{getElementById:el,addEventListener(){}},window:{addEventListener(){}},
+    location:{protocol:"http:"},fetch:async(url,opts)=>{
+      requests.push(opts);
+      return Response.json({version:9,level});
+    }};
+  for(const [name,value] of Object.entries(globals)){
+    const old=globalThis[name];globalThis[name]=value;
+    t.after(()=>{if(old===undefined)delete globalThis[name];else globalThis[name]=old});
+  }
+  const release=await loadRelease(validate);
+  assert.equal(release.level,null);
+  assert.equal(useLocalLevel(release,null),true);
+  wireSettings({release,validate,snapshot:()=>({...level,settings:{speed:4},models:[]})});
+  assert.equal(el("settings-load").disabled,true);
+  assert.equal(el("settings-publish").disabled,false);
+  el("settings-grates").checked=true;
+  await el("settings-publish").onclick();
+  assert.equal(el("settings-confirm").open,true);
+  assert.equal(requests.length,1);
+  el("settings-admin-key").value="test-key";
+  await el("settings-form").onsubmit({preventDefault(){}});
+  assert.equal(requests[1].headers["X-Horde-Key"],"test-key");
+  assert.deepEqual(JSON.parse(requests[1].body),{version:9,action:"publish",settings:{speed:4}});
+});

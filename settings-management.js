@@ -17,7 +17,7 @@ export function editorSource(){
   return null;
 }
 export function useLocalLevel(release,source){
-  return source==="draft" || (source!=="published" && !release.version);
+  return source==="draft" || !!release.repair || (source!=="published" && !release.version);
 }
 function readRelease(data,validate){
   if(!Number.isSafeInteger(data?.version)||data.version<0)throw Error("Cannot read settings version.");
@@ -40,8 +40,16 @@ function remember(release){
   return release;
 }
 export async function loadRelease(validate,signal){
-  try{return remember(readRelease(await request(endpoint,{signal}),validate))}
+  let data;
+  try{
+    data=await request(endpoint,{signal});
+    return remember(readRelease(data,validate));
+  }
   catch(error){
+    // A reachable release with obsolete values still has a valid revision.
+    // Never play or cache it. Validate its layout with the replacement settings before review.
+    if(error.code==="INVALID_SETTINGS"&&data?.level&&Number.isSafeInteger(data.version)&&data.version>0)
+      return {version:data.version,level:null,repair:data.level,updated:data.updated,canRestore:data.canRestore};
     const reason=signal?.aborted?"The settings server took too long to respond.":
       error instanceof TypeError?"Could not connect to the settings server.":
       error instanceof SyntaxError?"The settings server sent an unreadable response.":error.message;
@@ -65,7 +73,7 @@ export function grateLayout(base,models){
   if(!base)throw Error("Load the published level before publishing grates.");
   const incoming=models.filter(m=>isGrate(m.key));
   const current=base.models.filter(m=>isGrate(m.key));
-  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale]));
+  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed]));
   if(shape(current)===shape(incoming))return;
   let i=0;
   const merged=[];
@@ -91,9 +99,9 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
   let attempts=0,timer,checking=false;
   function summary(){
     retry.hidden=!release.offline;
-    connection.classList.toggle("problem",!!release.offline);
-    connection.textContent=release.offline?release.reason:"";
-    el("settings-load").disabled=!!release.offline;
+    connection.classList.toggle("problem",!!release.offline||!!release.repair);
+    connection.textContent=release.repair?"Published settings are incompatible. Check your local draft before publishing a replacement.":release.offline?release.reason:"";
+    el("settings-load").disabled=!!release.offline||!!release.repair;
     el("settings-version").textContent=release.version?"Version "+release.version:"Original level";
     el("settings-date").textContent=release.offline?"Publishing unavailable":
       release.updated?"Published "+new Date(release.updated).toLocaleString():"No changes published yet";
@@ -154,7 +162,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
   revoke.onclick=()=>review("revokeSessions");
   summary();
   scheduleRetry();
-  if(source){
+  if(source&&!release.repair){
     panel.open=true;
     report(source==="draft"?"Editing the draft saved on this device.":release.offline?"Offline. Showing the last available settings.":"Published settings loaded.");
   }
@@ -181,9 +189,10 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
         if(full||includeGrates)await ready;
         const level=snapshot(full,includeGrates);
         payload.settings=level.settings;
+        const base=release.repair&&!full?validate({...release.repair,settings:level.settings}):release.level??originalLevel;
         if(full)payload.layout={models:level.models,scene:level.scene};
         else if(includeGrates){
-          payload.layout=grateLayout(release.level??originalLevel,level.models);
+          payload.layout=grateLayout(base,level.models);
           gratesOnly=!!payload.layout;
         }
       }
@@ -193,6 +202,8 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
       el("settings-scope").textContent=(restoring?"This restores the previous settings and layout.":gratesOnly?
         "This publishes settings and square grates, including stretched sizes. Other objects, lighting and spawn positions stay unchanged.":payload.layout?
         "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
+      if(release.repair&&action==="publish")
+        el("settings-question").textContent="Replace incompatible settings with this draft?";
       submit.textContent=restoring?"Restore":"Publish";
       if(action==="revokeSessions"){
         el("settings-question").textContent="Revoke all sessions?";

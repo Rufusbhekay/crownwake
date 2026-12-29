@@ -34,7 +34,7 @@ export function validateLevel(data,builtins,parseSettings){
   const models=Array.isArray(data.models)?data.models.filter(m=>m?.key!==retiredGrate):data.models;
   if(!settings||typeof settings!=="object"||Array.isArray(settings)||!Object.keys(settings).length)fail("Missing editor settings.");
   const parsed=parseSettings(settings);
-  if(!parsed||Object.keys(parsed).some(k=>typeof settings[k]!==typeof parsed[k]))fail("Invalid or incomplete editor settings.");
+  if(!parsed||Object.keys(parsed).some(k=>typeof settings[k]!==typeof parsed[k]))throw Object.assign(new Error("Invalid or incomplete editor settings."),{code:"INVALID_SETTINGS"});
   if(!validScene(scene))fail("Invalid scene or spawn points.");
   if(!Array.isArray(models)||models.length>5000)fail("Invalid model list.");
   const files=new Map();

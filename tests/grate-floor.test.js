@@ -242,3 +242,34 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
     }
   }
 });
+
+test("expansion adds repeatable fixed-size hatches and updates active fall zones",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  const hinge=hingedGrate(scene,scene,true);
+  const layout=(nx,nz)=>{
+    updateGrate(settings,[nx,nz]);
+    return scene.dropLeaves.map(l=>[l.position.x,l.userData.centerZ,l.userData.halfX,l.userData.halfZ]);
+  };
+  const base=layout(24,24);
+  assert.equal(base.length,2);
+  assert.ok(layout(48,24).length>2);
+  assert.ok(layout(24,48).length>2);
+  const wide=layout(48,48);
+  for(const [i,[x,z,w,d]] of wide.entries()){
+    assert.deepEqual([w,d],base[0].slice(2));
+    for(const [a,b] of wide.slice(0,i))assert.ok(Math.abs(x-a)>2*w||Math.abs(z-b)>2*d);
+  }
+  const units=wide.map(([x,z])=>({position:{x,z},userData:{alive:true}}));
+  const check=()=>{
+    const lost=[];
+    hinge.step(0,[],[],false);
+    hinge.step(4,units,[],true,u=>lost.push(u));
+    assert.ok(scene.dropLeaves.every(l=>l.rotation.x< -1));
+    return lost.length;
+  };
+  assert.equal(check(),wide.length);
+  assert.deepEqual(layout(24,24),base);
+  assert.equal(check(),2);
+  assert.deepEqual(layout(48,48),wide);
+});

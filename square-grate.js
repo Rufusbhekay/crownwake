@@ -125,12 +125,8 @@ export function straightGrate(settings,drop=false){
     well.raycast=()=>{};
     scene.add(well);
   }
-  const leaves=drop?["GateLeft","GateRight"].map(name=>{
-    const leaf=new THREE.Mesh(new THREE.BufferGeometry(),material);
-    leaf.name=name;
-    scene.add(leaf);
-    return leaf;
-  }):[];
+  const leaves=[];
+  if(drop)scene.dropLeaves=leaves;
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
   function updateGrate(values,[nx,nz]=[base,base]){
@@ -163,20 +159,46 @@ export function straightGrate(settings,drop=false){
     flush(frame);
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
     const inner=x-border,innerZ=z-border;
-    // Align the cuts with the lattice where possible, leaving the centre walkable.
-    function cut(span,fraction,units){
-      const cell=values.grateCellSize??1;
-      const target=span*fraction;
-      const snapped=(Math.round((target/step+units/2)/cell)*cell-units/2)*step;
-      return Math.abs(snapped-target)<span*.105?snapped:target;
+    // The original 24-cell grate has two eight-cell hatches. Only shrink
+    // them when the entire grate is too small for the original pair.
+    const baseHalfX=(3.5*ratio-border-4*step)/2;
+    const halfX=Math.min(baseHalfX,inner/3),halfZ=Math.min(4*step,innerZ*.68);
+    const offset=Math.min(inner-halfX,4*step+baseHalfX);
+    const centres=drop?[[-offset,0],[offset,0]]:[];
+    if(drop){
+      // Hash each slot independently so extending either axis never rerolls
+      // existing hatches. Keep a continuous safe lane through the middle.
+      for(let col=0;offset+col*11*step+halfX<=inner+1e-6;col++){
+        for(let row=0;row*11*step+halfZ<=innerZ+1e-6;row++){
+          if(!col&&!row)continue;
+          for(const side of [-1,1])for(const sign of row?[-1,1]:[1]){
+            let h=Math.imul(side*(col+1),73856093)^Math.imul(sign*row,19349663);
+            h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;
+            if((col+row>1)&&h%5===0)continue;
+            const cx=side*(offset+(col*11-(col?((h>>>8)%3):0))*step);
+            const cz=sign*(row*11-(row?(h>>>16)%3:0))*step;
+            centres.push([cx,cz]);
+          }
+        }
+      }
+      while(leaves.length>centres.length){
+        const old=leaves.pop();
+        scene.remove(old);
+        old.geometry.dispose();
+      }
+      while(leaves.length<centres.length){
+        const leaf=new THREE.Mesh(new THREE.BufferGeometry(),material);
+        leaf.name=["GateLeft","GateRight"][leaves.length]??"Gate"+leaves.length;
+        leaf.receiveShadow=true;
+        leaves.push(leaf);
+        scene.add(leaf);
+      }
     }
-    const halfZ=cut(innerZ,.297,nz),bridge=cut(inner,.368,nx);
-    const halfX=(inner-bridge)/2;
     const rimWidth=Math.min(.155*ratio,.24*halfX,.24*halfZ);
     const seam=rimWidth*.19,rail=rimWidth*.52;
     const doorX=halfX-rimWidth-seam,doorZ=halfZ-rimWidth-seam;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
-    const panels=[[],[]];
+    const panels=centres.map(()=>[]);
     if(drop){
       // A closed, non-interactive shaft hides the sky underneath the floor.
       const bottom=-Math.max(2.6,2*doorZ+.5,depth+.3);
@@ -195,10 +217,11 @@ export function straightGrate(settings,drop=false){
       }
     }
     leaves.forEach((leaf,i)=>{
-      const cx=(i?1:-1)*(bridge+halfX);
+      const [cx,cz]=centres[i];
       // The fixed jamb stays solid. The thinner rail swings inside its reveal.
-      surround(cx,0,halfX,halfZ,rimWidth,0,-Math.max(.22,panelDepth+.04));
-      leaf.position.set(cx,-panelDepth,doorZ);
+      surround(cx,cz,halfX,halfZ,rimWidth,0,-Math.max(.22,panelDepth+.04));
+      leaf.position.set(cx,-panelDepth,cz+doorZ);
+      leaf.userData.centerZ=cz;
       leaf.userData.halfX=halfX-rimWidth;
       leaf.userData.halfZ=halfZ-rimWidth;
       const start=vertices.length;
@@ -207,32 +230,36 @@ export function straightGrate(settings,drop=false){
     });
     function rib(cx,cz,w,d,top,bottom){
       if(!drop)return box(cx,cz,w,d,top,bottom);
-      const left=cx-w/2,right=cx+w/2,back=cz-d/2,front=cz+d/2;
-      if(front<=-halfZ||back>=halfZ||(left>=-bridge&&right<=bridge))
-        return box(cx,cz,w,d,top,bottom);
-      function segment(x0,x1,z0,z1,index){
-        if(x1<=x0||z1<=z0)return;
-        const leaf=leaves[index];
-        if(leaf){
-          const cx=leaf.position.x;
-          x0=Math.max(x0,cx-doorX+rail);
-          x1=Math.min(x1,cx+doorX-rail);
-          z0=Math.max(z0,-doorZ+rail);
-          z1=Math.min(z1,doorZ-rail);
-          if(x1<=x0||z1<=z0)return;
-        }
-        const start=vertices.length;
-        const h=leaf?panelDepth:0;
-        const scale=leaf?panelDepth/(.2*grateDepth):1;
-        box((x0+x1)/2-(leaf?.position.x??0),(z0+z1)/2-(leaf?.position.z??0),x1-x0,z1-z0,h+top*scale,h+bottom*scale);
-        if(leaf)panels[index].push(...vertices.splice(start));
+      // Split each long rib at every frame along its length. The fixed
+      // sections and the inset moving sections share the same grid lines.
+      const vertical=d>w,axis=vertical?1:0;
+      const off=vertical?cx:cz,thick=vertical?w:d;
+      const reach=vertical?halfZ:halfX,cross=vertical?halfX:halfZ;
+      const end=(vertical?d:w)/2;
+      const cuts=[];
+      centres.forEach((point,i)=>{
+        if(Math.abs(off-point[1-axis])<cross+thick/2)cuts.push(i);
+      });
+      cuts.sort((a,b)=>centres[a][axis]-centres[b][axis]);
+      function fixed(lo,hi){
+        if(hi<=lo+1e-7)return;
+        if(vertical)box(off,(lo+hi)/2,w,hi-lo,top,bottom);
+        else box((lo+hi)/2,off,hi-lo,d,top,bottom);
       }
-      segment(left,right,back,-halfZ);
-      segment(left,right,halfZ,front);
-      const lo=Math.max(back,-halfZ),hi=Math.min(front,halfZ);
-      segment(left,Math.min(right,-bridge),lo,hi,0);
-      segment(Math.max(left,-bridge),Math.min(right,bridge),lo,hi);
-      segment(Math.max(left,bridge),right,lo,hi,1);
+      let cursor=-end;
+      for(const i of cuts){
+        const point=centres[i],mid=point[axis];
+        fixed(cursor,mid-reach);
+        cursor=mid+reach;
+        const local=off-point[1-axis];
+        if(Math.abs(local)+thick/2>=(vertical?doorX:doorZ)-rail)continue;
+        const start=vertices.length,scale=panelDepth/(.2*grateDepth);
+        box(vertical?local:0,(vertical?0:local)-doorZ,
+          vertical?w:2*(doorX-rail),vertical?2*(doorZ-rail):d,
+          panelDepth+top*scale,panelDepth+bottom*scale);
+        panels[i].push(...vertices.splice(start));
+      }
+      fixed(cursor,end);
     }
     for(const vertical of [true,false]){
       const units=vertical?nx:nz;

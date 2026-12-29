@@ -1,7 +1,7 @@
 // Blender's two leaf origins sit on their front hinges. Cover the full
 // opening until the leaves are flush again. Positions are in world units.
 export function hingedGrate(model,scene,downward=false){
-  const leaves=["GateLeft","GateRight"].map(name=>scene.getObjectByName(name));
+  const leaves=scene.dropLeaves??["GateLeft","GateRight"].map(name=>scene.getObjectByName(name));
   const data=model.userData;
   let time=0,blocked=false;
   const barriers=leaves.map(()=>({position:{x:0,z:0},userData:{obstacle:{}}}));
@@ -10,6 +10,7 @@ export function hingedGrate(model,scene,downward=false){
     for(const leaf of leaves)leaf.rotation.x=downward?-angle:angle;
   }
   function align(){
+    if(downward)return;
     scene.updateWorldMatrix(true,false);
     const m=scene.matrixWorld.elements;
     barriers.forEach((barrier,i)=>{
@@ -38,9 +39,14 @@ export function hingedGrate(model,scene,downward=false){
       if(!unit.userData.alive)continue;
       const dx=unit.position.x-m[12],dz=unit.position.z-m[14];
       const z=(dz*m[0]-dx*m[2])/det;
-      if(Math.abs(z)>=(leaves[0].userData.halfZ??.92))continue;
       const x=(dx*m[10]-dz*m[8])/det;
-      if(leaves.some(leaf=>Math.abs(x-leaf.position.x)<(leaf.userData.halfX??1)))fall(unit);
+      for(const leaf of leaves){
+        if(Math.abs(x-leaf.position.x)<(leaf.userData.halfX??1)&&
+           Math.abs(z-(leaf.userData.centerZ??0))<(leaf.userData.halfZ??.92)){
+          fall(unit);
+          break;
+        }
+      }
     }
   }
   function step(dt,allies,enemies,enabled,fall){

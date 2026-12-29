@@ -5,7 +5,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fe7fb96c624f";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=3f5dbcaec159";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=30ee3ace29eb";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -20,7 +20,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=bb0cca19aaef";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=7cbc58833e77";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -28,10 +28,10 @@ import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, 
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=f7116ae33547";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=a446838e422d";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=78cf4c6ad5d1";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=883098331607";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=7ff2166592f4";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=d588370660da";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=f5e92a60433d";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=85e857000bc3";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -3199,7 +3199,7 @@ function syncGrateProperties(){
   grateCount.disabled=autoGrate.checked;
   $("grate-number").textContent=d.openingCount+" / "+d.maxOpenings;
   $("grate-randomise").disabled=!d.openingCount||d.openingCount===d.maxOpenings;
-  $("grate-inherited").textContent=d.boxColumns+" × "+d.boxRows+" boxes · Frame "+blueprints.grateFrameWidth+" · Grid "+blueprints.grateCellSize+"×";
+  $("grate-inherited").textContent=d.boxColumns+" × "+d.boxRows+" boxes · Edges "+blueprints.grateBoxEdgeThickness+"× · Frame "+blueprints.grateFrameWidth+" · Grid "+blueprints.grateCellSize+"×";
 }
 $("grate-properties").onclick=()=>{
   if(selectedPlacement?.userData.placedModelKey!==DROP_GRATE_KEY)return;
@@ -4495,7 +4495,7 @@ const blueprintFields=[
   ["arrow-target-grid-width","arrowTargetGridWidth","×"],["arrow-target-ring-width","arrowTargetRingWidth","×"],
   ["arrow-hud-size","arrowHudSize","×"],["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["en-arrow-range","enArrowRangeBonus","%"],["en-starting-arrows","enStartingArrows",""],["en-arrow-damage","enArrowDamage"," HP"],["arrow-waves","arrowWaves",""],["en-arrow-waves","enArrowWaves",""],["arrow-wave-delay","arrowWaveDelay"," s"],["en-arrow-wave-delay","enArrowWaveDelay"," s"],["arrow-stagger","arrowStagger"," s"],
   ["grate-frame-width","grateFrameWidth",""],["grate-gap","grateGap",""],["grate-frame-depth","grateFrameDepth",""],
-  ["grate-opening-speed","grateOpeningSpeed","×"],["grate-size","grateSize","×"],["grate-box-size","grateBoxSize"," units"],["grate-cell-size","grateCellSize","×"],["grate-depth","grateDepth","×"],
+  ["grate-opening-speed","grateOpeningSpeed","×"],["grate-size","grateSize","×"],["grate-box-size","grateBoxSize"," units"],["grate-box-edge-thickness","grateBoxEdgeThickness","×"],["grate-cell-size","grateCellSize","×"],["grate-depth","grateDepth","×"],
   ["destination-marker-size","destinationMarkerSize","×"],
   ["loot-charge-speed","lootChargeSpeed",""],
   ["energy-spin-speed","energySpinSpeed","°/s"],["energy-bob-height","energyBobHeight",""],["energy-bob-period","energyBobPeriod"," s"],

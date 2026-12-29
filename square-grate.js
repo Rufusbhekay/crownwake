@@ -1,7 +1,7 @@
-import {GRATE_HALF} from "./grate-floor.js?v=78cf4c6ad5d1";
+import {GRATE_HALF} from "./grate-floor.js?v=f5e92a60433d";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=883098331607";
+import {grateCells} from "./blueprint-transforms.js?v=85e857000bc3";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -56,8 +56,8 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateOpeningSpeed:1,grateEdgeColor:0x596477,grateBoxSize:8,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateOpeningSpeed:[.25,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateDefaults={grateOpeningSpeed:1,grateEdgeColor:0x596477,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateBounds={grateOpeningSpeed:[.25,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");
@@ -136,7 +136,7 @@ export function straightGrate(settings,drop=false){
   let signature,dimensions;
   function updateGrate(values,[nx,nz]=[base,base],openings,seed=0){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateGap:gap,grateDepth}=values;
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,openings,seed].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
@@ -227,7 +227,8 @@ export function straightGrate(settings,drop=false){
         scene.add(leaf);
       }
     }
-    const seam=rimWidth*.25,rail=rimWidth;
+    // Grow each panel border inward, preserving hinge clearance and trigger bounds.
+    const seam=rimWidth*.25,rail=rimWidth*(values.grateBoxEdgeThickness??1);
     // Each bay supplies one edge. Leave only hinge clearance between neighbours.
     const doorX=span/2-seam,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);

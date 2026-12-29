@@ -281,6 +281,9 @@
 <label class="editor-control" for="editor-grate-box-size"><span>Box size</span><output id="editor-grate-box-size-value"></output></label>
 <input id="editor-grate-box-size" type="range" min="4" max="12" step="1" value="8">
 <p class="editor-help">Sets the width and length of each trap square. Smaller boxes fit more divisions.</p>
+<label class="editor-control" for="editor-grate-box-edge-thickness"><span>Box edge thickness</span><output id="editor-grate-box-edge-thickness-value"></output></label>
+<input id="editor-grate-box-edge-thickness" type="range" min="0.25" max="2.5" step="0.05" value="1">
+<p class="editor-help">Adjusts the border around each fixed and hinged box. Grid bars and the outer frame keep their width.</p>
 <label class="editor-control" for="editor-grate-cell-size"><span>Grid cell size</span><output id="editor-grate-cell-size-value"></output></label>
 <input id="editor-grate-cell-size" type="range" min="1" max="4" step=".1" value="1">
 <p class="editor-help">Adjusts the fine grid inside each box without moving the box edges.</p>
@@ -526,7 +529,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ef292f4607f1").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=59b2d3cb5c97").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

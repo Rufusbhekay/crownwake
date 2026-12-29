@@ -331,6 +331,33 @@ test("grate overrides are independent, reversible and bounded by full divisions"
   assert.equal(readAdjustment({openings:-2}).openings,undefined);
 });
 
+test("box edge thickness scales fixed and hinged rails without moving the grid, frame or triggers",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  const g=grate(0,0,1,0,DROP_GRATE_KEY),d=g.userData;
+  d.visual.clear().add(scene);
+  d.updateGrate=updateGrate;
+  d.adjustment={cells:[24,24],openings:1};
+  applyModelTransform(g,settings);
+  const frame=()=>scene.getObjectByName("SquareFrame").geometry.attributes.position.array;
+  const original=frame().slice(),leaf=scene.dropLeaves[0],bounds=leaf.userData.halfX;
+  const width=(mesh,index,axis)=>{
+    const a=mesh.geometry.attributes.position;
+    const coords=Array.from({length:36},(_,i)=>a[axis](index*36+i));
+    return Math.max(...coords)-Math.min(...coords);
+  };
+  const rail=width(leaf,0,"getZ"),pitch=d.gratePitch;
+  for(const factor of [.25,2.5,1]){
+    applyModelTransform(g,{...settings,grateBoxEdgeThickness:factor});
+    assert.deepEqual(frame(),original);
+    assert.equal(d.gratePitch,pitch);
+    assert.equal(leaf.userData.halfX,bounds);
+    assert.ok(Math.abs(width(leaf,0,"getZ")-rail*factor)<1e-6);
+    assert.ok(Math.abs(width(scene.getObjectByName("SquareGrid"),4,"getZ")-rail*factor)<1e-6);
+    assert.ok(Math.abs(width(leaf,4,"getX")-.04*3.19/3.5)<1e-6);
+  }
+});
+
 test("box size, fine spacing and saved random locations work independently",()=>{
   const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
   const {scene,updateGrate}=straightGrate(settings,true);

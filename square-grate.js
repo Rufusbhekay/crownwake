@@ -118,6 +118,13 @@ export function straightGrate(settings,drop=false){
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
   scene.add(frame,grid);
+  const well=drop?new THREE.Mesh(new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({color:0x10151a,fog:false})):null;
+  if(well){
+    well.name="DrainWell";
+    well.raycast=()=>{};
+    scene.add(well);
+  }
   const leaves=drop?["GateLeft","GateRight"].map(name=>{
     const leaf=new THREE.Mesh(new THREE.BufferGeometry(),material);
     leaf.name=name;
@@ -155,15 +162,48 @@ export function straightGrate(settings,drop=false){
     rim(hx,hz,width,depth);
     flush(frame);
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
-    rim(x,z,border,.12*grateDepth);
-    // Partition the same ribs at the panel edges. Local +Z is the hinge.
-    const inner=x-border,halfZ=(z-border)*.297,bridge=inner*.368;
+    const inner=x-border,innerZ=z-border;
+    // Align the cuts with the lattice where possible, leaving the centre walkable.
+    function cut(span,fraction,units){
+      const cell=values.grateCellSize??1;
+      const target=span*fraction;
+      const snapped=(Math.round((target/step+units/2)/cell)*cell-units/2)*step;
+      return Math.abs(snapped-target)<span*.105?snapped:target;
+    }
+    const halfZ=cut(innerZ,.297,nz),bridge=cut(inner,.368,nx);
     const halfX=(inner-bridge)/2;
+    const rimWidth=Math.min(.155*ratio,.24*halfX,.24*halfZ);
+    const seam=rimWidth*.19,rail=rimWidth*.52;
+    const doorX=halfX-rimWidth-seam,doorZ=halfZ-rimWidth-seam;
+    const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=[[],[]];
+    if(drop){
+      // A closed, non-interactive shaft hides the sky underneath the floor.
+      const bottom=-Math.max(2.6,2*doorZ+.5,depth+.3);
+      box(0,0,hx*2,hz*2,bottom,bottom-.1);
+      for(const side of [-1,1]){
+        box(side*(hx-.05),0,.1,2*hz,-depth+.01,bottom);
+        box(0,side*(hz-.05),2*hx,.1,-depth+.01,bottom);
+      }
+      flush(well);
+    }
+    rim(x,z,border,.12*grateDepth);
+    function surround(cx,cz,w,d,t,top,bottom){
+      for(const side of [-1,1]){
+        box(cx,cz+side*(d-t/2),2*w,t,top,bottom);
+        box(cx+side*(w-t/2),cz,t,2*(d-t),top,bottom);
+      }
+    }
     leaves.forEach((leaf,i)=>{
-      leaf.position.set((i?1:-1)*(bridge+halfX),0,halfZ);
-      leaf.userData.halfX=halfX;
-      leaf.userData.halfZ=halfZ;
+      const cx=(i?1:-1)*(bridge+halfX);
+      // The fixed jamb stays solid. The thinner rail swings inside its reveal.
+      surround(cx,0,halfX,halfZ,rimWidth,0,-Math.max(.22,panelDepth+.04));
+      leaf.position.set(cx,-panelDepth,doorZ);
+      leaf.userData.halfX=halfX-rimWidth;
+      leaf.userData.halfZ=halfZ-rimWidth;
+      const start=vertices.length;
+      surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
+      panels[i].push(...vertices.splice(start));
     });
     function rib(cx,cz,w,d,top,bottom){
       if(!drop)return box(cx,cz,w,d,top,bottom);
@@ -173,8 +213,18 @@ export function straightGrate(settings,drop=false){
       function segment(x0,x1,z0,z1,index){
         if(x1<=x0||z1<=z0)return;
         const leaf=leaves[index];
+        if(leaf){
+          const cx=leaf.position.x;
+          x0=Math.max(x0,cx-doorX+rail);
+          x1=Math.min(x1,cx+doorX-rail);
+          z0=Math.max(z0,-doorZ+rail);
+          z1=Math.min(z1,doorZ-rail);
+          if(x1<=x0||z1<=z0)return;
+        }
         const start=vertices.length;
-        box((x0+x1)/2-(leaf?.position.x??0),(z0+z1)/2-(leaf?.position.z??0),x1-x0,z1-z0,top,bottom);
+        const h=leaf?panelDepth:0;
+        const scale=leaf?panelDepth/(.2*grateDepth):1;
+        box((x0+x1)/2-(leaf?.position.x??0),(z0+z1)/2-(leaf?.position.z??0),x1-x0,z1-z0,h+top*scale,h+bottom*scale);
         if(leaf)panels[index].push(...vertices.splice(start));
       }
       segment(left,right,back,-halfZ);

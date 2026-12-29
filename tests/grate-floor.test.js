@@ -211,3 +211,34 @@ test("Drop Grate size and saved stretch rebuild ribs without stretching the mesh
   measure();
   assert.deepEqual(data.dropCells,[72,24]);
 });
+
+test("drain leaves clear the fixed rim and only the inner opening drops soldiers",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  const hinge=hingedGrate(scene,scene,true);
+  for(const cells of [[24,24],[36,12],[6,6]]){
+    updateGrate(settings,cells);
+    for(const name of ["GateLeft","GateRight"]){
+      const leaf=scene.getObjectByName(name),cx=leaf.position.x;
+      const {halfX,halfZ}=leaf.userData;
+      const fixed=scene.getObjectByName("SquareGrid");
+      const rim={position:{x:cx,z:halfZ+.01},userData:{alive:true}};
+      const inside={position:{x:cx,z:0},userData:{alive:true}};
+      const lost=[];
+      hinge.step(0,[],[],false);
+      for(let i=0;i<11;i++){
+        hinge.pose(i/10);
+        scene.updateMatrixWorld(true);
+        const bounds=new THREE.Box3().setFromObject(leaf,true);
+        assert.ok(bounds.min.x>cx-halfX&&bounds.max.x<cx+halfX);
+        assert.ok(bounds.min.z> -halfZ&&bounds.max.z<halfZ);
+      }
+      const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,halfZ+.01),new THREE.Vector3(0,-1,0));
+      assert.ok(ray.intersectObject(fixed).length);
+      hinge.step(4,[rim,inside],[],true,s=>lost.push(s));
+      assert.deepEqual(lost,[inside]);
+      const well=new THREE.Box3().setFromObject(scene.getObjectByName("DrainWell"));
+      assert.ok(well.min.y<new THREE.Box3().setFromObject(leaf,true).min.y);
+    }
+  }
+});

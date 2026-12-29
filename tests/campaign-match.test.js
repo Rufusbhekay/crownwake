@@ -294,19 +294,19 @@ test("arrow pickups stay for full hordes and refill only the collecting player",
   assert.equal(u.volleys,120);
 });
 
-test("multiplayer bots spend their own volleys and replay identically",()=>{
+test("multiplayer bots spend their own arrows and replay identically",()=>{
   const run=()=>{const game=campaignMatch([1],1,{detection:12},3);game.advance(500,[]);return game.units.map(u=>u.volleys)};
   const counts=run();
   assert.deepEqual(counts,run());
   assert.equal(counts[0],120);
-  assert.ok(counts.slice(1).every(n=>n<=1));
-  assert.ok(counts.slice(1).some(n=>n===0));
+  assert.ok(counts.slice(1).every(n=>n<=10));
+  assert.ok(counts.slice(1).some(n=>n<10));
 });
 
-test("empty bots prefer health and cap oversized arrow refills at one",()=>{
+test("empty bots prefer health and cap oversized arrow refills at their starting supply",()=>{
   for(const injured of [true,false]){
-    const g=campaignMatch([1],3,{detection:12,refillCount:1,arrowsPerPickup:8,healthCount:1},1),u=g.units[1];
-    assert.equal(u.volleys,1);
+    const g=campaignMatch([1],3,{detection:12,refillCount:1,enStartingArrows:5,arrowsPerPickup:8,healthCount:1},1),u=g.units[1];
+    assert.equal(u.volleys,5);
     u.volleys=0;
     for(const b of g.items)Object.assign(b,{alive:b.kind==="refill"||injured,x:u.x+(b.kind==="health"?-95:95),z:u.z});
     if(injured){
@@ -316,7 +316,7 @@ test("empty bots prefer health and cap oversized arrow refills at one",()=>{
     g.advance(1,[]);
     assert.equal(u.target?.kind,injured?"health":"refill");
     g.advance(15,[]);
-    assert.equal(u.volleys,injured?0:1);
+    assert.equal(u.volleys,injured?0:5);
   }
 });
 
@@ -341,4 +341,15 @@ test("leaving a match cancels remaining waves without removing arrows already in
   game.advance(17,[[1,0,-220,270,2],[3,0,null,null]]);
   assert.equal(game.arrows.length,2);
   assert.ok(game.arrows.every(a=>a.born===1));
+});
+
+test("EN supply limits shots across waves independently of player arrows",()=>{
+  for(const limit of [0,3,11]){
+    const g=campaignMatch([1],123,{enStartingArrows:limit,startingArrows:75,chSoldierCount:9,
+      detection:40,enArrowWaves:3,enArrowWaveDelay:.1,arrowSpeed:4,refillCount:0},1);
+    g.advance(6,[]);
+    assert.equal(g.units[0].volleys,75);
+    assert.equal(g.units[1].volleys,0);
+    assert.equal(g.arrows.length,limit);
+  }
 });

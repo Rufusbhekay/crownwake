@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="600" viewBox="0 0 604 600">
+<defs>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#116779"/><stop offset=".45" stop-color="#4aabb8"/><stop offset="1" stop-color="#7bd8da"/></linearGradient>
+ <path id="marks" fill="#ffffff" d="M103 138H145Q157 138 168 124L269 0H302V103L211 213Q189 240 161 240H103Z M103 282H302V389L190 520H57L172 388H103Z"/>
+ <clipPath id="rear"><rect x="453" width="151" height="600"/></clipPath>
+</defs>
+<rect width="604" height="600" fill="url(#sea)"/>
+<use href="#marks"/>
+<g clip-path="url(#rear)"><use href="#marks" x="453"/></g>
+<rect x="302" width="151" height="600" fill="#116779"/>
+<path fill="#10212c" fill-rule="evenodd" transform="translate(12 253)" d="M0 13V0H15V13H11V9H4V13ZM4 3V6H11V3Z M18 0H33V3H22V10H29V8H25V5H33V13H18Z M36 5H43V8H36Z M46 0H59V3H50V5H59V13H46V10H55V8H46Z M62 0H66V5H72V0H76V8H71V13H67V8H62Z M79 0H92V3H83V5H92V13H79V10H88V8H79Z"/>
+</svg>

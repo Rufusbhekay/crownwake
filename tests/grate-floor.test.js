@@ -392,17 +392,24 @@ test("shared grate seams have two panel edges and no centre divider on either ax
   }
 });
 
-test("frame and moving edges retain independent colour after stretching",()=>{
+test("only the outer grate frame changes colour before and after stretching",()=>{
   const values={...squareGrateDefaults,grateDepth:1,grateColor:0x0000ff,grateEdgeColor:0xff0000};
   const {scene,updateGrate,tintGrate}=straightGrate(values,true);
   for(const cells of [[24,24],[48,40]]){
     updateGrate(values,cells);
     for(const mesh of scene.children){
       const colors=mesh.geometry.attributes.color;
-      assert.equal(colors.getX(0),1);
+      assert.equal(colors.getX(0),Number(mesh.name==="SquareFrame"));
       if(mesh.name!=="SquareFrame")assert.equal(colors.getZ(colors.count-1),1);
     }
     tintGrate({...values,grateEdgeColor:0x00ff00});
-    for(const mesh of scene.children)assert.equal(mesh.geometry.attributes.color.getY(0),1);
+    for(const mesh of scene.children){
+      const colors=mesh.geometry.attributes.color;
+      const outer=mesh.name==="SquareFrame";
+      for(let i=0;i<colors.count;i++){
+        assert.equal(colors.getY(i),Number(outer));
+        assert.equal(colors.getZ(i),Number(!outer));
+      }
+    }
   }
 });

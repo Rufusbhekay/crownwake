@@ -120,17 +120,13 @@ export function straightGrate(settings,drop=false){
   scene.add(frame,grid);
   const leaves=[];
   if(drop)scene.dropLeaves=leaves;
-  // Frames precede the fine ribs in each buffer. Tint them without extra draw calls.
+  // Only the perimeter frame uses the edge swatch.
   material.vertexColors=drop;
   function paint(mesh,values){
-    const g=mesh.geometry;
-    const colors=g.getAttribute("color");
-    const edge=new THREE.Color(values.grateEdgeColor??values.grateColor??0x596477);
-    const gridColor=new THREE.Color(values.grateColor??0x596477);
-    for(let i=0;i<colors.count;i++){
-      const c=i<g.userData.edgeCount?edge:gridColor;
-      colors.setXYZ(i,c.r,c.g,c.b);
-    }
+    const colors=mesh.geometry.getAttribute("color");
+    const gridColor=values.grateColor??0x596477;
+    const c=new THREE.Color(mesh===frame?(values.grateEdgeColor??gridColor):gridColor);
+    for(let i=0;i<colors.count;i++)colors.setXYZ(i,c.r,c.g,c.b);
     colors.needsUpdate=true;
   }
   function tintGrate(values){
@@ -157,13 +153,12 @@ export function straightGrate(settings,drop=false){
         box(sign*(x-w/2),0,w,2*(z-w),0,-h);
       }
     }
-    function flush(mesh,edgeCount=vertices.length/3){
+    function flush(mesh){
       mesh.geometry.dispose();
       mesh.geometry=new THREE.BufferGeometry();
       mesh.geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
       mesh.geometry.computeVertexNormals();
       if(drop){
-        mesh.geometry.userData.edgeCount=edgeCount;
         mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
         paint(mesh,values);
       }
@@ -277,7 +272,6 @@ export function straightGrate(settings,drop=false){
       surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
       panels[i].push(...vertices.splice(start));
     });
-    const gridEdges=vertices.length/3,panelEdges=panels.map(p=>p.length/3);
     function rib(cx,cz,w,d,top,bottom){
       if(!drop)return box(cx,cz,w,d,top,bottom);
       // Split each long rib at every frame along its length. The fixed
@@ -333,10 +327,10 @@ export function straightGrate(settings,drop=false){
         else rib(0,off,2*(x-border),w,top,bottom);
       }
     }
-    flush(grid,gridEdges);
+    flush(grid);
     leaves.forEach((leaf,i)=>{
       for(const value of panels[i])vertices.push(value);
-      flush(leaf,panelEdges[i]);
+      flush(leaf);
     });
     dimensions={boxColumns:cols,boxRows:rows,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;

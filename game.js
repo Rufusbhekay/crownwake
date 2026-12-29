@@ -573,10 +573,64 @@ function makeGridGroundMaterial(){
   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   return new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:ENVIRONMENT.roughness,metalness:ENVIRONMENT.metalness});
 }
+// Two adjacent worn stones. Store relative shading so the editor's floor
+// colour and lighting still come through the chips and bevels.
+function stoneSamples(){
+  const canvas=document.createElement("canvas");
+  canvas.width=512;canvas.height=256;
+  const ctx=canvas.getContext("2d");
+  ctx.scale(256,256);
+  function face(points,colour){
+    ctx.beginPath();
+    for(const [x,y] of points)ctx.lineTo(x,y);
+    ctx.closePath();ctx.fillStyle=colour;ctx.fill();
+  }
+  for(let i=0;i<2;i++){
+    ctx.save();
+    ctx.translate(i,0);
+    const rim=i?
+      [[.02,.06],[.14,.015],[.63,.026],[.91,.014],[.98,.09],[.97,.48],[.985,.91],[.91,.98],[.32,.97],[.11,.98],[.018,.84],[.033,.4]]:
+      [[.024,.09],[.09,.02],[.37,.038],[.94,.016],[.98,.07],[.96,.48],[.98,.72],[.89,.79],[.76,.77],[.59,.965],[.2,.98],[.04,.94],[.013,.62]];
+    face([[0,0],[1,0],[1,1],[0,1]],"#595959");
+    face(rim,"#808080");
+    if(!i){
+      face([[.59,.965],[.76,.77],[.89,.79],[.97,.93],[.8,.9]],"#656565");
+      face([[.89,.79],[.98,.72],[.97,.93]],"#525252");
+    }
+    const inset=rim.map(([x,y])=>[.031+.938*x,.031+.938*y]);
+    rim.forEach(([x,y],j)=>{
+      const k=(j+1)%rim.length,[u,v]=rim[k];
+      face([rim[j],rim[k],inset[k],inset[j]],u-x>v-y?"#717171":"#b4b4b4");
+    });
+    const wash=ctx.createLinearGradient(0,0,.65,1);
+    wash.addColorStop(0,i?"#868686":"#929292");
+    wash.addColorStop(1,i?"#797979":"#828282");
+    face(inset,wash);
+    ctx.restore();
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.flipY=false;
+  return texture;
+}
+const stoneMap=stoneSamples();
 const gridGroundMaterial=makeGridGroundMaterial();
 // Anchor the artwork in world space even when the scale is fractional.
 // The terrain geometry, movement and targeting cells stay unchanged.
 gridGroundMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.stoneMap={value:stoneMap};
+  shader.uniforms.stoneOrigin={value:new THREE.Vector2(STARTING_POSITION.x,STARTING_POSITION.z)};
+  shader.uniforms.stoneCells={get value(){return blueprints.showGridLines?ENVIRONMENT.gridCells:0}};
+  shader.fragmentShader=`uniform sampler2D stoneMap;
+    uniform vec2 stoneOrigin;
+    uniform float stoneCells, gridPeriod;
+  `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+    vec2 cell=vMapUv*vec2(1.,-1.)*stoneCells;
+    vec2 localCell=cell-floor(stoneOrigin*stoneCells/gridPeriod)-vec2(3.,2.);
+    vec2 stoneUv=localCell*vec2(.5,1.);
+    if(all(greaterThanEqual(stoneUv,vec2(0.))) && all(lessThan(stoneUv,vec2(1.)))){
+      diffuseColor.rgb*=texture2D(stoneMap,stoneUv).r*(255./128.);
+    }
+  `);
   shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale}};
   shader.vertexShader="uniform float gridPeriod;\n"+shader.vertexShader.replace(
     "#include <uv_vertex>",

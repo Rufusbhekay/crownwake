@@ -158,9 +158,9 @@ function trailOptions(side){
 }
 // Shared by old level imports, local saves and the global level editor.
 const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
-const lightBounds={dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const lightBounds={chWrap:[0,1],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
-const floorDefaults={dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
@@ -1018,11 +1018,15 @@ await Promise.all([arrowReady,...Object.entries(MODEL_SPECS).map(async ([key, sp
 const skin58=new THREE.TextureLoader().load("./Models/Horde58-White.png");
 skin58.colorSpace=THREE.SRGBColorSpace;
 skin58.anisotropy=4;
+const cobaltWrap=new THREE.TextureLoader().load("./Models/Horde-Cobalt.svg");
+cobaltWrap.colorSpace=THREE.SRGBColorSpace;
+cobaltWrap.anisotropy=4;
 const wrappedBodies=new WeakMap();
-function wrapMainHorde(actor){
+function wrapMainHorde(actor,texture){
   const body=actor.children.find(child=>child.userData.characterVisual);
   body.traverse(mesh=>{
-    if(!mesh.isMesh||mesh.userData.skin58)return;
+    if(!mesh.isMesh)return;
+    if(!mesh.userData.skin58){
     const source=mesh.geometry;
     if(!wrappedBodies.has(source)){
       const geometry=source.clone();
@@ -1041,8 +1045,9 @@ function wrapMainHorde(actor){
     }
     mesh.geometry=wrappedBodies.get(source);
     mesh.userData.skin58=true;
+    }
     for(const mat of [mesh.material].flat()){
-      mat.map=skin58;
+      mat.map=texture;
       mat.needsUpdate=true;
     }
   });
@@ -3941,6 +3946,7 @@ for(const input of backdropInputs)input.onchange=()=>{
 const paletteCache=new WeakMap();
 const savedColours=savedColourLibrary();
 function refreshEditor(){
+  refreshWrap();
   $("editor-dust-enabled").checked=blueprints.dustEnabled;
   applyLighting();
   refreshBackdrop();
@@ -4394,8 +4400,10 @@ function updateCompanyBodyColor(actor){
   const wrapped=data.skin58&&data.faction==="player"&&id===0;
   const color=wrapped?0xffffff:data.matchSkin?.chHorde1Color??preview?.primary??blueprints["chHorde"+(id+1)+"Color"];
   const secondary=wrapped?0xffffff:data.matchSkin?.chHorde1SecondaryColor??preview?.secondary??blueprints["chHorde"+(id+1)+"SecondaryColor"];
-  if(data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
-  if(wrapped)wrapMainHorde(actor);
+  const wrap=wrapped?(blueprints.chWrap===1?cobaltWrap:skin58):null;
+  if(data.appliedWrap===wrap&&data.appliedCompanyColor===color&&data.appliedCompanySecondaryColor===secondary&&data.appliedCompanyMaterials===data.damageMaterials)return;
+  if(wrapped)wrapMainHorde(actor,wrap);
+  data.appliedWrap=wrap;
   for(const entry of data.damageMaterials){
     entry.baseColor?.setHex(color);
     entry.material.color?.setHex(color);
@@ -4890,6 +4898,15 @@ function wireFloorPresets(){
 }
 wireFloorPresets();
 
+function refreshWrap(){
+  $("editor-ch-wrap").value=String(blueprints.chWrap??0);
+  $("ch-wrap-preview").style.backgroundImage=blueprints.chWrap===1?'url("./Models/Horde-Cobalt.svg")':'url("./Models/Horde58-White.png")';
+}
+$("editor-ch-wrap").onchange=event=>{
+  blueprints.chWrap=Number(event.target.value);
+  refreshWrap();
+  for(const actor of followers)updateCompanyBodyColor(actor);
+};
 $("editor-dust-enabled").onchange=event=>{blueprints.dustEnabled=event.target.checked};
 const blueprintFields=[
   ["dust-opacity","dustOpacity","%"],["dust-length","dustLength",""],["dust-taper","dustTaper","%"],["dust-softness","dustSoftness","%"],["dust-size","dustSize",""],["dust-life","dustLife"," s"],["dust-rate","dustRate","/s"],["dust-delay","dustDelay"," s"],["dust-angle","dustAngle","°"],["dust-limit","dustLimit",""],

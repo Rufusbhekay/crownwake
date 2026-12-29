@@ -54,7 +54,8 @@ export const grateCells={min:6,max:192,initial:24};
 export function readAdjustment(value){
   if(!value)return;
   const {scale,rotation,cells}=value,adjustment={};
-  if(Number.isInteger(value.openings)&&value.openings>=0&&value.openings<=576)adjustment.openings=value.openings;
+  if(Number.isInteger(value.openings)&&value.openings>=0&&value.openings<=2304)adjustment.openings=value.openings;
+  if(Number.isInteger(value.openingSeed)&&value.openingSeed>0&&value.openingSeed<=0x7fffffff)adjustment.openingSeed=value.openingSeed;
   if(Array.isArray(cells)&&cells.length===2&&cells.every(n=>Number.isInteger(n)&&n>=grateCells.min&&n<=grateCells.max))
     adjustment.cells=cells;
   if(adjustment.cells&&Number.isFinite(value.cellReferenceSize)&&value.cellReferenceSize>=.1&&value.cellReferenceSize<=8)
@@ -93,10 +94,10 @@ export function applyModelTransform(model,settings){
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,cells,adjustment?.openings].join(","):"";
+  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,cells,adjustment?.openings,adjustment?.openingSeed].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
-  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings));
+  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed));
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

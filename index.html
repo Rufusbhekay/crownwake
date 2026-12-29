@@ -21,6 +21,7 @@
       <label><input type="checkbox" id="grate-auto"> Automatic openings</label>
       <label for="grate-count">Number of openings <output id="grate-number"></output></label>
       <input type="range" id="grate-count" min="0" step="1">
+      <button type="button" id="grate-randomise">Randomise openings</button>
       <small>Only this grate changes. Size, frame and colour follow the square grate blueprint.</small>
       <button value="done">Done</button>
     </form>
@@ -269,9 +270,12 @@
 <p class="editor-help">The gap separates the grid from the frame. Depth extends down into the floor.</p>
 </div></details>
 <details class="editor-subgroup"><summary>Grid</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-grate-box-size"><span>Box size</span><output id="editor-grate-box-size-value"></output></label>
+<input id="editor-grate-box-size" type="range" min="4" max="12" step="1" value="8">
+<p class="editor-help">Sets the width and length of each trap square. Smaller boxes fit more divisions.</p>
 <label class="editor-control" for="editor-grate-cell-size"><span>Grid cell size</span><output id="editor-grate-cell-size-value"></output></label>
 <input id="editor-grate-cell-size" type="range" min="1" max="4" step=".1" value="1">
-<p class="editor-help">Larger cells create fewer openings inside the same frame. Each side fits a whole number of cells.</p>
+<p class="editor-help">Adjusts the fine grid inside each box without moving the box edges.</p>
 <label class="editor-control" for="editor-grate-depth"><span>Bar depth</span><output id="editor-grate-depth-value"></output></label>
 <input id="editor-grate-depth" type="range" min=".25" max="2" step=".05">
 <div class="editor-control"><span>Grid &amp; frame colour</span><output></output></div>
@@ -514,7 +518,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=16e5dffbb235").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=8358eb5e526c").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

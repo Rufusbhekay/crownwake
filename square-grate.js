@@ -1,7 +1,7 @@
-import {GRATE_HALF} from "./grate-floor.js?v=6403f9317411";
+import {GRATE_HALF} from "./grate-floor.js?v=78cf4c6ad5d1";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=15e559d8a062";
+import {grateCells} from "./blueprint-transforms.js?v=883098331607";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -56,8 +56,8 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateDefaults={grateBoxSize:8,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateBounds={grateBoxSize:[4,12],grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");
@@ -118,20 +118,13 @@ export function straightGrate(settings,drop=false){
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
   scene.add(frame,grid);
-  const warning=drop?new THREE.Mesh(new THREE.BufferGeometry(),
-    new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})):null;
-  if(warning){
-    warning.name="Caution";
-    warning.raycast=()=>{};
-    scene.add(warning);
-  }
   const leaves=[];
   if(drop)scene.dropLeaves=leaves;
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
-  function updateGrate(values,[nx,nz]=[base,base],openings){
+  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateGap:gap,grateDepth}=values;
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,openings].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,openings,seed].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
@@ -161,7 +154,8 @@ export function straightGrate(settings,drop=false){
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
     // Keep incomplete strips at the perimeter solid.
-    const span=Math.min(8,nx/3,nz)*step;
+    const requested=Math.round(values.grateBoxSize??8);
+    const span=Math.min(requested,nx/(requested>8?2:3),nz)*step;
     const cols=Math.floor(nx*step/span+1e-6),rows=Math.floor(nz*step/span+1e-6);
     const rimWidth=Math.min(.088*ratio,span*.09);
     const halfX=(span-rimWidth)/2,halfZ=halfX;
@@ -170,23 +164,32 @@ export function straightGrate(settings,drop=false){
     if(drop){
       const cx=(cols-1)/2,cz=(rows-1)/2;
       const add=(i,j)=>centres.push([(i-cx)*span,(j-cz)*span]);
-      const left=Math.floor(cx)-1,right=Math.ceil(cx)+1,middle=Math.floor(cz);
-      add(left,middle);
-      add(right,middle);
-      // Sample division indices only. Leave the central walkway intact.
       const candidates=[];
       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-        if(Math.abs(i-cx)<1||j===middle&&(i===left||i===right))continue;
-        let hash=Math.imul(i+1,73856093)^Math.imul(j+1,19349663);
+        if(cols>2&&Math.abs(i-cx)<1)continue;
+        let hash=Math.imul(i+1,73856093)^Math.imul(j+1,19349663)^seed;
+        hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
         hash=Math.imul(hash^(hash>>>16),0x45d9f3b)>>>0;
         candidates.push({i,j,hash});
       }
       candidates.sort((a,b)=>a.hash-b.hash);
-      maxOpenings=candidates.length+2;
+      maxOpenings=candidates.length;
       autoOpenings=Math.min(maxOpenings,Math.max(2,Math.round(cols*rows*.25)));
       const count=Math.min(maxOpenings,openings??autoOpenings);
-      centres.length=Math.min(2,count);
-      for(const {i,j} of candidates.slice(0,Math.max(0,count-2)))add(i,j);
+      // Unshuffled placements retain their original central pair.
+      if(!seed){
+        const left=cols===2?0:Math.floor(cx)-1;
+        for(const column of [cols-1-left,left]){
+          const k=candidates.findIndex(c=>c.i===column&&c.j===Math.floor(cz));
+          candidates.unshift(...candidates.splice(k,1));
+        }
+      }else if(count>1){
+        // Start on different rows and columns whenever the footprint allows.
+        const first=candidates[0];
+        const k=candidates.findIndex(c=>c.i!==first.i&&c.j!==first.j);
+        if(k>1)candidates.splice(1,0,...candidates.splice(k,1));
+      }
+      for(const {i,j} of candidates.slice(0,count))add(i,j);
       while(leaves.length>centres.length){
         const old=leaves.pop();
         scene.remove(old);
@@ -204,30 +207,6 @@ export function straightGrate(settings,drop=false){
     const doorX=halfX-seam,doorZ=halfZ-seam;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
-    if(warning){
-      // Four mitred strips in one draw, with no backing below the lattice.
-      const colors=[],gold=new THREE.Color(0xffbd20),ink=new THREE.Color(0x1b2022);
-      function stripeSide(length,limit,vertical,sign){
-        const t=width*.78,outer=limit-width*.11;
-        const n=2*Math.max(1,Math.round(length/(2*t)));
-        for(let i=0;i<n;i++){
-          const a=i/n,b=(i+1)/n;
-          for(const [f,k] of [[a,0],[b,0],[a,1],[a,1],[b,0],[b,1]]){
-            const inset=width*.11+k*t;
-            const along=(2*f-1)*(length-inset)+k*t*.8*Math.min(1,f*n,(1-f)*n);
-            const across=sign*(outer-k*t);
-            vertices.push(vertical?across:along,.001,vertical?along:across);
-            (i%2?ink:gold).toArray(colors,colors.length);
-          }
-        }
-      }
-      for(const sign of [-1,1]){
-        stripeSide(hx,hz,false,sign);
-        stripeSide(hz,hx,true,sign);
-      }
-      flush(warning);
-      warning.geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-    }
     if(!drop)rim(x,z,border,.12*grateDepth);
     else{
       const bottom=-Math.max(.22,panelDepth+.04);
@@ -318,7 +297,7 @@ export function straightGrate(settings,drop=false){
       for(const value of panels[i])vertices.push(value);
       flush(leaf);
     });
-    dimensions={gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
+    dimensions={boxColumns:cols,boxRows:rows,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;
   }
   updateGrate(settings);

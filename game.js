@@ -1018,7 +1018,7 @@ await Promise.all([arrowReady,...Object.entries(MODEL_SPECS).map(async ([key, sp
 const skin58=new THREE.TextureLoader().load("./Models/Horde58-White.png");
 skin58.colorSpace=THREE.SRGBColorSpace;
 skin58.anisotropy=4;
-const cobaltWrap=new THREE.TextureLoader().load("./Models/Horde-Cobalt.svg");
+const cobaltWrap=new THREE.TextureLoader().load("./Models/Horde-Cobalt.svg?v=3");
 cobaltWrap.colorSpace=THREE.SRGBColorSpace;
 cobaltWrap.anisotropy=4;
 const wrappedBodies=new WeakMap();
@@ -4900,7 +4900,7 @@ wireFloorPresets();
 
 function refreshWrap(){
   $("editor-ch-wrap").value=String(blueprints.chWrap??0);
-  $("ch-wrap-preview").style.backgroundImage=blueprints.chWrap===1?'url("./Models/Horde-Cobalt.svg")':'url("./Models/Horde58-White.png")';
+  $("ch-wrap-preview").style.backgroundImage=blueprints.chWrap===1?'url("./Models/Horde-Cobalt.svg?v=3")':'url("./Models/Horde58-White.png")';
 }
 $("editor-ch-wrap").onchange=event=>{
   blueprints.chWrap=Number(event.target.value);

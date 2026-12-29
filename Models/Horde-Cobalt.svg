@@ -8,12 +8,14 @@
  </g>
 </defs>
 <use href="#panel"/><use href="#panel" x="151"/>
-<g fill="#fff9f5" transform="translate(0 -37) scale(1 1.414)">
- <path d="M12 194V141L56 97H139V146H74L27 194ZM12 214H55L139 298V363L12 236ZM12 273L55 316V451H12ZM73 391L130 448H73Z"/>
- <path d="M163 110H207V177L163 221ZM221 146L266 101H290V137L221 206ZM163 244L200 207H290V253H224L290 319V385H271L163 277ZM163 328L206 371V405H240L285 450H198L163 415Z"/>
- <circle cx="186" cy="91" r="10"/>
+<g fill="#fff9f5">
+ <!-- Opposite faces repeat every 296 pixels including the UV gutters. -->
+ <path d="M-6 107H107L215 215H108L71 178H-6Z M215 107H307V178H246L215 147Z"/>
+ <path d="M-6 243H72L246 417V515L-6 263Z M290 243H307V280L290 263Z"/>
+ <path d="M122 243H259L185 306Z"/>
+ <path d="M-6 390L65 461V620H-6Z M290 390L307 407V620H290Z"/>
+ <path d="M97 454L263 620H154L97 563Z"/>
 </g>
-<path stroke="#1423ac" stroke-width="5" d="M0 332H302"/>
 <rect x="302" width="151" height="600" fill="#3354ff"/>
 <path fill="#fff9f5" d="M319 71L367 23H435V54H379L319 114ZM369 89L393 65L435 107V130H410Z"/>
 <circle cx="340" cy="124" r="10" fill="#fff9f5"/>

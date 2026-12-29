@@ -1,5 +1,6 @@
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
-import {spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fe7fb96c624f";
+import {multiplayerBounds} from "./map-window.js?v=2d9804f9d2af";
+import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=091dffcda3bb";
@@ -186,13 +187,15 @@ export function setupField(game,gems,matchSeed){
     if(gems&&!cfg)for(const u of units)if(u.respawn===t)reset(u);
     volleyQueue.advance(.1);
     const botShots=new Map();
+    if(campaignStep)for(const u of units)if(!u.bot&&u.hp)for(const s of u.members)observeMovement(s,world(s),t/10);
     if(campaignStep&&t%2===0)for(const u of units){
       if(!u.bot||!u.hp||!u.volleys)continue;
       const busy=u.members.some(s=>s.locked!=null&&units.some(v=>v!==u&&v.members.some(q=>q.id===s.locked&&dist(s,q)<400)));
       const origin={x:u.x/10,z:u.z/10};
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
-        .flatMap(v=>v.members.map(s=>({enemyHorde:v.bot,group:v.i,x:s.x/10,z:s.z/10})));
-      const aim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg.enArrowRangeBonus);
+        .flatMap(v=>v.members.map(s=>({unit:s,enemyHorde:v.bot,group:v.i,x:s.x/10,z:s.z/10})));
+      const currentAim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg.enArrowRangeBonus);
+      const aim=leadVolley(currentAim,foes,origin,cfg,1.8,cfg.detection??12,multiplayerBounds,.45);
       if(aim){
         const shot=[t,u.i,Math.round(aim.x*10),Math.round(aim.z*10),2];
         botShots.set(shot,aim);moves.push(shot);

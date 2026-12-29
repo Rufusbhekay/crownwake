@@ -1,5 +1,51 @@
 import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
 
+
+// Observe actual motion before detection, without reading the player's destination.
+const history=new WeakMap();
+export function observeMovement(unit,point,now){
+  const old=history.get(unit),dt=now-old?.now;
+  if(dt===0)return;
+  const sample={x:point.x,z:point.z,now,vx:0,vz:0};
+  if(dt>0&&dt<=.25){
+    const vx=(point.x-old.x)/dt,vz=(point.z-old.z)/dt;
+    if(Math.hypot(vx,vz)<25){
+      const weight=vx*old.vx+vz*old.vz<=0?1:1-Math.exp(-dt/.08);
+      sample.vx=old.vx+(vx-old.vx)*weight;
+      sample.vz=old.vz+(vz-old.vz)*weight;
+    }
+  }
+  history.set(unit,sample);
+}
+
+export function leadVolley(aim,foes,origin,cfg,cell,range,bounds,height=0){
+  if(!aim)return null;
+  const group=foes.filter(p=>p.group===aim.group&&!p.enemyHorde);
+  if(!group.length)return aim;
+  // Median rejects isolated lunges and stragglers.
+  const median=key=>{
+    const values=group.map(p=>history.get(p.unit)?.[key]??0).sort((a,b)=>a-b);
+    return (values[(values.length-1)>>1]+values[values.length>>1])/2;
+  };
+  const vx=median("vx"),vz=median("vz"),speed=Math.hypot(vx,vz);
+  if(speed<.45)return aim;
+  const settings={...arrowDefaults,...cfg,arrowSpread:0};
+  const from={x:origin.x,z:origin.z,y:.7};
+  let target=aim;
+  // Estimate the middle of the volley using real arc, warning and stagger timing.
+  for(let i=0;i<3;i++){
+    const shot=planVolley([from],[{...target,y:height}],settings,()=>.5,cell,true)[0]?.shot;
+    if(!shot)return null;
+    const seconds=Math.min(shot.delay+shot.duration,range*.65/speed);
+    const x=Math.max(bounds.minX,Math.min(bounds.maxX,aim.x+vx*seconds));
+    const z=Math.max(bounds.minZ,Math.min(bounds.maxZ,aim.z+vz*seconds));
+    if(blockedArrowTile({x,z},origin,cell,2*Math.round(settings.arrowNoFireSize/2)))return null;
+    const scale=Math.min(1,range/Math.hypot(x-origin.x,z-origin.z));
+    target={...aim,x:origin.x+(x-origin.x)*scale,z:origin.z+(z-origin.z)*scale};
+  }
+  return target;
+}
+
 // Positions and targets are in world units. The campaign grid is 18 units / 10 cells.
 export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
   // Reserve the landing disk immediately. Repeated shots inherit the lead once.

@@ -6,7 +6,8 @@ import { BOMB_KEY } from "./bomb-blueprint.js?v=86cda95d9c11";
 export const GRATE_KEY="builtin:gunmetal-grate";
 export const STRAIGHT_GRATE_KEY="builtin:straight-grate";
 export const HINGED_KEY="builtin:hinged-grate";
-export const isGrate=key=>key===HINGED_KEY||key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
+export const DROP_GRATE_KEY="builtin:drop-grate";
+export const isGrate=key=>key===DROP_GRATE_KEY||key===HINGED_KEY||key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){

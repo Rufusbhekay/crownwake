@@ -1,11 +1,11 @@
-import {hingedGrate} from "./hinged-grate.js?v=0138ab39b9d5";
+import {hingedGrate} from "./hinged-grate.js?v=f6059328e1e8";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=cfcb34206fd3";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=b85196c6bf4a";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=511569f84739";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -20,7 +20,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=f889adfd90a3";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=910879812771";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -28,10 +28,10 @@ import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, 
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=6eaa82fac97d";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=58b08584cff7";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=c17a78b36c3a";
-import { HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=f557c523ce81";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=1604a75696b9";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=34d2bea556fb";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a73aa9f3ac36";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=11bf332b5307";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -589,7 +589,7 @@ async function loadImportedModels(){
   try{await restorePlacedModels()}finally{lootModelsReady=true}
 }
 const builtinModels=new Map();
-const blueprintLists=new Map([[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
+const blueprintLists=new Map([[DROP_GRATE_KEY,"grate-model-list"],[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
   const key=item.dataset.modelKey,url=key===STRAIGHT_GRATE_KEY?"":item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
@@ -1457,7 +1457,42 @@ function spawnBombEffects(position){
   }
   if(!reducedMotion)spawnFragments(position,[0x19212c,0x486385,0xa5482b],bombDebrisCount,1.65,Math.random,blueprints.bombDebrisSize,blueprints.bombBlastRadius);
 }
+const fallingBodies=[];
+function fallThroughGrate(unit){
+  const data=unit.userData;
+  if(!data.alive)return;
+  const visual=unit.children.find(child=>child.userData.characterVisual);
+  if(visual){
+    const body=new THREE.Group();
+    body.position.copy(unit.position);
+    body.quaternion.copy(unit.quaternion);
+    body.scale.copy(unit.scale);
+    body.add(visual.clone());
+    battle.add(body);
+    fallingBodies.push({body,age:0});
+  }
+  data.hp=0;
+  data.alive=false;
+  data.charge=null;
+  data.velocity?.set(0,0,0);
+  data.carriedCoins=0;
+  unit.visible=false;
+  clearSoldierFeedback(unit);
+  playSound("death");
+  if(data.faction==="player")updateStats();
+}
 function updateParticles(dt){
+  for(let i=fallingBodies.length-1;i>=0;i--){
+    const item=fallingBodies[i];
+    item.age+=dt;
+    if(item.age>=.45){
+      battle.remove(item.body);
+      fallingBodies.splice(i,1);
+      continue;
+    }
+    item.body.position.y=GROUND_Y-12*item.age**2;
+    item.body.rotation.x+=dt*1.8;
+  }
   for(let index=particles.length-1;index>=0;index--){
     const p=particles[index];
     if(!p.visible)continue;
@@ -1657,9 +1692,9 @@ function destroyLootBox(target,opener){
   else if(reward.faction==="player"&&!horde)spawnLootAllies(target.position,reward.count,opener.userData.companyId);
 }
 const boxEffectColor=new THREE.Color(),boxDamageColor=new THREE.Color(0xff302b);
-function updateBlueprintAnimations(dt){
+function updateBlueprintAnimations(dt,simulate=false){
   for(const model of placedModels){
-    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop))obstacleRevision++;
+    if(model.userData.hinge?.step(dt,followers,enemyUnits,!coop,simulate?fallThroughGrate:null))obstacleRevision++;
     animateBlueprint(model.userData,blueprints,dt);
     updateLiquidAura(model);
     const data=model.userData;
@@ -1720,7 +1755,7 @@ function updateBattle(dt){
   const approaching=homePreview?.approachLeft>0;
   if(approaching)homePreview.approachLeft-=dt;
   updateArrows(dt);
-  updateBlueprintAnimations(dt);
+  updateBlueprintAnimations(dt,true);
   if(homePreview)updateHomeItems(homePreview);
   else if(lootModelsReady){
     recycleDistantItems();
@@ -2950,7 +2985,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   group.position.set(point.x,GROUND_Y,point.z);
   Object.assign(group.userData,{placedModelKey:modelKey,visual,bounceGroup,visualSize:bounds.getSize(new THREE.Vector3())});
   if(isGrate(modelKey)){
-    if(modelKey===HINGED_KEY)group.userData.hinge=hingedGrate(group,content);
+    if(modelKey===HINGED_KEY||modelKey===DROP_GRATE_KEY)group.userData.hinge=hingedGrate(group,content,modelKey===DROP_GRATE_KEY);
     else group.userData.updateGrate=result.updateGrate??squareGrateParts(content);
     group.userData.grateMaterials=[];
     content.traverse(mesh=>{

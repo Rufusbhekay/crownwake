@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {isGrate,STRAIGHT_GRATE_KEY} from "./blueprint-transforms.js?v=f557c523ce81";
+import {isGrate,STRAIGHT_GRATE_KEY} from "./blueprint-transforms.js?v=11bf332b5307";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.

@@ -6,7 +6,7 @@ import {soldierLogic} from "../soldier-logic.js";
 import {findObstaclePath} from "../navigation.js";
 import {readFileSync} from "node:fs";
 
-function fixture(){
+function fixture(downward=false){
   const bytes=readFileSync(new URL("../Models/Floors/Horde_Hinged_Grate.glb",import.meta.url));
   const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
   const m=new THREE.Group();
@@ -15,7 +15,7 @@ function fixture(){
     if(node.translation)part.position.fromArray(node.translation);
     m.add(part);
   }
-  const hinge=hingedGrate(m,m);
+  const hinge=hingedGrate(m,m,downward);
   const sim=soldierLogic({placedModels:[m],followers:[],enemyUnits:[]});
   return {m,hinge,sim};
 }
@@ -43,4 +43,30 @@ test("occupied leaf waits for either faction, transformed barriers reset when di
   assert.ok(sim.placedObstacleBounds()[0].minZ>2);
   hinge.step(0,[],[],false);
   assert.equal(sim.placedObstacleBounds().length,0);
+});
+
+test("drop panels open under both armies without blocking the path",()=>{
+  const {m,hinge,sim}=fixture(true);
+  m.position.set(11,0,7);
+  m.rotation.y=.74;
+  m.scale.set(2,1,.65);
+  const unit=(x,z)=>({userData:{alive:true},position:m.localToWorld(new THREE.Vector3(x,0,z))});
+  const ch=unit(-2.17,0),en=unit(2.17,.7),bridge=unit(0,0),frame=unit(-2,1.2);
+  const fallen=[];
+  const step=(dt,enabled=true)=>hinge.step(dt,[ch,bridge],[en,frame],enabled,s=>{
+    fallen.push(s);s.userData.alive=false;
+  });
+  step(2);
+  assert.equal(fallen.length,0);
+  step(2);
+  assert.deepEqual(fallen,[ch,en]);
+  assert.ok(m.getObjectByName("GateLeft").rotation.x< -1);
+  assert.equal(sim.placedObstacleBounds().length,0);
+  bridge.position.copy(ch.position);
+  step(.1);
+  assert.deepEqual(fallen,[ch,en,bridge]);
+  frame.position.copy(en.position);
+  step(.1,false);
+  assert.equal(fallen.length,3);
+  assert.equal(Math.abs(m.getObjectByName("GateRight").rotation.x),0);
 });

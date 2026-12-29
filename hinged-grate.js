@@ -1,13 +1,13 @@
 // Blender's two leaf origins sit on their front hinges. Cover the full
 // opening until the leaves are flush again. Positions are in world units.
-export function hingedGrate(model,scene){
+export function hingedGrate(model,scene,downward=false){
   const leaves=["GateLeft","GateRight"].map(name=>scene.getObjectByName(name));
   const data=model.userData;
   let time=0,blocked=false;
   const barriers=leaves.map(()=>({position:{x:0,z:0},userData:{obstacle:{}}}));
   function pose(progress){
     const angle=progress*progress*(3-2*progress)*77*Math.PI/180;
-    for(const leaf of leaves)leaf.rotation.x=angle;
+    for(const leaf of leaves)leaf.rotation.x=downward?-angle:angle;
   }
   function align(){
     scene.updateWorldMatrix(true,false);
@@ -27,8 +27,31 @@ export function hingedGrate(model,scene){
     return barriers.some(({position,userData:{obstacle:o}})=>
       Math.abs(unit.position.x-position.x)<o.halfX+half.x&&Math.abs(unit.position.z-position.z)<o.halfZ+half.z);
   }
-  function step(dt,allies,enemies,enabled){
+  // Transform feet into the grate plane so rotation and non-uniform scale
+  // never turn the bridge or the solid frame into a hazard.
+  function checkFalls(allies,enemies,fall){
+    scene.updateWorldMatrix(true,false);
+    const m=scene.matrixWorld.elements;
+    const det=m[0]*m[10]-m[8]*m[2];
+    if(Math.abs(det)<1e-9)return;
+    for(const units of [allies,enemies])for(const unit of units){
+      if(!unit.userData.alive)continue;
+      const dx=unit.position.x-m[12],dz=unit.position.z-m[14];
+      const z=(dz*m[0]-dx*m[2])/det;
+      if(Math.abs(z)>=.92)continue;
+      const x=(dx*m[10]-dz*m[8])/det;
+      if(leaves.some(leaf=>Math.abs(x-leaf.position.x)<1))fall(unit);
+    }
+  }
+  function step(dt,allies,enemies,enabled,fall){
     let next=enabled?(time+dt)%8:0;
+    if(downward){
+      time=next;
+      const progress=Math.max(0,Math.min(1,time-2.5,8-time));
+      pose(progress);
+      if(fall&&progress>=.5)checkFalls(allies,enemies,fall);
+      return false;
+    }
     if(!blocked&&next>2.5){
       align();
       if(allies.some(occupied)||enemies.some(occupied))next=2.5;

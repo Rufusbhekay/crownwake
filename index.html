@@ -237,6 +237,9 @@
 <div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:gunmetal-grate" draggable="true" title="Drag into the level">
 <span class="model-icon" aria-hidden="true">▦</span><div><strong>Bevelled grate</strong><small>Drag into level · GLB</small></div>
 <a href="./Models/Floors/Horde_Gunmetal_Grate_V3.glb" download>Download</a></article>
+<article class="model-item model-draggable" data-model-key="builtin:drop-grate" draggable="true" title="Drag into the level">
+<span class="model-icon" aria-hidden="true">⇊</span><div><strong>Drop grate</strong><small>Solo trap · Falling panels, safe centre</small></div>
+<a href="./Models/Floors/Horde_Hinged_Grate.glb" download>Download</a></article>
 <article class="model-item model-draggable" data-model-key="builtin:hinged-grate" draggable="true" title="Drag into the level">
 <span class="model-icon" aria-hidden="true">▦</span><div><strong>Hinged grate</strong><small>Solo obstacle · Open centre path</small></div>
 <a href="./Models/Floors/Horde_Hinged_Grate.glb" download>Download</a></article>
@@ -506,7 +509,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=22e3c3f779aa").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=c9a6b8fbd040").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

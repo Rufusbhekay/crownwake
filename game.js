@@ -460,6 +460,24 @@ function makeGridGroundMaterial(){
   return new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:ENVIRONMENT.roughness,metalness:ENVIRONMENT.metalness});
 }
 const gridGroundMaterial=makeGridGroundMaterial();
+// Right-side material trial. Keep the regular floor until the image is ready.
+new THREE.TextureLoader().load("./earth-mosaic-v1.png",texture=>{
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.MirroredRepeatWrapping;
+  texture.anisotropy=gridGroundMaterial.map.anisotropy;
+  // Anchor the pattern across recycled tiles and grate cutouts.
+  gridGroundMaterial.onBeforeCompile=shader=>{
+    shader.uniforms.earthMap={value:texture};
+    shader.vertexShader="varying vec2 groundXZ;\n"+shader.vertexShader.replace(
+      "#include <uv_vertex>", "#include <uv_vertex>\n groundXZ = (modelMatrix * vec4(position,1.0)).xz;"
+    );
+    shader.fragmentShader="uniform sampler2D earthMap; varying vec2 groundXZ;\n"+shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      "#ifdef USE_MAP\n if(groundXZ.x >= 0.0){ vec3 soil=texture2D(earthMap,groundXZ*vec2(1.0,-1.0)/24.0+vec2(0.17,0.43)).rgb; diffuseColor.rgb *= mix(soil,vec3(soil.g),0.10); } else {\n #include <map_fragment>\n }\n#endif"
+    );
+  };
+  gridGroundMaterial.needsUpdate=true;
+});
 const mats = {
   grass: mat(COLORS.grass), cliff: mat(COLORS.cliff), water: new THREE.MeshStandardMaterial({ color: COLORS.water, roughness: .3, transparent: true, opacity: .93 }),
   player: mat(COLORS.player), playerDark: mat(COLORS.playerDark), coral: mat(COLORS.coral), amber: mat(COLORS.amber), crown: mat(COLORS.crown),

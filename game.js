@@ -5,7 +5,7 @@ import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=cfcb34206fd3";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8bb6188f3cc8";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=8864fe3fcd4b";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -20,7 +20,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=b5047773e5a1";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=0cd04eed3cb5";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, bombShakeOffset } from "./bomb-blueprint.js?v=86cda95d9c11";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -28,10 +28,10 @@ import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, 
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=e7ad1cd4c8c8";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=8d77e8b973e3";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=122c3b3e2c73";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=239c3da79982";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=5e403c8c1b62";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=3741df627200";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=6403f9317411";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=15e559d8a062";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -278,6 +278,7 @@ function loadEditorSettings(saved){
     return {...blueprintFlags,...Object.fromEntries(Object.keys(bounds).map(key=>[key,stored[key]])),showRings:stored.showRings,showRoamRing:stored.showRoamRing,showChRoamRing:stored.showChRoamRing,showEnRoamRing:stored.showEnRoamRing,showAttackRing:stored.showAttackRing,showDetectionRing:stored.showDetectionRing,showNoFireRing:stored.showNoFireRing,showEvadeRing:stored.showEvadeRing,showNavigation:stored.showNavigation,showCollision:stored.showCollision,showIndicator:stored.showIndicator,showIndicatorBlock:stored.showIndicatorBlock,lootShowIndicator:stored.lootShowIndicator,lootShowIndicatorBlock:stored.lootShowIndicatorBlock};
   }catch{return null}
 }
+const obsoleteGrate=key=>key===retiredGrate||(isGrate(key)&&key!==DROP_GRATE_KEY);
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 const checkLevel=data=>{
   const settings={...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
@@ -285,7 +286,7 @@ const checkLevel=data=>{
   if(data.settings?.homeFog===undefined)settings.homeFog=settings.fog;
   if(data.settings?.homeArrowScale===undefined)settings.homeArrowScale=settings.arrowScale;
   if(data.settings?.enArrowDamage===undefined)settings.enArrowDamage=settings.arrowDamage;
-  return validateLevel({...data,settings},levelKeys,loadEditorSettings);
+  return validateLevel({...data,settings,models:Array.isArray(data.models)?data.models.filter(m=>!obsoleteGrate(m?.key)):data.models},levelKeys,loadEditorSettings);
 };
 // Level and soldier files have built-in fallbacks. Don't hold the menu
 // indefinitely when a mobile connection stalls during a response.
@@ -2992,7 +2993,7 @@ async function createPlacedModel(modelKey,point,drop=false){
       if(!mesh.isMesh)return;
       mesh.castShadow=false;
       const material=mesh.material;
-      if(mesh.name==="DrainWell"||material.name.startsWith("Ochre"))return;
+      if(mesh.name==="Caution"||material.name.startsWith("Ochre"))return;
       material.metalness=.32;
       group.userData.grateMaterials.push(material);
     });
@@ -3116,7 +3117,7 @@ async function restorePlacedModels(){
   let records;try{records=localLevel.models?JSON.parse(localLevel.models):(bundledLevel?.models??[])}catch{return}
   if(!Array.isArray(records))return;
   for(const record of records){
-    if(record?.key===retiredGrate)continue;
+    if(obsoleteGrate(record?.key))continue;
     if(typeof record?.key!=="string"||!Number.isFinite(record.x)||!Number.isFinite(record.z))continue;
     if(Number.isFinite(record.hp)&&record.hp<=0)continue;
     try{
@@ -3172,7 +3173,34 @@ function passedDragThreshold(event){
   const {startX,startY}=editorDrag;
   return Math.hypot(event.clientX-startX,event.clientY-startY)>=(event.pointerType==="touch"?8:5);
 }
+const grateDialog=$("grate-instance"),autoGrate=$("grate-auto"),grateCount=$("grate-count");
+function syncGrateProperties(){
+  const d=selectedPlacement.userData;
+  autoGrate.checked=d.adjustment?.openings===undefined;
+  grateCount.max=d.maxOpenings;
+  grateCount.value=d.openingCount;
+  grateCount.disabled=autoGrate.checked;
+  $("grate-number").textContent=d.openingCount+" / "+d.maxOpenings;
+  $("grate-inherited").textContent=d.dropCells.join(" × ")+" cells · Frame "+blueprints.grateFrameWidth+" · Grid "+blueprints.grateCellSize+"×";
+}
+$("grate-properties").onclick=()=>{
+  if(selectedPlacement?.userData.placedModelKey!==DROP_GRATE_KEY)return;
+  syncGrateProperties();
+  grateDialog.showModal();
+};
+autoGrate.onchange=grateCount.oninput=()=>{
+  const d=selectedPlacement.userData;
+  d.adjustment??={};
+  if(autoGrate.checked)delete d.adjustment.openings;
+  else d.adjustment.openings=Number(grateCount.value);
+  applyBlueprintSettings(selectedPlacement);
+  syncGrateProperties();
+};
+grateDialog.onkeydown=event=>event.stopPropagation();
+grateDialog.onclose=()=>savePlacedModels();
 function selectPlacement(model){
+  if(grateDialog.open)grateDialog.close();
+  $("grate-properties").hidden=model?.userData.placedModelKey!==DROP_GRATE_KEY;
   selectedPlacement=model?.userData.automaticLoot?null:model;
   if(selectedPlacement){
     // Edit the saved pose, independent of playback.

@@ -237,8 +237,7 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
       assert.ok(ray.intersectObject(fixed).length);
       hinge.step(4,[rim,inside],[],true,s=>lost.push(s));
       assert.deepEqual(lost,[inside]);
-      const well=new THREE.Box3().setFromObject(scene.getObjectByName("DrainWell"));
-      assert.ok(well.min.y<new THREE.Box3().setFromObject(leaf,true).min.y);
+      assert.equal(scene.getObjectByName("DrainWell"),undefined);
     }
   }
 });
@@ -298,4 +297,36 @@ test("drop openings span whole divisions with equal fixed and moving borders",()
       }
     }
   }
+});
+
+test("grate overrides are independent, reversible and bounded by full divisions",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
+  const make=()=>{
+    const g=grate(0,0,1,0,DROP_GRATE_KEY),d=g.userData;
+    const {scene,updateGrate}=straightGrate(settings,true);
+    d.visual.clear().add(scene);
+    d.hinge=hingedGrate(g,scene,true);
+    d.updateGrate=updateGrate;
+    applyModelTransform(g,settings);
+    return g;
+  };
+  const a=make(),b=make(),d=a.userData;
+  assert.equal(d.maxOpenings,6);
+  for(const n of [0,1,5,9]){
+    d.adjustment=readAdjustment(JSON.parse(JSON.stringify({openings:n})));
+    applyModelTransform(a,settings);
+    assert.equal(d.openingCount,Math.min(n,6));
+    assert.equal(b.userData.openingCount,2);
+    d.hinge.step(4,[],[],true);
+  }
+  d.adjustment={cells:[48,48],openings:9};
+  applyModelTransform(a,settings);
+  assert.equal(d.openingCount,9);
+  delete d.adjustment.openings;
+  applyModelTransform(a,settings);
+  assert.equal(d.openingCount,d.autoOpenings);
+  const stripe=d.visual.getObjectByName("Caution");
+  assert.ok(stripe.geometry.attributes.color.count>0);
+  assert.equal(stripe.geometry.attributes.color.count,stripe.geometry.attributes.position.count);
+  assert.equal(readAdjustment({openings:-2}).openings,undefined);
 });

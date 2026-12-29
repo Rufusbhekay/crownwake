@@ -661,11 +661,6 @@
   },
   "models": [
     {
-      "key": "builtin:gunmetal-grate",
-      "x": -2.7,
-      "z": -2.7
-    },
-    {
       "key": "builtin:coin-v3",
       "x": -125.47709622818769,
       "z": -9.898580597038904

@@ -11,9 +11,20 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="stylesheet" href="./styles.css?v=e70c03a46536">
+  <link rel="stylesheet" href="./styles.css?v=891d2eb8734f">
 </head>
 <body>
+  <dialog id="grate-instance" aria-labelledby="grate-heading">
+    <form method="dialog">
+      <strong id="grate-heading">Square drop grate</strong>
+      <small id="grate-inherited"></small>
+      <label><input type="checkbox" id="grate-auto"> Automatic openings</label>
+      <label for="grate-count">Number of openings <output id="grate-number"></output></label>
+      <input type="range" id="grate-count" min="0" step="1">
+      <small>Only this grate changes. Size, frame and colour follow the square grate blueprint.</small>
+      <button value="done">Done</button>
+    </form>
+  </dialog>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
   <div id="vignette"></div>
   <section id="title-screen" aria-busy="true" inert class="screen" aria-label="Horde menu" data-view="home">
@@ -145,6 +156,7 @@
       <div class="placement-tools" role="group" aria-label="Selected item">
         <button type="button" data-tool="rotate" aria-pressed="true">Rotate</button>
         <button type="button" data-tool="scale" aria-pressed="false">Scale</button>
+        <button type="button" id="grate-properties" hidden title="Grate properties" aria-label="Grate properties" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></svg></button>
         <button type="button" class="scale-lock" id="placement-lock" aria-label="Lock scale proportions" title="Lock scale proportions" aria-pressed="false"></button>
         <button type="button" id="duplicate-placement" aria-label="Duplicate placed item" title="Duplicate placed item">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
@@ -234,22 +246,14 @@
 <div class="editor-subgroup-content" id="imported-model-groups">
 <details class="editor-subgroup" data-model-name="Gunmetal grate"><summary>Gunmetal grate</summary>
 <div class="editor-subgroup-content">
-<div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:gunmetal-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">▦</span><div><strong>Bevelled grate</strong><small>Drag into level · GLB</small></div>
-<a href="./Models/Floors/Horde_Gunmetal_Grate_V3.glb" download>Download</a></article>
-<article class="model-item model-draggable" data-model-key="builtin:drop-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">⇊</span><div><strong>Drop grate</strong><small>No bevel · Falling panels, safe centre (solo)</small></div></article>
-<article class="model-item model-draggable" data-model-key="builtin:hinged-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">▦</span><div><strong>Hinged grate</strong><small>Solo obstacle · Open centre path</small></div>
-<a href="./Models/Floors/Horde_Hinged_Grate.glb" download>Download</a></article>
-<article class="model-item model-draggable" data-model-key="builtin:straight-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">▦</span><div><strong>Straight-edge grate</strong><small>Drag into level · No bevel</small></div></article></div>
+<div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:drop-grate" draggable="true" title="Drag into the level">
+<span class="model-icon" aria-hidden="true">▦</span><div><strong>Square drop grate</strong><small>Opening panels · Safe centre (solo)</small></div></article></div>
 <button type="button" class="model-import" id="open-grate-bp">Edit square grate blueprint</button>
 </div></details>
 </div></details></div></details><details class="editor-group" name="editor-sections"><summary>Blueprints</summary><div class="editor-content"><h3>Blueprints</h3>
 <details class="editor-subgroup" id="square-grate-bp"><summary>Square grates</summary><div class="editor-subgroup-content">
 <div class="model-list" id="grate-model-list"></div>
-<p>Select a grate and drag X or Z to resize the frame. Size scales all square grates.</p>
+<p>Drag X or Z to stretch a grate. Use the sliders icon beside Stretch to set openings for that grate.</p>
 <label class="editor-control" for="editor-grate-size"><span>Size</span><output id="editor-grate-size-value"></output></label>
 <input id="editor-grate-size" type="range" min=".1" max="8" step=".05">
 
@@ -508,7 +512,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f4d00b44a6ff").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=d60c22e98fb6").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         failure.hidden = true;
         releaseMenu();

@@ -129,7 +129,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .scale-tools .scale-lock,.placement-tools .scale-lock{display:grid;place-items:center;cursor:pointer;width:34px;height:34px;padding:0;color:#355b4d;border:1px solid #c9d6c9;border-radius:6px;background:#edf2e8}
 .scale-tools .scale-lock[aria-pressed=true],.placement-tools .scale-lock[aria-pressed=true]{background:#355b4d;color:white}
 .scale-lock[aria-pressed=true] svg:first-child,.scale-lock[aria-pressed=false] svg:last-child,
-.placement-tools [data-tool=scale][aria-pressed=false]+.scale-lock{display:none}
+.placement-tools [data-tool=scale][aria-pressed=false]~.scale-lock{display:none}
 @media(pointer:coarse){.scale-tools .scale-lock,.placement-tools .scale-lock{width:40px;height:40px}}
 .axis-sliders{display:grid;gap:18px;padding-bottom:18px}
 .editor-subgroup-content .editor-help:has(+.axis-sliders){margin-bottom:14px}
@@ -855,3 +855,15 @@ body.defeat-fade :is(#game,#hud,#vignette){
 .saved-palette.confirming .delete-colour{background:#ac2730;color:white}
 .saved-palette small{font-size:12px;line-height:1.4}
 .saved-palette :is(small,.saved-chips):empty{display:none}
+
+#grate-properties[hidden],#placement-lock[hidden]{display:none}
+#grate-properties{padding:0 9px;line-height:0}
+#grate-instance{width:min(330px,90vw);max-height:90dvh;padding:20px;background:#f7f4e8;border:1px solid white;border-radius:15px;color:#253d37}
+#grate-instance::backdrop{background:#10282455}
+#grate-instance form{display:grid;gap:14px}
+#grate-instance strong{font-size:18px}
+#grate-instance small{color:#53655e;line-height:1.4}
+#grate-instance input{accent-color:#355b4d;touch-action:auto}
+#grate-count{width:100%;height:32px}
+#grate-number{float:right;font-weight:bold}
+#grate-instance button{background:#355b4d;color:white;border:0;border-radius:8px;min-height:42px;font-weight:bold}

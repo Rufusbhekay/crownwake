@@ -702,7 +702,7 @@ function markGrateStones(holes){
           const distance=Math.hypot(u-dx*t,v-dz*t);
           if(distance>3)continue;
           const index=(z+stoneSize/2)*stoneSize+x+stoneSize/2;
-          const weight=distance<1.15?255:distance<2?148:48;
+          const weight=distance<=2?255:96;
           pixels[index]=Math.max(pixels[index],weight);
         }
       }
@@ -748,14 +748,13 @@ gridGroundMaterial.onBeforeCompile=shader=>{
   `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
     vec2 cell=vMapUv*vec2(1.,-1.)*stoneCells;
     vec2 uv=fract(cell),gx=dFdx(cell),gy=dFdy(cell);
-    if(stoneCells>0. && stoneControls.x>0.){
+    if(stoneCells>0.){
       vec2 maskUv=(floor(cell)+.5)/float(${stoneSize})+.5;
       float border=texture2D(stoneMask,maskUv).r;
       vec4 roll=stoneRolls(ivec2(floor(cell)));
       bool eligible=roll.x<stoneControls.x;
-      bool worn=eligible && roll.y<stoneControls.y;
-      // Retain a denser chipped border, tapering to zero with either slider.
-      if(border>0.) worn=worn || roll.y<border*min(1.,stoneControls.x/.3)*min(1.,stoneControls.y/.55);
+      // Two solid rows and a seeded fringe belong to the grate, independent of floor sliders.
+      bool worn=border>0. ? roll.y<border : (eligible && roll.y<stoneControls.y);
       if(worn){
         float variant=floor(roll.w*8.)+(border==0. && mod(floor(roll.w*1024.),8.)==0.?8.:0.);
         diffuseColor.rgb*=sampleStone(uv,gx,gy,variant).r*(255./128.);

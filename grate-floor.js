@@ -137,7 +137,7 @@ function cutTile(x,z,width,holes){
 }
 
 export function floorCutouts(base,tiles){
-  let dirty=true;
+  let dirty=true,holes=[];
   const slab=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide});
   const width=base.parameters.width,h=width/2;
   function release(tile){
@@ -156,8 +156,8 @@ export function floorCutouts(base,tiles){
       slab.color.setHex(floorColor);
       slab.userData.tint=floorColor;
     }
-    if(!dirty)return;
-    const holes=models.filter(m=>isGrate(m.userData.placedModelKey)).map(aperture);
+    if(!dirty)return holes;
+    holes=models.filter(m=>isGrate(m.userData.placedModelKey)).map(aperture);
     for(const tile of tiles.values()){
       const {x,z}=tile.position;
       const cuts=holes.filter(({bounds:{min,max}})=>max.x>x-h&&min.x<x+h&&max.z>z-h&&min.z<z+h);
@@ -179,6 +179,7 @@ export function floorCutouts(base,tiles){
       }
     }
     dirty=false;
+    return holes;
   }
   return {sync,release,invalidate(){dirty=true}};
 }

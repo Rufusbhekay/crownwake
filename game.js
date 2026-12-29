@@ -29,8 +29,8 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=50c79b399818";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=ed6e43172751";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=b3950a91527e";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=8c0b3ecf9228";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=82371fcabce0";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=bf2f8ff7d86b";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=10b37e207a7e";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c32b85f164e1";
 import * as THREE from "./vendor/three.module.js";
@@ -612,23 +612,77 @@ function stoneSamples(){
   texture.flipY=false;
   return texture;
 }
+// One byte per grid cell. Rebuild only when the cutouts or grid settings change.
+const stoneSize=1024;
+const stoneMask=new THREE.DataTexture(new Uint8Array(stoneSize**2),stoneSize,stoneSize,THREE.RedFormat);
+let stoneKey,lastHoles,lastScale,lastSeed;
+function markGrateStones(holes){
+  const {gridScale,gridSeed}=blueprints;
+  if(holes===lastHoles&&gridScale===lastScale&&gridSeed===lastSeed)return;
+  lastHoles=holes;lastScale=gridScale;lastSeed=gridSeed;
+  const key=[gridScale,gridSeed,...holes.map(h=>h.key)].join("|");
+  if(key===stoneKey)return;
+  stoneKey=key;
+  const cell=TILE_SIZE*gridScale/ENVIRONMENT.gridCells;
+  const pixels=stoneMask.image.data;
+  pixels.fill(0);
+  for(const {rings} of holes){
+    const points=rings[0].points;
+    points.forEach((a,i)=>{
+      const b=points[(i+1)%points.length];
+      const ax=a.x/cell,az=a.z/cell,bx=b.x/cell,bz=b.z/cell;
+      const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
+      if(!len2)return;
+      for(let z=Math.floor(Math.min(az,bz)-3);z<=Math.max(az,bz)+3;z++){
+        for(let x=Math.floor(Math.min(ax,bx)-3);x<=Math.max(ax,bx)+3;x++){
+          if(Math.max(Math.abs(x),Math.abs(z))>=stoneSize/2)continue;
+          const u=x+.5-ax,v=z+.5-az;
+          const t=Math.max(0,Math.min(1,(u*dx+v*dz)/len2));
+          const distance=Math.hypot(u-dx*t,v-dz*t);
+          if(distance>2.7)continue;
+          let hash=Math.imul(x,73856093)^Math.imul(z,19349663)^gridSeed;
+          hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
+          const chance=distance<1.15?1:distance<2?.58:.19;
+          if((hash>>>0)/4294967296<chance)
+            pixels[(z+stoneSize/2)*stoneSize+x+stoneSize/2]=1+(hash&7);
+        }
+      }
+    });
+  }
+  stoneMask.needsUpdate=true;
+}
 const stoneMap=stoneSamples();
 const gridGroundMaterial=makeGridGroundMaterial();
 // Anchor the artwork in world space even when the scale is fractional.
 // The terrain geometry, movement and targeting cells stay unchanged.
 gridGroundMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.stoneMask={value:stoneMask};
   shader.uniforms.stoneMap={value:stoneMap};
   shader.uniforms.stoneOrigin={value:new THREE.Vector2(STARTING_POSITION.x,STARTING_POSITION.z)};
   shader.uniforms.stoneCells={get value(){return blueprints.showGridLines?ENVIRONMENT.gridCells:0}};
-  shader.fragmentShader=`uniform sampler2D stoneMap;
+  shader.fragmentShader=`uniform sampler2D stoneMap, stoneMask;
     uniform vec2 stoneOrigin;
     uniform float stoneCells, gridPeriod;
   `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
     vec2 cell=vMapUv*vec2(1.,-1.)*stoneCells;
     vec2 localCell=cell-floor(stoneOrigin*stoneCells/gridPeriod)-vec2(3.,2.);
     vec2 stoneUv=localCell*vec2(.5,1.);
+    vec2 maskUv=(floor(cell)+.5)/float(${stoneSize})+.5;
+    float variant=floor(texture2D(stoneMask,maskUv).r*255.+.5);
+    vec2 uv=fract(cell);
+    vec2 gx=dFdx(cell),gy=dFdy(cell);
+    if(variant>0. && stoneCells>0.){
+      float turn=floor((variant-1.)*.5);
+      if(turn>=2.)uv=1.-uv;
+      if(mod(turn,2.)>0.){
+        uv=vec2(1.-uv.y,uv.x);
+        gx=vec2(-gx.y,gx.x);
+        gy=vec2(-gy.y,gy.x);
+      }
+      stoneUv=vec2((uv.x+mod(variant-1.,2.))*.5,uv.y);
+    }
     if(all(greaterThanEqual(stoneUv,vec2(0.))) && all(lessThan(stoneUv,vec2(1.)))){
-      diffuseColor.rgb*=texture2D(stoneMap,stoneUv).r*(255./128.);
+      diffuseColor.rgb*=textureGrad(stoneMap,stoneUv,gx*vec2(.5,1.),gy*vec2(.5,1.)).r*(255./128.);
     }
   `);
   shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale}};
@@ -5906,7 +5960,7 @@ function loop(now){
     settingsFor:actor=>usesPlayerVisuals(actor)?chTrail:enTrail,
     gradientStart:actor=>bodyGradientUniforms[usesPlayerVisuals(actor)?"ch":"en"].value,isLunging:actor=>actor===trailSample||actor.userData.netLunge||actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive),
     isBoosted:actor=>actor===trailSample||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
-  grateCuts.sync(placedModels,blueprints.floorColor);
+  markGrateStones(grateCuts.sync(placedModels,blueprints.floorColor));
   const renderStart=profile?performance.now():0;
   // The editor reads Campaign fog from the scene when taking a snapshot.
   const campaignFog=scene.fog.density;

@@ -1,4 +1,4 @@
-import {GRATE_HALF} from "./grate-floor.js?v=8c0b3ecf9228";
+import {GRATE_HALF} from "./grate-floor.js?v=bf2f8ff7d86b";
 
 import * as THREE from "./vendor/three.module.js";
 import {grateCells} from "./blueprint-transforms.js?v=10b37e207a7e";

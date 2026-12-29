@@ -167,12 +167,12 @@ test("drop grate uses a square floor cut and moving straight ribs after resizing
     const [dx,dz]=data.grateExtension;
     assert.ok(!sample(3.55+dx,3.55+dz));
     const leaf=scene.getObjectByName("GateRight");
-    const x=leaf.position.x;
-    const hit=()=>new THREE.Raycaster(new THREE.Vector3(x,2,0),new THREE.Vector3(0,-1,0)).intersectObject(scene).length;
+    const x=leaf.position.x,z=leaf.userData.centerZ;
+    const hit=()=>new THREE.Raycaster(new THREE.Vector3(x,2,z),new THREE.Vector3(0,-1,0)).intersectObject(scene).length;
     g.updateMatrixWorld(true);
     assert.ok(hit());
     const fallen=[];
-    data.hinge.step(4,[x,0].map(x=>({position:{x,z:0},userData:{alive:true}})),[],true,s=>fallen.push(s.position.x));
+    data.hinge.step(4,[x,0].map(x=>({position:{x,z},userData:{alive:true}})),[],true,s=>fallen.push(s.position.x));
     g.updateMatrixWorld(true);
     assert.equal(hit(),0);
     assert.deepEqual(fallen,[x]);
@@ -220,10 +220,10 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
     updateGrate(settings,cells);
     for(const name of ["GateLeft","GateRight"]){
       const leaf=scene.getObjectByName(name),cx=leaf.position.x;
-      const {halfX,halfZ}=leaf.userData;
+      const {halfX,halfZ,centerZ}=leaf.userData;
       const fixed=scene.getObjectByName("SquareGrid");
-      const rim={position:{x:cx,z:halfZ+.01},userData:{alive:true}};
-      const inside={position:{x:cx,z:0},userData:{alive:true}};
+      const rim={position:{x:cx,z:centerZ+halfZ+.01},userData:{alive:true}};
+      const inside={position:{x:cx,z:centerZ},userData:{alive:true}};
       const lost=[];
       hinge.step(0,[],[],false);
       for(let i=0;i<11;i++){
@@ -231,9 +231,9 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
         scene.updateMatrixWorld(true);
         const bounds=new THREE.Box3().setFromObject(leaf,true);
         assert.ok(bounds.min.x>cx-halfX&&bounds.max.x<cx+halfX);
-        assert.ok(bounds.min.z> -halfZ&&bounds.max.z<halfZ);
+        assert.ok(bounds.min.z>centerZ-halfZ&&bounds.max.z<centerZ+halfZ);
       }
-      const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,halfZ+.01),new THREE.Vector3(0,-1,0));
+      const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,centerZ+halfZ+.01),new THREE.Vector3(0,-1,0));
       assert.ok(ray.intersectObject(fixed).length);
       hinge.step(4,[rim,inside],[],true,s=>lost.push(s));
       assert.deepEqual(lost,[inside]);
@@ -264,7 +264,7 @@ test("expansion adds repeatable fixed-size hatches and updates active fall zones
     const lost=[];
     hinge.step(0,[],[],false);
     hinge.step(4,units,[],true,u=>lost.push(u));
-    assert.ok(scene.dropLeaves.every(l=>l.rotation.x< -1));
+    assert.equal(scene.dropLeaves.filter(l=>l.rotation.x< -1).length,lost.length);
     return lost.length;
   };
   assert.equal(check(),wide.length);
@@ -358,4 +358,17 @@ test("box size, fine spacing and saved random locations work independently",()=>
   applyModelTransform(g,settings);
   assert.equal(d.openingLayout,original);
   assert.equal(d.openingCount,2);
+});
+
+test("three traps on thirty bays cover different rows and columns",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  for(const seed of [0,1,13,42,359,1538,101010]){
+    const {gratePitch}=updateGrate(settings,[48,40],3,seed);
+    const points=scene.dropLeaves.map(l=>[l.position.x,l.userData.centerZ].map(v=>v/(8*gratePitch)));
+    for(const k of [0,1])assert.equal(new Set(points.map(p=>p[k])).size,3);
+    const [a,b,c]=points;
+    assert.ok(Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))>.1);
+    for(const p of points)for(const q of points)if(p!==q)assert.ok(Math.hypot(p[0]-q[0],p[1]-q[1])>=1.99);
+  }
 });

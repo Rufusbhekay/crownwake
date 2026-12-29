@@ -1,4 +1,4 @@
-import {hingedGrate} from "./hinged-grate.js?v=7902c17112bf";
+import {hingedGrate} from "./hinged-grate.js?v=50710d608683";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
@@ -29,7 +29,7 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=24a5df83bc1c";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=f7116ae33547";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=5b0d1987fc1c";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=2a95be99ee6e";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=78cf4c6ad5d1";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=883098331607";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=315f080662b5";
@@ -3139,7 +3139,12 @@ canvas.addEventListener("drop",async event=>{
   if(mode!=="editor")return;
   event.preventDefault();const key=event.dataTransfer.getData("text/plain"),point=editorGroundPoint(event);
   if(!point||!(builtinModels.has(key)||key.startsWith("imported:")))return;
-  try{const model=await createPlacedModel(key,point);if(model.userData.interactable||model.userData.healthPickup)queueLootIndicator(model);savePlacedModels()}
+  try{const model=await createPlacedModel(key,point);
+    if(key===DROP_GRATE_KEY){
+      model.userData.adjustment={openingSeed:1+Math.floor(Math.random()*0x7fffffff)};
+      applyBlueprintSettings(model);
+    }
+    if(model.userData.interactable||model.userData.healthPickup)queueLootIndicator(model);savePlacedModels()}
   catch(error){$("model-import-status").textContent=error.message||"Could not place this model."}
 });
 const removePlacement=$("remove-placement");

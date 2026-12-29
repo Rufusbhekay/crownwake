@@ -176,20 +176,28 @@ export function straightGrate(settings,drop=false){
       maxOpenings=candidates.length;
       autoOpenings=Math.min(maxOpenings,Math.max(2,Math.round(cols*rows*.25)));
       const count=Math.min(maxOpenings,openings??autoOpenings);
-      // Unshuffled placements retain their original central pair.
-      if(!seed){
-        const left=cols===2?0:Math.floor(cx)-1;
-        for(const column of [cols-1-left,left]){
-          const k=candidates.findIndex(c=>c.i===column&&c.j===Math.floor(cz));
-          candidates.unshift(...candidates.splice(k,1));
+      // Seeded farthest-point sampling. Prefer unused rows and columns,
+      // then maximise distance from the nearest previously selected square.
+      const usedX=new Set(),usedZ=new Set(),chosen=[];
+      for(const c of candidates)c.distance=Infinity;
+      while(chosen.length<count){
+        let best,score=-Infinity;
+        for(const c of candidates){
+          if(!c.distance)continue;
+          const reuse=Number(usedX.has(c.i))+Number(usedZ.has(c.j));
+          let value=chosen.length?c.distance*(1+.18*c.hash/4294967296):1;
+          if(chosen.length===2){
+            const [a,b]=chosen;
+            if((b.i-a.i)*(c.j-a.j)===(b.j-a.j)*(c.i-a.i))value*=.01;
+          }
+          value-=reuse*10000;
+          if(value>score){best=c;score=value}
         }
-      }else if(count>1){
-        // Start on different rows and columns whenever the footprint allows.
-        const first=candidates[0];
-        const k=candidates.findIndex(c=>c.i!==first.i&&c.j!==first.j);
-        if(k>1)candidates.splice(1,0,...candidates.splice(k,1));
+        chosen.push(best);
+        usedX.add(best.i);usedZ.add(best.j);
+        add(best.i,best.j);
+        for(const c of candidates)c.distance=Math.min(c.distance,(best.i-c.i)**2+(best.j-c.j)**2);
       }
-      for(const {i,j} of candidates.slice(0,count))add(i,j);
       while(leaves.length>centres.length){
         const old=leaves.pop();
         scene.remove(old);
@@ -226,8 +234,18 @@ export function straightGrate(settings,drop=false){
         box(cx+side*(w-t/2),cz,t,2*(d-t),top,bottom);
       }
     }
+    // Give solid bays the same inset rail as the disguised trapdoors.
+    if(drop){
+      const active=new Set(centres.map(([x,z])=>x+","+z));
+      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+        const x=(i-(cols-1)/2)*span,z=(j-(rows-1)/2)*span;
+        if(!active.has(x+","+z))surround(x,z,doorX,doorZ,rail,-panelDepth*.03,-panelDepth);
+      }
+    }
     leaves.forEach((leaf,i)=>{
       const [cx,cz]=centres[i];
+      leaf.userData.openFraction=leaf.userData.trapTime=0;
+      leaf.rotation.x=0;
 
       leaf.position.set(cx,-panelDepth,cz+doorZ);
       leaf.userData.centerZ=cz;

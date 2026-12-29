@@ -43,6 +43,8 @@ export function hingedGrate(model,scene,downward=false){
       for(const leaf of leaves){
         if(Math.abs(x-leaf.position.x)<(leaf.userData.halfX??1)&&
            Math.abs(z-(leaf.userData.centerZ??0))<(leaf.userData.halfZ??.92)){
+          // Each contact holds this panel open, including a second horde.
+          leaf.userData.trapTime=Math.max(leaf.userData.trapTime||0,1.95);
           fall(unit);
           break;
         }
@@ -52,10 +54,18 @@ export function hingedGrate(model,scene,downward=false){
   function step(dt,allies,enemies,enabled,fall){
     let next=enabled?(time+dt)%8:0;
     if(downward){
-      time=next;
-      const progress=Math.max(0,Math.min(1,time-2.5,8-time));
-      pose(progress);
-      if(fall&&progress>=.5)checkFalls(allies,enemies,fall);
+      for(const leaf of leaves){
+        const state=leaf.userData;
+        state.trapTime=enabled?Math.max(0,(state.trapTime||0)-dt):0;
+      }
+      if(enabled&&fall&&dt>0)checkFalls(allies,enemies,fall);
+      for(const leaf of leaves){
+        const state=leaf.userData;
+        const goal=Math.min(1,state.trapTime/.45);
+        const p=enabled?Math.min(goal,(state.openFraction||0)+dt/.16):0;
+        state.openFraction=p;
+        leaf.rotation.x=-p*p*(3-2*p)*77*Math.PI/180;
+      }
       return false;
     }
     if(!blocked&&next>2.5){

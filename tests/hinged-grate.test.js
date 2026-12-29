@@ -56,8 +56,9 @@ test("drop panels open under both armies without blocking the path",()=>{
   const step=(dt,enabled=true)=>hinge.step(dt,[ch,bridge],[en,frame],enabled,s=>{
     fallen.push(s);s.userData.alive=false;
   });
-  step(2);
+  hinge.step(20,[],[],true,()=>assert.fail());
   assert.equal(fallen.length,0);
+  assert.equal(Math.abs(m.getObjectByName("GateLeft").rotation.x),0);
   step(2);
   assert.deepEqual(fallen,[ch,en]);
   assert.ok(m.getObjectByName("GateLeft").rotation.x< -1);
@@ -69,4 +70,24 @@ test("drop panels open under both armies without blocking the path",()=>{
   step(.1,false);
   assert.equal(fallen.length,3);
   assert.equal(Math.abs(m.getObjectByName("GateRight").rotation.x),0);
+});
+
+test("only occupied leaves spring open, catch both factions and rearm",()=>{
+  const {m,hinge}=fixture(true);
+  const left=m.getObjectByName("GateLeft"),right=m.getObjectByName("GateRight");
+  const unit=leaf=>({position:{x:leaf.position.x,z:0},userData:{alive:true}});
+  const victims=[];
+  const step=(dt,ch=[],en=[])=>hinge.step(dt,ch,en,true,s=>{victims.push(s);s.userData.alive=false});
+  step(4);
+  assert.ok(!left.rotation.x&&!right.rotation.x);
+  step(.2,[unit(left)],[unit(left)]);
+  assert.equal(victims.length,2);
+  assert.ok(left.rotation.x< -1&&!right.rotation.x);
+  step(1.6);
+  assert.ok(left.rotation.x<0);
+  step(.5);
+  assert.ok(!left.rotation.x&&!right.rotation.x);
+  step(.2,[],[unit(right)]);
+  assert.equal(victims.length,3);
+  assert.ok(!left.rotation.x&&right.rotation.x< -1);
 });

@@ -3,6 +3,13 @@
 const swing=77*Math.PI/180;
 const easeOpen=p=>p*p*(3-2*p);
 const closeAngle=(p,strength)=>swing*((1-strength)*easeOpen(p)+strength*p*(2-p));
+// Swing back from the hard stop without rotating through the frame.
+// Fade into the closing pose while leaving the physical opening unchanged.
+function dangle(age,remaining){
+  const amplitude=(2+6*Math.exp(-1.35*age))*Math.PI/180;
+  const fade=easeOpen(Math.min(1,(remaining-.45)/.24));
+  return amplitude*fade*Math.sin(Math.PI*age/.56)**2;
+}
 function rebound(seconds,strength,duration,settings){
   if(seconds>=duration||!strength)return 0;
   const t=seconds/duration;
@@ -106,7 +113,9 @@ export function hingedGrate(model,scene,downward=false){
         }else if(p===goal&&goal<1){
           leaf.rotation.x=-closeAngle(p,strength);
         }else if(p>=1){
-          leaf.rotation.x=-swing;
+          // A soldier lingering on the trigger extends the hold without restarting the swing.
+          state.dangleAge=previous<1?Math.max(0,dt-(1-previous)*.16/speed):(state.dangleAge??0)+dt;
+          leaf.rotation.x=-swing+dangle(state.dangleAge,state.trapTime);
         }else if(p>previous){
           // Resume from the visible angle if a soldier interrupts the return.
           const fraction=1-easeOpen(1-p)/easeOpen(1-previous);

@@ -92,6 +92,27 @@ test("only occupied leaves spring open, catch both factions and rearm",()=>{
   assert.ok(!left.rotation.x&&right.rotation.x< -1);
 });
 
+test("open drop panel dangles independently, then blends into the normal close",()=>{
+  const {m,hinge}=fixture(true),leaf=m.getObjectByName("GateLeft");
+  const unit={position:{x:leaf.position.x,z:0},userData:{alive:true}};
+  const step=(dt,units=[])=>{
+    hinge.step(dt,units,[],true,()=>{});
+    assert.ok(!m.getObjectByName("GateRight").rotation.x);
+    return leaf.rotation.x;
+  };
+  const stop=step(.16,[unit]);
+  const first=step(.28,[unit]);
+  assert.ok(first>stop+.08);
+  assert.ok(Math.abs(step(.28)-stop)<1e-8);
+  const second=step(.28);
+  assert.ok(second>stop&&second<first);
+  assert.equal(leaf.userData.openFraction,1);
+  assert.ok(Math.abs(step(1.5-2*.28)-stop)<1e-8);
+  assert.ok(step(.2)>stop);
+  assert.equal(step(.6),0);
+  assert.equal(step(.16,[unit]),stop);
+});
+
 test("opening speed scales only the downward movement",()=>{
   for(const speed of [.25,1,4]){
     const {m,hinge}=fixture(true),leaf=m.getObjectByName("GateLeft");

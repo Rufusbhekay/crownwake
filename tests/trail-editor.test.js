@@ -44,6 +44,9 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    for(const amount of [0,47,100])assert.equal(run('loadEditorSettings({'+key+':'+amount+'})')[key],amount);
    assert.equal(run('loadEditorSettings({'+key+':101})'),null);
  }
+ assert.match(html,/id="editor-grid-scale" type="range" min="0[.]1"/);
+ assert.equal(run('loadEditorSettings({gridScale:0.1})').gridScale,.1);
+ assert.equal(run('loadEditorSettings({gridScale:0.05})'),null);
  assert.equal(run('loadEditorSettings({gridScale:3.1})'),null);
  const relief=run('loadEditorSettings({gridScale:1.75,gridDepth:0,gridSeed:1000})');
  assert.equal(relief.gridScale,1.75);

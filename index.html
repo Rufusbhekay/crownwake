@@ -272,7 +272,7 @@
 <label class="editor-control" for="editor-stone-moss"><span>Green patches</span><output id="editor-stone-moss-value"></output></label><input id="editor-stone-moss" type="range" min="0" max="100" step="1">
 <p class="editor-help">Master coverage controls how many stones can have chipped corners. Green patches tint some of those chips. Use Random seed in Grid depth to change the pattern.</p></div></details>
 <details class="editor-subgroup"><summary>Grid depth</summary><div class="editor-subgroup-content">
-<label class="editor-control" for="editor-grid-scale"><span>Grid scale</span><output id="editor-grid-scale-value"></output></label><input id="editor-grid-scale" type="range" min="0.5" max="3" step="0.05">
+<label class="editor-control" for="editor-grid-scale"><span>Grid scale</span><output id="editor-grid-scale-value"></output></label><input id="editor-grid-scale" type="range" min="0.1" max="3" step="0.05">
 <label class="editor-control" for="editor-grid-depth"><span>Depth intensity</span><output id="editor-grid-depth-value"></output></label><input id="editor-grid-depth" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-grid-variation"><span>Height variation</span><output id="editor-grid-variation-value"></output></label><input id="editor-grid-variation" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-grid-softness"><span>Edge softness</span><output id="editor-grid-softness-value"></output></label><input id="editor-grid-softness" type="range" min="0" max="100" step="1">
@@ -674,7 +674,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=47dd42c348fd").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=ac77c6aea785").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

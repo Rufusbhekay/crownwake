@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=aa0f85476fe7">
+  <link rel="stylesheet" href="./styles.css?v=cec43897a58f">
 </head>
 <body>
   <dialog id="grate-instance" aria-labelledby="grate-heading">
@@ -27,25 +27,7 @@
       <button value="done">Done</button>
     </form>
   </dialog>
-  <canvas id="game" aria-label="Horde 3D game"></canvas>
-  <img id="home-still" alt="" fetchpriority="high">
-  <script>
-    (function(){
-      const still=document.getElementById("home-still");
-      let returning=false,frame;
-      try{
-        returning=sessionStorage.getItem("horde.returnHome")==="1";
-        frame=sessionStorage.getItem("horde.homeFrame");
-        sessionStorage.removeItem("horde.returnHome");
-        sessionStorage.removeItem("horde.homeFrame");
-      }catch{}
-      if(!returning)still.src="./assets/home-first-frame.webp";
-      else if(frame?.startsWith("data:image/jpeg;base64,")){
-        still.src=frame;
-        still.style.filter=getComputedStyle(document.getElementById("game")).filter;
-      }else still.hidden=true;
-    })();
-  </script>
+  <canvas id="game" class="starting" aria-label="Horde 3D game"></canvas>
   <div id="vignette"></div>
   <section id="title-screen" aria-busy="true" class="screen" aria-label="Horde menu" data-view="home">
     <header class="hq-top">
@@ -642,9 +624,9 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ebccb7027d44").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=ae423382f6b5").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
-        document.getElementById("home-still").remove();
+        document.getElementById("game").classList.remove("starting");
         failure.hidden = true;
         releaseMenu();
         if (pending) pending.click();

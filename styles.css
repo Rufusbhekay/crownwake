@@ -756,7 +756,7 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 #hud.home-editing:has(#editor-backdrop[open]) #editor-live-preview{display:none}
 
 /* Keep the battlefield covered until its first render is complete. */
-#home-still{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#697e71}
+#game.starting{background:radial-gradient(ellipse at 65% 40%,#899383,#626f62)}
 #title-screen[aria-busy=true] .hq-tools{visibility:hidden}
 #title-screen[aria-busy=true] button[aria-busy=true]::after{content:"…"}
 

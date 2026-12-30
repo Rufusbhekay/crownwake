@@ -14,9 +14,9 @@ import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
 import {campaignMatch} from "./campaign-match.js?v=736f40a80b6a";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=c59e90d4c76d";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=c31f6ba87128";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
-import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
+import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
 import "./editor-layout.js?v=c17f95d30a14";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
@@ -378,7 +378,7 @@ try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"nu
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 
 applyEditorSettings(savedEditorSettings);
-initHordeMenu(savedEditorSettings,startMultiplayer,()=>bundledLevel?.settings.multiplayerHordeCount??10,release.version);
+initHordeMenu(savedEditorSettings,startMultiplayer,()=>bundledLevel?.settings.multiplayerHordeCount??10,release.version,()=>modelTemplates.playerServant);
 const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},
@@ -6290,7 +6290,7 @@ let revealBattle;
 export const firstBattleFrame=new Promise(resolve=>{revealBattle=resolve});
 function loop(now){
   const inMenu=mode==="title"&&!document.hidden;
-  if(inMenu&&$("title-screen").dataset.view!=="home"&&!stage&&!$("menu-stage").hidden)openIslandPreview();
+  if(inMenu&&$("title-screen").dataset.view==="room"&&!stage&&!$("menu-stage").hidden)openIslandPreview();
   const preview=inMenu&&$("title-screen").dataset.view==="home"&&!$("menu-panel").open&&lootModelsReady;
   if(document.hidden||(mode==="title"&&!preview)||mode==="end"){last=now;requestAnimationFrame(loop);return}
   if(preview){

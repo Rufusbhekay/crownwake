@@ -1,4 +1,6 @@
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
+import {createHordeInspection} from "./horde-inspection.js?v=741a15c04af0";
+import {arrowDefaults,arrowBounds} from "./arrow-projectile.js?v=11b767f4abea";
 export {hordeProfiles};
 const symbols = {
   gear:'<path d="M9 2h6l.8 3.2 2 .9 2.8-1.7 2.8 4.9-2.5 2.2v2.9l2.5 2.2-2.8 4.9-2.8-1.7-2 .9L15 24H9l-.8-3.3-2-.9-2.8 1.7-2.8-4.9 2.5-2.2v-2.9L.6 9.3l2.8-4.9 2.8 1.7 2-.9Z"/><circle cx="12" cy="13" r="4"/>',
@@ -12,6 +14,8 @@ const symbols = {
   book: '<path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
+  bolt: '<path d="M13 2 3 14h8l-1 8L21 10h-8l1-8Z"/>',
+  ammo: '<path d="M4 21V10l2-5 2 5v11H4Zm6 0V10l2-5 2 5v11h-4Zm6 0V10l2-5 2 5v11h-4Z"/>',
   speed: '<circle cx="16" cy="4" r="2"/><path d="M7 9l4-2 4 2 2 3h4M14 9l-4 5 5 2-3 5M10 14l-4 5H2M2 11h4M4 6h3"/>',
   health: '<path d="M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6z"/>',
   range: '<circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/>',
@@ -26,23 +30,43 @@ function icon(name) {
 
 const byId = id => document.getElementById(id);
 const profileFor = id => hordeProfiles.find(h => h.id === id);
+export const HORDE_PAGE_SIZE=8;
+export function collectionPage(profiles,owned,filter,page){
+  const list=filter==="owned"?profiles.filter(p=>owned.includes(p.id)):profiles;
+  const pages=Math.max(1,Math.ceil(list.length/HORDE_PAGE_SIZE));
+  const index=Math.max(0,Math.min(Math.floor(Number(page)||0),pages-1));
+  return {page:index,pages,total:list.length,visible:list.slice(index*HORDE_PAGE_SIZE,(index+1)*HORDE_PAGE_SIZE)};
+}
+export function statSegments(value,max){
+  return Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(8,Math.round(value/max*8))):0;
+}
 export function updateMenuCoins(){
   byId("menu-coins").textContent=progress.coins.toLocaleString("en-US").replaceAll(","," ");
 }
-function heroTile(profile,preview){
+// A card is an inspection link, not a purchase or an equip action.
+function heroTile(profile,account,inspect){
   const tile=document.createElement("button");
-  tile.value=profile.id;
+  const chosen=account.choice===profile.id,owned=account.owned.includes(profile.id);
+  tile.type="button";tile.value=profile.id;tile.className="horde-card";
+  tile.classList.toggle("equipped",chosen);
   tile.style.setProperty("--tint","#"+profile.tint.toString(16).padStart(6,"0"));
-  tile.innerHTML='<span class="hero-face"><i class="hero-prism"></i><strong></strong><i class="badge"></i></span>';
+  tile.style.setProperty("--secondary","#"+profile.secondary.toString(16).padStart(6,"0"));
+  tile.setAttribute("aria-label",profile.name+(chosen?", equipped":owned?", owned":", locked, "+profile.price+" coins"));
+  tile.innerHTML='<span class="card-model"><span class="card-id"></span><span class="card-fallback" aria-hidden="true"><i></i><i></i><i></i><i></i></span><img alt="" hidden><span class="card-equipped" aria-hidden="true" hidden>✓</span></span><span class="card-footer"><span><strong></strong><small></small></span><span class="card-status"></span></span>';
+  tile.querySelector(".card-id").textContent=String(profile.id).padStart(2,"0");
   tile.querySelector("strong").textContent=profile.name.slice(4);
-  tile.onclick=()=>preview(profile);
+  tile.querySelector("small").textContent=profile.tag;
+  tile.querySelector(".card-equipped").hidden=!chosen;
+  const status=tile.querySelector(".card-status");
+  if(owned){status.classList.add("owned");status.textContent=chosen?"Equipped":"Owned"}
+  else{status.classList.add("hq-balance");status.innerHTML="<i aria-hidden='true'></i>"+profile.price.toLocaleString("en-US")}
+  tile.onclick=()=>inspect(profile);
   return tile;
 }
 
-export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10,releaseVersion=0) {
-  const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
+export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10,releaseVersion=0,getModel=()=>null) {
+  const screen=byId("title-screen"),canvas=byId("menu-stage"),choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
-  const pages={home:"quick-play",play:"open-hordes",room:"campaign-match"};
   let account=progress,busy=false;
   const walletNote=byId("wallet-note");
   async function wallet(action,hero){
@@ -55,7 +79,11 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   function walletStatus(){
     walletNote.textContent=account.coins+" multiplayer coins · Earn 1 per 10 seconds connected with another player. Keep this browser’s cookies to retain access.";
   }
-  let selected=profileFor(account.choice),view="home",gameMode="solo";
+  let selected=profileFor(account.choice),view="home",gameMode="solo",filter="all",page=0,galleryRevision=0;
+  const pageSize=HORDE_PAGE_SIZE,thumbnailCache=new Map();
+  let inspection;
+  const inspectionCanvas=byId("horde-inspection-stage");
+  const getInspection=()=>inspection??=createHordeInspection(inspectionCanvas,getModel,(settings.chBodyGradient??0)/100);
   const modeButton=byId("menu-mode"),modeLabel=byId("menu-mode-label"),playButton=byId("quick-play");
   const syncMode=()=>{
     const solo=gameMode==="solo", name=solo?"Solo":"Multiplayer", alternative=solo?"Multiplayer":"Solo";
@@ -69,44 +97,36 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   for(const profile of hordeProfiles){
     const values=heroValues(settings,profile.id);
     Object.assign(profile,{tint:values.chHorde1Color,secondary:values.chHorde1SecondaryColor,
-      speed:values.chSeekSpeed,attack:values.chDamage,health:values.chHealth,count:values.chSoldierCount});
+      speed:values.chSeekSpeed,attack:values.chDamage,health:values.chHealth,count:values.chSoldierCount,
+      ammo:settings.startingArrows??arrowDefaults.startingArrows});
   }
   function refreshOwnership(){
     byId("menu-coins").textContent=account.coins.toLocaleString("en-US").replaceAll(","," ");
     byId("menu-coins").parentElement.title=account===progress?"Solo coins":"Multiplayer coins";
-    document.querySelector(".roster-head span").textContent=account.owned.length+" / "+hordeProfiles.length+" unlocked";
-    for(const tile of choices.children){
-      const id=Number(tile.value),owned=account.owned.includes(id),chosen=account.choice===id;
-      tile.setAttribute("aria-label",profileFor(id).name+(chosen?", chosen":owned?", owned":", locked"));
-      const badge=tile.querySelector(".badge");
-      badge.hidden=owned&&!chosen;
-      badge.classList.toggle("chosen",chosen);
-      badge.innerHTML=chosen?
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="currentColor" stroke-width="4" fill="none"/></svg>':
-        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="white" stroke-width="3" fill="none"/><rect x="4" y="10" width="16" height="12" rx="2" fill="white"/><path d="M12 14v4" stroke="currentColor" stroke-width="2"/></svg>';
-    }
+    byId("roster-unlocked").textContent=account.owned.length+" / "+hordeProfiles.length+" unlocked";
   }
   function updateAction(){
     const owned=account.owned.includes(selected.id),chosen=account.choice===selected.id;
     const missing=selected.price-account.coins;
     action.disabled=busy||chosen||(!owned&&missing>0);
-    action.textContent=chosen?"Chosen":owned?"Choose unit":"Buy";
-    if(!owned){
+    action.textContent=busy?"Please wait":chosen?"Equipped":owned?"Select horde":"Buy horde";
+    byId("inspect-ownership").textContent=chosen?"Equipped":owned?"Owned":"Locked";
+    if(!owned&&!busy){
       const price=document.createElement("span");
       price.className="hq-balance";
-      price.innerHTML="<i></i>"+selected.price.toLocaleString("en-US");
+      price.innerHTML="<i aria-hidden='true'></i>"+selected.price.toLocaleString("en-US");
       price.setAttribute("aria-label",selected.price+" coins");
       action.append(price);
     }
-    notice.textContent=!owned&&missing>0?missing.toLocaleString("en-US")+" more coins needed":"";
+    notice.textContent=chosen?"Currently equipped":owned?"Owned and ready to equip":missing>0?missing.toLocaleString("en-US")+" more coins needed":"Unlock this horde";
   }
   action.onclick=async()=>{
-    if(action.disabled||room.active())return;
+    if(action.disabled||room.active()||view!=="detail")return;
     if(account!==progress){
-      const current=account;
-      busy=true;action.disabled=true;
+      const current=account,hero=selected.id;
+      busy=true;updateAction();
       try{
-        Object.assign(current,await wallet("choose",selected.id));
+        Object.assign(current,await wallet("choose",hero));
         if(account===current){walletStatus();refreshOwnership()}
       }catch{
         busy=false;updateAction();notice.textContent="Could not confirm. Reopen multiplayer to check.";return;
@@ -117,42 +137,49 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
       notice.textContent="Could not save. Check browser storage.";
       return;
     }
-    refreshOwnership();
-    updateAction();
+    refreshOwnership();updateAction();
   };
   for (const node of screen.querySelectorAll("[data-symbol]")) node.innerHTML=icon(node.dataset.symbol);
-
-  function show(next) {
-    if (next===view || (next==="play"&&view==="room"&&account===progress)) return;
-    if(room.active())room.leave();
-    if(next==="home")account=progress;
-    refreshOwnership();
-    select(profileFor(account.choice));
-    view=canvas.dataset.view=screen.dataset.view=next;
-    byId("open-lobby").setAttribute("aria-pressed",String(view==="home"||view==="room"));
-    byId("open-hordes").setAttribute("aria-pressed",String(view==="play"));
-    byId("horde-select").hidden=view!=="play";
-    byId("room-menu").hidden=view!=="room";
-    byId("hq-info").hidden=view!=="play";
-    byId("mode-cards").hidden=view!=="home";
-    caption();
-    byId("back-home").hidden=view==="home";
-    screen.scrollTop=0;
-    if(view==="play")choices.querySelector('[aria-pressed="true"]').scrollIntoView({block:"nearest"});
-    const focusId=view==="room"&&matchMedia("(pointer:coarse)").matches?"room-change":pages[view];
-    byId(focusId).focus({preventScroll:true});
+  function renderGallery(focusId){
+    const revision=++galleryRevision,collection=collectionPage(hordeProfiles,account.owned,filter,page);
+    const {visible,pages,total}=collection;page=collection.page;
+    choices.replaceChildren(...visible.map(p=>heroTile(p,account,inspect)));
+    for(const button of byId("horde-filter").querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.dataset.filter===filter));
+    byId("roster-prev").disabled=page===0;
+    byId("roster-next").disabled=page===pages-1;
+    byId("roster-page-label").textContent=(total?String(page*pageSize+1).padStart(2,"0")+"–"+String(page*pageSize+visible.length).padStart(2,"0"):"00")+" / "+total;
+    const dots=byId("roster-pages");dots.replaceChildren();
+    for(let index=0;index<pages;index++){
+      const dot=document.createElement("button");dot.type="button";
+      dot.setAttribute("aria-label","Page "+(index+1));dot.setAttribute("aria-current",index===page?"page":"false");
+      dot.onclick=()=>changePage(index);dots.append(dot);
+    }
+    const renderNext=index=>{
+      if(revision!==galleryRevision||view!=="play"||index>=visible.length)return;
+      const p=visible[index],tile=choices.children[index],key=[p.id,p.tint,p.secondary].join(":");
+      try{
+        if(!thumbnailCache.has(key))thumbnailCache.set(key,getInspection().thumbnail(p));
+        const img=tile.querySelector("img");img.src=thumbnailCache.get(key);img.hidden=false;
+        tile.querySelector(".card-fallback").hidden=true;
+      }catch(error){console.warn("Using horde card fallback",error);return}
+      requestAnimationFrame(()=>renderNext(index+1));
+    };
+    requestAnimationFrame(()=>renderNext(0));
+    if(focusId)choices.querySelector('button[value="'+focusId+'"]')?.focus({preventScroll:true});
   }
-
-  function caption() {
+  function changePage(index){page=index;renderGallery()}
+  byId("roster-prev").onclick=()=>changePage(page-1);
+  byId("roster-next").onclick=()=>changePage(page+1);
+  for(const button of byId("horde-filter").querySelectorAll("button"))button.onclick=()=>{
+    filter=button.dataset.filter;page=0;renderGallery();button.focus({preventScroll:true});
+  };
+  function caption(){
     byId("selected-horde-name").textContent=selected.name;
     byId("selected-horde-tag").textContent=account!==progress?"Multiplayer":selected.tag;
   }
-
-  function select(profile) {
-    if(room.active())return;
+  function select(profile){
+    if(room.active()||!profile)return;
     selected=profile;
-    for (const button of choices.querySelectorAll("button:enabled")) button.setAttribute("aria-pressed",String(Number(button.value)===profile.id));
-
     caption();
     canvas.dataset.unit=profile.tint;
     byId("room-horde").textContent=profile.name;
@@ -162,32 +189,75 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     canvas.dataset.count=profile.count;
     canvas.dataset.secondary=profile.secondary;
     canvas.dataset.speed=profile.speed;
+    byId("inspect-id").querySelector("span").textContent="Horde "+String(profile.id).padStart(2,"0")+" / "+hordeProfiles.length;
+    byId("inspect-id").querySelector("i").style.background="#"+profile.tint.toString(16).padStart(6,"0");
+    const name=byId("inspect-name");
+    const suffix=document.createElement("span");suffix.textContent=profile.name.slice(4);
+    name.replaceChildren(document.createTextNode("The "),suffix);
+    byId("inspect-tag").textContent=profile.tag;
+    byId("inspect-count").textContent=profile.count+" units";
+    const descriptions={Fast:"Quick on the move, ready to outpace the opposition.",Balanced:"A balanced horde ready for the arena.",Resilient:"Built for endurance in the arena.",Powerful:"A formidable horde with powerful attacks.",Rapid:"Quick attacks keep pressure on the opposition."};
+    byId("inspect-description").textContent=descriptions[profile.tag]??"Inspect this horde before entering the arena.";
     const stats=byId("menu-horde-stats");
-    for(const [label,key,symbol,max] of [["Speed","speed","speed",3],["Attack","attack","swords",30],["Health","health","health",100],["Soldiers","count","players",40]]){
+    for(const [label,key,symbol,max] of [["Health","health","health",100],["Speed","speed","bolt",3],["Attack","attack","swords",30],["Ammo","ammo","ammo",arrowBounds.startingArrows[1]]]){
       let row=stats.querySelector('[data-stat="'+key+'"]');
       if(!row){
-        row=document.createElement("div");
-        row.dataset.stat=key;
-        row.setAttribute("role","img");
+        row=document.createElement("div");row.dataset.stat=key;row.setAttribute("role","img");
+        row.innerHTML=icon(symbol)+'<span class="stat-label"></span><div class="hq-meter" aria-hidden="true">'+Array.from({length:8},()=>"<i></i>").join("")+'</div><strong></strong>';
         stats.append(row);
-        row.innerHTML=icon(symbol)+'<strong></strong><div class="hq-meter" aria-hidden="true"><b></b></div>';
       }
-      const display=Number(profile[key].toFixed(2))+(key==="speed"?"\u00d7":"");
+      const value=Number(profile[key]),display=Number(value.toFixed(2))+(key==="speed"?"×":"");
       row.setAttribute("aria-label",row.title=label+" "+display);
+      row.querySelector(".stat-label").textContent=label;
       row.querySelector("strong").textContent=display;
-      row.querySelector("b").style.width=profile[key]/max*100+"%";
+      const lit=statSegments(value,max);
+      [...row.querySelectorAll(".hq-meter i")].forEach((bar,i)=>bar.classList.toggle("on",i<lit));
     }
     updateAction();
   }
-  function cycle(offset) {
-    const n=hordeProfiles.length;
-    select(hordeProfiles[(hordeProfiles.indexOf(selected)+offset+n)%n]);
+  function show(next,{preserve=false,focusId}={}){
+    if(next===view&&next!=="play")return;
+    if(room.active())room.leave();
+    galleryRevision++;
+    inspection?.hide();
+    if(next==="home")account=progress;
+    if(next==="home"||next==="room")select(profileFor(account.choice));
+    view=canvas.dataset.view=screen.dataset.view=next;
+    byId("open-lobby").setAttribute("aria-pressed",String(view==="home"||view==="room"));
+    byId("open-hordes").setAttribute("aria-pressed",String(view==="play"||view==="detail"));
+    byId("horde-select").hidden=view!=="play";
+    byId("horde-inspection").hidden=view!=="detail";
+    // The shared preview canvas also supplies gallery thumbnails while hidden.
+    byId("menu-home").hidden=view!=="room";
+    byId("room-menu").hidden=view!=="room";
+    byId("hq-info").hidden=view!=="detail";
+    byId("mode-cards").hidden=view!=="home";
+    byId("back-home").hidden=view==="home"||view==="detail";
+    screen.scrollTop=0;
+    refreshOwnership();
+    if(view==="play"){
+      if(!preserve){filter="all";page=Math.floor((account.choice-1)/pageSize)}
+      renderGallery(focusId);
+      if(!focusId)byId("horde-filter").querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    }else if(view==="detail"){
+      byId("inspect-preview-fallback").hidden=true;
+      inspectionCanvas.hidden=false;
+      try{getInspection().show(selected)}catch{byId("inspect-preview-fallback").hidden=false}
+      byId("back-hordes").focus({preventScroll:true});
+    }else{
+      // Keep gallery thumbnails but free its WebGL resources outside the collection.
+      if(inspection){inspection.dispose();inspection=null}
+      const focus=view==="home"?"quick-play":matchMedia("(pointer:coarse)").matches?"room-change":"campaign-match";
+      byId(focus).focus({preventScroll:true});
+    }
   }
-  for(const hero of hordeProfiles)choices.append(heroTile(hero,select));
-  refreshOwnership();
-  select(selected);
+  function inspect(profile){select(profile);show("detail")}
+  inspectionCanvas.addEventListener("previewerror",()=>{byId("inspect-preview-fallback").hidden=false});
+  byId("inspect-rotate").onclick=()=>inspection?.rotate();
+  byId("back-hordes").onclick=()=>show("play",{preserve:true,focusId:selected.id});
+  refreshOwnership();select(selected);
   playButton.onclick=()=>byId(gameMode==="solo"?"begin":"go-multi").click();
-  byId("open-hordes").onclick=()=>show("play");
+  byId("open-hordes").onclick=()=>show("play",{preserve:view==="detail"});
   byId("go-multi").onclick=async()=>{
     show("room");
     const button=byId("campaign-match"),change=byId("room-change");
@@ -203,7 +273,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   };
   byId("open-home").onclick=byId("open-lobby").onclick=()=>show("home");
   byId("back-home").onclick=()=>show(view==="play"&&account!==progress?"room":"home");
-  byId("room-change").onclick=()=>{show("play");choices.querySelector('[aria-pressed="true"]').focus()};
+  byId("room-change").onclick=()=>show("play");
   const panel=byId("menu-panel");
   for(const button of screen.querySelectorAll("[data-panel]")){
     button.onclick=()=>{
@@ -211,10 +281,8 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
       const name=button.dataset.panel;
       if(name==="Shop"){
         show("play");
-        if(view!=="play")return;
-        select(hordeProfiles.find(hero=>!account.owned.includes(hero.id))??profileFor(account.choice));
-        choices.querySelector('[aria-pressed="true"]').focus();
-        return;
+        const hero=hordeProfiles.find(hero=>!account.owned.includes(hero.id))??profileFor(account.choice);
+        filter="all";page=Math.floor((hero.id-1)/pageSize);renderGallery(hero.id);return;
       }
       const content={
         Career:profileFor(account.choice).name+" · " + account.owned.length + " of 40 heroes unlocked · "+byId("menu-coins").textContent+" coins",
@@ -231,16 +299,20 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     };
   }
   document.addEventListener("keydown",event=>{
-    if(screen.classList.contains("hidden")||event.defaultPrevented)return;
-    if(panel.open)return;
-    if(event.key==="Escape")return room.active()?room.leave():show("home");
-    if(view!=="play")return;
-    if(event.target.tagName==="INPUT"||event.altKey||event.ctrlKey||event.metaKey)return;
-    if(["ArrowLeft","ArrowRight"].includes(event.key)){
-      event.preventDefault();
-      cycle(event.key==="ArrowLeft"?-1:1);
-      choices.querySelector('[aria-pressed="true"]').focus();
+    if(screen.classList.contains("hidden")||event.defaultPrevented||panel.open)return;
+    if(event.key==="Escape"){
+      if(room.active())return room.leave();
+      if(view==="detail")return show("play",{preserve:true,focusId:selected.id});
+      return show(view==="play"&&account!==progress?"room":"home");
     }
+    if(view!=="play"||event.altKey||event.ctrlKey||event.metaKey)return;
+    const tile=event.target.closest(".horde-card");
+    if(!tile)return;
+    const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[event.key];
+    if(delta===undefined)return;
+    event.preventDefault();
+    const index=[...choices.children].indexOf(tile),next=index+delta;
+    if(next>=0&&next<choices.children.length)choices.children[next].focus({preventScroll:true});
   });
 }
 

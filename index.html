@@ -511,12 +511,18 @@
 <details class="editor-subgroup" name="editor-blueprint-groups"><summary>CH horde</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>CH horde management</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-hero">Horde CH</label><select id="editor-hero"></select><div id="hero-controls"></div><p class="editor-help">Number applies at the start of a round and after defeat. Choose your active horde in Heroes.</p></div></details><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>Skin library</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-ch-wrap">Main CH soldiers</label>
 <select id="editor-ch-wrap"><option value="0">Skin 58</option><option value="1">Cobalt</option><option value="2">Switchback</option><option value="3">Redline</option><option value="4">Stencil 3</option><option value="5">Aqua</option><option value="6">Flux</option><option value="7">Rotor</option><option value="8">Riptide</option><option value="9">Fold</option></select>
+<div class="horde-colour-actions"><button type="button" id="editor-ch-wrap-delete">Delete skin</button></div>
+<button class="model-import" type="button" id="editor-ch-wrap-restore" hidden>Restore deleted skins</button>
+
 </div></details><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>Colour management</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-ch-colour-groups"><summary>Skin colours</summary><div class="editor-subgroup-content">
 <details class="editor-subgroup" name="skin-parts"><summary>Primary · top</summary><div class="editor-subgroup-content"><div class="body-color-slots" role="group" id="wrap-primary" aria-label="Primary · top"></div></div></details>
 <details class="editor-subgroup" name="skin-parts"><summary>Secondary · bottom</summary><div class="editor-subgroup-content"><div class="body-color-slots" role="group" id="wrap-secondary" aria-label="Secondary · bottom"></div></div></details>
 <details class="editor-subgroup" name="skin-parts"><summary>Branding</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="branding-skin">Skin design</label>
 <select id="branding-skin" style="width:100%;min-width:0;margin-bottom:10px"></select>
+<div class="horde-colour-actions"><button type="button" id="branding-skin-delete">Delete skin</button></div>
+<button class="model-import" type="button" id="branding-skin-restore" hidden>Restore deleted skins</button>
+
 <div class="body-color-slots" role="group" id="wrap-brand" aria-label="Branding"></div></div></details>
 </div></details><details class="editor-subgroup" name="editor-ch-colour-groups"><summary>Saved palettes</summary><div class="editor-subgroup-content">
 <div class="horde-colour-target"><label class="editor-control" for="ch-colour-slot-horde"><span>Horde</span></label><div class="horde-colour-target-actions"><select id="ch-colour-slot-horde"><option value="1">Horde 1</option><option value="2">Horde 2</option><option value="3">Horde 3</option><option value="4">Horde 4</option><option value="5">Horde 5</option><option value="6">Horde 6</option><option value="7">Horde 7</option><option value="8">Horde 8</option></select><button type="button" id="ch-colour-slot-delete" aria-label="Delete selected colour slot" title="Delete selected colour slot" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/></svg></button></div></div>
@@ -624,7 +630,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ae423382f6b5").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=13e5c594bb84").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

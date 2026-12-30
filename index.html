@@ -236,13 +236,19 @@
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Level appearance</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-general-level"><summary>Camera</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-zoom-landscape"><span>Landscape zoom</span><output id="editor-zoom-landscape-value"></output></label><input id="editor-zoom-landscape" type="range" min=".35" max="1.5" step=".01"><label class="editor-control" for="editor-zoom-portrait"><span>Portrait zoom</span><output id="editor-zoom-portrait-value"></output></label><input id="editor-zoom-portrait" type="range" min=".35" max="1.5" step=".01"><p class="editor-help">Rotate your device to preview each zoom setting.</p><label class="editor-control" for="editor-camera-offset-landscape"><span>Landscape vertical offset</span><output id="editor-camera-offset-landscape-value"></output></label><input id="editor-camera-offset-landscape" type="range" min="-.3" max=".3" step=".01"><label class="editor-control" for="editor-camera-offset-portrait"><span>Portrait vertical offset</span><output id="editor-camera-offset-portrait-value"></output></label><input id="editor-camera-offset-portrait" type="range" min="-.3" max=".3" step=".01"><p class="editor-help">Positive values show CH higher on the screen.</p></div></details><details class="editor-subgroup" name="editor-general-level"><summary>Floor</summary>
 <div class="editor-subgroup-content">
   <label class="editor-control" for="floor-style">Floor style</label>
-<select id="floor-style" style="width:100%"><option value="2">Staggered stone</option></select>
+<select id="floor-style" style="width:100%"><option value="2">Staggered stone</option><option value="3">Hexagonal stone</option></select>
 <details class="editor-subgroup"><summary>Tile composition</summary><div class="editor-subgroup-content">
-<div class="editor-control">Staggered stone colour <output></output></div>
-<div class="body-color-slots" role="group" aria-label="Staggered stone colour" data-floor-key="pavingGrey"></div>
+<div class="editor-control">Stone colour <output></output></div>
+<div class="body-color-slots" role="group" aria-label="Stone colour" data-floor-key="pavingGrey"></div>
+<div id="hex-composition" hidden>
+<label class="editor-control" for="editor-paving-noise">Pattern randomness <output id="editor-paving-noise-value"></output></label>
+<input id="editor-paving-noise" type="range" min="0" max="100" step="1">
+<p class="editor-help">Lower values give broader, flatter areas. Higher values add irregular branches. Use Grid depth to adjust height, scale and seed.</p>
+</div>
+<div id="slab-composition">
 <label class="editor-control" for="editor-paving-mix">Slab mix <output id="editor-paving-mix-value"></output></label><input id="editor-paving-mix" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-paving-wide">Horizontal bias <output id="editor-paving-wide-value"></output></label><input id="editor-paving-wide" type="range" min="0" max="100" step="1">
-<p class="editor-help">Set slab mix to zero for squares. Horizontal bias controls the direction of double tiles. Use Grid depth for scale and seed.</p>
+<p class="editor-help">Set slab mix to zero for squares. Horizontal bias controls the direction of double tiles. Use Grid depth for scale and seed.</p></div>
 </div></details>
   <label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
   <div class="editor-control">Grid colour <output></output></div>
@@ -268,7 +274,7 @@
 <label class="editor-control" for="editor-grid-shadow"><span>Shadow strength</span><output id="editor-grid-shadow-value"></output></label><input id="editor-grid-shadow" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-grid-highlight"><span>Highlight strength</span><output id="editor-grid-highlight-value"></output></label><input id="editor-grid-highlight" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-grid-seed"><span>Random seed</span><output id="editor-grid-seed-value"></output></label><input id="editor-grid-seed" type="range" min="1" max="1000" step="1">
-<p class="editor-help">On Staggered Stone, Height variation raises or lowers groups of three to six stones together. Scale changes the visible grid only. Set depth to zero for flat lines.</p></div></details>
+<p class="editor-help">Height variation raises or lowers neighbouring stones together. Scale changes the visible grid only. Set depth to zero for flat lines.</p></div></details>
 
 </div></details><details class="editor-subgroup" name="editor-general-level"><summary>Lighting and shadows</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-Sunlight"><summary>Sunlight</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-sun-power"><span>Intensity</span><output id="editor-sun-power-value"></output></label><input id="editor-sun-power" type="range" min="0" max="5" step="0.05">
@@ -663,7 +669,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=8009fa8ce032").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=111e01656d11").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

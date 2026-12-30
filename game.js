@@ -1,3 +1,4 @@
+import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
@@ -168,8 +169,8 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,2],pavingMix:[0,100],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const gridDefaults={pavingStyle:2,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
+const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,3],pavingNoise:[0,100],pavingMix:[0,100],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const gridDefaults={pavingStyle:2,pavingNoise:57,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
 const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
@@ -535,10 +536,10 @@ function paintGridDepth(ctx,cells,step,b){
   }
   ctx.restore();
 }
-function groundColour(b){return b.pavingStyle===2?b.pavingGrey:b.pavingStyle===1?b.pavingColor:b.floorColor}
+function groundColour(b){return b.pavingStyle>=2?b.pavingGrey:b.pavingStyle===1?b.pavingColor:b.floorColor}
 function gridPalette(){
   const b=blueprints;
-  return [b.pavingStyle,b.pavingGrey,b.pavingMix,b.pavingWide,b.pavingColor,b.stoneMaster,b.stoneWear,b.stoneMoss,b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
+  return [b.pavingStyle,b.pavingNoise,b.pavingGrey,b.pavingMix,b.pavingWide,b.pavingColor,b.stoneMaster,b.stoneWear,b.stoneMoss,b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
 }
 function paintGrid(canvas){
   const size=blueprints.pavingStyle?1024:512;
@@ -547,6 +548,7 @@ function paintGrid(canvas){
   ctx.fillStyle=colourHex(groundColour(blueprints));ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
   canvas.dataset.palette=gridPalette();
+  if(blueprints.pavingStyle===3)return paintHex(ctx,blueprints);
   if(blueprints.pavingStyle===2)return paintStaggered(ctx,blueprints);
   if(blueprints.pavingStyle===1)return paintCourtyard(ctx,blueprints);
   if(!blueprints.showGridLines)return;
@@ -786,14 +788,14 @@ gridGroundMaterial.onBeforeCompile=shader=>{
     }
   `);
   // Retain light, fog and shadow values but limit colour casts on reference grey.
-  shader.uniforms.referenceGrey={get value(){return blueprints.pavingStyle===2&&blueprints.pavingGrey===gridDefaults.pavingGrey}};
+  shader.uniforms.referenceGrey={get value(){return blueprints.pavingStyle>=2&&blueprints.pavingGrey===gridDefaults.pavingGrey}};
   shader.fragmentShader="uniform bool referenceGrey;\n"+shader.fragmentShader.replace("#include <fog_fragment>",`#include <fog_fragment>
     if(referenceGrey){
       float value=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
       gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(value)+vec3(.011,.001,-.035),.92);
     }
   `);
-  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale*(blueprints.pavingStyle===2?staggeredCells*.8/ENVIRONMENT.gridCells:blueprints.pavingStyle===1?1.5:1)}};
+  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale*(blueprints.pavingStyle===3?hexRows/ENVIRONMENT.gridCells:blueprints.pavingStyle===2?staggeredCells*.8/ENVIRONMENT.gridCells:blueprints.pavingStyle===1?1.5:1)}};
   shader.vertexShader="uniform float gridPeriod;\n"+shader.vertexShader.replace(
     "#include <uv_vertex>",
     "#include <uv_vertex>\n vMapUv=(modelMatrix*vec4(position,1.0)).xz*vec2(1.0,-1.0)/gridPeriod;"
@@ -4063,13 +4065,15 @@ function refreshEditor(){
   // Preserve existing saved levels until the user explicitly changes the floor.
   const styles=$("floor-style");
   const legacy=styles.querySelector("[disabled]");
-  if(blueprints.pavingStyle===2)legacy?.remove();
+  if(blueprints.pavingStyle>=2)legacy?.remove();
   else if(!legacy){
     const saved=new Option("Saved legacy floor","legacy");
     saved.disabled=true;
     styles.prepend(saved);
   }
-  styles.value=blueprints.pavingStyle===2?"2":"legacy";
+  styles.value=blueprints.pavingStyle>=2?String(blueprints.pavingStyle):"legacy";
+  $("hex-composition").hidden=blueprints.pavingStyle!==3;
+  $("slab-composition").hidden=blueprints.pavingStyle!==2;
   $("editor-grid-lines").checked=blueprints.showGridLines;
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -4999,7 +5003,7 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 // Snapshot of published revision 66. Keep the original recoverable on every device.
-const staggeredPreset={pavingStyle:2,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
+const staggeredPreset={pavingStyle:2,pavingNoise:57,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
 function wireFloorPresets(){
   const key="crownwake.floorPresets.v1";
   const list=$("floor-preset"),name=$("floor-name"),status=$("floor-status"),update=$("floor-update");
@@ -5157,7 +5161,7 @@ $("editor-dust-enabled").onchange=event=>{blueprints.dustEnabled=event.target.ch
 const blueprintFields=[
   ["dust-opacity","dustOpacity","%"],["dust-length","dustLength",""],["dust-taper","dustTaper","%"],["dust-softness","dustSoftness","%"],["dust-size","dustSize",""],["dust-life","dustLife"," s"],["dust-rate","dustRate","/s"],["dust-delay","dustDelay"," s"],["dust-angle","dustAngle","°"],["dust-limit","dustLimit",""],
   ["stone-master","stoneMaster","%"],["stone-wear","stoneWear","%"],["stone-moss","stoneMoss","%"],
-  ["paving-mix","pavingMix","%"],["paving-wide","pavingWide","%"],
+  ["paving-noise","pavingNoise","%"],["paving-mix","pavingMix","%"],["paving-wide","pavingWide","%"],
   ["grid-scale","gridScale","×"],
   ["grid-depth","gridDepth","%"],
   ["grid-variation","gridVariation","%"],

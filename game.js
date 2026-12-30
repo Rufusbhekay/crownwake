@@ -5058,7 +5058,7 @@ mountColourSlots($("editor-health-delay-color"),()=>"healthDelayColor");
 mountColourSlots($("editor-destination-marker-color"),()=>"destinationMarkerColor");
 function refreshWrap(){
   for(const sync of colourControls)sync();
-  $("editor-ch-wrap").value=String(blueprints.chWrap??0);
+  $("branding-skin").value=$("editor-ch-wrap").value=String(blueprints.chWrap??0);
 }
 function copyMainColours(key){
   const prefix="wrap"+blueprints.chWrap;
@@ -5071,7 +5071,9 @@ $("wrap-reset").onclick=()=>{
   for(const part of ["Primary","Secondary","Brand"])blueprints[prefix+part]=floorDefaults[prefix+part];
   refreshWrap();
 };
-$("editor-ch-wrap").onchange=event=>{
+$("branding-skin").replaceChildren(...Array.from($("editor-ch-wrap").options,option=>option.cloneNode(true)));
+$("branding-skin").onchange=$("editor-ch-wrap").onchange=event=>{
+  closeShadePopup();
   blueprints.chWrap=Number(event.target.value);
   refreshWrap();
   for(const actor of followers)updateCompanyBodyColor(actor);

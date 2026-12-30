@@ -532,7 +532,10 @@
 </div></details><details class="editor-subgroup" name="editor-ch-horde-groups"><summary>Colour management</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-ch-colour-groups"><summary>Skin colours</summary><div class="editor-subgroup-content">
 <details class="editor-subgroup" name="skin-parts"><summary>Primary · top</summary><div class="editor-subgroup-content"><div class="body-color-slots" role="group" id="wrap-primary" aria-label="Primary · top"></div></div></details>
 <details class="editor-subgroup" name="skin-parts"><summary>Secondary · bottom</summary><div class="editor-subgroup-content"><div class="body-color-slots" role="group" id="wrap-secondary" aria-label="Secondary · bottom"></div></div></details>
-<details class="editor-subgroup" name="skin-parts"><summary>Branding</summary><div class="editor-subgroup-content"><div class="body-color-slots" role="group" id="wrap-brand" aria-label="Branding"></div></div></details>
+<details class="editor-subgroup" name="skin-parts"><summary>Branding</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="branding-skin">Skin design</label>
+<select id="branding-skin" style="width:100%;min-width:0;margin-bottom:10px"></select>
+<div class="body-color-slots" role="group" id="wrap-brand" aria-label="Branding"></div></div></details>
 <button class="model-import" type="button" id="wrap-copy">Use CH 1 colours</button>
 <button class="model-import" type="button" id="wrap-reset">Restore skin colours</button>
 </div></details><details class="editor-subgroup" name="editor-ch-colour-groups"><summary>Saved palettes</summary><div class="editor-subgroup-content">
@@ -641,7 +644,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=eb8d3255623e").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=d0f86d4c3f74").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("home-still").remove();
         failure.hidden = true;

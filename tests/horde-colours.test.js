@@ -121,7 +121,7 @@ test('slot clicks load active skin colours, preserve legacy branding and share w
   const ctx=vm.createContext({$,blueprints,colourSlotPreview:null,document:{createElement:element},
     localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},refreshEditor(){}});
   const end='}catch{enColourStatus.textContent="Could not delete the colour slot. Check browser storage."}';
-  vm.runInContext(functionSource('function copyMainColours(', '$("wrap-copy").onclick')+
+  vm.runInContext(functionSource('function copyMainColours(', '$("branding-skin").replaceChildren')+
     functionSource('const hordeColourSlotsKey=',end)+end+'};',ctx);
   $('ch-colour-slot-save').onclick();
   const palette=()=>[blueprints.wrap9Primary,blueprints.wrap9Secondary,blueprints.wrap9Brand];

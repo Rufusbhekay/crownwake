@@ -5065,12 +5065,6 @@ function copyMainColours(key){
   if(!key||key==="chHorde1Color")blueprints[prefix+"Primary"]=blueprints.chHorde1Color;
   if(!key||key==="chHorde1SecondaryColor")blueprints[prefix+"Secondary"]=blueprints.chHorde1SecondaryColor;
 }
-$("wrap-copy").onclick=()=>{copyMainColours();refreshWrap()};
-$("wrap-reset").onclick=()=>{
-  const prefix="wrap"+blueprints.chWrap;
-  for(const part of ["Primary","Secondary","Brand"])blueprints[prefix+part]=floorDefaults[prefix+part];
-  refreshWrap();
-};
 $("branding-skin").replaceChildren(...Array.from($("editor-ch-wrap").options,option=>option.cloneNode(true)));
 $("branding-skin").onchange=$("editor-ch-wrap").onchange=event=>{
   closeShadePopup();

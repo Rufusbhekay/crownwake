@@ -22,13 +22,12 @@ export function edgeMargin(span,length,badge){
   return Math.min(span/2,Math.max(length,badge)/2+3);
 }
 
-// Reset only the page scroll. The intentional left safe-area extension
-// belongs to CSS, and browser zoom and nested editor scrolling stay intact.
-export function resetFrameScroll(page){
-  if(!page.scrollX || page.innerWidth<=page.innerHeight || page.visualViewport?.scale>1.01)return;
-  page.scrollTo(0,page.scrollY);
+// Keep the cutout inside the document on both rotations. WebKit can clip
+// negative page coordinates even when it paints beyond the right edge.
+export function resetFrameScroll(page,left=0){
+  if(page.innerWidth<=page.innerHeight || page.visualViewport?.scale>1.01)return;
+  if(Math.abs(page.scrollX-left)>.5)page.scrollTo(left,page.scrollY);
 }
-
 // Draw the strip beyond the layout viewport without changing the camera used
 // for taps, world labels, spawn checks or the editor. Preserve shake and tilt.
 export function renderCamera(camera, extraCamera, width, height, left, surfaceWidth){

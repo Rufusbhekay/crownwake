@@ -77,3 +77,15 @@ test("portrait and browser magnification retain their scroll position",()=>{
   Object.assign(page,{innerWidth:744,innerHeight:340,visualViewport:{scale:2}});
   resetFrameScroll(page);
 });
+
+test("a 180 degree toolbar flip keeps both landscape edges in the document",()=>{
+  const page={innerWidth:744,innerHeight:340,scrollX:0,scrollY:0,visualViewport:{width:744,height:340,scale:1},
+    scrollTo(x){this.scrollX=x}};
+  for(const left of [62,0,62,0]){
+    const frame=landscapeFrame(744,340,page.visualViewport,left,62-left,874);
+    resetFrameScroll(page,frame.left);
+    assert.equal(page.scrollX,left);
+    assert.equal(frame.width-page.scrollX,744+62-left);
+    assert.equal(page.scrollX+10,left+10);
+  }
+});

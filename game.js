@@ -19,7 +19,7 @@ import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd"
 import "./editor-layout.js?v=c17f95d30a14";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
-import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=59119d4f6e9d";
+import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=52460dd4a706";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
 import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=03cb68535ef4";
 import "./editor-icons.js?v=a237f7f4da3c";
@@ -1309,7 +1309,7 @@ function updateFloorTiles(){
   const floorCenter=mode==="editor"&&editorCamera?editorCamera.focus:playerCenter();
   const bounds=mapBounds(floorCenter,mapSize);
   const needed=bufferedFloorKeys(bounds);
-  addVisibleFloor(needed,camera);
+  addVisibleFloor(needed,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth));
   // The buffer already covers the neighbors of every point inside the window.
   const retainGround=unit=>{
     if(!unit.userData.alive||insideMap(unit.position,bounds))return;
@@ -3602,7 +3602,7 @@ canvas.addEventListener("drop",async event=>{
   if(!point||!(builtinModels.has(key)||key.startsWith("imported:")))return;
   try{const model=await createPlacedModel(key,point);
     if(key===DROP_GRATE_KEY){
-      model.userData.adjustment={openingSeed:1+Math.floor(Math.random()*0x7fffffff)};
+      model.userData.adjustment={openings:2,openingSeed:1+Math.floor(Math.random()*0x7fffffff)};
       applyBlueprintSettings(model);
     }
     if(model.userData.interactable||model.userData.healthPickup)queueLootIndicator(model);savePlacedModels()}
@@ -6199,8 +6199,14 @@ function fitVisibleSoldierShadows(){
   shadowCamera.updateProjectionMatrix();
 }
 const landscapeBrowser=matchMedia("(orientation:landscape) and (pointer:coarse) and (display-mode:browser)");
+let frameInset=0;
 function alignGameFrame(){
-  if(landscapeBrowser.matches)resetFrameScroll(window);
+  if(!landscapeBrowser.matches||window.visualViewport?.scale>1.01)return;
+  resetFrameScroll(window,frameInset);
+  // Hosts that refuse page scrolling still need the same HUD and tap origin.
+  const fallback=Math.min(0,window.scrollX-frameInset)+"px";
+  const style=document.documentElement.style;
+  if(style.getPropertyValue("--frame-fallback")!==fallback)style.setProperty("--frame-fallback",fallback);
 }
 function resize(){
   const root=document.documentElement;
@@ -6213,15 +6219,16 @@ function resize(){
     if(frame.width&&frame.height&&!(window.visualViewport?.scale>1.01)){
       root.style.setProperty("--frame-width",frame.width+"px");
       root.style.setProperty("--frame-height",frame.height+"px");
-      root.style.setProperty("--frame-left",-frame.left+"px");
+      frameInset=frame.left;
     }
   }
   const width=viewport.clientWidth,height=viewport.clientHeight;
   const paintWidth=canvas.clientWidth,dpr=battlePixelRatio(paintWidth,height);
+  const previousLeft=leftExtension;
   leftExtension=-canvas.offsetLeft;
   // A rotation can change the scroll origin even if the frame size is unchanged.
   alignGameFrame();
-  if(!width || !height || !paintWidth || (width===viewWidth && height===viewHeight && paintWidth===surfaceWidth && dpr===renderer.getPixelRatio()))return;
+  if(!width || !height || !paintWidth || (width===viewWidth && height===viewHeight && paintWidth===surfaceWidth && previousLeft===leftExtension && dpr===renderer.getPixelRatio()))return;
   viewWidth=width;
   viewHeight=height;
   syncLevelZoom();
@@ -6231,10 +6238,16 @@ function resize(){
   if(mode!=="map")updateFloorTiles();
 }
 if(window.ResizeObserver){
-  const observer=new ResizeObserver(resize);
+  let resizeQueued=false;
+  const observer=new ResizeObserver(()=>{
+    if(resizeQueued)return;
+    resizeQueued=true;
+    requestAnimationFrame(()=>{resizeQueued=false;resize()});
+  });
   observer.observe(document.documentElement);
   observer.observe(viewport);
   observer.observe(canvas);
+  observer.observe($("inset-meter"));
 }
 window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",resize);
@@ -6252,6 +6265,7 @@ function settleViewport(){
 }
 window.addEventListener("pageshow",settleViewport);
 window.addEventListener("orientationchange",()=>{touches.cancel();settleViewport()});
+screen.orientation?.addEventListener?.("change",settleViewport);
 landscapeBrowser.addEventListener("change",settleViewport);
 document.addEventListener("fullscreenchange",settleViewport);
 resize();
@@ -6405,7 +6419,7 @@ function loop(now){
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
     if(profile)$("preview-performance-fps").textContent=fps+" FPS";
-    if(showViewport)$("dev").textContent=`fit1 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
+    if(showViewport)$("dev").textContent=`fit2 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
     else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
     updateDebugPanel();frames=0;fpsAt=now;
   }

@@ -12,16 +12,17 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=cec43897a58f">
+  <link rel="stylesheet" href="./styles.css?v=f1bfb506fc95">
 </head>
 <body>
+  <span id="inset-meter" aria-hidden="true"></span>
   <dialog id="grate-instance" aria-labelledby="grate-heading">
     <form method="dialog">
       <strong id="grate-heading">Square drop grate</strong>
       <small id="grate-inherited"></small>
-      <label><input type="checkbox" id="grate-auto"> Automatic openings</label>
+      <label><input type="checkbox" id="grate-auto"> Automatic opening count</label>
       <label for="grate-count">Number of openings <output id="grate-number"></output></label>
-      <input type="range" id="grate-count" min="0" step="1">
+      <input type="range" id="grate-count" min="1" step="1">
       <button type="button" id="grate-randomise">Randomise openings</button>
       <small>Only this grate changes. Size, frame and colour follow the square grate blueprint.</small>
       <button value="done">Done</button>
@@ -629,7 +630,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=8c437e04bbda").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=0dac73e33fe9").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

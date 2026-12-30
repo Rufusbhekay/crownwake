@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {staggeredLayout,cells} from "../staggered.js";
+import {staggeredLayout,staggeredGroups,cells} from "../staggered.js";
 
 const settings={gridSeed:42,pavingMix:100,pavingWide:71};
 test("Staggered slabs cover every cell once across repeat boundaries",()=>{
@@ -21,5 +21,24 @@ test("Default composition matches the reference and the sliders control shape an
   assert.equal(staggeredLayout({...settings,pavingMix:0}).length,cells*cells);
   for(const pavingWide of [0,100]){
     assert.ok(staggeredLayout({...settings,pavingWide}).filter(s=>s.w*s.h===2).every(s=>s.w===(pavingWide?2:1)));
+  }
+});
+
+test("Raised and sunken patches have four connected slabs and stay fixed as height changes",()=>{
+  for(const gridSeed of [1,42,333,1000]){
+    const groups=staggeredGroups({...settings,gridSeed,gridVariation:0});
+    const heights=groups.map(block=>block.height);
+    assert.deepEqual(staggeredGroups({...settings,gridSeed,gridVariation:100}).map(block=>block.height),heights);
+    assert.ok(heights.some(h=>h>0)&&heights.some(h=>h<0));
+    const seen=new Set();
+    for(const root of groups){
+      if(!root.height||seen.has(root))continue;
+      const patch=new Set([root]);
+      for(const stone of patch){
+        seen.add(stone);
+        for(const other of stone.edges.flat())if(root.height===other.height)patch.add(other);
+      }
+      assert.equal(patch.size,4);
+    }
   }
 });

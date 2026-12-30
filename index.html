@@ -246,7 +246,7 @@
 <label class="editor-control" for="editor-grid-shadow"><span>Shadow strength</span><output id="editor-grid-shadow-value"></output></label><input id="editor-grid-shadow" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-grid-highlight"><span>Highlight strength</span><output id="editor-grid-highlight-value"></output></label><input id="editor-grid-highlight" type="range" min="0" max="100" step="1">
 <label class="editor-control" for="editor-grid-seed"><span>Random seed</span><output id="editor-grid-seed-value"></output></label><input id="editor-grid-seed" type="range" min="1" max="1000" step="1">
-<p class="editor-help">Scale changes the visible grid only. Set depth to zero for flat lines.</p></div></details>
+<p class="editor-help">On Staggered Stone, Height variation raises or lowers groups of four stones together. Scale changes the visible grid only. Set depth to zero for flat lines.</p></div></details>
 
 </div></details><details class="editor-subgroup" name="editor-general-level"><summary>Lighting and shadows</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-Sunlight"><summary>Sunlight</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-sun-power"><span>Intensity</span><output id="editor-sun-power-value"></output></label><input id="editor-sun-power" type="range" min="0" max="5" step="0.05">
@@ -641,7 +641,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=06b5bca73629").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=f69ac8a60b68").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

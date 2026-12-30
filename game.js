@@ -1,4 +1,4 @@
-import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=a05c55861b04";
+import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=ca98bd98e665";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
 import {hingedGrate} from "./hinged-grate.js?v=a7bf2dc65ba3";

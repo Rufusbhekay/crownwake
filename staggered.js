@@ -27,7 +27,56 @@ export function staggeredLayout(b){
   return blocks;
 }
 
-// One static canvas map. Lighting and seam opacity vary per slab.
+// Each side is walked clockwise in the same order as the canvas transform.
+// Keep one neighbour per unit: a long slab can meet several different levels.
+export function staggeredGroups(b){
+  const random=generator(b.gridSeed+713);
+  const blocks=staggeredLayout(b),owners=new Array(cells*cells);
+  const index=(x,y)=>((y+cells)%cells)*cells+(x+cells)%cells;
+  for(const block of blocks){
+    const {x,y,w,h}=block;
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)owners[index(i,j)]=block;
+    block.height=0;
+  }
+  for(const block of blocks){
+    const {x,y,w,h}=block;
+    block.edges=[
+      Array.from({length:w},(_,i)=>owners[index(x+i,y-1)]),
+      Array.from({length:h},(_,i)=>owners[index(x+w,y+i)]),
+      Array.from({length:w},(_,i)=>owners[index(x+w-1-i,y+h)]),
+      Array.from({length:h},(_,i)=>owners[index(x-1,y+h-1-i)])
+    ];
+  }
+  // Grow compact four-stone patches. Unfilled pockets stay at floor level.
+  const bag=blocks.slice();
+  while(bag.length){
+    const i=Math.floor(random()*bag.length),root=bag[i];
+    bag[i]=bag[bag.length-1];bag.pop();
+    if(root.height)continue;
+    const patch=new Set([root]),frontier=new Map();
+    let last=root;
+    while(patch.size<4){
+      for(const side of last.edges)for(const next of side){
+        if(!next.height&&!patch.has(next))frontier.set(next,(frontier.get(next)??0)+1);
+      }
+      if(!frontier.size)break;
+      let best=0;
+      for(const [candidate,contact] of frontier){
+        const score=contact+random();
+        if(score>best){best=score;last=candidate}
+      }
+      frontier.delete(last);patch.add(last);
+    }
+    if(patch.size===4){
+      const height=(random()<.5?-1:1)*(.6+random()*.4);
+      for(const member of patch)member.height=height;
+    }
+  }
+  return blocks;
+}
+
+let cachedLayout,layoutKey;
+
 export function paintStaggered(ctx,b){
   const step=ctx.canvas.width/cells;
   const random=generator(b.gridSeed+17);
@@ -41,17 +90,22 @@ export function paintStaggered(ctx,b){
     return g;
   };
   const light=fade("#fffbe8"),shade=fade("#202329");
-  for(const {x,y,w,h} of staggeredLayout(b)){
-    const tone=(random()-.5)*b.gridVariation/100;
-    const relief=b.gridDepth/100*(.5+random());
-    const strength=.16+random()*.35;
+  const key=[b.gridSeed,b.pavingMix,b.pavingWide].join(":");
+  if(layoutKey!==key){
+    cachedLayout=staggeredGroups(b);
+    layoutKey=key;
+  }
+  const variation=b.gridVariation/100,depth=b.gridDepth/100;
+  for(const {x,y,w,h,height,edges} of cachedLayout){
+    const tone=height*variation;
+    const strength=.34+random()*.3;
     const coverage=random()*100,wear=random()*100;
     const worn=coverage<b.stoneMaster&&wear<b.stoneWear;
     const corner=Math.floor(random()*4),chip=.075+random()*.15;
     const moss=random()*100<b.stoneMoss;
     for(const dx of x+w>cells?[0,-cells]:[0])for(const dy of y+h>cells?[0,-cells]:[0]){
       ctx.save();ctx.translate(x+dx,y+dy);
-      ctx.fillStyle=tone>0?"#fff8e4":"#25262a";ctx.globalAlpha=Math.abs(tone)*.29;
+      ctx.fillStyle=tone>0?"#fff8e4":"#25262a";ctx.globalAlpha=Math.abs(tone)*Math.min(.18,depth*.75);
       ctx.fillRect(0,0,w,h);
       ctx.globalAlpha=1;
       for(let side=0;side<4;side++){
@@ -60,11 +114,19 @@ export function paintStaggered(ctx,b){
           const line=ctx.createLinearGradient(0,0,len,0);
           line.addColorStop(0,seam);line.addColorStop(.35,seam+"85");line.addColorStop(1,seam);
           ctx.fillStyle=line;ctx.globalAlpha=strength;
-          ctx.fillRect(0,0,len,.018);
+          ctx.fillRect(0,0,len,.028);
         }
-        ctx.fillStyle=lit?light:shade;
-        ctx.globalAlpha=Math.min(.75,relief*(lit?b.gridHighlight:b.gridShadow)/12);
-        ctx.fillRect(0,0,len,soft);
+        for(let i=0;i<len;i++){
+          const delta=(height-edges[side][i].height)*variation;
+          if(!delta)continue;
+          // A raised lip catches light on its upper and left edges.
+          // Give the lower stone a contact shadow below the opposite lip.
+          const bright=delta>0&&lit;
+          const amount=Math.abs(delta)*depth*(bright?b.gridHighlight:b.gridShadow);
+          ctx.fillStyle=bright?light:shade;
+          ctx.globalAlpha=Math.min(.72,amount*(bright ? .28 : lit ? .23 : .1));
+          ctx.fillRect(i,0,1,soft);
+        }
         if(side===corner&&worn){
           ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(chip,0);ctx.lineTo(chip*.56,chip*.32);
           ctx.lineTo(chip*.4,chip*.63);ctx.lineTo(0,chip*.84);ctx.closePath();

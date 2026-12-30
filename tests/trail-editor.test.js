@@ -28,7 +28,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  const old=run('loadEditorSettings({})');
  assert.equal(old.tileMix,0);
  assert.equal(old.showGridLines,true);
- assert.equal(old.gridScale,1);
+ assert.equal(old.gridScale,.65);
+ for(const pavingStyle of [2,3,4]){
+   assert.equal(run('loadEditorSettings({pavingStyle:'+pavingStyle+'})').gridScale,.65);
+   assert.equal(run('loadEditorSettings({pavingStyle:'+pavingStyle+',gridScale:1})').gridScale,1);
+ }
  assert.equal(old.gridDepth,12);
  for(const [key,value] of Object.entries({stoneMaster:30,stoneWear:55,stoneMoss:18})){
    assert.equal(old[key],value);

@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./assets/horde-icon.png">
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
-  <link rel="preload" as="image" href="./assets/home-first-frame.webp" fetchpriority="high">
+
   <link rel="stylesheet" href="./styles.css?v=8fb81d7f7c42">
 </head>
 <body>
@@ -28,7 +28,24 @@
     </form>
   </dialog>
   <canvas id="game" aria-label="Horde 3D game"></canvas>
-  <img id="home-still" src="./assets/home-first-frame.webp" alt="" fetchpriority="high">
+  <img id="home-still" alt="" fetchpriority="high">
+  <script>
+    (function(){
+      const still=document.getElementById("home-still");
+      let returning=false,frame;
+      try{
+        returning=sessionStorage.getItem("horde.returnHome")==="1";
+        frame=sessionStorage.getItem("horde.homeFrame");
+        sessionStorage.removeItem("horde.returnHome");
+        sessionStorage.removeItem("horde.homeFrame");
+      }catch{}
+      if(!returning)still.src="./assets/home-first-frame.webp";
+      else if(frame?.startsWith("data:image/jpeg;base64,")){
+        still.src=frame;
+        still.style.filter=getComputedStyle(document.getElementById("game")).filter;
+      }else still.hidden=true;
+    })();
+  </script>
   <div id="vignette"></div>
   <section id="title-screen" aria-busy="true" class="screen" aria-label="Horde menu" data-view="home">
     <header class="hq-top">
@@ -621,7 +638,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f20633fe32bf").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=44859a5104fc").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("home-still").remove();
         failure.hidden = true;

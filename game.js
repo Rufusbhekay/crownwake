@@ -5794,7 +5794,32 @@ async function beginRound(training){
 $("training").onclick=()=>beginRound(true);
 $("begin").onclick=()=>beginRound(false);
 $("retry").onclick=()=>$("restart").click();
-$("spectator-home").onclick=$("game-home").onclick=$("end-home").onclick=()=>location.reload();
+// Capture the rendered Home scene once, without copying battle frames every tick.
+let homeStill;
+function rememberHomeFrame(){
+  const source=renderer.domElement;
+  if(!source.width||!source.height)return;
+  const canvas=document.createElement("canvas");
+  const scale=Math.min(1,1280/Math.max(source.width,source.height));
+  canvas.width=Math.round(source.width*scale);
+  canvas.height=Math.round(source.height*scale);
+  try{
+    canvas.getContext("2d").drawImage(source,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{
+      if(!blob)return;
+      const reader=new FileReader();
+      reader.onload=()=>{homeStill=reader.result};
+      reader.readAsDataURL(blob);
+    },"image/jpeg",.88);
+  }catch{ /* Preview capture is optional on restricted browsers. */ }
+}
+$("spectator-home").onclick=$("game-home").onclick=$("end-home").onclick=()=>{
+  try{
+    sessionStorage.setItem("horde.returnHome","1");
+    if(homeStill)sessionStorage.setItem("horde.homeFrame",homeStill);
+  }catch{ /* Storage may be unavailable. */ }
+  location.reload();
+};
 const lootIndicators=new Map();
 let restart;
 try{restart=sessionStorage.getItem("crownwake.restart");sessionStorage.removeItem("crownwake.restart")}catch{}
@@ -6291,6 +6316,7 @@ function loop(now){
   try{renderer.render(scene,renderCamera(camera,extraCamera,viewWidth,viewHeight,leftExtension,surfaceWidth))}
   finally{scene.fog.density=campaignFog}
   if(revealBattle&&(!preview||homePreview.ready)){
+    if(preview)rememberHomeFrame();
     revealBattle();
     revealBattle=null;
   }

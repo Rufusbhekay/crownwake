@@ -30,6 +30,13 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.showGridLines,true);
  assert.equal(old.gridScale,1);
  assert.equal(old.gridDepth,12);
+ assert.equal(old.buriedStone,0);
+ const desert=run("loadEditorSettings({buriedStone:1,slabHeight:0,sandCover:100,creviceColor:0})");
+ assert.equal(desert.buriedStone,1);
+ assert.equal(desert.slabHeight,0);
+ assert.equal(desert.sandCover,100);
+ assert.equal(desert.creviceColor,0);
+ assert.equal(run("loadEditorSettings({slabHeight:101})"),null);
  for(const [key,value] of Object.entries({stoneMaster:30,stoneWear:55,stoneMoss:18})){
    assert.equal(old[key],value);
    for(const amount of [0,47,100])assert.equal(run('loadEditorSettings({'+key+':'+amount+'})')[key],amount);

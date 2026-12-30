@@ -714,16 +714,16 @@ function markGrateStones(holes){
       const ax=a.x/cell,az=a.z/cell,bx=b.x/cell,bz=b.z/cell;
       const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
       if(!len2)return;
-      for(let z=Math.floor(Math.min(az,bz)-3);z<=Math.max(az,bz)+3;z++){
-        for(let x=Math.floor(Math.min(ax,bx)-3);x<=Math.max(ax,bx)+3;x++){
+      // The cutout ring winds counterclockwise in XZ. Only the first
+      // row of exterior cell centres gets guaranteed wear.
+      for(let z=Math.floor(Math.min(az,bz)-1);z<=Math.max(az,bz)+1;z++){
+        for(let x=Math.floor(Math.min(ax,bx)-1);x<=Math.max(ax,bx)+1;x++){
           if(Math.max(Math.abs(x),Math.abs(z))>=stoneSize/2)continue;
           const u=x+.5-ax,v=z+.5-az;
+          if(dx*v-dz*u>0)continue;
           const t=Math.max(0,Math.min(1,(u*dx+v*dz)/len2));
-          const distance=Math.hypot(u-dx*t,v-dz*t);
-          if(distance>3)continue;
-          const index=(z+stoneSize/2)*stoneSize+x+stoneSize/2;
-          const weight=distance<=2?255:96;
-          pixels[index]=Math.max(pixels[index],weight);
+          if(Math.hypot(u-dx*t,v-dz*t)>=1)continue;
+          pixels[(z+stoneSize/2)*stoneSize+x+stoneSize/2]=255;
         }
       }
     });

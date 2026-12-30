@@ -54,7 +54,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({grateGap:0})').grateGap,0);
  assert.equal(run('loadEditorSettings({grateFrameDepth:2.1})'),null);
  assert.equal(old.orderSpeed,2.65);
- assert.equal(old.homeLimit,2);
+ assert.equal(old.homeWaveSize,3);
  assert.equal(old.homeZoom,85);
  const legacy=run('loadEditorSettings({fog:.007,arrowScale:3.25})');
  assert.equal(legacy.homeFog,.007);
@@ -71,11 +71,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({homeBombShake:11})'),null);
  assert.equal(old.homeDelayMin,4);
  assert.equal(old.homeDelayMax,8);
- assert.equal(run('loadEditorSettings({homeLimit:4})'),null);
- const backdrop=run('loadEditorSettings({homeHeader:0,homeSide:80,homeLimit:3,homeDelayMin:9,homeDelayMax:5})');
+ assert.equal(run('loadEditorSettings({homeWaveSize:4})'),null);
+ const backdrop=run('loadEditorSettings({homeHeader:0,homeSide:80,homeWaveSize:3,homeDelayMin:9,homeDelayMax:5})');
  assert.equal(backdrop.homeHeader,0);
  assert.equal(backdrop.homeSide,80);
- assert.equal(backdrop.homeLimit,3);
+ assert.equal(backdrop.homeWaveSize,3);
  assert.equal(backdrop.homeDelayMax,9);
  assert.equal(run('loadEditorSettings({orderSpeed:3.25})').orderSpeed,3.25);
  assert.equal(old.enHealthColor,0xe53935);

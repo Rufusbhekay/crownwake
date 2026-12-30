@@ -1,19 +1,21 @@
 // Only the staging is specific to Home. Campaign owns every actor, action,
 // effect, item, timer and frame of the battle.
-export function openingPositions(positions,focus,right,detection,random=Math.random){
-  // Stage a crossing on the camera's horizontal axis with some depth variation.
-  const radius=Math.min(10,Math.max(8,detection*.5+3));
-  const angle=(random()-.5)*.75;
-  const x=radius*(right.x*Math.cos(angle)-right.z*Math.sin(angle));
-  const z=radius*(right.z*Math.cos(angle)+right.x*Math.sin(angle));
-  const at=sign=>({x:focus.x+sign*x,z:focus.z+sign*z});
-  return [at(-1),at(1),...positions.slice(2)];
+export function openingPositions(focus,right,detection,limit,random){
+  const count=limit===3&&random()<.6?3:2;
+  const start=random()*Math.PI*2;
+  const radius=Math.min(12,Math.max(9,detection*.62+2));
+  return Array.from({length:count},(_,i)=>{
+    const angle=start+i*2*Math.PI/count+(random()-.5)*.5;
+    const distance=radius*(.9+random()*.36);
+    const x=Math.cos(angle)*distance,z=Math.sin(angle)*distance;
+    return {x:focus.x+right.x*x-right.z*z,z:focus.z+right.z*x+right.x*z};
+  });
 }
 
 // Idle groups can cross the camera's field of view again. The ordinary
 // Campaign AI still interrupts this journey for opponents, loot and recovery.
 export function homeWaypoint(focus,random){
-  const angle=random()*Math.PI*2,radius=2+random()*4;
+  const angle=random()*Math.PI*2,radius=.5+random()*2.5;
   return {x:focus.x+Math.cos(angle)*radius,z:focus.z+Math.sin(angle)*radius};
 }
 

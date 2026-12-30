@@ -2,22 +2,27 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {openingPositions,homeWaypoint,homeHordeColour} from "../home-battle.js";
 
-test("Home stages a first encounter while preserving the saved Campaign wave",()=>{
-  const wave=Object.freeze([{x:30,z:30},{x:-30,z:30},{x:15,z:45}]);
+test("Home rotates entrances and mixes two and three horde openings",()=>{
   const focus={x:2,z:-3},right={x:.8,z:-.6};
-  const [left,rightSide,other]=openingPositions(wave,focus,right,14);
-  assert.equal(other,wave[2]);
-  assert.equal(wave[0].x,30);
-  const distance=Math.hypot(left.x-rightSide.x,left.z-rightSide.z);
-  assert.ok(distance>14&&distance<=20.000001);
-  assert.ok(Math.abs((left.x+rightSide.x)/2-focus.x)<1e-6);
+  let seed=12;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const sizes=new Set(),sectors=new Set();
+  for(let i=0;i<200;i++){
+    const wave=openingPositions(focus,right,14,3,random);
+    sizes.add(wave.length);
+    sectors.add(Math.floor(Math.atan2(wave[0].z-focus.z,wave[0].x-focus.x)*4/Math.PI));
+    for(const a of wave)for(const b of wave)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>12);
+    assert.equal(openingPositions(focus,right,14,2,random).length,2);
+  }
+  assert.equal(sectors.size,8);
+  assert.deepEqual([...sizes].sort(),[2,3]);
 });
 
 test("Menu waypoints lead idle hordes back near the fixed camera",()=>{
   const focus={x:-4,z:2};
   for(let i=0;i<100;i++){
     const destination=homeWaypoint(focus,()=>i/100);
-    assert.ok(Math.hypot(destination.x-focus.x,destination.z-focus.z)<=6);
+    assert.ok(Math.hypot(destination.x-focus.x,destination.z-focus.z)<=3.000001);
   }
 });
 

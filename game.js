@@ -2,7 +2,7 @@ import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77
 import {hingedGrate} from "./hinged-grate.js?v=a7bf2dc65ba3";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
-import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=44d1baadcba3";
+import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
@@ -169,8 +169,8 @@ for(const key of iconKeys){
 const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
 const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
-const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeLimit":2,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
-const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeLimit":[2,3],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
+const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
+const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
   arrowTargetGridVisible:true,arrowTargetGridWidth:1,arrowTargetRingVisible:true,arrowTargetRingWidth:1,arrowTargetColor:0xff423a};
 const targetSwitches=[["visible","arrowTargetVisible"],["grid-visible","arrowTargetGridVisible"],["ring-visible","arrowTargetRingVisible"]];
@@ -1712,10 +1712,11 @@ function enemySpawnColour(slot){
   return homePreview?homeHordeColour(preferred,enemyHordes):preferred;
 }
 function spawnPendingHordes(initial=[]){
-  const count=homePreview?blueprints.homeLimit:blueprints.enHordeMax;
+  const count=homePreview?blueprints.homeWaveSize:blueprints.enHordeMax;
   pendingHordes=Math.max(0,count-enemyHordes.length);
   if(!pendingHordes||activeEncounter.done||totalTime<hordeRetryAt)return;
   const positions=enemyHordes.map(horde=>hordeCenter(horde.soldiers.filter(soldier=>soldier.userData.alive),horde.position));
+  const opening=homePreview&&initial.length>0;
   while(pendingHordes>0){
     const spawn=initial.shift()??offscreenWaveSpawn(rand()*Math.PI*2,positions);
     if(!spawn){hordeRetryAt=totalTime+.5;break}
@@ -1723,7 +1724,8 @@ function spawnPendingHordes(initial=[]){
     const center=new THREE.Vector3(spawn.x,GROUND_Y,spawn.z);
     const faction=++waveNumber%2?FACTION.CORAL:FACTION.AMBER;
     const usedSlots=new Set(enemyHordes.map(horde=>horde.colourSlot));
-    const colourSlot=Array.from({length:8},(_,i)=>i+1).find(i=>!usedSlots.has(i))??((waveNumber-1)%8+1);
+    const freeSlots=Array.from({length:8},(_,i)=>i+1).filter(i=>!usedSlots.has(i));
+    const colourSlot=freeSlots[homePreview?Math.floor(rand()*freeSlots.length):0]??((waveNumber-1)%8+1);
     const hordeColor=enemySpawnColour(colourSlot);
     const soldierCount=soldierSettings.enSoldierMin+Math.floor(rand()*(soldierSettings.enSoldierMax-soldierSettings.enSoldierMin+1));
     if(soldierCount===0){hordeRetryAt=totalTime+1;break}
@@ -1737,6 +1739,10 @@ function spawnPendingHordes(initial=[]){
       horde.soldiers.push(soldier);enemyUnits.push(soldier);battle.add(soldier);
     }
     pendingHordes--;
+    if(homePreview&&pendingHordes&&!initial.length){
+      hordeRetryAt=totalTime+(opening?1+rand()*2:.4+rand()*1.2);
+      break;
+    }
   }
 }
 const volleyQueue=createVolleyQueue();
@@ -2034,7 +2040,11 @@ function resolveBattle(){
   }
   if(removedHorde){
     const left=enemyHordes.filter(horde=>horde.soldiers.some(soldier=>soldier.userData.alive)).length;
-    hordeRetryAt=totalTime+(left<=1||left<blueprints.enHordeMin?5+rand()*5:blueprints.homeWait);
+    if(homePreview){
+      // An additional defeat must never postpone an incoming reinforcement.
+      const due=totalTime+(left>1?blueprints.homeWaveDelay:0);
+      hordeRetryAt=hordeRetryAt>totalTime&&left>1?Math.min(hordeRetryAt,due):due;
+    }else hordeRetryAt=totalTime+(left<=1||left<blueprints.enHordeMin?5+rand()*5:blueprints.homeWait);
   }
   if(mode==="playing"&&!homePreview&&!emptyArmyByChoice&&!spectating&&!followers.some(unit=>unit.userData.alive)){
     beginSpectating();
@@ -2056,7 +2066,7 @@ function spawnBoxHitDebris(target,attacker){
   }
 }
 function spawnLootEnemies(position,count,opener){
-  if(enemyHordes.length>=blueprints.enHordeMax)return;
+  if(enemyHordes.length>=(homePreview?blueprints.homeWaveSize:blueprints.enHordeMax))return;
   const opposingColor=opener?.color;
   if(!count)return;
   const center=position.clone();center.y=GROUND_Y;
@@ -3998,7 +4008,7 @@ $("editor-round-seconds").oninput=event=>{
   blueprints.roundSeconds=event.target.valueAsNumber;
   refreshHeroControls();
 };
-const backdropInputs=document.querySelectorAll("#editor-backdrop [data-home]");
+const backdropInputs=document.querySelectorAll("#editor-backdrop [data-home], #editor-homeWait");
 function refreshBackdrop(){
   for(const input of backdropInputs){
     input.value=blueprints[input.dataset.home];
@@ -4011,12 +4021,9 @@ function refreshBackdrop(){
 for(const input of backdropInputs)input.oninput=()=>{
   const key=input.dataset.home;
   blueprints[key]=input.valueAsNumber;
-  if(key==="enHordeMin")blueprints.enHordeMax=Math.max(blueprints.enHordeMin,blueprints.enHordeMax);
-  if(key==="enHordeMax")blueprints.enHordeMin=Math.min(blueprints.enHordeMin,blueprints.enHordeMax);
   if(key==="homeDelayMin")blueprints.homeDelayMax=Math.max(blueprints.homeDelayMin,blueprints.homeDelayMax);
   if(key==="homeDelayMax")blueprints.homeDelayMin=Math.min(blueprints.homeDelayMin,blueprints.homeDelayMax);
   refreshBackdrop();
-  if(key==="enHordeMin"||key==="enHordeMax")refreshEditor();
   if(editingHome&&homePreview&&key==="homeZoom"){
     camera.position.copy(homePreview.cameraPosition).sub(gameplayCameraFocus)
       .multiplyScalar(100/blueprints.homeZoom).add(gameplayCameraFocus);
@@ -4026,7 +4033,7 @@ for(const input of backdropInputs)input.oninput=()=>{
   }
 };
 for(const input of backdropInputs)input.onchange=()=>{
-  if(editingHome&&homePreview&&["homeLimit","homePickups","homeBoxes","homeRadius"].includes(input.dataset.home))endHomePreview();
+  if(editingHome&&homePreview&&["homeWaveSize","homePickups","homeBoxes","homeRadius"].includes(input.dataset.home))endHomePreview();
 };
 const paletteCache=new WeakMap();
 const savedColours=savedColourLibrary();
@@ -5564,9 +5571,7 @@ function beginHomePreview(){
   ];
   obstacleRevision++;
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
-  // Use the long dimension of the screen for the entrance.
-  if(camera.aspect<1)right.set(-right.z,0,right.x);
-  spawnWave(openingPositions([],gameplayCameraFocus,right,EN_DETECTION_RADIUS,rand));
+  spawnWave(openingPositions(gameplayCameraFocus,right,EN_DETECTION_RADIUS,blueprints.homeWaveSize,rand));
   restorePlacedModels().then(()=>{preview.ready=true;if(homePreview===preview)updateHomeItems(preview)});
 }
 function endHomePreview(){

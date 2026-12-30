@@ -35,7 +35,7 @@ import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE,
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=50c79b399818";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=e0d91069bf4a";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=aca3d7854589";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=2ddcc1a9e373";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a2f9cc95bb40";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=c4218810a29f";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c32b85f164e1";

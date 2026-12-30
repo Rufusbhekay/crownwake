@@ -57,7 +57,7 @@ function panel(nx,nz,dx,dz,scale){
   });
 }
 export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:0x596477,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[.12,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");
@@ -80,7 +80,9 @@ export function squareGrateParts(content){
   let lastX=base,lastZ=base,lastScale=1;
   return (settings,[nx,nz]=[base,base])=>{
     const half=GRATE_HALF-settings.grateFrameWidth;
-    const ratio=(half-settings.grateGap)/3.5;
+    frame.visible=settings.grateFrameWidth>0;
+    // The inner gap is a recess in the frame. Keep its setting for restoration.
+    const ratio=(half-(frame.visible?settings.grateGap:0))/3.5;
     const dx=(nx-base)*pitch/2,dz=(nz-base)*pitch/2;
     const scale=settings.grateCellSize??1;
     if(nx!==lastX||nz!==lastZ||scale!==lastScale){
@@ -104,7 +106,7 @@ export function squareGrateParts(content){
       geometry.computeBoundingSphere();
     }
     frame.scale.y=settings.grateFrameDepth/.48;
-    grid.scale.x=grid.scale.z=(half-settings.grateGap)/3.19;
+    grid.scale.x=grid.scale.z=ratio*3.5/3.19;
     grid.scale.y=settings.grateDepth;
     return {grateExtension:[dx*ratio,dz*ratio],gratePitch:pitch*ratio};
   };
@@ -135,7 +137,8 @@ export function straightGrate(settings,drop=false){
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
   function updateGrate(values,[nx,nz]=[base,base],openings,seed=0){
-    const {grateFrameWidth:width,grateFrameDepth:depth,grateGap:gap,grateDepth}=values;
+    const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
+    const gap=width>0?values.grateGap:0;
     const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed].join(",");
     if(next===signature)return dimensions;
     signature=next;
@@ -164,7 +167,8 @@ export function straightGrate(settings,drop=false){
       }
       vertices.length=0;
     }
-    rim(hx,hz,width,depth);
+    frame.visible=width>0;
+    if(frame.visible)rim(hx,hz,width,depth);
     flush(frame);
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
     const inner=x-border,innerZ=z-border;

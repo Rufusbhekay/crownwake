@@ -143,6 +143,11 @@ test("rounded grid fits complete cells and restores the original template",()=>{
   const update=squareGrateParts(root);
   const settings={...squareGrateDefaults,grateDepth:1};
   const before=update(settings);
+  update({...settings,grateFrameWidth:0});
+  assert.equal(frame.visible,false);
+  assert.ok(Math.abs(grid.scale.x*3.19-3.6)<1e-6);
+  assert.deepEqual(update(settings),before);
+  assert.equal(frame.visible,true);
   for(const grateCellSize of [2,4]){
     assert.deepEqual(update({...settings,grateCellSize}),before);
     const count=grid.children.reduce((n,m)=>n+m.geometry.attributes.position.count,0);
@@ -438,5 +443,23 @@ test("only the outer grate frame changes colour before and after stretching",()=
         assert.equal(colors.getZ(i),Number(!outer));
       }
     }
+  }
+});
+
+test("zero width removes only the outer frame and restores the saved gap when raised",()=>{
+  for(const drop of [false,true]){
+    const settings={...squareGrateDefaults,grateDepth:1,grateGap:.35};
+    const {scene,updateGrate}=straightGrate(settings,drop);
+    const frame=scene.getObjectByName("SquareFrame"),grid=scene.getObjectByName("SquareGrid");
+    const before=updateGrate(settings,[36,24]);
+    const zero=updateGrate({...settings,grateFrameWidth:0},[36,24]);
+    assert.equal(frame.visible,false);
+    assert.equal(frame.geometry.attributes.position.count,0);
+    assert.ok(grid.geometry.attributes.position.count>0);
+    assert.equal(zero.openingCount,before.openingCount);
+    grid.geometry.computeBoundingBox();
+    assert.ok(Math.abs(grid.geometry.boundingBox.max.x-3.6-zero.grateExtension[0])<1e-5);
+    assert.deepEqual(updateGrate(settings,[36,24]),before);
+    assert.ok(frame.visible&&frame.geometry.attributes.position.count>0);
   }
 });

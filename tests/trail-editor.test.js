@@ -62,6 +62,8 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({postContrast:141})'),null);
  assert.equal(run('loadEditorSettings({tileMix:0})').tileMix,0);
  assert.equal(old.grateFrameWidth,.32);
+ assert.equal(run('loadEditorSettings({grateFrameWidth:0})').grateFrameWidth,0);
+ assert.equal(run('loadEditorSettings({grateFrameWidth:-.01})'),null);
  assert.equal(old.grateFrameDepth,.48);
  assert.equal(old.grateGap,.09);
  assert.equal(run('loadEditorSettings({grateGap:0})').grateGap,0);

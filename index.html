@@ -382,7 +382,7 @@
 
 <details class="editor-subgroup"><summary>Frame &amp; recess</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-grate-frame-width"><span>Frame width</span><output id="editor-grate-frame-width-value"></output></label>
-<input id="editor-grate-frame-width" type="range" min="0.12" max="0.95" step=".01">
+<input id="editor-grate-frame-width" type="range" min="0" max="0.95" step=".01">
 <label class="editor-control" for="editor-grate-gap"><span>Inner gap</span><output id="editor-grate-gap-value"></output></label>
 <input id="editor-grate-gap" type="range" min="0" max="0.5" step=".01">
 <label class="editor-control" for="editor-grate-frame-depth"><span>Frame depth</span><output id="editor-grate-frame-depth-value"></output></label>
@@ -674,7 +674,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=d18cc1c253f9").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=f33cfdd6a55c").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

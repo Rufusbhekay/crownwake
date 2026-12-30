@@ -1,3 +1,4 @@
+import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
 import {hingedGrate} from "./hinged-grate.js?v=a7bf2dc65ba3";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
@@ -166,8 +167,8 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
+const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,1],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const gridDefaults={pavingStyle:1,pavingColor:0xc4aa87,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
 const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
@@ -534,14 +535,16 @@ function paintGridDepth(ctx,cells,step,b){
 }
 function gridPalette(){
   const b=blueprints;
-  return [b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
+  return [b.pavingStyle,b.pavingColor,b.stoneMaster,b.stoneWear,b.stoneMoss,b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
 }
 function paintGrid(canvas){
-  const size=canvas.width;
+  const size=blueprints.pavingStyle?1024:512;
+  if(canvas.width!==size)canvas.width=canvas.height=size;
   const ctx=canvas.getContext("2d");
-  ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
+  ctx.fillStyle=colourHex(blueprints.pavingStyle?blueprints.pavingColor:blueprints.floorColor);ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
   canvas.dataset.palette=gridPalette();
+  if(blueprints.pavingStyle)return paintCourtyard(ctx,blueprints);
   if(!blueprints.showGridLines)return;
   // Paint once per palette. Wrapped endpoints keep the strokes continuous
   // across streamed terrain and the original cell centres remain unchanged.
@@ -732,7 +735,7 @@ gridGroundMaterial.onBeforeCompile=shader=>{
   shader.uniforms.stoneControls={get value(){
     return controls.set(blueprints.stoneMaster/100,blueprints.stoneWear/100,blueprints.stoneMoss/100,blueprints.gridSeed);
   }};
-  shader.uniforms.stoneCells={get value(){return blueprints.showGridLines?ENVIRONMENT.gridCells:0}};
+  shader.uniforms.stoneCells={get value(){return !blueprints.pavingStyle&&blueprints.showGridLines?ENVIRONMENT.gridCells:0}};
   shader.fragmentShader=`uniform sampler2D stoneMap, stoneMask;
     uniform vec4 stoneControls;
     uniform float stoneCells, gridPeriod;
@@ -778,7 +781,7 @@ gridGroundMaterial.onBeforeCompile=shader=>{
       }
     }
   `);
-  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale}};
+  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale*(blueprints.pavingStyle?1.5:1)}};
   shader.vertexShader="uniform float gridPeriod;\n"+shader.vertexShader.replace(
     "#include <uv_vertex>",
     "#include <uv_vertex>\n vMapUv=(modelMatrix*vec4(position,1.0)).xz*vec2(1.0,-1.0)/gridPeriod;"
@@ -4045,9 +4048,11 @@ function refreshEditor(){
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
+  $("floor-style").value=String(blueprints.pavingStyle);
   $("editor-grid-lines").checked=blueprints.showGridLines;
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
+    if(texture.image.width!==(blueprints.pavingStyle?1024:512))texture.dispose();
     paintGrid(texture.image);
     texture.needsUpdate=true;
   }
@@ -4736,7 +4741,7 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
     ["Slate",0x707b81],["Stone",0x7b7b76],["Clay",0x82776d],["Eucalyptus",0x687e76]
   ];
   if(key==="grateEdgeColor")palette.push(...bodyColors);
-  if(key==="floorColor")palette.push(
+  if(key==="pavingColor"||key==="floorColor")palette.push(
     ["Ivory",0xd4dbc2],["Sage tile",0x919981],["Pale mint",0xb9ccba],["Moss grey",0x777e70],
     ["Sunlit stone",0xf1deae],["Sand",0xd9a66f],["Limestone",0xd6b58c],["Olive",0x686342],
     ["Brick red",0x916e6a],["Burnt orange",0x92715d],
@@ -4973,13 +4978,14 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 // Snapshot of published revision 66. Keep the original recoverable on every device.
-const originalFloor={showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
+const originalFloor={pavingStyle:0,pavingColor:0xc4aa87,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
 function wireFloorPresets(){
   const key="crownwake.floorPresets.v1";
   const list=$("floor-preset"),name=$("floor-name"),status=$("floor-status"),update=$("floor-update");
   const fields=Object.keys(originalFloor);
   const valid=p=>typeof p?.name==="string"&&fields.every(k=>{
     const value=p.settings?.[k];
+    if(k.startsWith("paving")&&value===undefined)return true;
     if(k==="showGridLines")return typeof value==="boolean";
     const [min,max]=lightBounds[k]??[0,0xffffff];
     return Number.isFinite(value)&&value>=min&&value<=max;
@@ -5002,7 +5008,7 @@ function wireFloorPresets(){
   };
   $("floor-load").onclick=()=>{
     const entry=copies[list.selectedIndex-1];
-    Object.assign(blueprints,entry?.settings??originalFloor);
+    Object.assign(blueprints,originalFloor,entry?.settings);
     refreshEditor();
     update.disabled=!entry;
     status.textContent="Loaded in the editor. Use level settings to save or publish the active floor.";
@@ -5031,6 +5037,7 @@ function wireFloorPresets(){
   try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. The original is still available."}
 }
 wireFloorPresets();
+$("floor-style").onchange=event=>{blueprints.pavingStyle=Number(event.target.value);refreshEditor()};
 
 // Resolve the selected skin at click time, including saved swatches.
 const colourControls=[];
@@ -6391,7 +6398,7 @@ function loop(now){
     settingsFor:actor=>usesPlayerVisuals(actor)?chTrail:enTrail,
     gradientStart:actor=>bodyGradientUniforms[usesPlayerVisuals(actor)?"ch":"en"].value,isLunging:actor=>actor===trailSample||actor.userData.netLunge||actor.userData.charge?.phase==="dash"||(actor.userData.duelPhase===DUEL_PHASE.LUNGE&&actor.userData.lockedTarget?.userData.alive),
     isBoosted:actor=>actor===trailSample||speedBoostActive(pickupEffectOwner(actor,playerPickupEffects),totalTime,blueprints.energyBoost)});
-  markGrateStones(grateCuts.sync(placedModels,blueprints.floorColor));
+  markGrateStones(grateCuts.sync(placedModels,blueprints.pavingStyle?blueprints.pavingColor:blueprints.floorColor));
   const renderStart=profile?performance.now():0;
   // The editor reads Campaign fog from the scene when taking a snapshot.
   const campaignFog=scene.fog.density;

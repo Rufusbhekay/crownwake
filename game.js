@@ -19,7 +19,7 @@ import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd"
 import "./editor-layout.js?v=c17f95d30a14";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
-import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "./battlefield-view.js?v=52460dd4a706";
+import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
 import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=03cb68535ef4";
 import "./editor-icons.js?v=a237f7f4da3c";
@@ -6202,10 +6202,12 @@ const landscapeBrowser=matchMedia("(orientation:landscape) and (pointer:coarse) 
 let frameInset=0;
 function alignGameFrame(){
   if(!landscapeBrowser.matches||window.visualViewport?.scale>1.01)return;
-  resetFrameScroll(window,frameInset);
-  // Hosts that refuse page scrolling still need the same HUD and tap origin.
-  const fallback=Math.min(0,window.scrollX-frameInset)+"px";
   const style=document.documentElement.style;
+  // A temporary negative offset also shortens the document's scroll range.
+  // Restore the full range before retrying the native scroll.
+  if(parseFloat(style.getPropertyValue("--frame-fallback")))style.removeProperty("--frame-fallback");
+  resetFrameScroll(window,frameInset);
+  const fallback=Math.min(0,window.scrollX-frameInset)+"px";
   if(style.getPropertyValue("--frame-fallback")!==fallback)style.setProperty("--frame-fallback",fallback);
 }
 function resize(){
@@ -6221,6 +6223,9 @@ function resize(){
       root.style.setProperty("--frame-height",frame.height+"px");
       frameInset=frame.left;
     }
+  }else if(root.style.getPropertyValue("--frame-width")){
+    frameInset=0;
+    for(const key of ["--frame-width","--frame-height","--frame-fallback"])root.style.removeProperty(key);
   }
   const width=viewport.clientWidth,height=viewport.clientHeight;
   const paintWidth=canvas.clientWidth,dpr=battlePixelRatio(paintWidth,height);
@@ -6256,13 +6261,7 @@ window.addEventListener("scroll",alignGameFrame,{passive:true});
 window.visualViewport?.addEventListener("scroll",alignGameFrame,{passive:true});
 // iOS updates the viewport, safe areas and browser bars at different points
 // in the rotation. Re-measure after layout and after the toolbar transition.
-let settleFrame,settleTimer;
-function settleViewport(){
-  cancelAnimationFrame(settleFrame);
-  clearTimeout(settleTimer);
-  settleFrame=requestAnimationFrame(()=>{resize();settleFrame=requestAnimationFrame(resize)});
-  settleTimer=setTimeout(resize,450);
-}
+const settleViewport=frameSettler(window,resize);
 window.addEventListener("pageshow",settleViewport);
 window.addEventListener("orientationchange",()=>{touches.cancel();settleViewport()});
 screen.orientation?.addEventListener?.("change",settleViewport);
@@ -6419,7 +6418,7 @@ function loop(now){
   if(now-fpsAt>500){
     fps=Math.round(frames*1000/(now-fpsAt));
     if(profile)$("preview-performance-fps").textContent=fps+" FPS";
-    if(showViewport)$("dev").textContent=`fit2 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
+    if(showViewport)$("dev").textContent=`fit3 · HUD ${$("hud").clientWidth||viewWidth}×${viewHeight} · canvas ${surfaceWidth} · left ${-canvas.getBoundingClientRect().left} · scroll ${window.scrollX}`;
     else if(dev)$("dev").textContent=`${fps} fps · ${renderer.info.render.calls} draws · ${followers.length+enemyUnits.length} units`;
     updateDebugPanel();frames=0;fpsAt=now;
   }

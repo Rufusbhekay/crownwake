@@ -28,6 +28,26 @@ export function resetFrameScroll(page,left=0){
   if(page.innerWidth<=page.innerHeight || page.visualViewport?.scale>1.01)return;
   if(Math.abs(page.scrollX-left)>.5)page.scrollTo(left,page.scrollY);
 }
+// A quarter-turn can lock page scrolling past the first toolbar resize.
+// Replace pending checks on each turn so only the latest orientation settles.
+export function frameSettler(page,measure){
+  let frame,timer;
+  return ()=>{
+    page.cancelAnimationFrame(frame);
+    page.clearTimeout(timer);
+    frame=page.requestAnimationFrame(()=>{
+      measure();
+      frame=page.requestAnimationFrame(measure);
+    });
+    let remaining=4;
+    function check(){
+      measure();
+      if(--remaining && page.innerWidth>page.innerHeight)timer=page.setTimeout(check,450);
+    }
+    timer=page.setTimeout(check,450);
+  };
+}
+
 // Draw the strip beyond the layout viewport without changing the camera used
 // for taps, world labels, spawn checks or the editor. Preserve shake and tilt.
 export function renderCamera(camera, extraCamera, width, height, left, surfaceWidth){

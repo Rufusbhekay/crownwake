@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera, Vector3} from "../vendor/three.module.js";
-import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll} from "../battlefield-view.js";
+import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "../battlefield-view.js";
 
 for(const [width,height,left,right] of [[806,340,4,4],[667,320,4,4],[1024,768,4,4],[806,340,0,0],[744,340,62,0],[744,340,0,62],[750,402,62,62],[874,402,0,0],[402,874,0,0]]){
   test(`viewport ${width}×${height} with ${left}/${right} extra pixels keeps taps and HUD aligned`,()=>{
@@ -88,4 +88,44 @@ test("a 180 degree toolbar flip keeps both landscape edges in the document",()=>
     assert.equal(frame.width-page.scrollX,744+62-left);
     assert.equal(page.scrollX+10,left+10);
   }
+});
+
+test("four quarter turns recover when the final scroll is clamped until after rotation",()=>{
+  let now=0,left=62;
+  const jobs=new Map();
+  function schedule(fn,delay){
+    const handle=Symbol();
+    jobs.set(handle,{at:now+delay,fn});
+    return handle;
+  }
+  const page={innerWidth:744,innerHeight:340,scrollX:62,scrollY:0,
+    requestAnimationFrame:fn=>schedule(fn,16),cancelAnimationFrame:id=>jobs.delete(id),
+    setTimeout:schedule,clearTimeout:id=>jobs.delete(id),
+    scrollTo(x){this.scrollX=now<1600?Math.min(35,x):x}};
+  const settle=frameSettler(page,()=>resetFrameScroll(page,left));
+  function advance(to){
+    while(jobs.size){
+      const [id,{at,fn}]=[...jobs].sort((a,b)=>a[1].at-b[1].at)[0];
+      if(at>to)break;
+      jobs.delete(id);
+      now=at;
+      fn();
+    }
+    now=to;
+  }
+  for(const side of ["portrait","right","portrait","left"]){
+    left=side==="left"?62:0;
+    const portrait=side==="portrait";
+    page.innerWidth=portrait?402:744;
+    page.innerHeight=portrait?790:340;
+    if(portrait)page.scrollX=0;
+    settle();
+    advance(now+100);
+    assert.equal(jobs.size,1);
+  }
+  advance(1500);
+  assert.equal(page.scrollX,35);
+  advance(2400);
+  assert.equal(page.scrollX,62);
+  assert.equal(jobs.size,0);
 });

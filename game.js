@@ -4038,7 +4038,6 @@ function refreshEditor(){
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
-  $("editor-destination-marker-color").value="#"+blueprints.destinationMarkerColor.toString(16).padStart(6,"0");
   $("editor-grid-lines").checked=blueprints.showGridLines;
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -4134,12 +4133,10 @@ function refreshEditor(){
   $("editor-health-slot").value=blueprints.healthFloatOnly?"float":"spin-float";
   $("editor-health-spin-speed").disabled=blueprints.healthFloatOnly;
   $("editor-bomb-fuse-enabled").checked=blueprints.bombFuseEnabled;
-  $("editor-bomb-spark-color").value=colourHex(blueprints.bombSparkColor);
   $("editor-bomb-debug-rings").checked=blueprints.bombDebugRings;
   $("editor-coin-animation").checked=blueprints.coinAnimation;
   $("editor-coin-animation-fields").disabled=!blueprints.coinAnimation;
   $("editor-bomb-blast-radius").min=blueprints.bombRadius;
-  $("editor-health-delay-color").value="#"+blueprints.healthDelayColor.toString(16).padStart(6,"0");
   $("editor-feather-rows").value=blueprints.featherRows;
   for(const [id,key] of targetSwitches)$("editor-arrow-target-"+id).checked=blueprints[key];
   $("editor-arrow-target-grid-width").disabled=!blueprints.arrowTargetGridVisible;
@@ -4455,9 +4452,39 @@ $("editor-energy-slot").onchange=event=>{blueprints.energyFloatOnly=event.target
 $("editor-bomb-slot").onchange=event=>{blueprints.bombFloatOnly=event.target.value==="float";refreshEditor()};
 $("editor-health-slot").onchange=event=>{blueprints.healthFloatOnly=event.target.value==="float";refreshEditor()};
 $("editor-bomb-fuse-enabled").oninput=event=>{blueprints.bombFuseEnabled=event.target.checked;refreshEditor()};
-$("editor-bomb-spark-color").oninput=event=>{blueprints.bombSparkColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
 $("editor-bomb-debug-rings").onchange=event=>{blueprints.bombDebugRings=event.target.checked};
 $("editor-coin-animation").onchange=event=>{blueprints.coinAnimation=event.target.checked;refreshEditor()};
+// Search paths and control labels without changing the accordion until a result is picked.
+const sectionSearch=$("section-search"),sectionLinks=$("section-links");
+sectionSearch.oninput=()=>{
+  sectionLinks.replaceChildren();
+  const query=sectionSearch.value.trim().toLowerCase().replaceAll("color","colour");
+  if(!query)return;
+  const matches=[];
+  for(const summary of document.querySelectorAll("#editor-panel details > summary")){
+    const section=summary.parentElement,path=[];
+    for(let node=section;node;node=node.parentElement.closest("details")){
+      path.unshift(node.querySelector(":scope > summary").textContent.trim());
+    }
+    const labels=[...section.querySelectorAll("label,.editor-control")].filter(el=>el.closest("details")===section);
+    const title=path.join(" › ");
+    const text=(title+" "+labels.map(el=>el.textContent).join(" ")).toLowerCase().replaceAll("color","colour");
+    if(query.split(/\s+/).every(word=>text.includes(word)))matches.push({summary,title,depth:path.length});
+  }
+  matches.sort((a,b)=>a.depth-b.depth);
+  for(const {summary,title} of matches){
+    const link=document.createElement("button");
+    link.type="button";link.textContent=title;
+    link.onclick=()=>{
+      sectionSearch.value="";sectionLinks.replaceChildren();
+      for(let node=summary.parentElement;node;node=node.parentElement.closest("details"))node.open=true;
+      renderHordeColourSlots();renderEnHordeColourSlots();
+      summary.focus();summary.scrollIntoView({block:"nearest"});
+    };
+    sectionLinks.append(link);
+  }
+  if(!matches.length)sectionLinks.textContent="No matching settings";
+};
 // The border follows the most recently opened subclass, not its ancestors.
 document.getElementById("editor-panel").addEventListener("click",event=>{
   const summary=event.target.closest("summary"),section=summary?.parentElement;
@@ -4763,6 +4790,7 @@ function rememberColour(group,button,value){
   paletteCache.get(group).picked={button,value};
 }
 function paletteKey(group){
+ if(group.settingKey)return group.settingKey();
  const holder=group.closest("[data-body-effect]");
  let key=holder?holder.dataset.bodyEffect+"BodyColor":group.dataset.floorKey??group.dataset.featherKey;
 
@@ -4881,10 +4909,11 @@ for(const group of document.querySelectorAll("[data-body-effect]")){
 }
 for(const group of document.querySelectorAll(".body-color-slots")){
   const key=paletteKey(group);
-  if(!key||/^(ch|en)Horde[1-8](Secondary)?Color$/.test(key))continue;
+  if(!key)continue;
   savedColours.attach(group,()=>blueprints[key],value=>{
     closeShadePopup();
     blueprints[key]=value;
+    if(/^chHorde1(Secondary)?Color$/.test(key))copyMainColours(key);
     refreshEditor();
   });
 }
@@ -4914,7 +4943,6 @@ function addSettingsCopyPaste(groups,fields,label){
 }
 addSettingsCopyPaste(["ch","en"].map(side=>[side+"Trail",$("editor-"+side+"-trail-enabled")?.closest(".editor-subgroup-content")]),[...trailSwitches,...Object.keys(trailRanges)],"motion blur");
 addSettingsCopyPaste(["health","shield","invincible"].map(side=>[side,$("editor-"+side+"-liquid-glow")?.closest(".editor-subgroup-content")]),["LiquidGlow","AuraIntensity","AuraSize","LiquidColor"],"liquid appearance");
-$("editor-destination-marker-color").oninput=event=>{blueprints.destinationMarkerColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
 $("editor-feather-rows").onchange=e=>{blueprints.featherRows=Number(e.target.value);refreshEditor()};
 for(const [id,key] of targetSwitches)$("editor-arrow-target-"+id).onchange=event=>{blueprints[key]=event.target.checked;refreshEditor()};
 $("editor-arrow-trail-visible").onchange=event=>{blueprints.arrowTrailVisible=event.target.checked;refreshEditor()};
@@ -4985,31 +5013,52 @@ function wireFloorPresets(){
 }
 wireFloorPresets();
 
-const iconColourControls=iconKeys.map(key=>{
+// Resolve the selected skin at click time, including saved swatches.
+const colourControls=[];
+function mountColourSlots(group,field){
+  group.settingKey=field;
+  const current=document.createElement("i");
+  current.className="current-swatch";
+  group.before(current);
+  for(const [name,value] of [["Pure white",0xffffff],...bodyColors]){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="body-color-slot";
+    button.title=name;
+    button.setAttribute("aria-label",name);
+    button.dataset.color=String(value);
+    button.style.backgroundColor=colourHex(value);
+    group.append(button);
+  }
+  savedColours.attach(group,()=>blueprints[field()],value=>{
+    closeShadePopup();
+    blueprints[field()]=value;
+    refreshEditor();
+  });
+  colourControls.push(()=>{
+    const value=blueprints[field()];
+    current.style.backgroundColor=current.title=colourHex(value);
+    syncColourSelection(group,value);
+  });
+}
+for(const key of iconKeys){
   const side=key.slice(0,2),number=key.slice(-1);
   const sibling=$(side+"-horde-secondary-current-"+number).closest("details");
   const section=document.createElement("details");
   section.className="editor-subgroup";section.name=sibling.name;
-  section.innerHTML='<summary>Icon colour</summary><div class="editor-subgroup-content"><label class="editor-control">Icon colour <input type="color"></label></div>';
+  section.innerHTML='<summary>Icon colour</summary><div class="editor-subgroup-content"><div class="body-color-slots" role="group" aria-label="Icon colour"></div></div>';
   sibling.after(section);
-  const input=section.querySelector("input");
-  const field=()=>key==="chHorde1"?"wrap"+blueprints.chWrap+"Brand":key+"IconColor";
-  input.oninput=()=>{blueprints[field()]=parseInt(input.value.slice(1),16);refreshWrap()};
-  return ()=>{input.value=colourHex(blueprints[field()])};
-});
-function refreshWrap(){
-  for(const sync of iconColourControls)sync();
-  $("editor-ch-wrap").value=String(blueprints.chWrap??0);
-  const prefix="wrap"+blueprints.chWrap;
-  for(const part of ["Primary","Secondary","Brand"]){
-    $("wrap-"+part.toLowerCase()).value=colourHex(blueprints[prefix+part]);
-  }
+  mountColourSlots(section.querySelector(".body-color-slots"),()=>key==="chHorde1"?"wrap"+blueprints.chWrap+"Brand":key+"IconColor");
 }
 for(const part of ["Primary","Secondary","Brand"]){
-  $("wrap-"+part.toLowerCase()).oninput=event=>{
-    blueprints["wrap"+blueprints.chWrap+part]=parseInt(event.target.value.slice(1),16);
-    refreshWrap();
-  };
+  mountColourSlots($("wrap-"+part.toLowerCase()),()=>"wrap"+blueprints.chWrap+part);
+}
+mountColourSlots($("editor-bomb-spark-color"),()=>"bombSparkColor");
+mountColourSlots($("editor-health-delay-color"),()=>"healthDelayColor");
+mountColourSlots($("editor-destination-marker-color"),()=>"destinationMarkerColor");
+function refreshWrap(){
+  for(const sync of colourControls)sync();
+  $("editor-ch-wrap").value=String(blueprints.chWrap??0);
 }
 function copyMainColours(key){
   const prefix="wrap"+blueprints.chWrap;
@@ -5175,7 +5224,6 @@ for(const type of ["health","bomb","energy","refill"]){
   $(id+"min").oninput=event=>{blueprints[min]=Math.min(Number(event.target.value),blueprints[max]-1);refreshEditor()};
   $(id+"max").oninput=event=>{blueprints[max]=Math.max(Number(event.target.value),blueprints[min]+1);refreshEditor()};
 }
-$("editor-health-delay-color").oninput=event=>{blueprints.healthDelayColor=parseInt(event.target.value.slice(1),16);refreshEditor()};
 $("editor-loot-health").oninput=event=>{lootBoxHealth=Number(event.target.value);refreshEditor()};
 $("editor-loot-delay-min").oninput=event=>{lootDelayMin=Math.min(Number(event.target.value),lootDelayMax-1);refreshEditor()};
 $("editor-loot-delay-max").oninput=event=>{lootDelayMax=Math.max(Number(event.target.value),lootDelayMin+1);refreshEditor()};

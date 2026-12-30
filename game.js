@@ -1,4 +1,4 @@
-import {paintSwept,period as sweptPeriod} from "./swept.js?v=316fee43e5a4";
+import {paintSwept,period as sweptPeriod} from "./swept.js?v=f0eecd42f2ed";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";
 import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";

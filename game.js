@@ -4696,6 +4696,17 @@ enColourDelete.onclick=()=>{
   }catch{enColourStatus.textContent="Could not delete the colour slot. Check browser storage."}
 };
 const bodyColors=[["White",0xf8fff3],["Silver",0xb8c7d1],["Grey",0x70787a],["Dark grey",0x394245],["Black",0x000000],["Red",0xff5533],["Crimson",0xb91c36],["Orange",0xffa33b],["Gold",0xe5ad32],["Yellow",0xffe46b],["Mint green",0x76e6a2],["Emerald green",0x16a86a],["Forest green",0x267044],["Teal",0x20a99b],["PETRONAS turquoise",0x00d2be],["Turquoise bright",0x27f4d2],["Turquoise light",0x80eee0],["Turquoise deep",0x007a72],["Turquoise aqua",0x36cddd],["Turquoise mint",0x9cebd1],["F1 Mercedes turquoise",0x26eacb],["F1 Ferrari red",0xe8002d],["F1 Red Bull navy",0x163764],["F1 McLaren papaya",0xff8000],["F1 Racing Bulls blue",0x6692ff],["F1 Alpine blue",0x0093cc],["F1 Haas light grey",0xdddddd],["F1 Audi red",0xd92535],["F1 Williams blue",0x64c4ff],["F1 Aston Martin green",0x00665e],["Blue",0x4ca9ff],["Sky blue",0x66d8f1],["Deep blue",0x3155b5],["Purple",0xc18cff],["Lavender",0xb69aff],["Royal purple",0x7551d8],["Deep plum",0x5b277f],["Violet",0x803fc4],["Pink",0xef7db4]];
+// Deep, mid and light tones for each family, including the Aqua wrap colours.
+const skinColours=[...bodyColors,
+  ["Aqua deep",0x116779],["Aqua lagoon",0x4aabb8],["Aqua mist",0x7bd8da],
+  ["Midnight",0x061c3c],["Cornflower",0x719aff],["Ice",0xc5ebff],
+  ["Blackberry",0x290e52],["Iris",0x9546cc],["Lilac frost",0xe3c7ff],
+  ["Burgundy",0x681334],["Raspberry",0xd62770],["Blush",0xffb4ca],
+  ["Burnt sienna",0x971906],["Coral",0xff6542],["Apricot",0xffbc87],
+  ["Bronze",0x805021],["Honey",0xffc54d],["Ivory",0xfff2cb],
+  ["Pine",0x093f36],["Jade",0x13b6aa],["Seafoam",0xa1ffda],
+  ["Graphite",0x111215],["Slate",0x53647c],["Pearl",0xfff7f5]
+];
 // Choose a specific shade before applying a palette colour.
 for(const group of document.querySelectorAll("[data-floor-key]")){
   const key=group.dataset.floorKey;
@@ -4744,7 +4755,7 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
 for(const group of document.querySelectorAll("[data-feather-key]")){
   const shaft=group.dataset.featherKey==="shaftTint";
   const woods=shaft?[["Walnut",0x613820],["Cedar",0xa25c30],["Oak",0xd49a58],["Birch",0xffe4b6]]:[];
-  for(const [name,color] of [[shaft?"Original wood":"Original",(targetDefaults[group.dataset.featherKey]??arrowDefaults[group.dataset.featherKey])],...woods,...bodyColors]){
+  for(const [name,color] of [[shaft?"Original wood":"Original",(targetDefaults[group.dataset.featherKey]??arrowDefaults[group.dataset.featherKey])],...woods,...skinColours]){
     const button=document.createElement("button");
     button.type="button";button.className="body-color-slot";button.title=name;
     button.setAttribute("aria-label",name);button.dataset.color=color;
@@ -4836,7 +4847,7 @@ document.addEventListener("click",event=>{
 },true);
 for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
   const group=$("ch-horde-"+part+"-colors-"+i),key="chHorde"+i+(part==="primary"?"Color":"SecondaryColor");
-  for(const [name,color] of [["Original white",0xffffff],...bodyColors]){
+  for(const [name,color] of [["Original white",0xffffff],...skinColours]){
     const button=document.createElement("button");button.type="button";button.className="body-color-slot";
     button.style.backgroundColor="#"+color.toString(16).padStart(6,"0");
     button.title=name;button.setAttribute("aria-label","Horde "+i+" "+part+" "+name);
@@ -4847,7 +4858,7 @@ for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
 }
 for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
  const group=$("en-horde-"+part+"-colors-"+i),key="enHorde"+i+(part==="primary"?"Color":"SecondaryColor");
- for(const [name,color] of bodyColors){const button=document.createElement("button");button.type="button";button.className="body-color-slot";button.style.backgroundColor=colourHex(color);button.title=name;button.setAttribute("aria-label","EN Horde "+i+" "+part+" "+name);button.dataset.color=String(color);button.onclick=()=>{blueprints[key]=color;refreshEditor()};group.append(button)}
+ for(const [name,color] of skinColours){const button=document.createElement("button");button.type="button";button.className="body-color-slot";button.style.backgroundColor=colourHex(color);button.title=name;button.setAttribute("aria-label","EN Horde "+i+" "+part+" "+name);button.dataset.color=String(color);button.onclick=()=>{blueprints[key]=color;refreshEditor()};group.append(button)}
 }
 function updateEnemyBodyColor(actor){
  if(actor.userData.matchSkin)return updateCompanyBodyColor(actor);
@@ -4869,7 +4880,7 @@ for(const side of ["health","shield"]){
 }
 for(const side of ["ch","en"])for(const kind of ["Health","Shield"]){
  const group=$("editor-"+side+"-"+kind.toLowerCase()+"-colors"),key=side+kind+"Color";
- for(const [name,color] of bodyColors){
+ for(const [name,color] of skinColours){
    const button=document.createElement("button");button.type="button";button.className="body-color-slot";button.style.backgroundColor="#"+color.toString(16).padStart(6,"0");button.title=name;button.setAttribute("aria-label",name);button.dataset.color=String(color);
    button.onclick=()=>{blueprints[key]=color;refreshEditor()};group.append(button);
  }
@@ -4900,7 +4911,7 @@ for(const group of document.querySelectorAll("[data-body-effect]")){
   }
   const colorLabel=document.createElement("span");colorLabel.className="editor-control";colorLabel.textContent="Colour";group.append(colorLabel);
   const palette=document.createElement("div");palette.className="body-color-slots";palette.setAttribute("role","group");palette.setAttribute("aria-label","Effect colour");
-  for(const [name,color] of bodyColors){
+  for(const [name,color] of skinColours){
     const button=document.createElement("button");button.type="button";button.className="body-color-slot";button.style.backgroundColor="#"+color.toString(16).padStart(6,"0");button.title=name;button.setAttribute("aria-label",name);button.dataset.color=String(color);
     button.onclick=()=>{blueprints[prefix+"BodyColor"]=color;refreshEditor()};
     palette.append(button);
@@ -5020,7 +5031,7 @@ function mountColourSlots(group,field){
   const current=document.createElement("i");
   current.className="current-swatch";
   group.before(current);
-  for(const [name,value] of [["Pure white",0xffffff],...bodyColors]){
+  for(const [name,value] of [["Pure white",0xffffff],...skinColours]){
     const button=document.createElement("button");
     button.type="button";
     button.className="body-color-slot";

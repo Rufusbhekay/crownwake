@@ -4503,7 +4503,7 @@ function readHordeColourSlots(){
   if(stored===null)return [];
   const slots=JSON.parse(stored);
   if(!Array.isArray(slots)||!slots.every(slot=>Number.isSafeInteger(slot.number)&&slot.number>0&&
-    [slot.primary,slot.secondary].every(value=>Number.isInteger(value)&&value>=0&&value<=0xffffff)))throw new Error("Invalid colour slots");
+    [slot.primary,slot.secondary,slot.brand??0].every(value=>Number.isInteger(value)&&value>=0&&value<=0xffffff)))throw new Error("Invalid colour slots");
   return slots;
 }
 const colourTarget=$("ch-colour-slot-horde"),colourList=$("ch-colour-slot-list"),colourStatus=$("ch-colour-slot-status");
@@ -4528,16 +4528,13 @@ function renderHordeColourSlots(){
     button.setAttribute("aria-label","Slot "+slot.number+", primary "+colourHex(slot.primary)+", secondary "+colourHex(slot.secondary));
     const label=document.createElement("span");label.textContent="Slot "+slot.number;
     const swatches=document.createElement("span");swatches.className="horde-colour-swatches";swatches.setAttribute("aria-hidden","true");
-    for(const color of [slot.primary,slot.secondary]){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
+    for(const color of [slot.primary,slot.secondary,slot.brand].filter(Number.isInteger)){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
     button.append(label,swatches);
     button.onclick=()=>{
       deleteColourSlotNumber=null;
       chosenColourSlot=slot;
-      colourSlotPreview={horde:Number(colourTarget.value),primary:slot.primary,secondary:slot.secondary};
       colourLoad.disabled=false;
-      colourStatus.textContent="Previewing slot "+slot.number+". Select Load to apply it.";
-      renderHordeColourSlots();
-      refreshEditor();
+      colourLoad.onclick();
     };
     colourList.append(button);
   }
@@ -4547,7 +4544,9 @@ $("ch-colour-slot-save").onclick=()=>{
   try{
     const slots=readHordeColourSlots();
     const number=slots.reduce((max,slot)=>Math.max(max,slot.number),0)+1;
-    slots.push({number,primary:blueprints["chHorde"+horde+"Color"],secondary:blueprints["chHorde"+horde+"SecondaryColor"]});
+    const prefix=horde===1?"wrap"+blueprints.chWrap:"chHorde"+horde;
+    const skin=horde===1;
+    slots.push({number,primary:blueprints[prefix+(skin?"Primary":"Color")],secondary:blueprints[prefix+(skin?"Secondary":"SecondaryColor")],brand:blueprints[horde===1?"wrap"+blueprints.chWrap+"Brand":"chHorde"+horde+"IconColor"]});
     localStorage.setItem(hordeColourSlotsKey,JSON.stringify(slots));
     chosenColourSlot=null;deleteColourSlotNumber=null;colourSlotPreview=null;colourLoad.disabled=true;
     colourStatus.textContent="Saved Horde "+horde+" colours to slot "+number+".";
@@ -4565,10 +4564,11 @@ colourLoad.onclick=()=>{
   const horde=Number(colourTarget.value);
   blueprints["chHorde"+horde+"Color"]=chosenColourSlot.primary;
   blueprints["chHorde"+horde+"SecondaryColor"]=chosenColourSlot.secondary;
+  if(Number.isInteger(chosenColourSlot.brand))blueprints[horde===1?"wrap"+blueprints.chWrap+"Brand":"chHorde"+horde+"IconColor"]=chosenColourSlot.brand;
   if(horde===1)copyMainColours();
   colourSlotPreview=null;
   colourStatus.textContent="Slot "+chosenColourSlot.number+" loaded for Horde "+horde+". Use the main Save button to keep it.";
-  chosenColourSlot=null;colourLoad.disabled=true;renderHordeColourSlots();refreshEditor();
+  renderHordeColourSlots();refreshEditor();
 };
 colourDelete.onclick=()=>{
   if(!chosenColourSlot)return;
@@ -4610,16 +4610,13 @@ function renderEnHordeColourSlots(){
     button.setAttribute("aria-label","Slot "+slot.number+", primary "+colourHex(slot.primary)+", secondary "+colourHex(slot.secondary));
     const label=document.createElement("span");label.textContent="Slot "+slot.number;
     const swatches=document.createElement("span");swatches.className="horde-colour-swatches";swatches.setAttribute("aria-hidden","true");
-    for(const color of [slot.primary,slot.secondary]){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
+    for(const color of [slot.primary,slot.secondary,slot.brand].filter(Number.isInteger)){const chip=document.createElement("i");chip.style.backgroundColor=colourHex(color);swatches.append(chip)}
     button.append(label,swatches);
     button.onclick=()=>{
       deleteEnColourSlotNumber=null;
       chosenEnColourSlot=slot;
-      enColourSlotPreview={horde:Number(enColourTarget.value),primary:slot.primary,secondary:slot.secondary};
       enColourLoad.disabled=false;
-      enColourStatus.textContent="Previewing slot "+slot.number+". Select Load to apply it.";
-      renderEnHordeColourSlots();
-      refreshEditor();
+      enColourLoad.onclick();
     };
     enColourList.append(button);
   }
@@ -4629,7 +4626,8 @@ $("en-colour-slot-save").onclick=()=>{
   try{
     const slots=readHordeColourSlots();
     const number=slots.reduce((max,slot)=>Math.max(max,slot.number),0)+1;
-    slots.push({number,primary:blueprints["enHorde"+horde+"Color"],secondary:blueprints["enHorde"+horde+"SecondaryColor"]});
+    const prefix="enHorde"+horde;
+    slots.push({number,primary:blueprints[prefix+"Color"],secondary:blueprints[prefix+"SecondaryColor"],brand:blueprints[prefix+"IconColor"]});
     localStorage.setItem(hordeColourSlotsKey,JSON.stringify(slots));
     chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourSlotPreview=null;enColourLoad.disabled=true;
     enColourStatus.textContent="Saved Horde "+horde+" colours to slot "+number+".";
@@ -4647,9 +4645,10 @@ enColourLoad.onclick=()=>{
   const horde=Number(enColourTarget.value);
   blueprints["enHorde"+horde+"Color"]=chosenEnColourSlot.primary;
   blueprints["enHorde"+horde+"SecondaryColor"]=chosenEnColourSlot.secondary;
+  if(Number.isInteger(chosenEnColourSlot.brand))blueprints["enHorde"+horde+"IconColor"]=chosenEnColourSlot.brand;
   enColourSlotPreview=null;
   enColourStatus.textContent="Slot "+chosenEnColourSlot.number+" loaded for Horde "+horde+". Use the main Save button to keep it.";
-  chosenEnColourSlot=null;enColourLoad.disabled=true;renderEnHordeColourSlots();refreshEditor();
+  renderEnHordeColourSlots();refreshEditor();
 };
 enColourDelete.onclick=()=>{
   if(!chosenEnColourSlot)return;

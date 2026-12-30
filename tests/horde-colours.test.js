@@ -112,3 +112,25 @@ test("wrap colours keep branding independent of the gradient and cap",()=>{
   paint(src,out,0,0,0,true,true);
   assert.deepEqual(out,src);
 });
+test('slot clicks load active skin colours, preserve legacy branding and share with EN',()=>{
+  const nodes={},element=()=>({value:'1',style:{},classList:{toggle(){}},setAttribute(){},children:[],
+    replaceChildren(){this.children=[]},append(...items){this.children.push(...items)}});
+  const $=id=>nodes[id]??=element();
+  let saved='[{"number":1,"primary":1,"secondary":2}]';
+  const blueprints={chWrap:9,wrap9Primary:3,wrap9Secondary:4,wrap9Brand:5};
+  const ctx=vm.createContext({$,blueprints,colourSlotPreview:null,document:{createElement:element},
+    localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v},refreshEditor(){}});
+  const end='}catch{enColourStatus.textContent="Could not delete the colour slot. Check browser storage."}';
+  vm.runInContext(functionSource('function copyMainColours(', '$("wrap-copy").onclick')+
+    functionSource('const hordeColourSlotsKey=',end)+end+'};',ctx);
+  $('ch-colour-slot-save').onclick();
+  const palette=()=>[blueprints.wrap9Primary,blueprints.wrap9Secondary,blueprints.wrap9Brand];
+  $('ch-colour-slot-list').children[0].onclick();
+  assert.deepEqual(palette(),[1,2,5]);
+  blueprints.wrap9Brand=6;
+  $('ch-colour-slot-list').children[1].onclick();
+  assert.deepEqual(palette(),[3,4,5]);
+  $('en-colour-slot-horde').onchange();
+  $('en-colour-slot-list').children[1].onclick();
+  assert.deepEqual([blueprints.enHorde1Color,blueprints.enHorde1SecondaryColor,blueprints.enHorde1IconColor],[3,4,5]);
+});

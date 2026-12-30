@@ -725,37 +725,152 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 .editor-panel .editor-subgroup > summary { min-height: 44px; }
 .editor-panel .editor-subgroup .editor-subgroup .editor-subgroup-content { padding-inline: 9px; }
 
-/* Home uses the gameplay canvas. Keep navigation clear of the centre of play. */
-#title-screen[data-view=home]{
-  --ink:#fffcf1;--accent:#ffac61;--teal:#91f4dd;
-  background:linear-gradient(90deg,rgba(9,29,30,var(--side-brush,.5)),rgba(9,29,30,calc(var(--side-brush,.5)*.54)) 19%,transparent 45%),
-    linear-gradient(180deg,rgba(10,28,29,var(--header-brush,.5)),transparent 24%);
-  text-shadow:0 2px 5px #13262280;
+/* V5.2 menu: the world remains live; only the two controls use local glass. */
+#title-screen{
+  --menu-glass:rgb(35 38 45 / calc(.45 + .55 * var(--header-brush,.5)));
+  --mode-glass:rgb(35 38 45 / calc(.45 + .55 * var(--side-brush,.5)));
+  --menu-white:#f6f6f6;
+  --menu-yellow:#ffe900;
+  --menu-left:max(clamp(16px,2.1vw,56px),calc(var(--cutout-left,0px) + 12px));
+  --menu-right:max(clamp(16px,2.1vw,56px),calc(var(--cutout-right,0px) + 12px));
+  --menu-bottom:max(clamp(12px,2.1dvh,30px),calc(env(safe-area-inset-bottom,0px) + 8px));
+  --menu-top:max(clamp(10px,3.2dvh,34px),calc(env(safe-area-inset-top,0px) + 6px));
 }
-#title-screen[data-view=home] :is(#title,.hq-preview){display:none}
-#title-screen[data-view=home] .hq-top{height:var(--top)}
-#title-screen[data-view=home] nav{justify-content:flex-start;gap:clamp(16px,4vw,88px)}
-#title-screen[data-view=home] .hq-body{height:calc(100dvh - var(--top));padding-bottom:var(--top)}
-#title-screen[data-view=home] #mode-cards{transform:none}
-#title-screen[data-view=home] #mode-cards>button{font-weight:550}
-#title-screen[data-view=home] #mode-cards button:is(:hover,:focus-visible){color:var(--teal)}
-#title-screen[data-view=home] #menu-panel{--ink:#123d40;--teal:#106d62;color:var(--ink);text-shadow:none}
+#title-screen #title{min-width:0;display:block;justify-self:start;font:inherit}
+#title-screen #open-home{
+  display:block;width:auto;color:inherit;
+  font:900 clamp(18px,2vw,34px)/1 "Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  letter-spacing:.04em;white-space:nowrap
+}
+#title-screen .hq-top nav{
+  flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  width:clamp(282px,38vw,680px);gap:0;justify-self:center;
+  padding:clamp(4px,.48vw,8px);border-radius:clamp(9px,1vw,17px);
+  background:var(--menu-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 3px 16px rgb(0 0 0 / .12);color:var(--menu-white)
+}
+#title-screen .hq-top nav button{
+  color:var(--menu-white);min-width:0;text-align:center;
+  font:900 clamp(11px,1.25vw,22px)/1 "Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  padding:clamp(6px,.55vw,9px) 2px;border-radius:clamp(5px,.55vw,10px);
+  white-space:nowrap;letter-spacing:0
+}
+#title-screen .hq-top nav button[aria-pressed=true]{
+  color:#16171b;background:rgb(245 245 245 / .91);
+  box-shadow:inset 0 1px 1px #fff8
+}
+#title-screen .hq-top nav button[aria-pressed=true]::after{content:none}
+#title-screen .hq-top nav button:not([aria-pressed=true]):hover{background:#ffffff20;color:white}
+#title-screen .hq-top nav button:focus-visible,#title-screen #open-home:focus-visible{outline-color:var(--menu-yellow)}
+#title-screen .hq-tools{gap:clamp(8px,1.2vw,22px)}
+#title-screen #menu-settings{display:grid;place-items:center;width:clamp(30px,2.55vw,46px);height:clamp(30px,2.55vw,46px);color:inherit}
+#title-screen #menu-settings svg{width:clamp(23px,2vw,35px);height:clamp(23px,2vw,35px)}
+#title-screen[data-view=home]{
+  --ink:var(--menu-white);--accent:var(--menu-yellow);--teal:var(--menu-white);
+  overflow:hidden;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+  color:var(--menu-white);text-shadow:none
+}
+body:has(#title-screen[data-view=home]:not(.hidden))>#vignette{visibility:hidden}
+#title-screen[data-view=home] .hq-preview{display:none}
+#title-screen[data-view=home] .hq-top{
+  position:absolute;z-index:2;inset:var(--menu-top) 0 auto;
+  width:100%;height:auto;margin:0;padding:0 var(--menu-right) 0 var(--menu-left);
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:clamp(8px,1vw,18px)
+}
+#title-screen[data-view=home] #open-home{color:var(--menu-white);width:auto}
+#title-screen[data-view=home] .hq-tools{
+  grid-area:auto;justify-self:end;white-space:nowrap;
+  font-size:clamp(13px,1.75vw,29px);color:var(--menu-white)
+}
+#title-screen[data-view=home] .hq-tools button:hover{color:var(--menu-yellow)}
+#title-screen[data-view=home] .hq-body{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;
+  display:block;margin:0;padding:0;pointer-events:none
+}
+#title-screen[data-view=home] #mode-cards{
+  pointer-events:auto;position:absolute;left:var(--menu-left);bottom:var(--menu-bottom);
+  width:clamp(166px,18vw,320px);display:flex;flex-direction:column;
+  gap:clamp(7px,1.15dvh,12px);padding:clamp(11px,1.1vw,19px);align-items:stretch;
+  transform:none;border-radius:clamp(10px,1.2vw,20px);
+  background:var(--mode-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 4px 18px rgb(0 0 0 / .12);color:var(--menu-white)
+}
+#title-screen[data-view=home] #mode-cards h2{
+  font:900 clamp(14px,1.65vw,28px)/1.1 "Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  text-align:center;letter-spacing:0;padding:0 0 1px
+}
+#title-screen[data-view=home] #mode-cards h2::before{content:none}
+#title-screen[data-view=home] #mode-cards>button{
+  display:flex;width:100%;min-width:0;min-height:0;
+  font:900 clamp(14px,1.6vw,27px)/1 "Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  letter-spacing:0;justify-content:center;align-items:center;
+  text-align:center;text-shadow:none;border:0;transition:background .12s,transform .12s
+}
+#title-screen[data-view=home] #mode-cards #menu-mode{
+  position:relative;min-height:clamp(42px,5.6dvh,59px);
+  padding:4px clamp(20px,2.8vw,42px);border-radius:clamp(9px,1.2vw,17px);
+  color:#17181e;background:rgb(245 245 245 / .91);box-shadow:inset 0 1px 1px #fff8
+}
+#title-screen[data-view=home] #menu-mode-label{
+  font-size:clamp(12px,1.42vw,24px)
+}
+#title-screen[data-view=home] #menu-mode [data-symbol]{
+  position:absolute;right:clamp(8px,1vw,17px);display:grid;place-items:center;
+}
+#title-screen #menu-mode [data-symbol] svg{width:1.05em;height:1.05em;stroke-width:3.3}
+#title-screen[data-view=home] #mode-cards #quick-play{
+  min-height:clamp(44px,7.2dvh,76px);border-radius:clamp(10px,1.2vw,19px);
+  font-size:clamp(21px,2.15vw,36px);color:#151515;background:var(--menu-yellow);
+  box-shadow:inset 0 1px 1px #fff6
+}
+#title-screen[data-view=home] #mode-cards #menu-mode:hover{background:#fff;transform:none;color:#17181e}
+#title-screen[data-view=home] #mode-cards #quick-play:hover{background:#fff45c;transform:none;color:#151515}
+#title-screen[data-view=home] #mode-cards button:active{transform:scale(.98)}
+#title-screen[data-view=home] #mode-cards button:focus-visible{outline:3px solid white;outline-offset:2px}
+#title-screen[data-view=home] #startup-error{pointer-events:auto}
+#title-screen #menu-panel{color:var(--menu-white);background:#272a30f5;border:1px solid #ffffff25;text-shadow:none}
+#title-screen #menu-panel .hq-action{background:#e9e9e9;color:#17181e;box-shadow:none;margin-top:16px}
+#title-screen #menu-panel .hq-action:hover{background:white}
+#title-screen #menu-settings-controls{display:grid;gap:7px;margin:16px 0}
+#title-screen #menu-settings-controls>button:not([hidden]){
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;
+  width:100%;height:auto;min-height:44px;margin:0;padding:10px 12px;
+  border-radius:8px;background:#ffffff10;font-size:14px;color:var(--menu-white)
+}
+#title-screen #menu-settings-controls>button:hover{background:#ffffff20}
+#title-screen #menu-settings-controls>button::after{content:attr(aria-label)}
+#title-screen #menu-settings-controls>button svg{width:22px;height:22px;flex:none}
+#title-screen:not([data-view=home]) #menu-settings-controls #home-editor{display:none}
 @media(max-aspect-ratio:6/5){
-  #title-screen[data-view=home] .hq-tools{grid-column:1/-1;justify-self:end}
-  #title-screen[data-view=home] nav{justify-content:space-between;gap:0}
-  #title-screen[data-view=home] .hq-body{justify-content:flex-end;align-items:start;padding-bottom:max(7dvh,env(safe-area-inset-bottom))}
-  #title-screen[data-view=home] #mode-cards{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-left:5vw}
-  #title-screen[data-view=home]{background:linear-gradient(180deg,rgba(9,29,30,var(--header-brush,.5)),transparent 22%,transparent 55%,rgba(9,29,30,var(--side-brush,.5)))}
+  #title-screen[data-view=home] .hq-top{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto;gap:10px
+  }
+  #title-screen[data-view=home] .hq-top nav{grid-column:1/-1;grid-row:2;width:100%;padding:5px}
+  #title-screen[data-view=home] .hq-tools{grid-column:2;grid-row:1}
+  #title-screen[data-view=home] #mode-cards{width:min(194px,65vw)}
+}
+@media(pointer:coarse){
+  #title-screen .hq-top nav button{min-height:44px}
+  #title-screen #menu-settings{width:44px;height:44px}
+  #title-screen[data-view=home] #mode-cards #menu-mode{min-height:44px}
 }
 @media(orientation:landscape) and (max-height:560px){
-  #title-screen[data-view=home] nav{gap:2.6vw}
-  #title-screen[data-view=home] .hq-body{padding-bottom:3dvh}
+  #title-screen[data-view=home]{--menu-top:max(6px,env(safe-area-inset-top,0px));--menu-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) + 4px))}
+  #title-screen[data-view=home] .hq-top nav{width:clamp(268px,41vw,570px);padding:4px}
+  #title-screen[data-view=home] .hq-top nav button{min-height:32px}
+  #title-screen[data-view=home] #mode-cards{width:clamp(166px,20vw,220px);padding:9px;gap:6px}
+  #title-screen[data-view=home] #mode-cards h2{font-size:clamp(13px,1.65vw,18px)}
+}
+@media(orientation:landscape) and (max-width:650px){
+  #title-screen[data-view=home] .hq-top nav{width:clamp(220px,45vw,290px)}
+  #title-screen[data-view=home] .hq-top nav button{font-size:10px}
+  #title-screen[data-view=home] .hq-tools{gap:4px;font-size:12px}
 }
 
 /* Keep Home visible as a non-interactive preview behind the editor. */
 #title-screen:not([data-view=home]) #home-editor{display:none}
-#title-screen #home-editor{width:44px;height:44px;display:grid;place-items:center}
-#title-screen #home-editor svg{width:clamp(21px,1.8vw,32px);height:auto}
 #hud.home-editing{z-index:21}
 #hud.home-editing>:not(#editor-panel,#placement-gizmo,#editor-pane-toggle){display:none!important}
 #hud.home-editing #editor-simulation{display:none}

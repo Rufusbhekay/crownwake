@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=f1bfb506fc95">
+  <link rel="stylesheet" href="./styles.css?v=3b8ff33d62a8">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -32,31 +32,28 @@
   <div id="vignette"></div>
   <section id="title-screen" aria-busy="true" class="screen" aria-label="Horde menu" data-view="home">
     <header class="hq-top">
-      <h1 id="title"><button id="open-home" aria-label="Horde home">
-        <svg viewBox="0 0 310 100" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
-          <path d="M1 7L21 4V40L36 39V3L56 1L58 95L37 97V59L22 60V96L3 99Z"/>
-          <path d="M63 13L76 2L106 5L118 16L116 87L103 97L74 95L62 85ZM84 26L83 73L95 74L96 25Z"/>
-          <path d="M123 2L167 6L178 17V49L166 60L182 93L158 98L146 64L144 65V97L123 94ZM144 24V45L156 42V26Z"/>
-          <path d="M185 4L225 1L242 14L244 83L230 96L187 98ZM207 24L208 76L221 74L220 25Z"/>
-          <path d="M249 5L306 1L307 23L271 25V39L300 37V57L271 59V75L309 72V95L250 98Z"/>
-        </svg>Horde</button></h1>
+      <h1 id="title"><button id="open-home" type="button" aria-label="Horde home">HORDE</button></h1>
       <nav aria-label="Main menu">
-        <button id="open-hordes" aria-pressed="false">Heroes</button>
-        <button data-panel="Leaderboard">Leaderboard</button>
-        <button data-panel="Career">Career</button>
-        <button data-panel="Shop">Shop</button>
-        <button data-panel="Settings">Settings</button>
+        <button id="open-lobby" type="button" aria-pressed="true">Lobby</button>
+        <button id="open-hordes" type="button" aria-pressed="false">Hordes</button>
+        <button type="button" data-panel="Career">Career</button>
+        <button type="button" data-panel="Leaderboard">Ranks</button>
+        <button type="button" data-panel="Shop">Shop</button>
       </nav>
       <div class="hq-tools">
-        <span class="hq-balance" title="Coins"><i></i><b id="menu-coins">0</b></span>
-        <button id="home-editor" type="button" aria-label="Open editor"></button>
-        <button id="menu-fullscreen" hidden></button>
+        <span class="hq-balance" title="Coins"><i aria-hidden="true"></i><b id="menu-coins">0</b></span>
+        <button id="menu-settings" type="button" data-panel="Settings" aria-label="Settings" data-symbol="gear"></button>
       </div>
     </header>
     <dialog id="menu-panel" aria-labelledby="panel-name">
       <h2 id="panel-name"></h2>
       <p id="panel-body"></p>
-      <button id="menu-sound" hidden></button>
+      <div id="menu-settings-controls" hidden>
+        <button id="menu-sound" type="button" hidden></button>
+        <button id="menu-fullscreen" type="button" hidden></button>
+        <button id="home-editor" type="button" aria-label="Open editor"></button>
+        <button id="training" type="button" aria-label="Training" data-symbol="play"></button>
+      </div>
       <form method="dialog"><button class="hq-action">Close</button></form>
     </dialog>
     <div class="hq-body">
@@ -64,11 +61,14 @@
         <div id="load-progress" role="alert"></div>
         <button id="retry-start" class="hq-action">Retry</button>
       </div>
-      <aside id="mode-cards">
-        <h2><button id="quick-play" aria-label="Play campaign">Play</button></h2>
-        <button id="begin">Campaign</button>
-        <button id="go-multi">Multiplayer</button>
-        <button id="training">Training</button>
+      <aside id="mode-cards" aria-label="Game mode and play">
+        <h2>Game mode</h2>
+        <button id="menu-mode" type="button" aria-label="Game mode: Solo. Switch to Multiplayer">
+          <span id="menu-mode-label">Solo</span><i data-symbol="chevron" aria-hidden="true"></i>
+        </button>
+        <button id="quick-play" type="button" aria-label="Play Solo">Play</button>
+        <button id="begin" type="button" hidden>Campaign</button>
+        <button id="go-multi" type="button" hidden>Multiplayer</button>
       </aside>
       <aside id="horde-select" aria-label="Choose your hero" hidden>
         <div class="roster-head"><h2>Heroes</h2><span>2 / 40 unlocked</span></div>
@@ -315,8 +315,8 @@
 <label class="editor-control" for="editor-homeDelayMax"><span>Maximum delay</span><output id="editor-homeDelayMax-value"></output></label><input type="range" id="editor-homeDelayMax" min="0" max="30" step="1" data-home="homeDelayMax" data-unit=" s">
 <p class="editor-help">Each collected pickup or destroyed box starts its own timer. Set the count to zero to disable it.</p></div></details>
 <details class="editor-subgroup"><summary>Menu shading</summary><div class="editor-subgroup-content">
-<label class="editor-control" for="editor-homeHeader"><span>Header brush</span><output id="editor-homeHeader-value"></output></label><input type="range" id="editor-homeHeader" min="0" max="100" step="1" data-home="homeHeader" data-unit="%">
-<label class="editor-control" for="editor-homeSide"><span>Side brush</span><output id="editor-homeSide-value"></output></label><input type="range" id="editor-homeSide" min="0" max="100" step="1" data-home="homeSide" data-unit="%">
+<label class="editor-control" for="editor-homeHeader"><span>Navigation opacity</span><output id="editor-homeHeader-value"></output></label><input type="range" id="editor-homeHeader" min="0" max="100" step="1" data-home="homeHeader" data-unit="%">
+<label class="editor-control" for="editor-homeSide"><span>Game mode panel opacity</span><output id="editor-homeSide-value"></output></label><input type="range" id="editor-homeSide" min="0" max="100" step="1" data-home="homeSide" data-unit="%">
 </div></details>
 </div></details>
 <details class="editor-group" name="editor-sections"><summary>Model library</summary><div class="editor-content"><h3>Model library</h3><p class="library-intro">Project models and imports saved in this browser.</p><button type="button" id="model-import" class="model-import">Import model</button><input id="model-import-file" type="file" accept=".glb,model/gltf-binary" hidden><p id="model-import-status" class="model-import-status" role="status">Import a GLB model to add it to the library.</p><details class="editor-subgroup" name="editor-model-groups"><summary>CH soldier</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item"><span class="model-icon" aria-hidden="true">◆</span><div><strong>CH soldier</strong><small>Player horde · GLB</small></div><a href="./Models/CH_Servant.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>EN soldier</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item"><span class="model-icon" aria-hidden="true">◆</span><div><strong>EN soldier</strong><small>Enemy horde · GLB</small></div><a href="./Models/Enemy_Servant.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>Speed drink</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:arrow-refill" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Arrow refill</strong><small>Drag into level</small></div><a href="./Models/Horde_Arrow_Pickup_V1.glb" download>Download</a></article><article class="model-item model-draggable" data-model-key="builtin:energy-can" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Speed drink</strong><small>Drag into level · GLB</small></div><a href="./Models/Energy/Horde_Energy_Can_V2.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>Health</summary><div class="editor-subgroup-content"><div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:invincibility-canister" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Invincibility canister</strong><small>Drag into level · GLB</small></div><a href="./Models/Health/Horde_Health_V9_Polished_Wide.glb" download>Download</a></article><article class="model-item model-draggable" data-model-key="builtin:shield-v9" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Shield Canister</strong><small>Drag into level · GLB</small></div><a href="./Models/Health/Horde_Shield_V9_Polished_Wide.glb" download>Download</a></article><article class="model-item model-draggable" data-model-key="builtin:health-v2" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">◆</span><div><strong>Health Canister V9</strong><small>Drag into level · GLB</small></div><a href="./Models/Health/Horde_Health_V9_Polished_Wide.glb" download>Download</a></article></div></div></details><details class="editor-subgroup" name="editor-model-groups"><summary>Bomb</summary><div class="editor-subgroup-content"><div class="model-list">
@@ -630,7 +630,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=151d098a293c").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=9469405d61b3").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

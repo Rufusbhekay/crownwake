@@ -12,7 +12,7 @@ import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
 import {campaignMatch} from "./campaign-match.js?v=736f40a80b6a";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7d2ec4f65193";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=c59e90d4c76d";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=cfb18c088e6e";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -4275,6 +4275,7 @@ function syncBackdropEditor(){
 $("editor-backdrop").addEventListener("toggle",syncBackdropEditor);
 $("home-editor").onclick=()=>{
   if(mode!=="title"||editingHome||coop)return;
+  $("menu-panel").close();
   endHomePreview();
   editingHome=true;
   $("title-screen").inert=true;
@@ -4329,7 +4330,7 @@ function closeEditor(keepSettings=false){
     $("hud").classList.add("hidden");
     $("title-screen").inert=false;
     $("title-screen").classList.remove("hidden");
-    $("home-editor").focus();
+    $("menu-settings").focus();
     refreshEditor();
     if(homePublished)location.reload();
     return;
@@ -5885,7 +5886,7 @@ async function beginRound(training){
   start();
   if(training){openEditor();$("editor-live-preview").click()}
 }
-$("training").onclick=()=>beginRound(true);
+$("training").onclick=()=>{$("menu-panel").close();beginRound(true)};
 $("begin").onclick=()=>beginRound(false);
 $("retry").onclick=()=>$("restart").click();
 $("spectator-home").onclick=$("game-home").onclick=$("end-home").onclick=()=>location.reload();

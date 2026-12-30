@@ -1,6 +1,8 @@
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 export {hordeProfiles};
 const symbols = {
+  gear:'<path d="M9 2h6l.8 3.2 2 .9 2.8-1.7 2.8 4.9-2.5 2.2v2.9l2.5 2.2-2.8 4.9-2.8-1.7-2 .9L15 24H9l-.8-3.3-2-.9-2.8 1.7-2.8-4.9 2.5-2.2v-2.9L.6 9.3l2.8-4.9 2.8 1.7 2-.9Z"/><circle cx="12" cy="13" r="4"/>',
+  chevron:'<path d="m5 9 7 7 7-7"/>',
   rotate:'<path d="M4 9C7 4 20 6 21 12s-10 8-16 4l-2-2m0 5v-5h5M10 9v6l5-3Z"/>',
   edit:'<path d="m3 17 14-14 4 4-14 14H3zm11-11 4 4"/>',
   swords: '<path d="m3 3 4 1 13 16m-5-1 5-5M4 20l5-6m-6 0 6 6m5-11 4-5 3-1-1 4-4 5M3 3l1 4 6 6"/>',
@@ -40,7 +42,7 @@ function heroTile(profile,preview){
 export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10,releaseVersion=0) {
   const screen=byId("title-screen"), canvas=byId("menu-stage"), choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
-  const pages={home:"begin",play:"open-hordes",room:"campaign-match"};
+  const pages={home:"quick-play",play:"open-hordes",room:"campaign-match"};
   let account=progress,busy=false;
   const walletNote=byId("wallet-note");
   async function wallet(action,hero){
@@ -53,7 +55,16 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   function walletStatus(){
     walletNote.textContent=account.coins+" multiplayer coins · Earn 1 per 10 seconds connected with another player. Keep this browser’s cookies to retain access.";
   }
-  let selected=profileFor(account.choice),view="home";
+  let selected=profileFor(account.choice),view="home",gameMode="solo";
+  const modeButton=byId("menu-mode"),modeLabel=byId("menu-mode-label"),playButton=byId("quick-play");
+  const syncMode=()=>{
+    const solo=gameMode==="solo", name=solo?"Solo":"Multiplayer", alternative=solo?"Multiplayer":"Solo";
+    modeLabel.textContent=name;
+    modeButton.setAttribute("aria-label","Game mode: "+name+". Switch to "+alternative);
+    playButton.setAttribute("aria-label","Play "+name);
+  };
+  modeButton.onclick=()=>{gameMode=gameMode==="solo"?"multiplayer":"solo";syncMode()};
+  syncMode();
   const room=initMatch(()=>account,launch,getMatchCapacity,releaseVersion);
   for(const profile of hordeProfiles){
     const values=heroValues(settings,profile.id);
@@ -118,6 +129,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     refreshOwnership();
     select(profileFor(account.choice));
     view=canvas.dataset.view=screen.dataset.view=next;
+    byId("open-lobby").setAttribute("aria-pressed",String(view==="home"||view==="room"));
     byId("open-hordes").setAttribute("aria-pressed",String(view==="play"));
     byId("horde-select").hidden=view!=="play";
     byId("room-menu").hidden=view!=="room";
@@ -174,7 +186,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
   for(const hero of hordeProfiles)choices.append(heroTile(hero,select));
   refreshOwnership();
   select(selected);
-  byId("quick-play").onclick=()=>byId("begin").click();
+  playButton.onclick=()=>byId(gameMode==="solo"?"begin":"go-multi").click();
   byId("open-hordes").onclick=()=>show("play");
   byId("go-multi").onclick=async()=>{
     show("room");
@@ -189,7 +201,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
       button.disabled=change.disabled=false;
     }catch{walletNote.textContent="Multiplayer unavailable. Return home and try again."}
   };
-  byId("open-home").onclick=()=>show("home");
+  byId("open-home").onclick=byId("open-lobby").onclick=()=>show("home");
   byId("back-home").onclick=()=>show(view==="play"&&account!==progress?"room":"home");
   byId("room-change").onclick=()=>{show("play");choices.querySelector('[aria-pressed="true"]').focus()};
   const panel=byId("menu-panel");
@@ -209,9 +221,12 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
         Leaderboard:"Rankings are not available yet.",
         Settings:"Sound"
       };
-      byId("panel-name").textContent=name;
+      byId("panel-name").textContent=name==="Leaderboard"?"Ranks":name;
       byId("panel-body").textContent=content[name];
+      byId("menu-settings-controls").hidden=name!=="Settings";
       byId("menu-sound").hidden=name!=="Settings";
+      byId("training").hidden=view!=="home";
+      byId("panel-body").hidden=name==="Settings";
       panel.showModal();
     };
   }

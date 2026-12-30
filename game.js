@@ -4060,7 +4060,16 @@ function refreshEditor(){
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
-  $("floor-style").value=String(blueprints.pavingStyle);
+  // Preserve existing saved levels until the user explicitly changes the floor.
+  const styles=$("floor-style");
+  const legacy=styles.querySelector("[disabled]");
+  if(blueprints.pavingStyle===2)legacy?.remove();
+  else if(!legacy){
+    const saved=new Option("Saved legacy floor","legacy");
+    saved.disabled=true;
+    styles.prepend(saved);
+  }
+  styles.value=blueprints.pavingStyle===2?"2":"legacy";
   $("editor-grid-lines").checked=blueprints.showGridLines;
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -4990,11 +4999,11 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 // Snapshot of published revision 66. Keep the original recoverable on every device.
-const originalFloor={pavingStyle:0,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
+const staggeredPreset={pavingStyle:2,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
 function wireFloorPresets(){
   const key="crownwake.floorPresets.v1";
   const list=$("floor-preset"),name=$("floor-name"),status=$("floor-status"),update=$("floor-update");
-  const fields=Object.keys(originalFloor);
+  const fields=Object.keys(staggeredPreset);
   const valid=p=>typeof p?.name==="string"&&fields.every(k=>{
     const value=p.settings?.[k];
     if(k.startsWith("paving")&&value===undefined)return true;
@@ -5009,7 +5018,7 @@ function wireFloorPresets(){
   }
   let copies=[];
   function render(index){
-    list.replaceChildren(new Option("01 · Original stone","0"),...copies.map((p,i)=>new Option(p.name,String(i+1))));
+    list.replaceChildren(new Option("01 · Staggered stone","0"),...copies.map((p,i)=>new Option(p.name,String(i+1))));
     list.selectedIndex=index;
     list.onchange();
   }
@@ -5020,7 +5029,7 @@ function wireFloorPresets(){
   };
   $("floor-load").onclick=()=>{
     const entry=copies[list.selectedIndex-1];
-    Object.assign(blueprints,originalFloor,entry?.settings);
+    Object.assign(blueprints,staggeredPreset,entry?.settings);
     refreshEditor();
     update.disabled=!entry;
     status.textContent="Loaded in the editor. Use level settings to save or publish the active floor.";
@@ -5046,7 +5055,7 @@ function wireFloorPresets(){
   $("floor-copy").onclick=()=>save(false);
   update.onclick=()=>save(true);
   render(0);
-  try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. The original is still available."}
+  try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. Staggered stone is still available."}
 }
 wireFloorPresets();
 $("floor-style").onchange=event=>{blueprints.pavingStyle=Number(event.target.value);refreshEditor()};

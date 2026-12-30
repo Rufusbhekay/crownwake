@@ -166,8 +166,9 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
-const gridDefaults={stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
+const sandDefaults={windSand:0,sandIntensity:65,sandWidth:50,sandGrain:16,sandDepth:62};
+const lightBounds={windSand:[0,1],sandIntensity:[0,100],sandWidth:[0,100],sandGrain:[0,100],sandDepth:[0,100],...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.5,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const gridDefaults={...sandDefaults,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:1,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
 const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
@@ -534,7 +535,7 @@ function paintGridDepth(ctx,cells,step,b){
 }
 function gridPalette(){
   const b=blueprints;
-  return [b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
+  return [b.windSand,b.floorColor,b.gridColor,b.showGridLines,b.gridDepth,b.gridVariation,b.gridSoftness,b.gridShadow,b.gridHighlight,b.gridSeed].join(":");
 }
 function paintGrid(canvas){
   const size=canvas.width;
@@ -542,7 +543,7 @@ function paintGrid(canvas){
   ctx.fillStyle=`#${blueprints.floorColor.toString(16).padStart(6,"0")}`;ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
   canvas.dataset.palette=gridPalette();
-  if(!blueprints.showGridLines)return;
+  if(blueprints.windSand||!blueprints.showGridLines)return;
   // Paint once per palette. Wrapped endpoints keep the strokes continuous
   // across streamed terrain and the original cell centres remain unchanged.
   const cells=ENVIRONMENT.gridCells,step=size/cells;
@@ -726,6 +727,11 @@ const gridGroundMaterial=makeGridGroundMaterial();
 // Anchor the artwork in world space even when the scale is fractional.
 // The terrain geometry, movement and targeting cells stay unchanged.
 gridGroundMaterial.onBeforeCompile=shader=>{
+  const sand=new THREE.Vector4();
+  shader.uniforms.sandControls={get value(){
+    const b=blueprints;
+    return sand.set(b.windSand?b.sandIntensity/100:-1,b.sandWidth/100,b.sandGrain/100,b.sandDepth/100);
+  }};
   shader.uniforms.stoneMask={value:stoneMask};
   shader.uniforms.stoneMap={value:stoneMap};
   const controls=new THREE.Vector4();
@@ -734,7 +740,27 @@ gridGroundMaterial.onBeforeCompile=shader=>{
   }};
   shader.uniforms.stoneCells={get value(){return blueprints.showGridLines?ENVIRONMENT.gridCells:0}};
   shader.fragmentShader=`uniform sampler2D stoneMap, stoneMask;
-    uniform vec4 stoneControls;
+    uniform vec4 stoneControls,sandControls;
+    // A tapered pair of wind lips with a narrow crest and a longer lee slope.
+    float sandLip(float d,float depth){
+      float lip=1.-smoothstep(0.,.065,abs(d));
+      float lee=smoothstep(-.08,.06,d)*(1.-smoothstep(.06,.85,d));
+      return .27*lip-(.08+.48*depth)*lee;
+    }
+    float windField(vec2 world){
+      vec2 p=vec2(dot(world,vec2(.854,-.52)),dot(world,vec2(.52,.854)));
+      p*=.56;
+      float bend=2.8*sin(p.x*.16)+1.1*sin(p.x*.33+p.y*.09);
+      float phase=(p.y+bend+p.x*.27)/13.;
+      float band=floor(phase+.5);
+      float d=(fract(phase+.5)-.5)*13./mix(.45,2.1,sandControls.y);
+      float fade=smoothstep(-.52,.68,cos(.19*p.x+band*2.36));
+      float ridge=sandLip(d,sandControls.w)+.65*sandLip(d-1.15,sandControls.w)*fade;
+      vec3 h=fract(floor(world.xyx*72.)*vec3(.1031,.103,.0973));
+      h+=dot(h,h.yzx+33.33);
+      float grain=(fract((h.x+h.y)*h.z)-.5)*(1.-smoothstep(.04,.16,length(fwidth(world))));
+      return 1.+ridge*fade*sandControls.x+grain*sandControls.z*.32;
+    }
     uniform float stoneCells, gridPeriod;
     // Stable world-cell rolls for eligibility, wear, moss and orientation.
     vec4 stoneRolls(ivec2 tile){
@@ -759,7 +785,9 @@ gridGroundMaterial.onBeforeCompile=shader=>{
   `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
     vec2 cell=vMapUv*vec2(1.,-1.)*stoneCells;
     vec2 uv=fract(cell),gx=dFdx(cell),gy=dFdy(cell);
-    if(stoneCells>0.){
+    if(sandControls.x>=0.){
+      diffuseColor.rgb*=windField(vMapUv*vec2(1.,-1.)*gridPeriod);
+    }else if(stoneCells>0.){
       vec2 maskUv=(floor(cell)+.5)/float(${stoneSize})+.5;
       float border=texture2D(stoneMask,maskUv).r;
       vec4 roll=stoneRolls(ivec2(floor(cell)));
@@ -4045,6 +4073,9 @@ function refreshEditor(){
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
+  $("floor-colour-title").textContent=blueprints.windSand?"Sand colour":"Floor colour";
+  $("sand-details").hidden=!blueprints.windSand;
+  for(const el of document.querySelectorAll("[data-stone-only]"))el.hidden=!!blueprints.windSand;
   $("editor-grid-lines").checked=blueprints.showGridLines;
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -4736,7 +4767,7 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
   ];
   if(key==="grateEdgeColor")palette.push(...bodyColors);
   if(key==="floorColor")palette.push(
-    ["Ivory",0xd4dbc2],["Sage tile",0x919981],["Pale mint",0xb9ccba],["Moss grey",0x777e70],
+    ["Dune",0xbf9586],["Ivory",0xd4dbc2],["Sage tile",0x919981],["Pale mint",0xb9ccba],["Moss grey",0x777e70],
     ["Sunlit stone",0xf1deae],["Sand",0xd9a66f],["Limestone",0xd6b58c],["Olive",0x686342],
     ["Brick red",0x916e6a],["Burnt orange",0x92715d],
     ["Antique gold",0x887b58],["Sand",0x897c6a],
@@ -4972,8 +5003,10 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 // Snapshot of published revision 66. Keep the original recoverable on every device.
-const originalFloor={showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
+const originalFloor={...sandDefaults,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:.65,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
+const windFloor={...originalFloor,windSand:1,showGridLines:false,floorColor:0xbf9586,floorRoughness:.94};
 function wireFloorPresets(){
+  const builtins=[["01 · Original stone",originalFloor],["02 · Wind-Carved Sand",windFloor]];
   const key="crownwake.floorPresets.v1";
   const list=$("floor-preset"),name=$("floor-name"),status=$("floor-status"),update=$("floor-update");
   const fields=Object.keys(originalFloor);
@@ -4985,29 +5018,30 @@ function wireFloorPresets(){
   });
   function read(){
     const entries=JSON.parse(localStorage.getItem(key)??"[]");
+    if(Array.isArray(entries))for(const e of entries)if(e?.settings)e.settings={...sandDefaults,...e.settings};
     if(!Array.isArray(entries)||!entries.every(valid))throw Error();
     return entries;
   }
   let copies=[];
   function render(index){
-    list.replaceChildren(new Option("01 · Original stone","0"),...copies.map((p,i)=>new Option(p.name,String(i+1))));
+    list.replaceChildren(...[...builtins.map(([label])=>label),...copies.map(p=>p.name)].map((label,i)=>new Option(label,String(i))));
     list.selectedIndex=index;
     list.onchange();
   }
   list.onchange=()=>{
-    name.value=copies[list.selectedIndex-1]?.name??"";
+    name.value=copies[list.selectedIndex-builtins.length]?.name??"";
     update.disabled=true;
     status.textContent="Load a floor to edit it, or save the current floor as a copy on this device.";
   };
   $("floor-load").onclick=()=>{
-    const entry=copies[list.selectedIndex-1];
-    Object.assign(blueprints,entry?.settings??originalFloor);
+    const entry=copies[list.selectedIndex-builtins.length];
+    Object.assign(blueprints,entry?.settings??builtins[list.selectedIndex][1]);
     refreshEditor();
     update.disabled=!entry;
     status.textContent="Loaded in the editor. Use level settings to save or publish the active floor.";
   };
   function save(replace){
-    const title=name.value.trim(),index=replace?list.selectedIndex-1:copies.length;
+    const title=name.value.trim(),index=replace?list.selectedIndex-builtins.length:copies.length;
     if(!title||index<0){status.textContent="Enter a floor name.";return}
     if(copies.some((p,i)=>i!==index&&p.name.toLowerCase()===title.toLowerCase())){
       status.textContent="Choose a different floor name.";return;
@@ -5020,14 +5054,15 @@ function wireFloorPresets(){
       localStorage.setItem(key,JSON.stringify(next));
     }catch{status.textContent="Could not save this floor in browser storage.";return}
     copies=next;
-    render(index+1);
+    render(index+builtins.length);
     update.disabled=false;
     status.textContent="Saved on this device.";
   }
   $("floor-copy").onclick=()=>save(false);
   update.onclick=()=>save(true);
-  render(0);
-  try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. The original is still available."}
+  const active=blueprints.windSand?1:0;
+  render(active);
+  try{copies=read();render(active)}catch{status.textContent="Local floor presets unavailable. The original is still available."}
 }
 wireFloorPresets();
 
@@ -5126,6 +5161,7 @@ for(const menu of skinMenus){
 }
 $("editor-dust-enabled").onchange=event=>{blueprints.dustEnabled=event.target.checked};
 const blueprintFields=[
+  ["sandIntensity","sandIntensity","%"],["sandWidth","sandWidth","%"],["sandGrain","sandGrain","%"],["sandDepth","sandDepth","%"],
   ["dust-opacity","dustOpacity","%"],["dust-length","dustLength",""],["dust-taper","dustTaper","%"],["dust-softness","dustSoftness","%"],["dust-size","dustSize",""],["dust-life","dustLife"," s"],["dust-rate","dustRate","/s"],["dust-delay","dustDelay"," s"],["dust-angle","dustAngle","°"],["dust-limit","dustLimit",""],
   ["stone-master","stoneMaster","%"],["stone-wear","stoneWear","%"],["stone-moss","stoneMoss","%"],
   ["grid-scale","gridScale","×"],

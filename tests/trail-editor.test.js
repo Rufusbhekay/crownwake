@@ -30,6 +30,9 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.showGridLines,true);
  assert.equal(old.gridScale,1);
  assert.equal(old.gridDepth,12);
+ assert.equal(old.windSand,0);
+ assert.equal(run("loadEditorSettings({windSand:1,sandWidth:78})").sandWidth,78);
+ assert.equal(run("loadEditorSettings({sandDepth:101})"),null);
  for(const [key,value] of Object.entries({stoneMaster:30,stoneWear:55,stoneMoss:18})){
    assert.equal(old[key],value);
    for(const amount of [0,47,100])assert.equal(run('loadEditorSettings({'+key+':'+amount+'})')[key],amount);
@@ -100,4 +103,39 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(saved.chTrailBoost,true);
  assert.equal(saved.enTrailBoost,false);
  assert.equal(run('loadEditorSettings({enTrailLength:0})'),null);
+});
+
+test('floor dropdown protects both presets and keeps old copies when saving sand',()=>{
+ const code=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
+ const elements={},$=id=>elements[id]??={replaceChildren(...options){this.options=options}};
+ const blueprints={};
+ let saved='[]';
+ const state=vm.createContext({$,blueprints,Option:class{constructor(text){this.text=text}},
+   lightBounds:{},refreshEditor(){},localStorage:{getItem:()=>saved,setItem:(key,data)=>{saved=data}}});
+ vm.runInContext(code.match(/const sandDefaults=.*?;/)[0]+code.match(/const originalFloor=.*?;/)[0],state);
+ const legacy=vm.runInContext('Object.fromEntries(Object.entries(originalFloor).filter(([key])=>!(key in sandDefaults)))',state);
+ saved=JSON.stringify([{name:'Legacy',settings:{...legacy,floorColor:12345}}]);
+ vm.runInContext(code.slice(code.indexOf('const windFloor='),code.indexOf('wireFloorPresets();'))+'wireFloorPresets();',state);
+ const list=$('floor-preset'),load=i=>{list.selectedIndex=i;list.onchange();$('floor-load').onclick()};
+ assert.deepEqual(list.options.map(o=>o.text),['01 · Original stone','02 · Wind-Carved Sand','Legacy']);
+ load(1);
+ assert.equal(blueprints.windSand,1);
+ assert.equal($('floor-update').disabled,true);
+ blueprints.sandWidth=67;
+ $('floor-name').value='Dunes';
+ $('floor-copy').onclick();
+ assert.equal(list.selectedIndex,3);
+ load(2);
+ assert.equal(blueprints.floorColor,12345);
+ assert.equal(blueprints.windSand,0);
+ load(3);
+ assert.equal(blueprints.sandWidth,67);
+ assert.equal(blueprints.windSand,1);
+ blueprints.sandDepth=82;
+ $('floor-update').onclick();
+ load(0);
+ assert.equal(blueprints.windSand,0);
+ assert.equal($('floor-update').disabled,true);
+ load(3);
+ assert.equal(blueprints.sandDepth,82);
 });

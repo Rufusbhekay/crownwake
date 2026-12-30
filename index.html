@@ -213,6 +213,13 @@
   <label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
   <div class="editor-control">Grid colour <output></output></div>
   <div class="body-color-slots" role="group" aria-label="Grid colour" data-floor-key="gridColor"></div>
+<label class="editor-control" for="floor-style">Floor style</label>
+<select id="floor-style" style="width:100%"><option value="1">Industrial deck</option><option value="0">Original stone</option></select>
+<details class="editor-subgroup"><summary>Industrial deck</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-deck-density"><span>Stripe density</span><output id="editor-deck-density-value"></output></label><input id="editor-deck-density" type="range" min="0" max="100" step="1">
+<div class="editor-control">Deck grey <output></output></div>
+<div class="body-color-slots" role="group" aria-label="Deck grey" data-floor-key="deckColor"></div>
+</div></details>
 <details class="editor-subgroup"><summary>Floor presets</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="floor-preset">Saved floors</label>
 <select id="floor-preset" style="width:100%"></select>
@@ -629,7 +636,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=8c437e04bbda").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=dcd31a339ee0").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

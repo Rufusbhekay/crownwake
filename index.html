@@ -236,10 +236,17 @@
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Level appearance</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-general-level"><summary>Camera</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-zoom-landscape"><span>Landscape zoom</span><output id="editor-zoom-landscape-value"></output></label><input id="editor-zoom-landscape" type="range" min=".35" max="1.5" step=".01"><label class="editor-control" for="editor-zoom-portrait"><span>Portrait zoom</span><output id="editor-zoom-portrait-value"></output></label><input id="editor-zoom-portrait" type="range" min=".35" max="1.5" step=".01"><p class="editor-help">Rotate your device to preview each zoom setting.</p><label class="editor-control" for="editor-camera-offset-landscape"><span>Landscape vertical offset</span><output id="editor-camera-offset-landscape-value"></output></label><input id="editor-camera-offset-landscape" type="range" min="-.3" max=".3" step=".01"><label class="editor-control" for="editor-camera-offset-portrait"><span>Portrait vertical offset</span><output id="editor-camera-offset-portrait-value"></output></label><input id="editor-camera-offset-portrait" type="range" min="-.3" max=".3" step=".01"><p class="editor-help">Positive values show CH higher on the screen.</p></div></details><details class="editor-subgroup" name="editor-general-level"><summary>Floor</summary>
 <div class="editor-subgroup-content">
   <label class="editor-control" for="floor-style">Floor style</label>
-<select id="floor-style" style="width:100%"><option value="2">Staggered stone</option><option value="3">Hexagonal stone</option><option value="4">Octagon courtyard</option></select>
+<select id="floor-style" style="width:100%"><option value="2">Staggered stone</option><option value="3">Hexagonal stone</option><option value="4">Octagon courtyard</option><option value="5">Swept stone</option></select>
 <details class="editor-subgroup"><summary>Tile composition</summary><div class="editor-subgroup-content">
 <div class="editor-control">Stone colour <output></output></div>
 <div class="body-color-slots" role="group" aria-label="Stone colour" data-floor-key="pavingGrey"></div>
+<div id="swept-composition" hidden>
+<label class="editor-control" for="editor-paving-curve">Wave curvature <output id="editor-paving-curve-value"></output></label>
+<input id="editor-paving-curve" type="range" min="0" max="100" step="1">
+<label class="editor-control" for="editor-paving-frequency">Wave frequency <output id="editor-paving-frequency-value"></output></label>
+<input id="editor-paving-frequency" type="range" min="1" max="5" step="1">
+<p class="editor-help">Set curvature to zero for straight rows. Increase frequency for shorter waves.</p>
+</div>
 <div id="octagon-composition" hidden>
 <label class="editor-control" for="editor-paving-cut">Corner cut <output id="editor-paving-cut-value"></output></label>
 <input id="editor-paving-cut" type="range" min="10" max="40" step="1">
@@ -674,7 +681,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=a37d43676be3").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=46836e5e2dfb").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

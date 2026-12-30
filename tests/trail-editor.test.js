@@ -29,7 +29,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.tileMix,0);
  assert.equal(old.showGridLines,true);
  assert.equal(old.gridScale,.65);
- for(const pavingStyle of [2,3,4]){
+ for(const pavingStyle of [2,3,4,5]){
    assert.equal(run('loadEditorSettings({pavingStyle:'+pavingStyle+'})').gridScale,.65);
    assert.equal(run('loadEditorSettings({pavingStyle:'+pavingStyle+',gridScale:1})').gridScale,1);
  }

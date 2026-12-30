@@ -25,6 +25,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('const trailControls=','function bodyEffectsFor'));
  assert.equal(run('loadEditorSettings({enHorde8IconColor:0})').enHorde8IconColor,0);
  assert.equal(run('loadEditorSettings({chHorde2IconColor:123})').chHorde2IconColor,123);
+ assert.equal(run('loadEditorSettings({pavingStyle:6})').pavingStyle,6);
  const retired=run('loadEditorSettings({pavingStyle:5,pavingCurve:60,pavingFrequency:2,gridScale:.85,gridVariation:78,alternateTile:0})');
  assert.equal(retired.pavingStyle,2);
  assert.equal(retired.gridScale,.85);
@@ -34,7 +35,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.tileMix,0);
  assert.equal(old.showGridLines,true);
  assert.equal(old.gridScale,.65);
- for(const pavingStyle of [2,3,4,5]){
+ for(const pavingStyle of [2,3,4,5,6]){
    assert.equal(run('loadEditorSettings({pavingStyle:'+pavingStyle+'})').gridScale,.65);
    assert.equal(run('loadEditorSettings({pavingStyle:'+pavingStyle+',gridScale:1})').gridScale,1);
  }

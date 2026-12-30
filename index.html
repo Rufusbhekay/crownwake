@@ -236,7 +236,7 @@
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Level appearance</summary><div class="editor-subgroup-content"><details class="editor-subgroup" name="editor-general-level"><summary>Camera</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-zoom-landscape"><span>Landscape zoom</span><output id="editor-zoom-landscape-value"></output></label><input id="editor-zoom-landscape" type="range" min=".35" max="1.5" step=".01"><label class="editor-control" for="editor-zoom-portrait"><span>Portrait zoom</span><output id="editor-zoom-portrait-value"></output></label><input id="editor-zoom-portrait" type="range" min=".35" max="1.5" step=".01"><p class="editor-help">Rotate your device to preview each zoom setting.</p><label class="editor-control" for="editor-camera-offset-landscape"><span>Landscape vertical offset</span><output id="editor-camera-offset-landscape-value"></output></label><input id="editor-camera-offset-landscape" type="range" min="-.3" max=".3" step=".01"><label class="editor-control" for="editor-camera-offset-portrait"><span>Portrait vertical offset</span><output id="editor-camera-offset-portrait-value"></output></label><input id="editor-camera-offset-portrait" type="range" min="-.3" max=".3" step=".01"><p class="editor-help">Positive values show CH higher on the screen.</p></div></details><details class="editor-subgroup" name="editor-general-level"><summary>Floor</summary>
 <div class="editor-subgroup-content">
   <label class="editor-control" for="floor-style">Floor style</label>
-<select id="floor-style" style="width:100%"><option value="2">Staggered stone</option><option value="3">Hexagonal stone</option><option value="4">Octagon courtyard</option></select>
+<select id="floor-style" style="width:100%"><option value="2">Staggered stone</option><option value="3">Hexagonal stone</option><option value="4">Octagon courtyard</option><option value="6">Interlocking stone</option></select>
 <details class="editor-subgroup"><summary>Tile composition</summary><div class="editor-subgroup-content">
 <div class="editor-control">Stone colour <output></output></div>
 <div class="body-color-slots" role="group" aria-label="Stone colour" data-floor-key="pavingGrey"></div>
@@ -248,7 +248,7 @@
 <div id="hex-composition" hidden>
 <label class="editor-control" for="editor-paving-noise">Pattern randomness <output id="editor-paving-noise-value"></output></label>
 <input id="editor-paving-noise" type="range" min="0" max="100" step="1">
-<p class="editor-help">Lower values give broader, flatter areas. Higher values add irregular branches. Use Grid depth to adjust height, scale and seed.</p>
+<p class="editor-help">Lower values give broader, flatter areas. Higher values make the height changes more irregular. Use Grid depth to adjust height, scale and seed.</p>
 </div>
 <div id="slab-composition">
 <label class="editor-control" for="editor-paving-mix">Slab mix <output id="editor-paving-mix-value"></output></label><input id="editor-paving-mix" type="range" min="0" max="100" step="1">
@@ -674,7 +674,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=ac77c6aea785").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=d18cc1c253f9").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

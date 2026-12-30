@@ -47,7 +47,7 @@ export function staggeredGroups(b){
       Array.from({length:h},(_,i)=>owners[index(x-1,y+h-1-i)])
     ];
   }
-  // Grow compact four-stone patches. Unfilled pockets stay at floor level.
+  // Grow compact three-to-six-stone patches. Unfilled pockets stay at floor level.
   const bag=blocks.slice();
   while(bag.length){
     const i=Math.floor(random()*bag.length),root=bag[i];
@@ -55,7 +55,8 @@ export function staggeredGroups(b){
     if(root.height)continue;
     const patch=new Set([root]),frontier=new Map();
     let last=root;
-    while(patch.size<4){
+    const target=3+Math.floor(random()*4);
+    while(patch.size<target){
       for(const side of last.edges)for(const next of side){
         if(!next.height&&!patch.has(next))frontier.set(next,(frontier.get(next)??0)+1);
       }
@@ -67,7 +68,7 @@ export function staggeredGroups(b){
       }
       frontier.delete(last);patch.add(last);
     }
-    if(patch.size===4){
+    if(patch.size>=3){
       const height=(random()<.5?-1:1)*(.6+random()*.4);
       for(const member of patch)member.height=height;
     }
@@ -81,7 +82,7 @@ export function paintStaggered(ctx,b){
   const step=ctx.canvas.width/cells;
   const random=generator(b.gridSeed+17);
   const hex=c=>"#"+c.toString(16).padStart(6,"0");
-  const seam=hex(b.gridColor),soft=.035+b.gridSoftness*.001;
+  const seam=hex(b.gridColor===0x606955?0x404138:b.gridColor),soft=.049+b.gridSoftness*.0014;
   ctx.save();
   ctx.scale(step,step);
   const fade=colour=>{
@@ -98,15 +99,20 @@ export function paintStaggered(ctx,b){
   const variation=b.gridVariation/100,depth=b.gridDepth/100;
   for(const {x,y,w,h,height,edges} of cachedLayout){
     const tone=height*variation;
-    const strength=.34+random()*.3;
+    const strength=.235+random()*.14;
+    // Keep surface mottling independent of relief and of the wear sequence.
+    const wash=ctx.createLinearGradient(0,0,w,h);
+    const tint=((x*17+y*13+b.gridSeed)%7<3)?"#fff8e4":"#25262a";
+    wash.addColorStop(0,tint);wash.addColorStop(1,tint+"00");
     const coverage=random()*100,wear=random()*100;
     const worn=coverage<b.stoneMaster&&wear<b.stoneWear;
     const corner=Math.floor(random()*4),chip=.075+random()*.15;
     const moss=random()*100<b.stoneMoss;
     for(const dx of x+w>cells?[0,-cells]:[0])for(const dy of y+h>cells?[0,-cells]:[0]){
       ctx.save();ctx.translate(x+dx,y+dy);
-      ctx.fillStyle=tone>0?"#fff8e4":"#25262a";ctx.globalAlpha=Math.abs(tone)*Math.min(.18,depth*.75);
+      ctx.fillStyle=tone>0?"#fff8e4":"#25262a";ctx.globalAlpha=Math.abs(tone)*Math.min(.14,depth*.63);
       ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=wash;ctx.globalAlpha=.022;ctx.fillRect(0,0,w,h);
       ctx.globalAlpha=1;
       for(let side=0;side<4;side++){
         const len=side%2?h:w,lit=side===0||side===3;
@@ -124,7 +130,7 @@ export function paintStaggered(ctx,b){
           const bright=delta>0&&lit;
           const amount=Math.abs(delta)*depth*(bright?b.gridHighlight:b.gridShadow);
           ctx.fillStyle=bright?light:shade;
-          ctx.globalAlpha=Math.min(.72,amount*(bright ? .28 : lit ? .23 : .1));
+          ctx.globalAlpha=Math.min(.72,amount*(bright ? .23 : lit ? .22 : .08));
           ctx.fillRect(i,0,1,soft);
         }
         if(side===corner&&worn){

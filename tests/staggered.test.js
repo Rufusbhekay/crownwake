@@ -24,7 +24,7 @@ test("Default composition matches the reference and the sliders control shape an
   }
 });
 
-test("Raised and sunken patches have four connected slabs and stay fixed as height changes",()=>{
+test("Raised and sunken patches have three to six connected slabs and stay fixed as height changes",()=>{
   for(const gridSeed of [1,42,333,1000]){
     const groups=staggeredGroups({...settings,gridSeed,gridVariation:0});
     const heights=groups.map(block=>block.height);
@@ -38,7 +38,7 @@ test("Raised and sunken patches have four connected slabs and stay fixed as heig
         seen.add(stone);
         for(const other of stone.edges.flat())if(root.height===other.height)patch.add(other);
       }
-      assert.equal(patch.size,4);
+      assert.ok(patch.size>=3&&patch.size<=6);
     }
   }
 });

@@ -4,7 +4,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {pickupBatch,pickupGrates,onGrate} from "./grate-pickups.js?v=a72dab5f68e2";
+import {pickupBatch,pickupGrates,onGrate} from "./grate-pickups.js?v=21e8e4a3cf30";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -17,7 +17,7 @@ import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDef
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
-import {campaignMatch} from "./campaign-match.js?v=903cd4a56d8b";
+import {campaignMatch} from "./campaign-match.js?v=a389e1902d6f";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -3332,13 +3332,17 @@ function recycleDistantItems(){
     removePickup(model);
   }
 }
+function overlapsGrate(grates,point,model){
+  const size=model.userData.visualSize;
+  return onGrate(grates,point,size.x/2,size.z/2);
+}
 function findItemSpawnPoint(key,spacing,grates){
   const center=playerCenter(),bounds=campaignBounds(ITEM_MARGIN);
   const occupied=placedModels.filter(m=>m.userData.ambientSpawn).map(m=>m.position);
   for(const state of spawnStates)if(state.pendingPoint)occupied.push(state.pendingPoint);
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   return chooseItemSpawn({x:center.x,y:GROUND_Y,z:center.z},bounds,Math.atan2(right.z,right.x),occupied,rand,
-    point=>!waveSpawnIsVisible(point)&&!onGrate(grates,point)&&hasSpawnClearance(point,key,spacing));
+    point=>!waveSpawnIsVisible(point)&&!onGrate(grates,point,powerups.has(key)?0:.8)&&hasSpawnClearance(point,key,spacing));
 }
 function updateItemSpawns(state){
   if(state.busy)return;
@@ -3361,7 +3365,7 @@ function updateItemSpawns(state){
   // Serialize only powerup loads so simultaneous queues cannot claim the same batch slot.
   const batch=powerups.has(key)?campaignBatch:null;
   if(batch&&spawnStates.some(s=>s.busy&&powerups.has(s.key)))return;
-  const grates=batch?liveGrates():[],bounds=campaignBounds(ITEM_MARGIN);
+  const grates=liveGrates(),bounds=campaignBounds(ITEM_MARGIN);
   const target=batch?.choose(grates,rand,p=>insideMap(p,bounds)&&hasSpawnClearance(new THREE.Vector3(p.x,GROUND_Y,p.z),key,spacing,null,true));
   const point=target?new THREE.Vector3(target.x,GROUND_Y,target.z):findItemSpawnPoint(key,spacing,grates);
   if(!point){state.retryAt=totalTime+1;return}
@@ -3372,6 +3376,7 @@ function updateItemSpawns(state){
     const center=playerCenter();
     const current=placedModels.filter(other=>spawnCategory(other.userData)===key).length;
     if(current>blueprints[setting]||!insideMap(point,campaignBounds(ITEM_MARGIN))||
+       (!batch&&overlapsGrate(liveGrates(),point,model))||
        (batch&&(batch!==campaignBatch||onGrate(liveGrates(),point)!==!!target))||
        (!target&&(waveSpawnIsVisible(point)||point.distanceToSquared(center)<25**2))||
        !hasSpawnClearance(point,key,spacing,model,!!target)){
@@ -5592,6 +5597,7 @@ function updateHomeItems(preview){
     if(totalTime<slot.at)continue;
     slot.at=totalTime+.5;
     const key=slot.keys[Math.floor(rand()*slot.keys.length)];
+    const excluded=powerups.has(key)?[]:liveGrates();
     const point=gameplayCameraFocus.clone();
     for(let i=0;i<24;i++){
       const angle=rand()*Math.PI*2,r=blueprints.homeRadius*Math.sqrt(rand());
@@ -5600,11 +5606,13 @@ function updateHomeItems(preview){
       if(Math.abs(screen.x)>.72||Math.abs(screen.y)>.62||!insideMap(point,campaignBounds(ITEM_MARGIN)))continue;
       if(enemyUnits.some(u=>u.userData.alive&&u.position.distanceToSquared(point)<9))continue;
       if(placedModels.some(m=>!m.userData.decalMesh&&!isGrate(m.userData.placedModelKey)&&!m.userData.coinPickup&&m.position.distanceToSquared(point)<12))continue;
+      if(onGrate(excluded,point,.8))continue;
       if(preview.items.some(s=>s.pending&&s.pending.distanceToSquared(point)<12))continue;
       slot.pending=point;
       slot.busy=true;
       createPlacedModel(key,point).then(model=>{
         model.userData.automaticLoot=true;
+        if(overlapsGrate(excluded,point,model)){removePickup(model);return}
         slot.model=model;
       }).catch(error=>{
         if(preview===homePreview)console.warn("Could not place backdrop item",error);

@@ -14,10 +14,14 @@ export function pickupGrates(records,settings){
   });
 }
 
-export function onGrate(grates,p){
+export function onGrate(grates,p,halfX=0,halfZ=halfX){
   return grates.some(g=>{
     const x=p.x-g.x,z=p.z-g.z;
-    return Math.abs(x*g.c-z*g.s)<=g.hx && Math.abs(x*g.s+z*g.c)<=g.hz;
+    // Test the entire item footprint against both axes of a rotated panel.
+    const c=Math.abs(g.c),s=Math.abs(g.s);
+    return Math.abs(x*g.c-z*g.s)<=g.hx+c*halfX+s*halfZ &&
+      Math.abs(x*g.s+z*g.c)<=g.hz+s*halfX+c*halfZ &&
+      Math.abs(x)<=halfX+c*g.hx+s*g.hz && Math.abs(z)<=halfZ+s*g.hx+c*g.hz;
   });
 }
 

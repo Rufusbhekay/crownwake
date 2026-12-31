@@ -43,3 +43,19 @@ test("two peers agree on every batch of four powerups including renewals",()=>{
   }
   assert.deepEqual(simulate(),simulate());
 });
+
+test("box edges cannot intrude onto rotated grates",()=>{
+  assert.ok(!onGrate(grates,{x:4,z:0}));
+  assert.ok(onGrate(grates,{x:4,z:0},.8));
+  assert.ok(!onGrate(grates,{x:5,z:0},.8));
+});
+
+test("blocked box renewals relocate without spending pickup slots",()=>{
+  const g=campaignMatch([1,2],578,{squareCount:1,tallCount:1,crateCount:1,refillCount:0,healthCount:4},0,grates);
+  for(const b of g.items)Object.assign(b,{x:0,z:0,due:1});
+  g.advance(1,[]);
+  const boxes=g.items.filter(b=>b.box&&b.alive);
+  assert.equal(boxes.length,3);
+  assert.ok(boxes.every(b=>!onGrate(grates,{x:b.x/10,z:b.z/10},.8)));
+  assert.equal(g.items.filter(b=>b.alive&&onGrate(grates,{x:b.x/10,z:b.z/10})).length,2);
+});

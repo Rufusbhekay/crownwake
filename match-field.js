@@ -1,4 +1,4 @@
-import {pickupBatch,onGrate} from "./grate-pickups.js?v=a72dab5f68e2";
+import {pickupBatch,onGrate} from "./grate-pickups.js?v=21e8e4a3cf30";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=2d9804f9d2af";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
@@ -34,6 +34,11 @@ export function setupField(game,gems,matchSeed,grates=[]){
   const batch=pickupBatch();
   const {units}=game;
   const cfg=game.campaign;
+  // Match the collision footprint and reserve extra room for enlarged box models.
+  function grateMargin(kind){
+    const type=kind==="tall"?"tall":kind==="bomb"?"bomb":"square";
+    return .8*Math.max(1,...["X","Y","Z"].map(axis=>(cfg[type+"Size"+axis]??6)/6));
+  }
   const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
   const walk=(p,q,speed)=>move(p,q,speed,gems);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
@@ -63,6 +68,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
         let x,z;
         for(let attempt=0;attempt<40;attempt++){
           x=Math.round(random()*780-390);z=Math.round(random()*780-390);
+          if(grates.length&&["box","crate","tall","bomb"].includes(kind)&&onGrate(grates,world({x,z}),grateMargin(kind)))continue;
           if(units.every(u=>dist(u,{x,z})>120**2)&&game.items.every(b=>dist(b,{x,z})>55**2))break;
         }
         spawn(kind,x,z,true);
@@ -184,21 +190,24 @@ export function setupField(game,gems,matchSeed,grates=[]){
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
     for(const b of game.items)if(!b.alive&&t>=b.due){
-      if(cfg&&grates.length&&b.renew&&!b.box&&b.kind!=="bomb"){
+      const pickup=!b.box&&b.kind!=="bomb";
+      const margin=pickup||!cfg||!grates.length?0:grateMargin(b.kind);
+      // Recheck at activation too. Never accept a blocked last attempt.
+      if(cfg&&grates.length&&b.renew&&(pickup||onGrate(grates,world(b),margin))){
         // The simulation uses tenths of a world unit. Reroll on each renewal.
         const clear=p=>Math.abs(p.x)<=410&&Math.abs(p.z)<=410&&
           !units.some(u=>u.members.some(s=>s.alive&&dist(s,p)<40**2))&&
           !game.items.some(o=>o!==b&&o.alive&&dist(o,p)<(o.kind==="bomb"?Math.max(55,(cfg.bombRadius+1)*10):o.box?55:20)**2);
         const sim=p=>({x:round(p.x*10),z:round(p.z*10)});
-        const target=batch.choose(grates,random,p=>clear(sim(p)));
+        const target=pickup&&batch.choose(grates,random,p=>clear(sim(p)));
         let point=target?sim(target):null;
         for(let n=0;!point&&n<40;n++){
           const p={x:Math.round(random()*780-390),z:Math.round(random()*780-390)};
-          if(!onGrate(grates,world(p))&&clear(p))point=p;
+          if(!onGrate(grates,world(p),margin)&&clear(p))point=p;
         }
         if(!point){b.due=t+10;continue}
         Object.assign(b,point);
-        batch.commit(!!target);
+        if(pickup)batch.commit(!!target);
       }else if(units.some(u=>u.hp&&dist(u,b)<38**2))continue;
       b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}
     }

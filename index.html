@@ -323,11 +323,11 @@
 
 </div></details>
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Vision cones</summary><div class="editor-subgroup-content">
-<p class="editor-help">Shows each soldier’s facing direction. Slide Cone offset left to bring the whole cone closer, or right to move it forward. At 0% it starts at the soldier. Detection range stays unchanged. Higher fade keeps more of the cone transparent near the soldier.</p>
+<p class="editor-help">Shows each soldier’s facing direction. Slide Cone offset left to bring the whole cone closer, or right to move it forward. At 0% it starts at the soldier. Negative values move the tip behind the soldier. Detection range stays unchanged. Higher fade keeps more of the cone transparent near the soldier.</p>
 <details class="editor-subgroup" name="vision-sides"><summary>CH soldiers</summary><div class="editor-subgroup-content">
 <label class="editor-toggle" for="editor-ch-vision-enabled"><span>Show cones</span><input id="editor-ch-vision-enabled" type="checkbox" role="switch"><span class="editor-toggle-track"></span></label>
 <label class="editor-control" for="editor-ch-vision-length"><span>Length</span><output id="editor-ch-vision-length-value"></output></label><input id="editor-ch-vision-length" type="range" min="0.25" max="15" step="0.05">
-<label class="editor-control" for="editor-ch-vision-gap"><span>Cone offset</span><output id="editor-ch-vision-gap-value"></output></label><input id="editor-ch-vision-gap" type="range" min="0" max="90" step="1">
+<label class="editor-control" for="editor-ch-vision-gap"><span>Cone offset</span><output id="editor-ch-vision-gap-value"></output></label><input id="editor-ch-vision-gap" type="range" min="-90" max="90" step="1">
 <label class="editor-control" for="editor-ch-vision-width"><span>Width</span><output id="editor-ch-vision-width-value"></output></label><input id="editor-ch-vision-width" type="range" min="10" max="180" step="1">
 <label class="editor-control" for="editor-ch-vision-edge"><span>Edge thickness</span><output id="editor-ch-vision-edge-value"></output></label><input id="editor-ch-vision-edge" type="range" min="0" max="0.25" step="0.005">
 <label class="editor-control" for="editor-ch-vision-fade"><span>Fade</span><output id="editor-ch-vision-fade-value"></output></label><input id="editor-ch-vision-fade" type="range" min="0.1" max="5" step="0.1">
@@ -337,7 +337,7 @@
 <details class="editor-subgroup" name="vision-sides"><summary>EN soldiers</summary><div class="editor-subgroup-content">
 <label class="editor-toggle" for="editor-en-vision-enabled"><span>Show cones</span><input id="editor-en-vision-enabled" type="checkbox" role="switch"><span class="editor-toggle-track"></span></label>
 <label class="editor-control" for="editor-en-vision-length"><span>Length</span><output id="editor-en-vision-length-value"></output></label><input id="editor-en-vision-length" type="range" min="0.25" max="15" step="0.05">
-<label class="editor-control" for="editor-en-vision-gap"><span>Cone offset</span><output id="editor-en-vision-gap-value"></output></label><input id="editor-en-vision-gap" type="range" min="0" max="90" step="1">
+<label class="editor-control" for="editor-en-vision-gap"><span>Cone offset</span><output id="editor-en-vision-gap-value"></output></label><input id="editor-en-vision-gap" type="range" min="-90" max="90" step="1">
 <label class="editor-control" for="editor-en-vision-width"><span>Width</span><output id="editor-en-vision-width-value"></output></label><input id="editor-en-vision-width" type="range" min="10" max="180" step="1">
 <label class="editor-control" for="editor-en-vision-edge"><span>Edge thickness</span><output id="editor-en-vision-edge-value"></output></label><input id="editor-en-vision-edge" type="range" min="0" max="0.25" step="0.005">
 <label class="editor-control" for="editor-en-vision-fade"><span>Fade</span><output id="editor-en-vision-fade-value"></output></label><input id="editor-en-vision-fade" type="range" min="0.1" max="5" step="0.1">
@@ -705,7 +705,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=8489e0e6ed4d").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=076571157a7f").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

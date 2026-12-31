@@ -153,7 +153,7 @@ const enColourDefaults=Object.fromEntries(Array.from({length:8},(_,i)=>HORDE_COL
 const chExtraColourDefaults=Object.fromEntries(Array.from({length:5},(_,i)=>i+4).flatMap(i=>[["chHorde"+i+"Color",0xffffff],["chHorde"+i+"SecondaryColor",0xffffff]]));
 const visionDefaults={},visionBounds={};
 const visionRanges={
-  Length:[1.8,.25,15,""],Gap:[0,0,90,"%"],Width:[90,10,180,"°"],Edge:[.035,0,.25,""],Fade:[1.6,.1,5,"×"],Opacity:[13,0,100,"%"]
+  Length:[1.8,.25,15,""],Gap:[0,-90,90,"%"],Width:[90,10,180,"°"],Edge:[.035,0,.25,""],Fade:[1.6,.1,5,"×"],Opacity:[13,0,100,"%"]
 };
 for(const side of ["ch","en"]){
   const prefix=side+"Vision";

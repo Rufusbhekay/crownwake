@@ -1440,3 +1440,6 @@ body.defeat-fade :is(#game,#hud,#vignette){
   content:"";position:absolute;inset:0;background:#e7ede8;
   transform:scaleX(var(--stat-fill,0));transform-origin:left center;
 }
+
+/* Only a perfect volley refund receives the green count-up treatment. */
+#volley-count.perfect-refund{color:#53f78b;text-shadow:0 0 5px #37dc7080,0 1px 3px #132828;font-variant-numeric:tabular-nums}

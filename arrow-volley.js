@@ -91,10 +91,51 @@ export function spendArrows(volley,available){
   return available-volley.length;
 }
 
+// A perfect wave must personally eliminate every living member of one horde
+// that was present when it launched. A mixed or partial defeat never refunds,
+// and clearing multiple hordes cannot refund the same spent arrows twice.
+export function createPerfectVolley(spent,groups){
+  const membership=new Map();
+  for(const group of groups){
+    const members=new Set(group);
+    for(const member of members)membership.set(member,members);
+  }
+  let rewarded=false;
+  return {
+    recordKill(member,groupDefeated){
+      if(rewarded)return 0;
+      const remaining=membership.get(member);
+      if(!remaining||!remaining.delete(member)||remaining.size||!groupDefeated)return 0;
+      rewarded=true;
+      return spent;
+    }
+  };
+}
+
 export function arrowCounter(){
-  let previous;
+  let previous,previousRefunds,lastShown,refund=null;
   const pending=[];
-  return (amount,time,seconds)=>{
+  function show(amount,time,seconds,refunds=0){
+    const gained=previousRefunds===undefined?0:Math.max(0,refunds-previousRefunds);
+    previousRefunds=refunds;
+    if(gained){
+      // Recover from the actual post-spend balance even if the old decrement
+      // animation was still holding. Chain further rewards without resetting.
+      const start=refund?Math.min(lastShown??amount,amount-gained):amount-gained;
+      refund={from:Math.max(0,start),to:amount,start:time,duration:Math.max(.65,Math.min(1.3,seconds||.8))};
+      pending.length=0;
+    }else if(refund&&amount!==previous){
+      refund=null;
+    }
+    if(refund){
+      const t=Math.max(0,Math.min(1,(time-refund.start)/refund.duration));
+      show.refunding=t<1;
+      previous=amount;
+      const shown=Math.round(refund.from+(refund.to-refund.from)*(1-(1-t)**2));
+      if(t===1)refund=null;
+      return lastShown=shown;
+    }
+    show.refunding=false;
     // Each wave has its own hold so rapid shots never restart an earlier countdown.
     if(!seconds||previous===undefined||amount>previous){
       pending.length=0;
@@ -109,8 +150,10 @@ export function arrowCounter(){
       if(progress>=1)pending.splice(i,1);
       else shown+=spent*(1-progress*progress);
     }
-    return Math.round(shown);
-  };
+    return lastShown=Math.round(shown);
+  }
+  show.refunding=false;
+  return show;
 }
 
 // Follow-ups run on simulation time

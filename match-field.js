@@ -2,7 +2,7 @@ import {stalledGoal} from "./enemy-objectives.js?v=47956a81ae5e";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=1fd66e5087e3";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
-import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fbb54f9cf4dc";
+import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=be056d89e9c2";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {matchSoldiers} from "./match-soldiers.js?v=e13896d5125b";
@@ -191,7 +191,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
     }
   }
   const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst):null;
-  const volleyQueue=createVolleyQueue();
+  const volleyQueue=createVolleyQueue(),perfectArrowWaves=new WeakMap();
   game.collectPendingPredictions=volleyQueue.collectPending;
   function step(moves){
     const t=game.tick;
@@ -270,7 +270,12 @@ export function setupField(game,gems,matchSeed,grates=[]){
             const origins=shooters.map(s=>({...world(s),y:.7}));
             const volley=planVolley(origins,aims,cfg,random,1.8,!!u.bot);
             u.volleys=spendArrows(volley,u.volleys);
+            const reward=!u.bot&&volley.length?{
+              owner:u,generation:u.generation,
+              tracker:createPerfectVolley(volley.length,units.filter(v=>v!==u&&v.hp).map(v=>v.members.filter(s=>s.hp>0)))
+            }:null;
             for(const {shot,index} of volley){
+              if(reward)perfectArrowWaves.set(shot,reward);
               game.arrows.push(Object.assign(shot,{damage,prediction,id:++serial,born:game.tick,shooterId:shooters[index].id,attacker:i,target:kind===2?null:targetId}));
             }
             return volley.length>0;
@@ -420,25 +425,41 @@ export function setupField(game,gems,matchSeed,grates=[]){
       if(!landed(a))return true;
       const candidates=a.target===null?living.filter(u=>u.i!==a.attacker).flatMap(u=>u.members):units[a.target]?.members??[];
       const victim=nearest({x:a.to.x*10,z:a.to.z*10},candidates.filter(s=>s.hp>0));
-      if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage]);victim.hitBy=a.attacker;victim.hitAt=t}
+      if(victim&&dist(victim,{x:a.to.x*10,z:a.to.z*10})<225){impacts.push([victim,a.damage,perfectArrowWaves.get(a)]);victim.hitBy=a.attacker;victim.hitAt=t}
       else {
         game.embeddedArrows.push({...a,expires:t+embeddedSeconds*10});
       }
       return false;
     });
-    const damage=new Map();
-    for(const [s,amount] of impacts)damage.set(s,(damage.get(s)||0)+amount);
+    const damage=new Map(),contributors=new Map();
+    for(const [s,amount,reward] of impacts){
+      damage.set(s,(damage.get(s)||0)+amount);
+      if(!contributors.has(s))contributors.set(s,reward??null);
+      else if(contributors.get(s)!==reward)contributors.set(s,null);
+    }
     for(const u of living){
+      const killed=[];
       u.members=u.members.filter(s=>{
+        const aliveBefore=s.hp>0;
         if(damage.has(s)&&(t>=u.invincibleUntil||game.radius===0)){
           const hit=absorbShieldDamage(s.shield,damage.get(s));
           s.shield=hit.shield;s.hp-=hit.healthDamage;s.hurt=t;
         }
         if(s.hp>0)return true;
+        if(aliveBefore&&contributors.get(s))killed.push([s,contributors.get(s)]);
         if(game.campaign&&s.hitAt===t)units[s.hitBy].kills++;
         spill(s,u);burst(s,"death");return false;
       });
       u.hp=u.members.reduce((sum,s)=>sum+s.hp,0);
+      for(const [member,reward] of killed){
+        const amount=reward.tracker.recordKill(member,!u.members.length);
+        const owner=reward.owner;
+        if(amount&&owner.generation===reward.generation&&!owner.left&&owner.hp){
+          const before=owner.volleys;
+          owner.volleys=Math.max(before,Math.min(cfg.startingArrows,before+amount));
+          owner.perfectRefundTotal=(owner.perfectRefundTotal??0)+owner.volleys-before;
+        }
+      }
       u.max=Math.max(1,u.peak*u.life);
       if(!u.hp||u.target?.alive===false)u.target=null;
     }

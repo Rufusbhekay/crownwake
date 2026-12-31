@@ -10,15 +10,15 @@ import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {createAimPreview,previewVolley} from "./arrow-aim.js?v=23e57dd043db";
-import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fbb54f9cf4dc";
+import {createAimPreview,previewVolley} from "./arrow-aim.js?v=d62dff5880fd";
+import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=be056d89e9c2";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e3ed10335d4d";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=4120b1941636";
-import {campaignMatch} from "./campaign-match.js?v=ddad4287042a";
+import {campaignMatch} from "./campaign-match.js?v=e6a6b7b0be21";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -493,7 +493,8 @@ function sizeArrow(mesh){
 const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowBaseLength,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
 let arrowMode=false,campaignVolleys=blueprints.startingArrows,previewVolleys=blueprints.startingArrows;
-let countArrows=arrowCounter();
+let countArrows=arrowCounter(),perfectRefundTotal=0;
+const perfectArrowWaves=new WeakMap();
 function volleysLeft(){
   if(coop)return coop.game.units[coop.session.me]?.volleys??0;
   return mode==="editor"?previewVolleys:campaignVolleys;
@@ -2816,7 +2817,9 @@ function updateAttackChoice(){
   if(el.hidden){arrowFollow.time=0;return}
   const left=volleysLeft();
   if(!left)arrowMode=false;
-  const shown=countArrows(left,performance.now()/1000,blueprints.arrowCountdown);
+  const refunds=coop?coop.game.units[coop.session.me]?.perfectRefundTotal??0:perfectRefundTotal;
+  const shown=countArrows(left,performance.now()/1000,blueprints.arrowCountdown,refunds);
+  $("volley-count").classList.toggle("perfect-refund",countArrows.refunding);
   if($("volley-count").textContent!==String(shown))$("volley-count").textContent=String(shown);
   if(arrowButton.disabled!==!left)arrowButton.disabled=!left;
   const label="Shoot arrows, "+left+" arrows left";
@@ -2936,7 +2939,14 @@ function startArrowWaves(original,target,sourceHorde){
       if(mode==="editor")previewVolleys=spendArrows(volley,previewVolleys);
       else campaignVolleys=spendArrows(volley,campaignVolleys);
     }
-    for(const {shot} of volley)shot.damage=damage;
+    const reward=!sourceHorde&&volley.length&&mode!=="title"?{
+      tracker:createPerfectVolley(volley.length,enemyHordes.map(h=>h.soldiers.filter(s=>s.userData.alive))),
+      generation,editor:mode==="editor"
+    }:null;
+    for(const {shot} of volley){
+      shot.damage=damage;
+      if(reward)perfectArrowWaves.set(shot,reward);
+    }
     fireGroundVolley(shooters,volley,sourceHorde,prediction);
     return volley.length>0;
   },prediction);
@@ -3058,6 +3068,16 @@ function updateArrows(dt){
       const victim=candidates.reduce((best,s)=>!best||landingDistanceSq(s)<landingDistanceSq(best)?s:best,null);
       if(victim&&landingDistanceSq(victim)<2.25){
         damageSoldier(a.shooter,victim,a.damage,0);
+        const reward=perfectArrowWaves.get(a);
+        if(reward&&!victim.userData.alive&&reward.generation===armyGeneration&&reward.editor===(mode==="editor")){
+          const horde=victim.userData.horde;
+          const refund=reward.tracker.recordKill(victim,!!horde&&!horde.soldiers.some(s=>s.userData.alive));
+          if(refund){
+            const before=volleysLeft(),after=Math.max(before,Math.min(blueprints.startingArrows,before+refund));
+            if(mode==="editor")previewVolleys=after;else campaignVolleys=after;
+            perfectRefundTotal+=after-before;
+          }
+        }
         battle.remove(a.mesh);
       }else{
         embedArrow(a.mesh,a);
@@ -4439,7 +4459,7 @@ $("editor-pane-toggle").onclick=()=>showEditorPane($("editor-panel").classList.c
 function openEditor(){
   if(spectating)return;
   previewVolleys=blueprints.startingArrows;
-  countArrows=arrowCounter();
+  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
@@ -4450,7 +4470,7 @@ function openEditor(){
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
-  countArrows=arrowCounter();
+  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");
   leaveBackdropEditor();
   if(mode!=="editor")return;
   enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;enColourStatus.textContent="";
@@ -6047,7 +6067,7 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
-  countArrows=arrowCounter();
+  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");
   if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();
   endHomePreview();

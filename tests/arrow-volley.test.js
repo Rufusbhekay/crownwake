@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {arrowCounter,planVolley,createVolleyQueue} from "../arrow-volley.js";
+import {arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "../arrow-volley.js";
 import {arrowDefaults,timeArrow} from "../arrow-projectile.js";
 import {campaignMatch} from "../campaign-match.js";
 const pos=x=>({x,y:.7,z:0}),aim={x:0,y:.45,z:0};
@@ -117,4 +117,55 @@ test("overlapping waves keep their own delays and settle at zero",()=>{
   assert.equal(show(20,6,2),20);
   assert.equal(show(0,7,2),20);
   assert.equal(show(0,7.1,0),0);
+});
+
+test("a perfect volley refunds only its actual spent arrows once",()=>{
+  const [a,b,c,d]=Array.from({length:4},()=>({}));
+  const wave=createPerfectVolley(7,[[a,b],[c,d]]);
+  assert.equal(wave.recordKill(a,false),0);
+  assert.equal(wave.recordKill(a,false),0);
+  assert.equal(wave.recordKill(b,true),7);
+  assert.equal(wave.recordKill(c,false),0);
+  assert.equal(wave.recordKill(d,true),0);
+  const incomplete=createPerfectVolley(6,[[a,b]]);
+  assert.equal(incomplete.recordKill(a,true),0,"other damage killed the missing member");
+  const reinforced=createPerfectVolley(6,[[a]]);
+  assert.equal(reinforced.recordKill(a,false),0,"a newly recruited member still lives");
+  assert.equal(reinforced.recordKill(b,true),0);
+});
+test("perfect reward counts up from spent balance in green, ordinary refills still snap",()=>{
+  const show=arrowCounter();
+  assert.equal(show(120,0,1.5,0),120);
+  assert.equal(show(110,1,1.5,0),120);
+  assert.equal(show(120,1.5,1.5,10),110);
+  assert.equal(show.refunding,true);
+  const middle=show(120,1.9,1.5,10);
+  assert.ok(middle>110&&middle<120);
+  assert.equal(show(120,3,1.5,10),120);
+  assert.equal(show.refunding,false);
+  assert.equal(show(150,4,1.5,10),150);
+  assert.equal(show.refunding,false);
+});
+test("a full horde arrow defeat refunds the actual multiplayer volley on every client",()=>{
+  const cfg={chSoldierCount:2,chHealth:12,chDamage:1,chRoam:1,arrowDamage:30,arrowSpread:0,arrowStagger:0,arrowWaves:1,startingArrows:9};
+  const run=(miss=false)=>{
+    const g=campaignMatch([1,1],123,cfg);
+    const [shooter,target]=g.units;
+    target.members[0].x=100;target.members[0].z=-30;
+    target.members[1].x=140;target.members[1].z=30;
+    const order=[[1,0,120,0,1,1]];
+    g.advance(1,order);
+    assert.equal(shooter.volleys,7);
+    assert.equal(g.arrows.length,2);
+    g.arrows.forEach((a,i)=>{
+      const s=target.members[i];
+      a.to.x=miss&&i===1?40:s.x/10;a.to.z=s.z/10;
+      a.delay=0;a.duration=.01;
+    });
+    g.advance(2,order);
+    return {left:shooter.volleys,refund:shooter.perfectRefundTotal??0,remaining:target.members.length};
+  };
+  assert.deepEqual(run(),{left:9,refund:2,remaining:0});
+  assert.deepEqual(run(),run());
+  assert.deepEqual(run(true),{left:7,refund:0,remaining:1});
 });

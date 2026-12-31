@@ -1,4 +1,5 @@
 import {campaignSpawn} from "./campaign-spawn.js?v=00dc29d3680e";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=e64ac9fb87d8";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -26,7 +27,7 @@ import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
 import {campaignMatch} from "./campaign-match.js?v=8b2f33c272f1";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7b4440f8b3fa";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=a8e8f16a6b32";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -35,7 +36,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=04d52ba5da87";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy} from "./level-json.js?v=936b65844484";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -405,13 +406,41 @@ async function startupAsset(load){
   finally{clearTimeout(timer)}
 }
 const source=editorSource();
-const [release,originalLevel]=await Promise.all([
+const [release,originalLevel,bundledCopy]=await Promise.all([
   startupAsset(signal=>loadRelease(checkLevel,signal)),
-  startupAsset(signal=>defaultLevel(checkLevel,signal)).catch(error=>{console.warn("Could not open level",error);return null})
+  startupAsset(signal=>defaultLevel(checkLevel,signal)).catch(error=>{console.warn("Could not open level",error);return null}),
+  startupAsset(async signal=>{
+    const response=await fetch("./levels/level-2.json",{cache:"no-store",signal});
+    if(!response.ok)return null;
+    return checkLevel(await response.json());
+  }).catch(error=>{console.warn("Could not open Level 2",error);return null})
 ]);
-const bundledLevel=release.level??originalLevel;
+let savedOriginal=null,savedCopy=null,careerDraft=null;
+try{
+  const copies=readLevelCopies(localStorage);
+  if(copies){
+    try{savedOriginal=checkLevel(structuredClone(copies.original))}catch(error){console.warn("Could not read saved original",error)}
+    try{savedCopy=checkLevel(structuredClone(copies.copy))}catch(error){console.warn("Could not read saved Level 2",error)}
+  }
+}catch(error){console.warn("Could not read saved level copies",error)}
+// Offline/editor-only accounts may have a complete current map saved in the
+// browser. Keep its model coordinates instead of showing the old fallback.
+if(!release.level&&!savedOriginal){
+  try{
+    const {settings,models,scene}=readLocalLevel(localStorage);
+    if(settings&&models&&scene)careerDraft=checkLevel({format:"crownwake-level",version:1,settings:JSON.parse(settings),models:JSON.parse(models),scene:JSON.parse(scene)});
+  }catch(error){console.warn("Could not read current local level for Career",error)}
+}
+const {primary:primaryLevel,copy:careerCopy}=resolveCareerLevels({
+  published:release.level,bundledPrimary:originalLevel,bundledCopy,savedOriginal,savedCopy,draft:careerDraft
+});
+const requestedCareer=careerLevelFromURL(location.href);
+const careerTwo=requestedCareer===2&&!!careerCopy,careerOne=requestedCareer===1&&!!primaryLevel;
+const careerRun=careerOne||careerTwo;
+if(requestedCareer&&!careerRun)history.replaceState(null,"",careerLevelURL(location.href,0));
+const bundledLevel=careerTwo?careerCopy:careerOne?primaryLevel:release.level??originalLevel;
 let localLevel={},levelScene=null;
-if(useLocalLevel(release,source)){
+if(!careerRun&&useLocalLevel(release,source)){
   try{localLevel=readLocalLevel(localStorage)}catch{console.warn("Browser storage unavailable")}
 }
 if(localLevel.scene){
@@ -426,7 +455,7 @@ try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"nu
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 
 applyEditorSettings(savedEditorSettings);
-initHordeMenu(savedEditorSettings,startMultiplayer,()=>bundledLevel?.settings.multiplayerHordeCount??10,release.version,()=>modelTemplates.playerServant);
+initHordeMenu(savedEditorSettings,startMultiplayer,()=>primaryLevel?.settings.multiplayerHordeCount??10,release.version,()=>modelTemplates.playerServant,{primary:primaryLevel,copy:careerCopy,launch:launchCareerLevel});
 const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},
@@ -3858,7 +3887,7 @@ async function resolveCustomModels(records){
   }
 }
 function savePlacedModels(){
-  if(homePreview)return;
+  if(homePreview||careerTwo||(careerOne&&mode!=="editor"))return;
   // Pickup and destruction events in a public game must not edit a private draft.
   if((release.version||source==="published") && mode!=="editor")return;
   if(!lootModelsReady||missingPlacements)return;
@@ -4851,6 +4880,12 @@ function editorSnapshot(includeLayout=true,includeGrates=false){
     models:includeLayout?placedRecords():includeGrates?placedRecords().filter(m=>isGrate(m.key)||m.key===DECAL):[],
     scene:includeLayout?{player:spawnPoint(playerCenter()),enemies:enemyHordes.map(h=>spawnPoint(h.position)),sky:skyLight.intensity,sun:sun.intensity}:bundledLevel?.scene};
 }
+function saveCareerCopy(){
+  const level=checkLevel(editorSnapshot());
+  if(!readLevelCopies(localStorage))duplicateLevel(localStorage,checkLevel(structuredClone(primaryLevel)));
+  saveLevelCopy(localStorage,level);
+  savedEditorSettings=level.settings;
+}
 wireLevelFiles({
   ready:levelReady,validate:checkLevel,checkAssets:resolveCustomModels,
   snapshot:editorSnapshot,onImported:()=>reopenSettings("draft")
@@ -4868,6 +4903,17 @@ wireSettings({
     savePlacedModels();
   }
 });
+if(careerTwo){
+  // The published settings manager addresses Level 1. Never send Level 2
+  // through it or replace the shared Level 1 draft with a career session.
+  $("settings-management").hidden=true;
+  for(const id of ["level-import","level-backup","level-duplicate","level-copy-open","level-original-open"])$(id).hidden=true;
+  $("level-copy-save").onclick=async()=>{
+    try{await levelReady;saveCareerCopy();$("level-copy-status").textContent="Level 2 saved independently."}
+    catch(error){$("level-copy-status").textContent=error.message}
+  };
+  $("editor-done").textContent="Save Level 2";
+}
 const editorSlotsKey="crownwake.editorSlots";
 function readEditorSlots(){
   const data=JSON.parse(localStorage.getItem(editorSlotsKey)||"[]");
@@ -4913,9 +4959,9 @@ $("editor-done").onclick=()=>{
   colourSlotPreview=null;
   const settings=currentEditorSettings();
   try{
-    localStorage.setItem(editorSettingsKey,JSON.stringify(settings));
-    savedEditorSettings=settings;
-    savePlacedModels();closeEditor();
+    if(careerTwo)saveCareerCopy();
+    else{localStorage.setItem(editorSettingsKey,JSON.stringify(settings));savedEditorSettings=settings;savePlacedModels()}
+    closeEditor();
   }catch{
     $("editor-error").textContent="Settings could not be saved. Check your browser storage settings.";
     $("editor-error").classList.remove("hidden");
@@ -6529,11 +6575,23 @@ function start(multiplayer=false,editor=false){
   mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats(false);sounds.music.play().catch(()=>{});}
 
 let checkingRelease=false;
+async function launchCareerLevel(level){
+  if(mode!=="title")return;
+  if(!(level===1?primaryLevel:careerCopy))throw Error("This level is unavailable.");
+  if(level===2&&!readLevelCopies(localStorage)){
+    // Snapshot the exact preview so later Level 1 publishes cannot modify
+    // the duplicate. This does not write the shared Level 1 draft.
+    duplicateLevel(localStorage,checkLevel(structuredClone(primaryLevel??careerCopy)),checkLevel(structuredClone(careerCopy)));
+  }
+  // A separate URL identifies the active level across retry/reload without
+  // touching the shared editor draft, saved level 1, or multiplayer settings.
+  location.assign(careerLevelURL(location.href,level));
+}
 async function beginRound(training){
   if(checkingRelease||mode!=="title")return;
   checkingRelease=true;
   try{
-    if(await newReleaseAvailable(release.version)){
+    if(!careerTwo&&await newReleaseAvailable(release.version)){
       sessionStorage.setItem("crownwake.restart",training?"training":"1");
       location.reload();
       return;
@@ -6547,11 +6605,13 @@ async function beginRound(training){
 $("training").onclick=()=>{$("menu-panel").close();beginRound(true)};
 $("begin").onclick=()=>beginRound(false);
 $("retry").onclick=()=>$("restart").click();
-$("spectator-home").onclick=$("game-home").onclick=$("end-home").onclick=()=>location.reload();
+$("spectator-home").onclick=$("game-home").onclick=$("end-home").onclick=()=>{
+  if(careerRun)location.replace(careerLevelURL(location.href,0));else location.reload();
+};
 const lootIndicators=new Map();
 let restart;
 try{restart=sessionStorage.getItem("crownwake.restart");sessionStorage.removeItem("crownwake.restart")}catch{}
-if(source||restart==="1"||restart==="training"){
+if(careerRun||source||restart==="1"||restart==="training"){
   start(false,Boolean(source)||restart==="training");
   if(source||restart==="training")openEditor();
   if(!source&&restart==="training")$("editor-live-preview").click();

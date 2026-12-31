@@ -1,0 +1,183 @@
+import * as THREE from "./vendor/three.module.js";
+import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=c201727e7606";
+import {isGrate,DROP_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=c2b19da15fd7";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=f5cf01e3c29d";
+import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
+
+// Keep this a display-only miniature. Grates retain their real positions,
+// orientation and proportions, with extra visual emphasis at this scale.
+export const CAREER_SLAB_HEIGHT=.68*.30;
+export const CAREER_GRATE_EMPHASIS=2.15*1.20;
+export function careerPropLayout(level){
+  if(!level)return null;
+  const settings={grateSize:1,...squareGrateDefaults,...level.settings};
+  const corners=battlefieldCorners(mapBounds(arenaOrigin,settings.mapSize,0,settings.mapDepth??settings.mapSize));
+  const a=corners[0],b=corners[1],d=corners[3];
+  const width=Math.hypot(b.x-a.x,b.z-a.z),depth=Math.hypot(d.x-a.x,d.z-a.z);
+  const u={x:(b.x-a.x)/width,z:(b.z-a.z)/width},v={x:(d.x-a.x)/depth,z:(d.z-a.z)/depth};
+  const scale=10/Math.max(width,depth),point=p=>({x:p.x*scale,z:p.z*scale});
+  const grates=[];
+  for(const m of level.models??[]){
+    if(!isGrate(m.key))continue;
+    const adj=readAdjustment(m.adjustment);
+    const rotation=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
+    const cells=m.key===DROP_GRATE_KEY?dropCellCounts(settings,adj):[24,24];
+    const size=m.key===DROP_GRATE_KEY?panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...cells):
+      {hx:3.6*settings.grateSize*(adj?.scale?.[0]??1),hz:3.6*settings.grateSize*(adj?.scale?.[2]??1)};
+    const x=(m.x-a.x)*u.x+(m.z-a.z)*u.z,z=(m.x-a.x)*v.x+(m.z-a.z)*v.z;
+    if(x<0||x>width||z<0||z>depth)continue;
+    // Widen the bars and overall grate relative to the floor. Keep the
+    // entire prop inside the perimeter even beside edges or at a diagonal.
+    const axisX={x:Math.cos(rotation),z:-Math.sin(rotation)},axisZ={x:Math.sin(rotation),z:Math.cos(rotation)};
+    const extent=axis=>Math.abs(axis.x*axisX.x+axis.z*axisX.z)*size.hx+Math.abs(axis.x*axisZ.x+axis.z*axisZ.z)*size.hz;
+    const emphasis=Math.max(0,Math.min(CAREER_GRATE_EMPHASIS,(Math.min(x,width-x)-.1)/extent(u),(Math.min(z,depth-z)-.1)/extent(v)));
+    if(emphasis<.05)continue;
+    grates.push({...point(m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells});
+  }
+  // Expansion must not obscure neighbouring positions. Shrink only the
+  // display footprints when amplified panels would overlap each other.
+  for(let i=0;i<grates.length;i++)for(let j=i+1;j<grates.length;j++){
+    const a=grates[i],b=grates[j],dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz);
+    if(dist<1e-6||dist>Math.hypot(a.hx,a.hz)+Math.hypot(b.hx,b.hz)+.025)continue;
+    const extent=g=>Math.abs(dx*Math.cos(g.rotation)-dz*Math.sin(g.rotation))*g.hx/dist+
+      Math.abs(dx*Math.sin(g.rotation)+dz*Math.cos(g.rotation))*g.hz/dist;
+    const factor=Math.min(1,Math.max(.05,(dist-.025)/(extent(a)+extent(b))));
+    for(const g of [a,b]){g.hx*=factor;g.hz*=factor}
+  }
+  return {corners:corners.map(point),scale,width:width*scale,depth:depth*scale,grates};
+}
+// Use the game's existing interlocking stone painter. A slightly coarser
+// repeat makes the stone joints readable on the miniature, even on mobile.
+export function careerFloorSettings(settings){
+  return {pavingGrey:0x848278,gridSeed:42,pavingNoise:57,gridDepth:12,gridVariation:35,
+    gridSoftness:60,gridShadow:15,gridHighlight:10,stoneMaster:30,stoneWear:55,stoneMoss:18,
+    gridColor:0x606955,...settings,pavingStyle:6,showGridLines:true};
+}
+function floorTexture(settings){
+  const preview=careerFloorSettings(settings);
+  const canvas=document.createElement("canvas");canvas.width=canvas.height=1024;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#"+preview.pavingGrey.toString(16).padStart(6,"0");ctx.fillRect(0,0,1024,1024);
+  paintInterlocking(ctx,preview);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;
+  texture.repeat.setScalar(.23);
+  return texture;
+}
+function floorGeometry(corners,bottom,top){
+  const positions=[],uvs=[];
+  const tri=(a,b,c,y)=>{for(const p of [a,b,c]){positions.push(p.x,y,p.z);uvs.push(p.x,-p.z)}};
+  // Top winding faces up. The side uses a separate dark concrete material.
+  tri(corners[0],corners[2],corners[1],top);tri(corners[0],corners[3],corners[2],top);
+  for(let i=0;i<4;i++){
+    const a=corners[i],b=corners[(i+1)%4];
+    for(const [p,y] of [[a,top],[b,top],[b,bottom],[a,top],[b,bottom],[a,bottom]]){positions.push(p.x,y,p.z);uvs.push(p.x,y)}
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
+  geo.addGroup(0,6,0);geo.addGroup(6,24,1);
+  return geo;
+}
+
+export function createCareerPreview(canvas){
+  let renderer,scene,camera,prop,frame=0,current,layout,pointer,angle=0,disposed=false;
+  const events=new AbortController(),opts={signal:events.signal};
+  const observer=new ResizeObserver(schedule);observer.observe(canvas);
+  const destroyGroup=group=>{if(!group)return;const geometries=new Set(),materials=new Set(),textures=new Set();group.traverse(o=>{
+    if(o.geometry)geometries.add(o.geometry);
+    for(const m of [].concat(o.material??[])){materials.add(m);if(m.map)textures.add(m.map)}
+  });for(const t of textures)t.dispose();for(const m of materials)m.dispose();for(const g of geometries)g.dispose();group.removeFromParent()};
+  function init(){
+    renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+    scene=new THREE.Scene();scene.background=new THREE.Color(0x18232d);
+    scene.fog=new THREE.FogExp2(0x18232d,.026);
+    camera=new THREE.PerspectiveCamera(35,1,.1,180);
+    scene.add(new THREE.HemisphereLight(0xe1eaff,0x6f7379,2.2));
+    const key=new THREE.DirectionalLight(0xfff3df,2.6);key.position.set(-7,13,8);scene.add(key);
+    const fill=new THREE.DirectionalLight(0xaccbfa,.8);fill.position.set(8,5,-10);scene.add(fill);
+    // A world-space grid on the backdrop plane, antialiased at grazing angles.
+    const gridMaterial=new THREE.ShaderMaterial({
+      uniforms:{base:{value:new THREE.Color(0x1c2d39)},line:{value:new THREE.Color(0x405b70)},major:{value:new THREE.Color(0x52748b)},horizon:{value:new THREE.Color(0x18232d)}},
+      vertexShader:`varying vec3 world;
+        void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+      fragmentShader:`varying vec3 world;
+        uniform vec3 base,line,major,horizon;
+        float grid(float stepSize){vec2 coord=world.xz/stepSize;
+          vec2 width=max(fwidth(coord),vec2(.00001));
+          vec2 d=abs(fract(coord-.5)-.5)/width;
+          return 1.-smoothstep(.18,1.15,min(d.x,d.y));}
+        void main(){float fade=1.-smoothstep(23.,85.,length(world.xz));
+          vec3 col=mix(base,line,grid(1.5)*.75);
+          col=mix(col,major,grid(6.)*.75);
+          gl_FragColor=vec4(mix(horizon,col,fade),1.);
+          #include <colorspace_fragment>
+        }`,toneMapped:false
+    });
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(210,210),gridMaterial);
+    ground.rotation.x=-Math.PI/2;ground.position.y=-1.72;scene.add(ground);
+  }
+  function makeProp(level){
+    destroyGroup(prop);
+    layout=careerPropLayout(level);if(!layout)return;
+    prop=new THREE.Group();scene.add(prop);
+    const material=new THREE.MeshStandardMaterial({map:floorTexture(level.settings),roughness:.92,side:THREE.DoubleSide});
+    const side=new THREE.MeshStandardMaterial({color:0x353d40,roughness:.86,side:THREE.DoubleSide});
+    prop.add(new THREE.Mesh(floorGeometry(layout.corners,-CAREER_SLAB_HEIGHT,0),[material,side]));
+    const panels={base:[],rim:[],bars:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+    const add=(kind,g,x,y,z,w,d)=>{
+      const c=Math.cos(g.rotation),si=Math.sin(g.rotation);
+      position.set(g.x+x*c+z*si,y,g.z-x*si+z*c);q.setFromAxisAngle(axis,g.rotation);s.set(w,1,d);
+      panels[kind].push(matrix.compose(position,q,s).clone());
+    };
+    for(const g of layout.grates){
+      const w=2*g.hx,d=2*g.hz,b=Math.min(w,d)*.032;
+      add("base",g,0,.002,0,w,d);
+      for(const sign of [-1,1]){
+        add("rim",g,sign*(w-b)/2,.004,0,b,d);
+        add("rim",g,0,.004,sign*(d-b)/2,w-2*b,b);
+      }
+      const nx=Math.max(4,Math.min(12,Math.round(g.cells[0]/3))),nz=Math.max(4,Math.min(12,Math.round(g.cells[1]/3)));
+      for(let i=1;i<nx;i++)add("bars",g,(i/nx-.5)*(w-2*b),.004,0,b*.60,d-2*b);
+      for(let i=1;i<nz;i++)add("bars",g,0,.005,(i/nz-.5)*(d-2*b),w-2*b,b*.60);
+    }
+    // Flat surface meshes with a minimal depth offset prevent z-fighting.
+    // No raised sidewalls or raised frame geometry on the displayed grates.
+    const grateColour=new THREE.Color(level.settings.grateEdgeColor??level.settings.grateColor??0x596477);
+    for(const [kind,items] of Object.entries(panels)){
+      if(!items.length)continue;
+      const colour=kind==="base"?new THREE.Color(0x141b20):grateColour.clone().lerp(new THREE.Color(0xaeb8bf),kind==="rim"?.22:.14);
+      const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:colour,roughness:.55,metalness:.45}),items.length);
+      items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;prop.add(mesh);
+    }
+    // Contact shadow below the floating slab, rendered without shadow-map cost.
+    const shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=128;
+    const ctx=shadowCanvas.getContext("2d"),g=ctx.createRadialGradient(64,64,5,64,64,64);
+    g.addColorStop(0,"rgba(0,0,0,.58)");g.addColorStop(.55,"rgba(0,0,0,.35)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+    const shadow=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-1.69;prop.add(shadow);
+  }
+  function draw(){
+    if(!current||!canvas.clientWidth||!canvas.clientHeight||disposed)return;
+    if(!renderer)init();
+    if(!prop)makeProp(current);
+    const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+    // Keep the whole miniature in view at every aspect ratio.
+    const distance= Math.max(25.5,25.5/Math.max(.7,camera.aspect));
+    camera.position.set(Math.sin(1.06+angle)*distance*.76,distance*.74,Math.cos(1.06+angle)*distance*.76);
+    camera.lookAt(0,-.25,0);camera.updateProjectionMatrix();renderer.render(scene,camera);
+    canvas.dataset.ready="true";canvas.dataset.grates=String(layout.grates.length);
+  }
+  function schedule(){
+    if(frame||!current||disposed)return;
+    frame=requestAnimationFrame(()=>{frame=0;try{draw()}catch(error){console.warn("Career preview unavailable",error);canvas.dispatchEvent(new Event("previewerror"))}});
+  }
+  canvas.addEventListener("pointerdown",e=>{if(!e.isPrimary)return;pointer={x:e.clientX,angle};canvas.setPointerCapture(e.pointerId)},opts);
+  canvas.addEventListener("pointermove",e=>{if(!pointer||!e.isPrimary)return;angle=pointer.angle+(e.clientX-pointer.x)*4/Math.max(canvas.clientWidth,1);schedule()},opts);
+  for(const type of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{pointer=null},opts);
+  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();canvas.dispatchEvent(new Event("previewerror"))},opts);
+  return {
+    show(level){if(level!==current){current=level;angle=0;destroyGroup(prop);prop=null;delete canvas.dataset.ready;delete canvas.dataset.grates}schedule()},
+    dispose(){disposed=true;current=null;if(frame)cancelAnimationFrame(frame);observer.disconnect();events.abort();destroyGroup(scene);renderer?.dispose()}
+  };
+}

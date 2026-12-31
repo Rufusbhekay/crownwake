@@ -30,9 +30,9 @@ export function readLevelCopies(storage){
 }
 // A single atomic storage record preserves the entire source and independent
 // copy, including placements, rotations, settings and the spawn layout.
-export function duplicateLevel(storage,level){
+export function duplicateLevel(storage,level,copy=level){
   if(readLevelCopies(storage))throw Error("Level 2 already exists. Open it or save changes to it.");
-  const copies={original:structuredClone(level),copy:structuredClone(level)};
+  const copies={original:structuredClone(level),copy:structuredClone(copy)};
   storage.setItem(levelCopiesKey,JSON.stringify(copies));
   return copies;
 }

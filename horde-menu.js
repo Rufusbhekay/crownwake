@@ -1,3 +1,5 @@
+import {createCareerPreview} from "./career-preview.js?v=5e9a6d893190";
+import {careerEntries,careerMap} from "./career-levels.js?v=e64ac9fb87d8";
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 import {createHordeInspection} from "./horde-inspection.js?v=741a15c04af0";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
@@ -109,7 +111,7 @@ function heroTile(profile,account,inspect,selected){
   return tile;
 }
 
-export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10,releaseVersion=0,getModel=()=>null) {
+export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.multiplayerHordeCount??10,releaseVersion=0,getModel=()=>null,career={}) {
   const screen=byId("title-screen"),canvas=byId("menu-stage"),choices=byId("horde-choices");
   const action=byId("hero-action"),notice=byId("hero-notice");
   let account=progress,busy=false;
@@ -270,24 +272,83 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     }
     updateAction();
   }
+  let careerSelection=1,careerPreview;
+  const careerCanvas=byId("career-stage"),careerFallback=byId("career-map-fallback");
+  const prevLevel=byId("career-previous"),nextLevel=byId("career-next");
+  prevLevel.innerHTML=icon("back");nextLevel.innerHTML=icon("next");
+  function switchCareer(delta){
+    const index=levels.findIndex(entry=>entry.id===careerSelection),available=levels.filter(entry=>entry.level);
+    if(!available.length)return;
+    const i=available.findIndex(entry=>entry.id===levels[index]?.id);
+    careerSelection=available[(i+delta+available.length)%available.length].id;refreshCareerDetail();
+  }
+  prevLevel.onclick=()=>switchCareer(-1);nextLevel.onclick=()=>switchCareer(1);
+  function showCareerPreview(level){
+    careerFallback.hidden=true;careerCanvas.hidden=false;
+    if(!level){careerCanvas.hidden=true;return}
+    careerPreview??=createCareerPreview(careerCanvas);
+    careerPreview.show(level);
+  }
+  careerCanvas.addEventListener("previewerror",()=>{
+    careerCanvas.hidden=true;careerFallback.hidden=false;
+    careerFallback.innerHTML=careerMap(levels.find(entry=>entry.id===careerSelection)?.level);
+  });
+  const levels=careerEntries(career.primary,career.copy);
+  const levelButtons=byId("career-levels");
+  function refreshCareer(){
+    const available=levels.filter(entry=>entry.level).length;
+    byId("career-available").textContent=available+" levels available";
+    prevLevel.disabled=nextLevel.disabled=available<2;
+    levelButtons.replaceChildren(...levels.map(entry=>{
+      const button=document.createElement("button");
+      button.type="button";button.className="career-level-card";
+      button.dataset.level=String(entry.id);button.disabled=!entry.level;
+      button.setAttribute("aria-pressed",String(entry.id===careerSelection));
+      button.textContent=String(entry.id).padStart(2,"0");button.setAttribute("aria-label",entry.title+(entry.level?"":", unavailable"));
+      button.onclick=()=>{careerSelection=entry.id;refreshCareerDetail();};
+      return button;
+    }));
+    refreshCareerDetail();
+  }
+  function refreshCareerDetail(){
+    const selected=levels.find(entry=>entry.id===careerSelection);
+    for(const button of levelButtons.children)button.setAttribute("aria-pressed",String(Number(button.dataset.level)===careerSelection));
+    byId("career-level-number").textContent="LEVEL "+String(selected.id).padStart(2,"0");
+    byId("career-level-name").textContent=selected.title;
+    showCareerPreview(selected.level);
+    byId("career-level-info").textContent=selected.level?selected.level.settings.mapSize+" × "+(selected.level.settings.mapDepth??selected.level.settings.mapSize)+" map tiles":"This level could not be loaded.";
+    byId("career-play").disabled=!selected.level;
+    byId("career-status").textContent="";
+  }
+  byId("career-play").onclick=()=>{
+    if(view!=="career"||byId("career-play").disabled)return;
+    byId("career-play").disabled=true;
+    Promise.resolve(career.launch?.(careerSelection)).catch(error=>{
+      byId("career-status").textContent=error.message||"Could not open level.";byId("career-play").disabled=false;
+    });
+  };
+  byId("open-career").onclick=()=>show("career");
   function show(next,{preserve=false,focusId}={}){
     if(next===view&&next!=="play")return;
     if(room.active())room.leave();
     galleryRevision++;
     inspection?.hide();
-    if(next==="home")account=progress;
+    if(next!=="career"&&careerPreview){careerPreview.dispose();careerPreview=null}
+    if(next==="home"||next==="career")account=progress;
     if(next==="home"||next==="room")select(profileFor(account.choice));
     view=canvas.dataset.view=screen.dataset.view=next;
     byId("open-lobby").setAttribute("aria-pressed",String(view==="home"||view==="room"));
     byId("open-hordes").setAttribute("aria-pressed",String(view==="play"||view==="detail"));
     byId("horde-select").hidden=view!=="play";
+    byId("career-screen").hidden=view!=="career";
+    byId("open-career").setAttribute("aria-pressed",String(view==="career"));
     byId("horde-inspection").hidden=true;
     // The shared preview canvas also supplies gallery thumbnails while hidden.
     byId("menu-home").hidden=view!=="room";
     byId("room-menu").hidden=view!=="room";
     byId("hq-info").hidden=view!=="play";
     byId("mode-cards").hidden=view!=="home";
-    byId("back-home").hidden=view==="home"||view==="play";
+    byId("back-home").hidden=view==="home"||view==="play"||view==="career";
     screen.scrollTop=0;
     refreshOwnership();
     if(view==="play"){
@@ -297,6 +358,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     }else{
       // Keep gallery thumbnails but free its WebGL resources outside the collection.
       if(inspection){inspection.dispose();inspection=null}
+      if(view==="career"){refreshCareer();levelButtons.querySelector('button[aria-pressed="true"]')?.focus({preventScroll:true});return;}
       const focus=view==="home"?"quick-play":matchMedia("(pointer:coarse)").matches?"room-change":"campaign-match";
       byId(focus).focus({preventScroll:true});
     }
@@ -339,7 +401,6 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
         filter="all";select(hero);page=Math.floor((hero.id-1)/pageSize());renderGallery(hero.id);return;
       }
       const content={
-        Career:profileFor(account.choice).name+" · " + account.owned.length + " of 40 heroes unlocked · "+byId("menu-coins").textContent+" coins",
         Leaderboard:"Rankings are not available yet.",
         Settings:"Sound"
       };

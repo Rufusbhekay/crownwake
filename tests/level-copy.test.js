@@ -24,3 +24,12 @@ test("duplicating preserves independent complete source and level two snapshots"
   assert.equal(readLevelCopies(store).copy.models.length,0);
   assert.deepEqual(readLevelCopies(store).original,original);
 });
+
+test("An existing distinct Level 2 snapshot and source can be saved atomically",()=>{
+  const store=memory(),copy=structuredClone(original);copy.settings.mapDepth=8;
+  copy.models.push({key:"builtin:drop-grate",x:3,z:7});
+  duplicateLevel(store,original,copy);
+  const saved=readLevelCopies(store);
+  assert.deepEqual(saved.original,original);
+  assert.deepEqual(saved.copy,copy);
+});

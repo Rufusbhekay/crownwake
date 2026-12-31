@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=4ad50eb425fc">
+  <link rel="stylesheet" href="./styles.css?v=367284f1e9d1">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -36,7 +36,7 @@
       <nav aria-label="Main menu">
         <button id="open-lobby" type="button" aria-pressed="true">Lobby</button>
         <button id="open-hordes" type="button" aria-pressed="false">Hordes</button>
-        <button type="button" data-panel="Career">Career</button>
+        <button id="open-career" type="button" aria-pressed="false">Career</button>
         <button type="button" data-panel="Leaderboard">Ranks</button>
         <button type="button" data-panel="Shop">Shop</button>
       </nav>
@@ -103,6 +103,28 @@
           </div>
         </aside>
       </aside>
+      <section id="career-screen" aria-labelledby="career-title" hidden>
+        <div id="career-map-preview" aria-hidden="true">
+          <canvas id="career-stage"></canvas><div id="career-map-fallback" hidden></div>
+        </div>
+        <header class="career-heading"><span class="career-eyebrow">SOLO CAMPAIGN</span><h2 id="career-title">Career</h2><span id="career-available"></span></header>
+        <div class="career-footer">
+          <div class="career-caption">
+            <span class="career-eyebrow" id="career-level-number">LEVEL 01</span>
+            <h2 id="career-level-name">Level 1</h2>
+            <p id="career-level-info"></p>
+          </div>
+          <div class="career-switcher" aria-label="Switch level">
+            <button id="career-previous" class="career-nav" type="button" aria-label="Previous level">‹</button>
+            <div id="career-levels" role="group" aria-label="Campaign levels"></div>
+            <button id="career-next" class="career-nav" type="button" aria-label="Next level">›</button>
+          </div>
+          <div class="career-actions">
+            <button id="career-play" type="button" class="hq-action">Play</button>
+            <p id="career-status" role="status"></p>
+          </div>
+        </div>
+      </section>
       <section id="horde-inspection" aria-label="Horde preview" hidden>
         <button id="back-hordes" type="button"><i data-symbol="back"></i> All hordes</button>
         <canvas id="horde-inspection-stage" aria-label="3D horde formation. Drag to rotate."></canvas>
@@ -725,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=b4996b1568a1").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=06e52fecac82").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

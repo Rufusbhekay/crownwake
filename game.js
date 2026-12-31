@@ -1,3 +1,4 @@
+import {campaignSpawn} from "./campaign-spawn.js?v=00dc29d3680e";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -6478,7 +6479,38 @@ function applySnapshot(data){
   roundElapsed=data.end?blueprints.roundSeconds:Math.max(0,data.time);
   updateClock(0);
 }
-function start(multiplayer=false){
+function randomizeCampaignStart(){
+  const grates=liveGrates();
+  // Retry can begin before the level's models have finished loading.
+  if(!lootModelsReady||missingPlacements){
+    let records=bundledLevel?.models??[];
+    try{if(localLevel.models)records=JSON.parse(localLevel.models)}catch{}
+    if(Array.isArray(records))grates.push(...pickupGrates(records.filter(r=>r&&!(Number.isFinite(r.hp)&&r.hp<=0)),blueprints));
+  }
+  const origin=new THREE.Vector3(),forward=new THREE.Vector3(0,0,-1);
+  const slots=followers.map((unit,i)=>formationSlot(i,followers.length,origin,forward));
+  let radius=0;
+  followers.forEach((unit,i)=>{
+    const half=unit.userData.collisionHalf;
+    radius=Math.max(radius,slots[i].length()+Math.hypot(half.x,half.z));
+  });
+  const point=campaignSpawn(campaignBounds(),grates,radius,enemyHordes.map(h=>h.position),
+    Math.max(EN_DETECTION_RADIUS,CH_ATTACK_RADIUS)+EN_ROAM_RADIUS+CH_ROAM_RADIUS+4);
+  if(!point)return false;
+  STARTING_POSITION.set(point.x,GROUND_Y,point.z);
+  followers.forEach((unit,i)=>{
+    unit.position.copy(STARTING_POSITION).add(slots[i]);
+    unit.userData.roamTarget=null;
+  });
+  settleCompanyAnchors();
+  gameplayCameraFocus.copy(playerCenter());
+  camera.position.copy(gameplayCameraFocus).add(new THREE.Vector3(11,18,18).multiplyScalar(1/cameraZoom));
+  camera.lookAt(gameplayCameraFocus.x,.4,gameplayCameraFocus.z);
+  camera.updateMatrixWorld(true);
+  updateFloorTiles();
+  return true;
+}
+function start(multiplayer=false,editor=false){
   countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");paintCounterFeedback($("volley-count"),0);
   if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();
@@ -6488,6 +6520,10 @@ function start(multiplayer=false){
     bindHero(savedEditorSettings);
     markActiveHero();
     resetPlayerArmyAfterDefeat();
+  }
+  if(!multiplayer&&!editor&&!randomizeCampaignStart()){
+    alert("No clear starting area found for the CH horde. Make room away from grates in the level editor.");
+    return false;
   }
   updateClock(0);
   mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats(false);sounds.music.play().catch(()=>{});}
@@ -6505,7 +6541,7 @@ async function beginRound(training){
   }catch{ /* Private browsing may block session storage. */ }
   finally{checkingRelease=false}
   if(mode!=="title")return;
-  start();
+  start(false,training);
   if(training){openEditor();$("editor-live-preview").click()}
 }
 $("training").onclick=()=>{$("menu-panel").close();beginRound(true)};
@@ -6516,7 +6552,7 @@ const lootIndicators=new Map();
 let restart;
 try{restart=sessionStorage.getItem("crownwake.restart");sessionStorage.removeItem("crownwake.restart")}catch{}
 if(source||restart==="1"||restart==="training"){
-  start();
+  start(false,Boolean(source)||restart==="training");
   if(source||restart==="training")openEditor();
   if(!source&&restart==="training")$("editor-live-preview").click();
 }

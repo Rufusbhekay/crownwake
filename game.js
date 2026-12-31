@@ -1,6 +1,6 @@
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
-import {paintConcrete,concreteSpan} from "./concrete.js?v=aab783c6baba";
+import {paintConcrete,concreteSpan} from "./concrete.js?v=186abad8e8bf";
 import {paintInterlocking,span as interlockingSpan} from "./interlocking.js?v=1e1026a9da33";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";
 import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
@@ -594,7 +594,7 @@ function paintGrid(canvas){
   ctx.fillStyle=colourHex(groundColour(blueprints));ctx.fillRect(0,0,size,size);
   document.documentElement.style.setProperty("--ground-fill",ctx.fillStyle);
   canvas.dataset.palette=gridPalette();
-  if(blueprints.pavingStyle===7)return paintConcrete(ctx,blueprints);
+  if(blueprints.pavingStyle===7)return drawConcrete(ctx);
   if(blueprints.pavingStyle===6)return paintInterlocking(ctx,blueprints);
   if(blueprints.pavingStyle===4)return paintCourtyardOctagons(ctx,blueprints);
   if(blueprints.pavingStyle===3)return paintHex(ctx,blueprints);
@@ -631,6 +631,14 @@ function paintGrid(canvas){
     ctx.restore();
   }
   ctx.restore();
+}
+const concreteNormals=new THREE.CanvasTexture(document.createElement("canvas"));
+concreteNormals.wrapS=concreteNormals.wrapT=THREE.RepeatWrapping;
+function drawConcrete(ctx){
+  const canvas=concreteNormals.image;
+  if(canvas.width!==512)canvas.width=canvas.height=512;
+  paintConcrete(ctx,blueprints,canvas.getContext("2d"));
+  concreteNormals.needsUpdate=true;
 }
 function makeGridGroundMaterial(){
   const canvas=document.createElement("canvas");
@@ -836,20 +844,27 @@ gridGroundMaterial.onBeforeCompile=shader=>{
       }
     }
   `);
-  // Retain light, fog and shadow values but limit colour casts on reference grey.
-  // The concrete artwork already includes bevels and face shading. Anchor
-  // its mids after ACES, retaining direct shadows, editor brightness and fog.
-  shader.uniforms.arenaConcrete={get value(){return blueprints.pavingStyle===7}};
-  shader.fragmentShader="uniform bool arenaConcrete;\n"+shader.fragmentShader.replace(
-    "#include <tonemapping_fragment>",`#include <tonemapping_fragment>
-    if(arenaConcrete){
-      float ambientShare=0.48;
-      float sunShare=dot(reflectedLight.directDiffuse,vec3(.33333))/max(.001,dot(diffuseColor.rgb,vec3(.33333)));
-      float illumination=ambientShare+.52*clamp(sunShare/.45,0.,1.);
-      vec3 painted=diffuseColor.rgb*illumination+totalEmissiveRadiance;
-      gl_FragColor.rgb=mix(painted,gl_FragColor.rgb,.18);
+  // Let the scene lights shade concrete bevels, without baking a sun direction.
+  const bevelStrength=new THREE.Vector2();
+  shader.uniforms.concreteNormals={get value(){return blueprints.pavingStyle===7?concreteNormals:null}};
+  shader.uniforms.concreteStrength={get value(){
+    return blueprints.pavingStyle===7
+      ? bevelStrength.set(blueprints.gridShadow/15,blueprints.gridHighlight/10)
+      : bevelStrength.set(0,0);
+  }};
+  shader.fragmentShader="uniform sampler2D concreteNormals; uniform vec2 concreteStrength;\n"+shader.fragmentShader.replace(
+    "#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+    if(max(concreteStrength.x,concreteStrength.y)>0.){
+      vec2 slope=(texture2D(concreteNormals,vMapUv).rg*255.-128.)/128.;
+      vec3 tilt=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
+      #if NUM_DIR_LIGHTS > 0
+        float strength=mix(concreteStrength.x,concreteStrength.y,
+          smoothstep(-.035,.035,dot(tilt,directionalLights[0].direction)));
+        normal=normalize(normal+tilt*strength);
+      #endif
     }
   `);
+  // Retain light, fog and shadow values but limit colour casts on reference grey.
   shader.uniforms.referenceGrey={get value(){return blueprints.pavingStyle>=2&&blueprints.pavingStyle!==7&&blueprints.pavingGrey===gridDefaults.pavingGrey}};
   shader.fragmentShader="uniform bool referenceGrey;\n"+shader.fragmentShader.replace("#include <fog_fragment>",`#include <fog_fragment>
     if(referenceGrey){

@@ -11,6 +11,6 @@ test("arena concrete keeps shades and wear fixed while adjusting relief",()=>{
   assert.notDeepEqual(tiles,rough);
   const shades=tiles=>tiles.map(({height,...rest})=>rest);
   assert.deepEqual(shades(tiles),shades(rough));
-  assert.ok(tiles.every(t=>Math.abs(t.height)<=1&&t.cool>=0&&t.cool<=1));
-  assert.ok(tiles.some(t=>t.cool>.85)&&tiles.some(t=>t.cool<.05));
+  assert.ok(tiles.every(t=>Math.abs(t.height)<=1&&Math.abs(t.tint)<=1));
+  assert.ok(tiles.some(t=>t.tint>.5)&&tiles.some(t=>t.tint<-.5));
 });

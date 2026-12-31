@@ -273,7 +273,7 @@
 </div>
 <div id="slab-composition">
 <label class="editor-control" for="editor-paving-mix"><span id="mix-title">Slab mix</span> <output id="editor-paving-mix-value"></output></label><input id="editor-paving-mix" type="range" min="0" max="100" step="1">
-<p class="editor-help" id="concrete-help" hidden>Blend warm grey and cool slate patches. Adjust Height variation under Grid depth for raised edges.</p><div id="slab-direction"><label class="editor-control" for="editor-paving-wide">Horizontal bias <output id="editor-paving-wide-value"></output></label><input id="editor-paving-wide" type="range" min="0" max="100" step="1">
+<p class="editor-help" id="concrete-help" hidden>Adjust subtle differences between tile colours. Lighting comes from the scene. Adjust Height variation under Grid depth for raised edges.</p><div id="slab-direction"><label class="editor-control" for="editor-paving-wide">Horizontal bias <output id="editor-paving-wide-value"></output></label><input id="editor-paving-wide" type="range" min="0" max="100" step="1">
 <p class="editor-help">Set slab mix to zero for squares. Horizontal bias controls the direction of double tiles. Use Grid depth for scale and seed.</p></div></div>
 </div></details>
   <details class="editor-subgroup"><summary>Grid lines and colour</summary><div class="editor-subgroup-content"><label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
@@ -719,7 +719,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=6f84e6625c43").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=b09714756cc0").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

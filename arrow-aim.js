@@ -1,6 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
-import {planVolley,playerWindup} from "./arrow-volley.js?v=2b24c5a87762";
-import {arrowPoint,blockedArrowTile} from "./arrow-projectile.js?v=11b767f4abea";
+import {planVolley,playerWindup} from "./arrow-volley.js?v=3420023a5d61";
+import {arrowPoint,blockedArrowTile} from "./arrow-projectile.js?v=506bbadb0b68";
+import {circleGridGLSL} from "./circle-grid.js?v=29b303399f89";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 
 // Pick one representative shooter, without advancing gameplay randomness.
@@ -31,14 +32,15 @@ export function createAimPreview(scene){
   }
   geometry.setIndex(indices);
   for(let i=0;i<=steps;i++){uv.setXY(2*i,i/steps,0);uv.setXY(2*i+1,i/steps,1)}
-  const uniforms={tint:{value:new THREE.Color()},opacity:{value:1},ringOpacity:{value:1},rim:{value:.03},centerFade:{value:0}};
+  const uniforms={tint:{value:new THREE.Color()},opacity:{value:1},ringOpacity:{value:1},rim:{value:.03},centerFade:{value:0},gridSize:{value:1},gridWidth:{value:.5}};
   function makeMesh(geo,fragment){
     const material=new THREE.ShaderMaterial({
       uniforms,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,
       vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 v;
         uniform vec3 tint;
-        uniform float opacity,ringOpacity,rim,centerFade;
+        uniform float opacity,ringOpacity,rim,centerFade,gridSize,gridWidth;
+        ${circleGridGLSL}
         void main(){
           ${fragment}
           gl_FragColor=vec4(tint,alpha);
@@ -54,7 +56,8 @@ export function createAimPreview(scene){
     float d=length(v*2.-1.);
     float aa=max(fwidth(d),.0001);
     float width=max(rim,2.5*aa);
-    float interior=.16*mix(1.,smoothstep(0.,1.,d),centerFade);
+    float ink=circleGrid(v,gridSize,gridWidth);
+    float interior=mix(.16,.52,ink)*mix(1.,smoothstep(0.,1.,d),centerFade);
     float edge=smoothstep(1.-width-aa,1.-width,d);
     float alpha=ringOpacity*mix(interior,1.,edge)*(1.-smoothstep(1.-aa,1.,d));`);
   ring.rotation.x=-Math.PI/2;
@@ -70,6 +73,8 @@ export function createAimPreview(scene){
     uniforms.opacity.value=b.arrowAimOpacity/100;
     uniforms.ringOpacity.value=b.arrowAimRingOpacity/100;
     uniforms.centerFade.value=(b.arrowAimRingFade??65)/100;
+    uniforms.gridSize.value=b.arrowAimGridSize??1;
+    uniforms.gridWidth.value=b.arrowAimGridVisible===false?0:(b.arrowAimGridWidth??.5);
     const radius=Math.max(1.45,disk.radius)*b.arrowAimSize/100;
     uniforms.rim.value=Math.min(1,b.arrowAimRingWidth/radius);
     ring.visible=b.arrowAimRing;

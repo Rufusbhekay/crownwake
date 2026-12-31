@@ -1,4 +1,4 @@
-import {arrowPoint} from "./arrow-projectile.js?v=11b767f4abea";
+import {arrowPoint} from "./arrow-projectile.js?v=506bbadb0b68";
 
 export const BOMB_KEY="builtin:bomb";
 export const bombDefaults={

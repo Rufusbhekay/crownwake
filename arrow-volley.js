@@ -1,4 +1,4 @@
-import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
+import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 
 
 // Observe actual motion before detection, without reading the player's destination.

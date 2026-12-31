@@ -56,3 +56,17 @@ test("aim centre fade is visual-only and independent from ring thickness and opa
     assert.deepEqual(previewVolley(soldiers,center,target,settings,1.8),data);
   }
 });
+
+test("aim grid spacing and subpixel thickness are independent of the circle",()=>{
+  const scene=new Scene(),camera=new PerspectiveCamera(37,1.8,.1,150);
+  camera.position.set(11,18,18);camera.lookAt(center);
+  const preview=createAimPreview(scene),data=previewVolley(soldiers,center,target,cfg,1.8);
+  for(const size of [.25,1,3]){
+    preview.draw(data,camera,{...cfg,arrowAimGridSize:size,arrowAimGridWidth:.025,arrowAimGridVisible:true});
+    assert.equal(preview.ring.material.uniforms.gridSize.value,size);
+    assert.equal(preview.ring.material.uniforms.gridWidth.value,.025);
+    assert.equal(preview.ring.scale.x,4);
+  }
+  preview.draw(data,camera,{...cfg,arrowAimGridVisible:false});
+  assert.equal(preview.ring.material.uniforms.gridWidth.value,0);
+});

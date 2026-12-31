@@ -55,13 +55,14 @@ export function skinOutlineDistance(source,width,height,variant,faceWidth=151){
 
 // Stroke is centred on the printed boundary, with a one-texel antialias ramp.
 // Zero is an exact no-op: the original artwork and colours remain intact.
-export function applySkinOutline(rgba,distance,amount){
-  if(!(amount>0))return;
+export function applySkinOutline(rgba,distance,amount,fade=0){
+  const opacity=1-Math.max(0,Math.min(100,fade))/100;
+  if(!(amount>0)||opacity===0)return;
   const half=amount/2;
   for(let i=0;i<distance.length;i++){
     const alpha=Math.max(0,Math.min(1,half+.5-distance[i]));
     if(alpha===0)continue;
-    const p=i*4,remain=1-alpha;
+    const p=i*4,remain=1-alpha*opacity;
     rgba[p]*=remain;rgba[p+1]*=remain;rgba[p+2]*=remain;
   }
 }

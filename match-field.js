@@ -1,15 +1,15 @@
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=7028f4727ddc";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=c5d7aed69ae1";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=5ef85bd354dd";
+import {matchSoldiers} from "./match-soldiers.js?v=b7b66ff484c8";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
-import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=bf168e07125f";
+import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";
-import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
+import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=5ec18207f318";
 
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const nearest=(p,list)=>list.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null);

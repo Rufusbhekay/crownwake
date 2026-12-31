@@ -1,5 +1,5 @@
 import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
-import { TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=bf168e07125f";
+import { TALL_KEY, COIN_KEY, COIN_CRATE_KEY } from "./pickup-blueprints.js?v=95216a0e1b21";
 
 export const animationDefaults={
   energyAnimation:true,energyFloatOnly:false,energySpinSpeed:90,energyBobHeight:.2,energyBobPeriod:2.5,
@@ -35,6 +35,13 @@ export function animateBlueprint(data,settings,dt){
     return;
   }
   if(!data.interactable)return;
+  if(data.placedModelKey===COIN_CRATE_KEY){
+    // Preserve the authored box dimensions through idle and hit updates.
+    pivot.scale.y=1;
+    data.idleTime=0;
+    data.bounceTime=null;
+    return;
+  }
   const tall=data.placedModelKey===TALL_KEY;
   const enabled=tall?settings.tallAnimation:settings.squareAnimation;
   const delay=tall?settings.tallBounceDelay:settings.squareBounceDelay;

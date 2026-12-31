@@ -1,11 +1,12 @@
-import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=1eeaa618e4ee";
+import {coinShading} from "./coin-shading.js?v=6af6c5a82505";
+import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintInterlocking,span as interlockingSpan} from "./interlocking.js?v=1e1026a9da33";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";
 import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=7028f4727ddc";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=c5d7aed69ae1";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -17,12 +18,12 @@ import {createAimPreview,previewVolley} from "./arrow-aim.js?v=53bb019a3de4";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e475f13f8794";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=ef6cb0aa1a27";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=ca7a5db8312a";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=ede993923e14";
-import {campaignMatch} from "./campaign-match.js?v=ccfd312f8683";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
+import {campaignMatch} from "./campaign-match.js?v=361c3c8908be";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7b4440f8b3fa";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -32,20 +33,20 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=28b779155bb9";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=f311b1c74ff4";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
-import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
+import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
 import { recoverStalledHorde, recoverStalledPursuit, pursuitCoolingDown, resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=cc747e1adf5f";
 import { editorBoundary, editorSliderDistance, editorSliderValue, EDITOR_MIN_DISTANCE, editorZoomLimit, editorFog } from "./editor-map-view.js?v=9801c05e9dc4";
 import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=c201727e7606";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
-import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=500ca4b55d68";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=2ccad556c11c";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=298f5373acbc";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a3af77b2088e";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=31d431383324";
-import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=bf168e07125f";
+import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=8d1b151343bc";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=b63e999a2be2";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=86496b2011de";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=cae9130fe7a1";
+import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
 import {prepareCarton,repackCarton} from "./carton-layout.js?v=2efd31665f34";
 import {syncCrateCoins} from "./crate-coins.js?v=d45c1d535be2";
 import * as THREE from "./vendor/three.module.js";
@@ -197,9 +198,9 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,skinPatternOutline:[0,24],wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,6],pavingCut:[10,40],pavingNoise:[0,100],pavingMix:[0,100],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.1,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const lightBounds={...iconBounds,skinPatternOutline:[0,48],skinPatternFade:[0,100],wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,6],pavingCut:[10,40],pavingNoise:[0,100],pavingMix:[0,100],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.1,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={pavingStyle:2,pavingCut:25,pavingNoise:57,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:.65,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
-const floorDefaults={...iconDefaults,skinPatternOutline:6,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={...iconDefaults,skinPatternOutline:6,skinPatternFade:0,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowAimTrail:true,arrowAimRing:true,arrowAimColor:0xfff5da,arrowAimOpacity:85,
@@ -209,6 +210,7 @@ const targetSwitches=[["aim-trail","arrowAimTrail"],["aim-ring","arrowAimRing"],
 const coinCrateDefaults={cartonWidth:100,cartonLength:100,cartonDiameter:100,cartonThickness:100,cartonFill:100,cartonLeaning:1,cartonClickEnabled:1,cartonClickColor:16768901,cartonClickIntensity:1,cartonClickGlow:0.45,cartonClickDuration:0.65,cartonDamageEnabled:1,cartonDamageColor:16729122,cartonDamageIntensity:1,cartonDamageGlow:0.45,cartonDamageDuration:0.24,coinCrateDrops:1,coinCrateSize:100,coinCrateMultiplier:12,coinCrateSpread:100};
 const blueprintDefaults={...coinCrateDefaults,...targetDefaults,...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
+
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
 const defaultEditorSettings={...blueprintDefaults,chRoam:2.6,enRoam:2.6,attack:4,detection:12,thickness:.04,zoom:1,portraitZoom:1,cameraVerticalOffset:0,portraitCameraVerticalOffset:0,hordeHudSize:1,hordeHudOffset:0,showEnemyHordeHud:true,fog:.013,mapSize:9,mapDepth:9,hordeCount:10,spawnSeparation:20,enRoamInterval:10,enRoamDistance:20,enRoamDistanceMin:12,enDisengagePercent:75,enChargeDistance:9,enChargeDelay:2.5,enChargeSpeed:16,chChargeDistance:9,chChargeDelay:2.5,chChargeSpeed:16,enSoldierMin:2,enSoldierMax:4,lootBoxHealth:BOX_MAX_HEALTH,lootBoxDelay:5,lootDelayMin:5,lootDelayMax:6,enemyAlertSize:18,enemyAlertWidth:18,enemyAlertHeight:18,enemyAlertText:13,enemyAlertLocked:false,showEnemyAlert:true,indicatorLength:42,indicatorThickness:4,indicatorGlow:1,blobLength:78,indicatorExtent:1,indicatorTiming:2,lootAlertSize:18,lootAlertWidth:18,lootAlertHeight:18,lootAlertText:13,lootAlertLocked:false,lootAlertShow:true,lootIndicatorLength:42,lootIndicatorThickness:4,lootIndicatorGlow:1,lootBlobLength:78,lootIndicatorExtent:1,lootIndicatorTiming:2,lootIndicatorInterval:5,lootPulseMin:5,lootPulseMax:6,enPulseMin:2,enPulseMax:3,lootShowIndicator:true,lootShowIndicatorBlock:true,enRoamSpeed:1,enSeekSpeed:1,enSway:1,enDamage:8,enSize:1,enHealth:25.6,chRoamSpeed:1,chSeekSpeed:.7,chSway:1,chDamage:10,chSize:1,chHealth:32,chSoldierCount:4,showRings:true,showRoamRing:true,showChRoamRing:true,showEnRoamRing:true,showAttackRing:true,showDetectionRing:true,showNoFireRing:true,showEvadeRing:true,showNavigation:false,showCollision:false,showIndicator:false,showIndicatorBlock:false};
 let mapSize=9,mapDepth=9,hordeCount=10,spawnSeparation=20,enRoamInterval=10,enRoamDistance=20,enRoamDistanceMin=12,enDisengagePercent=75,enChargeDistance=9,enChargeDelay=2.5,enChargeSpeed=16,chChargeDistance=9,chChargeDelay=2.5,chChargeSpeed=16,lootBoxHealth=BOX_MAX_HEALTH,lootBoxDelay=5,lootDelayMin=5,lootDelayMax=6;
@@ -382,7 +384,7 @@ const checkLevel=data=>{
   // Legacy releases predate independent camera offsets and HUD controls.
   const {arrowHudSize,enDisengagePercent}=defaultEditorSettings;
   const {zoom:portraitZoom,cameraVerticalOffset:portraitCameraVerticalOffset}=data.settings??{};
-  const settings={arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...coinCrateDefaults,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...coinCrateDefaults,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,coinShading:coinDefaults.coinShading,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   settings.mapDepth??=settings.mapSize;
   upgradeBoard(settings,data.settings);
@@ -1096,17 +1098,18 @@ function loadWrap(url,id){
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
   const prefix="wrap"+id;
   const primaryKey=prefix+"Primary",secondaryKey=prefix+"Secondary",brandKey=prefix+"Brand";
+  let lastPatternFade;
   let source,top,bottom,brand,outline,shapeDistance;
   texture.refreshPalette=()=>{
     if(!source)return;
     const preview=colourSlotPreview?.horde===1?colourSlotPreview:null;
-    const a=preview?.primary??blueprints[primaryKey],b=preview?.secondary??blueprints[secondaryKey],c=blueprints[brandKey],ink=blueprints.skinPatternOutline;
-    if(a===top&&b===bottom&&c===brand&&ink===outline)return;
-    top=a;bottom=b;brand=c;outline=ink;
+    const a=preview?.primary??blueprints[primaryKey],b=preview?.secondary??blueprints[secondaryKey],c=blueprints[brandKey],ink=blueprints.skinPatternOutline,fade=blueprints.skinPatternFade??0;
+    if(a===top&&b===bottom&&c===brand&&ink===outline&&fade===lastPatternFade)return;
+    top=a;bottom=b;brand=c;outline=ink;lastPatternFade=fade;
     const original=a===floorDefaults[prefix+"Primary"]&&b===floorDefaults[prefix+"Secondary"];
     const result=ctx.createImageData(canvas.width,600);
     paintWrap(source.data,result.data,a,b,c,original,c===floorDefaults[prefix+"Brand"],id===3,id===5,id===6,id===7);
-    if(ink>0){shapeDistance??=skinOutlineDistance(source.data,canvas.width,canvas.height,id);applySkinOutline(result.data,shapeDistance,ink)}
+    if(ink>0){shapeDistance??=skinOutlineDistance(source.data,canvas.width,canvas.height,id);applySkinOutline(result.data,shapeDistance,ink,fade)}
     ctx.putImageData(result,0,0);
     texture.needsUpdate=true;
   };
@@ -3630,6 +3633,7 @@ function applyLiquidSettings(root){
   }});
 }
 const builtinTemplates=new Map(),sharedGeometry=new WeakSet();
+const prepareCoinShading=coinShading(blueprints);
 const coinMaterials=new WeakSet();
 let coinShadowGeometry,coinShadowMaterial,loadingModels=0,completedModels=0;
 function builtinTemplate(url){
@@ -3672,6 +3676,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   }else throw new Error("Model not found.");
   if(preview!==homePreview)throw new DOMException("Preview ended","AbortError");
   const content=result.scene,group=new THREE.Group();
+  if(modelKey===COIN_KEY||modelKey===COIN_CRATE_KEY)prepareCoinShading(content);
   if(modelKey===HEALTH_KEY||modelKey===SHIELD_KEY||modelKey===INVINCIBLE_KEY){
     const side=modelKey===HEALTH_KEY?"health":modelKey===SHIELD_KEY?"shield":"invincible";
     content.traverse(mesh=>{if(!mesh.isMesh)return;for(const material of (Array.isArray(mesh.material)?mesh.material:[mesh.material])){
@@ -5536,11 +5541,18 @@ function refreshWrap(){
   for(const sync of colourControls)sync();
   syncSkinLibrary();
   $("editor-skin-pattern-outline").value=blueprints.skinPatternOutline;
+  $("editor-skin-pattern-fade").value=blueprints.skinPatternFade;
+  $("editor-skin-pattern-fade-value").textContent=blueprints.skinPatternFade+"%";
   $("editor-skin-pattern-outline-value").textContent=blueprints.skinPatternOutline===0?"Off":blueprints.skinPatternOutline+" px";
 }
 $("editor-skin-pattern-outline").oninput=event=>{
   blueprints.skinPatternOutline=Number(event.target.value);
   $("editor-skin-pattern-outline-value").textContent=blueprints.skinPatternOutline===0?"Off":blueprints.skinPatternOutline+" px";
+  for(const actor of followers)updateCompanyBodyColor(actor);
+};
+$("editor-skin-pattern-fade").oninput=event=>{
+  blueprints.skinPatternFade=Number(event.target.value);
+  $("editor-skin-pattern-fade-value").textContent=blueprints.skinPatternFade+"%";
   for(const actor of followers)updateCompanyBodyColor(actor);
 };
 function copyMainColours(key){
@@ -5677,7 +5689,7 @@ const blueprintFields=[
   ["bomb-smoke-count","bombSmokeCount",""],["bomb-smoke-duration","bombSmokeDuration"," s"],
   ["bomb-bob-height","bombBobHeight",""],["bomb-bob-period","bombBobPeriod"," s"],["bomb-spin-speed","bombSpinSpeed","°/s"],
   ["health-bob-height","healthBobHeight",""],["health-bob-period","healthBobPeriod"," s"],
-  ["health-spin-speed","healthSpinSpeed","°/s"],["coin-thickness","coinThickness","×"],["coin-bounce-height","coinBounceHeight",""],["coin-bounce-rate","coinBounceRate","×"],["coin-bounce-count","coinBounceCount",""],["coin-magnet-range","coinMagnetRange",""],["coin-pickup-range","coinPickupRange",""],["coin-magnet-speed","coinMagnetSpeed",""],["coin-spin-speed","coinSpinSpeed","°/s"],["coin-lifetime","coinLifetime"," s"],["coin-value","coinValue",""],["coin-drop-spacing","coinDropSpacing","×"],["square-bounce-delay","squareBounceDelay"," s"],["tall-bounce-delay","tallBounceDelay"," s"],
+  ["health-spin-speed","healthSpinSpeed","°/s"],["coin-shading","coinShading","%"],["coin-thickness","coinThickness","×"],["coin-bounce-height","coinBounceHeight",""],["coin-bounce-rate","coinBounceRate","×"],["coin-bounce-count","coinBounceCount",""],["coin-magnet-range","coinMagnetRange",""],["coin-pickup-range","coinPickupRange",""],["coin-magnet-speed","coinMagnetSpeed",""],["coin-spin-speed","coinSpinSpeed","°/s"],["coin-lifetime","coinLifetime"," s"],["coin-value","coinValue",""],["coin-drop-spacing","coinDropSpacing","×"],["square-bounce-delay","squareBounceDelay"," s"],["tall-bounce-delay","tallBounceDelay"," s"],
   ["tall-health","tallHealth",""],["square-count","squareCount",""],["tall-count","tallCount",""],["crate-count","crateCount",""],
   ["heal-fill-delay","healFillDelay"," s"],["heal-fill-time","healFillTime"," s"],["ch-bar-size","chHealthBarSize","×"],["en-bar-size","enHealthBarSize","×"],["ch-bar-offset","chHealthBarOffset",""],["en-bar-offset","enHealthBarOffset",""],["square-bar-size","squareHealthBarSize","×"],["tall-bar-size","tallHealthBarSize","×"],
   ["health-aura-intensity","healthAuraIntensity","×"],["health-aura-size","healthAuraSize","×"],["shield-aura-intensity","shieldAuraIntensity","×"],["shield-aura-size","shieldAuraSize","×"],["invincible-aura-intensity","invincibleAuraIntensity","×"],["invincible-aura-size","invincibleAuraSize","×"],["invincible-liquid-glow","invincibleLiquidGlow","×"],["health-liquid-glow","healthLiquidGlow","×"],["shield-liquid-glow","shieldLiquidGlow","×"],["invincible-duration","invincibleDuration"," s"],["invincible-speed","invincibleSpeed","×"],["invincible-radius","invincibleRadius",""],["invincible-count","invincibleCount",""],["shield-amount","shieldAmount"," HP"],["shield-count","shieldCount",""],["heal-amount","healAmount"," HP"],["pickup-radius","pickupRadius",""],["health-count","healthCount",""],

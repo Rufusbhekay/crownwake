@@ -4,14 +4,14 @@ import * as THREE from "../vendor/three.module.js";
 import { animateBlueprint, animationDefaults as defaults } from "../blueprint-animations.js";
 import { applyModelTransform, transformDefaults } from "../blueprint-transforms.js";
 import { BOMB_KEY } from "../bomb-blueprint.js";
-import { HEALTH_KEY, SQUARE_KEY, TALL_KEY } from "../pickup-blueprints.js";
+import { HEALTH_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY } from "../pickup-blueprints.js";
 
 function item(key){
   const group=new THREE.Group(),visual=new THREE.Group(),bounceGroup=new THREE.Group();
   visual.add(new THREE.Mesh(new THREE.BoxGeometry(2,3,1)));
   bounceGroup.add(visual);
   group.add(bounceGroup);
-  Object.assign(group.userData,{placedModelKey:key,healthPickup:key===HEALTH_KEY,interactable:key===SQUARE_KEY||key===TALL_KEY,visual,bounceGroup});
+  Object.assign(group.userData,{placedModelKey:key,healthPickup:key===HEALTH_KEY,interactable:key===COIN_CRATE_KEY||key===SQUARE_KEY||key===TALL_KEY,visual,bounceGroup});
   applyModelTransform(group,{...transformDefaults,healthRotationX:30});
   return group;
 }
@@ -102,4 +102,16 @@ test("bomb float-only moves vertically without spinning",()=>{
   animateBlueprint(data,{...defaults,bombFloatOnly:true,bombBobPeriod:4,bombBobHeight:.4},2);
   assert.equal(data.bounceGroup.rotation.y,0);
   assert.equal(data.bounceGroup.position.y,.4);
+});
+
+test("open coin box stays at its configured size through idle pulses and hits",()=>{
+  const data=item(COIN_CRATE_KEY).userData;
+  data.visual.scale.set(1.3,.9,1.5);
+  data.idleTime=defaults.squareBounceDelay;
+  for(let i=0;i<120;i++){
+    if(i===30||i===50)data.bounceTime=0;
+    animateBlueprint(data,defaults,1/60);
+    assert.equal(data.bounceGroup.scale.y,1);
+    assert.deepEqual(data.visual.scale.toArray(),[1.3,.9,1.5]);
+  }
 });

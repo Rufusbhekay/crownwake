@@ -39,3 +39,12 @@ test("recognises source branding for coloured and white printed skins",()=>{
   assert.ok(skinMarkCoverage(161,255,218,7)>.5);
   assert.ok(skinMarkCoverage(164,120,255,7)<.5);
 });
+test("pattern fade preserves alpha and the 48 px stroke fades back to the original skin",()=>{
+  const original=new Uint8ClampedArray([200,120,60,80,200,120,60,255]);
+  const distances=[23.5,24.5];
+  for(const fade of [0,50,100]){
+    const pixels=original.slice();
+    applySkinOutline(pixels,distances,48,fade);
+    assert.deepEqual([...pixels],[2*fade,1.2*fade,.6*fade,80,200,120,60,255]);
+  }
+});

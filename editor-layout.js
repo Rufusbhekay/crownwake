@@ -88,13 +88,14 @@ if(arrows){
   wrapControls(arrows,"editor-arrows-refill-amount","editor-arrows-refill-amount","Ammunition");
   wrapControls(arrows,"editor-arrow-speed","editor-arrow-arc","Flight");
   wrapControls(arrows,"editor-arrow-no-fire-size","editor-arrow-ring-width","No-fire zone");
+  content(find(arrows,"No-fire zone")).insertAdjacentHTML("beforeend",'<label class="editor-control" for="editor-arrow-no-fire-fade"><span>Centre fade</span><output id="editor-arrow-no-fire-fade-value"></output></label><input type="range" id="editor-arrow-no-fire-fade" min="0" max="100" step="1"><p class="editor-help">0% keeps a uniform fill. 100% makes the centre transparent while preserving the outer ring. Applies to CH and EN.</p>');
   const target=group("Target appearance");
   find(arrows,"No-fire zone").after(target);
   for(const [field,label,min,max,step] of [
     ["visible","Show target circle"],["opacity","Opacity",0,100,1],
     ["size","Circle size",100,200,5],["grid-visible","Show grid lines"],
     ["grid-width","Grid thickness",.25,3,.05],["ring-visible","Show outer ring"],
-    ["ring-width","Ring thickness",.25,3,.05]
+    ["ring-width","Ring thickness",.25,3,.05],["fade","Centre fade",0,100,1]
   ]){
     const id="editor-arrow-target-"+field;
     content(target).insertAdjacentHTML("beforeend",min===undefined?
@@ -108,7 +109,7 @@ if(arrows){
   const aim=group("Aim preview");
   for(const [key,label,min,max,step] of [
     ["target-aim-ring","Landing circle"],["aim-size","Circle size",100,300,5],["aim-ring-width","Ring thickness",.01,.4,.005],
-    ["aim-ring-opacity","Circle opacity",0,100,1],
+    ["aim-ring-opacity","Circle opacity",0,100,1],["aim-ring-fade","Centre fade",0,100,1],
     ["target-aim-trail","Trajectory trail"],["aim-width","Trail width",.01,1,.005],
     ["aim-opacity","Trail opacity",0,100,1]
   ]){

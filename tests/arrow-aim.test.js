@@ -41,3 +41,18 @@ test("aim ribbon ends at the circle and can be hidden independently",()=>{
   assert.equal(preview.trail.visible,false);
   assert.equal(preview.ring.visible,false);
 });
+
+test("aim centre fade is visual-only and independent from ring thickness and opacity",()=>{
+  const scene=new Scene(),camera=new PerspectiveCamera(37,1.8,.1,150);
+  camera.position.set(11,18,18);camera.lookAt(center);
+  const preview=createAimPreview(scene),data=previewVolley(soldiers,center,target,cfg,1.8);
+  for(const fade of [0,65,100]){
+    const settings={...cfg,arrowAimRingFade:fade};
+    preview.draw(data,camera,settings);
+    assert.equal(preview.ring.material.uniforms.centerFade.value,fade/100);
+    assert.equal(preview.ring.material.uniforms.rim.value,cfg.arrowAimRingWidth/2);
+    assert.equal(preview.ring.material.uniforms.ringOpacity.value,.9);
+    assert.equal(preview.ring.scale.x,4);
+    assert.deepEqual(previewVolley(soldiers,center,target,settings,1.8),data);
+  }
+});

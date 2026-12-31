@@ -2,11 +2,11 @@ import {arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
 import {bombDefaults} from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=e34b4123184b";
-import {setupField} from "./match-field.js?v=eaa23f24630a";
+import {setupField} from "./match-field.js?v=4a66e869886f";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
-export function campaignMatch(players,seed,settings={},ai=0){
+export function campaignMatch(players,seed,settings={},ai=0,grates=[]){
   const roster={...arrowDefaults,...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
     healAmount:76,shieldAmount:100,pickupRadius:1.5,energyRadius:1.5,invincibleRadius:1.5,
     energyDuration:25,invincibleDuration:20,energyBoost:1.7,invincibleSpeed:1.5,lootChargeSpeed:20,
@@ -23,7 +23,7 @@ export function campaignMatch(players,seed,settings={},ai=0){
       color:stats.chHorde1Color,respawn:0,kills:0};
   });
   const game={units,campaign:roster,tick:0,radius:Infinity,drops:[],limit:(settings.roundSeconds||300)*10};
-  const step=setupField(game,false,seed);
+  const step=setupField(game,false,seed,grates);
   let cursor=0;
   game.advance=(until,commands)=>{
     while(game.tick<Math.min(game.limit,until)){

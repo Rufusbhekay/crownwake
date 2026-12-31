@@ -1,3 +1,4 @@
+import {pickupBatch,onGrate} from "./grate-pickups.js?v=a72dab5f68e2";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=2d9804f9d2af";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
@@ -29,7 +30,8 @@ const blast={bombRadius:14,bombBlastRadius:38,bombDamage:29,bombPushback:45};
 const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
-export function setupField(game,gems,matchSeed){
+export function setupField(game,gems,matchSeed,grates=[]){
+  const batch=pickupBatch();
   const {units}=game;
   const cfg=game.campaign;
   const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
@@ -181,7 +183,23 @@ export function setupField(game,gems,matchSeed){
     const t=game.tick;
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
-    for(const b of game.items)if(!b.alive&&t>=b.due&&!units.some(u=>u.hp&&dist(u,b)<38**2)){
+    for(const b of game.items)if(!b.alive&&t>=b.due){
+      if(cfg&&grates.length&&b.renew&&!b.box&&b.kind!=="bomb"){
+        // The simulation uses tenths of a world unit. Reroll on each renewal.
+        const clear=p=>Math.abs(p.x)<=410&&Math.abs(p.z)<=410&&
+          !units.some(u=>u.members.some(s=>s.alive&&dist(s,p)<40**2))&&
+          !game.items.some(o=>o!==b&&o.alive&&dist(o,p)<(o.kind==="bomb"?Math.max(55,(cfg.bombRadius+1)*10):o.box?55:20)**2);
+        const sim=p=>({x:round(p.x*10),z:round(p.z*10)});
+        const target=batch.choose(grates,random,p=>clear(sim(p)));
+        let point=target?sim(target):null;
+        for(let n=0;!point&&n<40;n++){
+          const p={x:Math.round(random()*780-390),z:Math.round(random()*780-390)};
+          if(!onGrate(grates,world(p))&&clear(p))point=p;
+        }
+        if(!point){b.due=t+10;continue}
+        Object.assign(b,point);
+        batch.commit(!!target);
+      }else if(units.some(u=>u.hp&&dist(u,b)<38**2))continue;
       b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}
     }
     if(gems&&!cfg)for(const u of units)if(u.respawn===t)reset(u);

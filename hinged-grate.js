@@ -139,5 +139,11 @@ export function hingedGrate(model,scene,downward=false){
     data.barriers=open?barriers:null;
     return true;
   }
-  return {step,align,pose,previewBounds,frame:scene.getObjectByName("SquareFrame")};
+  function openingAt(point){
+    scene.updateWorldMatrix(true,false);
+    const p=scene.worldToLocal(point.clone());
+    return leaves.some(({position,userData:d})=>(d.trapTime||d.openFraction)&&
+      Math.abs(p.x-position.x)<(d.halfX??1)+.35&&Math.abs(p.z-(d.centerZ??0))<(d.halfZ??.92)+.35);
+  }
+  return {step,align,pose,previewBounds,openingAt,frame:scene.getObjectByName("SquareFrame")};
 }

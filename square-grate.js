@@ -1,10 +1,16 @@
-import {GRATE_HALF} from "./grate-floor.js?v=a2f9cc95bb40";
+import {GRATE_HALF} from "./grate-floor.js?v=c9f4be96f9e2";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=c4218810a29f";
+import {grateCells} from "./blueprint-transforms.js?v=8d243ba9f805";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
+export function panelSize(width,gap,nx,nz){
+  const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
+  const dx=(nx-base)*step/2,dz=(nz-base)*step/2;
+  const hx=GRATE_HALF+dx,hz=GRATE_HALF+dz;
+  return {ratio,step,dx,dz,hx,hz};
+}
 // Placement counts define the footprint. Fit whole openings within that span.
 function ribLayout(units,scale=1){
   const count=Math.max(1,Math.round(units/scale));
@@ -142,9 +148,7 @@ export function straightGrate(settings,drop=false){
     const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed].join(",");
     if(next===signature)return dimensions;
     signature=next;
-    const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
-    const dx=(nx-base)*step/2,dz=(nz-base)*step/2;
-    const hx=GRATE_HALF+dx,hz=GRATE_HALF+dz;
+    const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz);
     const vertices=[];
     function box(x,z,w,d,top,bottom){
       for(let i=0;i<cube.count;i++)vertices.push(x+w*cube.getX(i),

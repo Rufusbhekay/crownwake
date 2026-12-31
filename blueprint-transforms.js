@@ -52,6 +52,13 @@ export function migrateSizes(stored,saved){
 // A placement stores only the edits made with its gizmo. Blueprint defaults
 // still apply to every copy, including placements saved before these controls.
 export const grateCells={min:6,max:192,initial:24};
+export function dropCellCounts(settings,adjustment){
+  const reference=adjustment?.cellReferenceSize??1;
+  return (adjustment?.cells??[grateCells.initial,grateCells.initial]).map((n,i)=>{
+    const factor=settings.grateSize/reference*(adjustment?.scale?.[2*i]??1);
+    return THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
+  });
+}
 export function readAdjustment(value){
   if(!value)return;
   const {scale,rotation,cells}=value,adjustment={};
@@ -80,11 +87,7 @@ export function applyModelTransform(model,settings){
   const drop=data.placedModelKey===DROP_GRATE_KEY&&data.updateGrate;
   let cells=adjustment?.cells;
   if(drop){
-    const reference=adjustment?.cellReferenceSize??1;
-    cells=(cells??[grateCells.initial,grateCells.initial]).map((n,i)=>{
-      const factor=settings.grateSize/reference*(adjustment?.scale?.[2*i]??1);
-      return THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
-    });
+    cells=dropCellCounts(settings,adjustment);
     data.dropCells=cells;
     data.cellReferenceSize=settings.grateSize;
   }

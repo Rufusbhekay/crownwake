@@ -4,19 +4,20 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {hingedGrate} from "./hinged-grate.js?v=a7bf2dc65ba3";
+import {pickupBatch,pickupGrates,onGrate} from "./grate-pickups.js?v=a72dab5f68e2";
+import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=c0b06af37a8d";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e3ed10335d4d";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
-import {campaignMatch} from "./campaign-match.js?v=736f40a80b6a";
+import {campaignMatch} from "./campaign-match.js?v=903cd4a56d8b";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -26,7 +27,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=03cb68535ef4";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=1b81d1b17402";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
@@ -34,10 +35,10 @@ import { resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, 
 import { clampBattlefield, arenaOrigin, multiplayerBounds, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=2d9804f9d2af";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=50c79b399818";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=e0d91069bf4a";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=2ddcc1a9e373";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a2f9cc95bb40";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=c4218810a29f";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=8a48ff8e657e";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=7433565f647c";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=c9f4be96f9e2";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=8d243ba9f805";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c32b85f164e1";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -3299,13 +3300,22 @@ function updateEnergyPickups(allies){
   }
   if(save)savePlacedModels();
 }
-function hasSpawnClearance(point,key,spacing,ignore){
+const powerups=new Set([HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY,REFILL_KEY]);
+let campaignBatch=pickupBatch();
+function liveGrates(){
+  return pickupGrates(placedModels.filter(m=>m.userData.placedModelKey===DROP_GRATE_KEY)
+    .map(m=>({key:DROP_GRATE_KEY,x:m.position.x,z:m.position.z,adjustment:m.userData.adjustment})),blueprints);
+}
+function hasSpawnClearance(point,key,spacing,ignore,grate=false){
   const bomb=key===BOMB_KEY,health=key===HEALTH_KEY;
   const clearance=bomb?Math.max(4,blueprints.bombRadius+1):health?Math.max(4,blueprints.pickupRadius+1):4;
   const tooClose=unit=>unit.userData.alive&&unit.position.distanceToSquared(point)<clearance**2;
   if(followers.some(tooClose)||enemyUnits.some(tooClose))return false;
+  if(grate&&spawnStates.some(s=>s.pendingPoint&&s.pendingPoint!==point&&s.pendingPoint.distanceToSquared(point)<8**2))return false;
   return !placedModels.some(model=>{
-    if(model===ignore||model.userData.decalMesh||isGrate(model.userData.placedModelKey))return false;
+    if(model===ignore||model.userData.decalMesh)return false;
+    if(isGrate(model.userData.placedModelKey))return grate&&model.userData.hinge?.openingAt(point);
+    if(grate&&powerups.has(model.userData.placedModelKey))return model.position.distanceToSquared(point)<2**2;
     const data=model.userData,otherBomb=data.placedModelKey===BOMB_KEY;
     const sameKind=bomb?otherBomb:health?data.healthPickup:data.interactable;
     const gap=Math.max(sameKind?spacing:8,bomb||otherBomb?blueprints.bombRadius+1:0);
@@ -3322,13 +3332,13 @@ function recycleDistantItems(){
     removePickup(model);
   }
 }
-function findItemSpawnPoint(key,spacing){
+function findItemSpawnPoint(key,spacing,grates){
   const center=playerCenter(),bounds=campaignBounds(ITEM_MARGIN);
   const occupied=placedModels.filter(m=>m.userData.ambientSpawn).map(m=>m.position);
   for(const state of spawnStates)if(state.pendingPoint)occupied.push(state.pendingPoint);
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   return chooseItemSpawn({x:center.x,y:GROUND_Y,z:center.z},bounds,Math.atan2(right.z,right.x),occupied,rand,
-    point=>!waveSpawnIsVisible(point)&&hasSpawnClearance(point,key,spacing));
+    point=>!waveSpawnIsVisible(point)&&!onGrate(grates,point)&&hasSpawnClearance(point,key,spacing));
 }
 function updateItemSpawns(state){
   if(state.busy)return;
@@ -3348,7 +3358,12 @@ function updateItemSpawns(state){
   const min=delay?blueprints[delay+"DelayMin"]:lootDelayMin,max=delay?blueprints[delay+"DelayMax"]:lootDelayMax;
   if(!scheduleSpawns(state,Math.max(0,count-existing),totalTime,min,max,rand)||totalTime<state.retryAt)return;
   const spacing=lootSpawnSpacing(mapSize*TILE_SIZE,delay?count:blueprints.squareCount+blueprints.tallCount+blueprints.crateCount);
-  const point=findItemSpawnPoint(key,spacing);
+  // Serialize only powerup loads so simultaneous queues cannot claim the same batch slot.
+  const batch=powerups.has(key)?campaignBatch:null;
+  if(batch&&spawnStates.some(s=>s.busy&&powerups.has(s.key)))return;
+  const grates=batch?liveGrates():[],bounds=campaignBounds(ITEM_MARGIN);
+  const target=batch?.choose(grates,rand,p=>insideMap(p,bounds)&&hasSpawnClearance(new THREE.Vector3(p.x,GROUND_Y,p.z),key,spacing,null,true));
+  const point=target?new THREE.Vector3(target.x,GROUND_Y,target.z):findItemSpawnPoint(key,spacing,grates);
   if(!point){state.retryAt=totalTime+1;return}
   state.pendingPoint=point;
   state.busy=true;
@@ -3356,10 +3371,13 @@ function updateItemSpawns(state){
     // Recheck positions and the requested count after the model finishes loading.
     const center=playerCenter();
     const current=placedModels.filter(other=>spawnCategory(other.userData)===key).length;
-    if(current>blueprints[setting]||!insideMap(point,campaignBounds(ITEM_MARGIN))||waveSpawnIsVisible(point)||point.distanceToSquared(center)<25**2||
-       !hasSpawnClearance(point,key,spacing,model)){
+    if(current>blueprints[setting]||!insideMap(point,campaignBounds(ITEM_MARGIN))||
+       (batch&&(batch!==campaignBatch||onGrate(liveGrates(),point)!==!!target))||
+       (!target&&(waveSpawnIsVisible(point)||point.distanceToSquared(center)<25**2))||
+       !hasSpawnClearance(point,key,spacing,model,!!target)){
       removePickup(model);state.retryAt=totalTime+1;return;
     }
+    batch?.commit(!!target);
     state.queue.shift();
     model.userData.ambientSpawn=true;
     model.userData.automaticLoot=true;
@@ -5670,7 +5688,8 @@ function startMultiplayer(session){
   applyEditorSettings(settings);
   bindHero(settings,session.players[session.me]);
   start(true);
-  const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0);
+  const grates=pickupGrates(bundledLevel?.models??[],blueprints);
+  const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0,grates);
   $("spectator-status").hidden=true;
   coop={session,create,game:create(),moves:session.moves??[],actors:new Map(),items:new Map(),groups:new Map(),
     base:performance.now()-session.tick*100,last:performance.now(),shown:-1,arrows:new Map()};
@@ -5906,6 +5925,7 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
+  campaignBatch=pickupBatch();
   countArrows=arrowCounter();
   if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();

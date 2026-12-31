@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=7c1d80d587e1">
+  <link rel="stylesheet" href="./styles.css?v=8cce21596d66">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -71,6 +71,7 @@
         <button id="go-multi" type="button" hidden>Multiplayer</button>
       </aside>
       <aside id="horde-select" aria-label="Horde collection" hidden>
+        <section class="roster-panel" aria-label="Horde roster">
         <div class="roster-head">
           <div><h2>Hordes</h2><p id="roster-unlocked">2 / 40 unlocked</p></div>
           <div id="horde-filter" role="group" aria-label="Filter hordes">
@@ -80,7 +81,7 @@
         </div>
         <div id="horde-choices" role="group" aria-label="Hordes"></div>
         <footer class="roster-footer">
-          <span>Tap a horde to inspect its stats</span>
+          <span>Select a horde to view its stats</span>
           <div id="roster-pagination" role="group" aria-label="Horde collection pages">
             <button id="roster-prev" type="button" aria-label="Previous page" data-symbol="back"></button>
             <div id="roster-pages"></div>
@@ -88,6 +89,19 @@
             <button id="roster-next" type="button" aria-label="Next page" data-symbol="next"></button>
           </div>
         </footer>
+        </section>
+        <aside id="hq-info" aria-label="Horde details" hidden>
+          <div id="inspect-id"><i></i><span></span></div>
+          <h2 id="inspect-name"></h2>
+          <div class="inspect-meta"><strong id="inspect-ownership"></strong><span id="inspect-tag"></span><span id="inspect-count"></span></div>
+          <p id="inspect-description"></p>
+          <div class="inspect-portrait" aria-hidden="true"><img id="inspect-portrait-image" alt="" hidden></div>
+          <div id="menu-horde-stats"></div>
+          <div class="inspect-action">
+            <div class="unified-actions"><button id="hero-action" class="hq-action" type="button"></button><button id="hero-try" type="button" disabled title="Training level coming soon">Try</button></div>
+            <div id="hero-notice" role="status"></div>
+          </div>
+        </aside>
       </aside>
       <section id="horde-inspection" aria-label="Horde preview" hidden>
         <button id="back-hordes" type="button"><i data-symbol="back"></i> All hordes</button>
@@ -106,17 +120,6 @@
           <button id="spin-stage" title="Rotate preview" aria-label="Rotate preview" data-symbol="rotate"></button>
         </div>
       </main>
-      <aside id="hq-info" aria-label="Horde details" hidden>
-        <div id="inspect-id"><i></i><span></span></div>
-        <h2 id="inspect-name"></h2>
-        <div class="inspect-meta"><strong id="inspect-ownership"></strong><span id="inspect-tag"></span><span id="inspect-count"></span></div>
-        <p id="inspect-description"></p>
-        <div id="menu-horde-stats"></div>
-        <div class="inspect-action">
-          <button id="hero-action" class="hq-action" type="button"></button>
-          <div id="hero-notice" role="status"></div>
-        </div>
-      </aside>
       <section id="room-menu" aria-labelledby="room-title" hidden>
         <h3 id="room-title">Multiplayer</h3>
         <button id="room-change" class="hq-player"><span class="hq-squad"></span><strong id="room-horde"></strong><i data-symbol="edit"></i></button>
@@ -674,7 +677,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f33cfdd6a55c").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=7f646a33f20d").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

@@ -17,7 +17,7 @@ import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
 import {campaignMatch} from "./campaign-match.js?v=736f40a80b6a";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=c31f6ba87128";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";

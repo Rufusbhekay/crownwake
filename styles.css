@@ -1192,3 +1192,251 @@ body.defeat-fade :is(#game,#hud,#vignette){
   #title-screen:is([data-view=play],[data-view=detail]){--collection-top:max(148px,calc(env(safe-area-inset-top,0px) + 142px))}
   #title-screen[data-view=play] #horde-select{top:calc(var(--collection-top) + 40px)}
 }
+
+/* V7: a single roster screen. Keep the real model cards and inline stat readout. */
+#title-screen[data-view=play] #horde-select{
+  left:calc(var(--menu-left) + 60px);right:var(--menu-right);width:auto;max-width:1280px;
+  margin-inline:auto;transform:none;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(225px,32%);
+  grid-template-rows:auto minmax(0,1fr) auto;column-gap:clamp(12px,1.6vw,24px);
+  padding:clamp(14px,1.7vw,26px);
+}
+#title-screen[data-view=play] .roster-head{grid-column:1;grid-row:1}
+#title-screen[data-view=play] #horde-choices{grid-column:1;grid-row:2;height:100%;min-height:0}
+#title-screen[data-view=play] .roster-footer{grid-column:1;grid-row:3}
+#title-screen[data-view=play] #horde-choices .horde-card.equipped{outline:none;border-color:#687471}
+#title-screen[data-view=play] #horde-choices .horde-card[aria-pressed=true]{
+  border-color:#f4df55;outline:1px solid #f4df55
+}
+#title-screen[data-view=play] #hq-info{
+  grid-column:2;grid-row:1/-1;position:relative;inset:auto;width:100%;max-width:none;min-width:0;
+  display:flex;flex-direction:column;padding:clamp(12px,1.4vw,20px);
+  margin:0;max-height:none;border:1px solid #ffffff1a;border-radius:12px;background:#303536;
+  color:#f4f6f5;text-transform:none;box-shadow:none;overflow:auto;
+}
+#title-screen[data-view=play] #inspect-name{font-size:clamp(26px,3.3vw,48px);margin:10px 0 8px}
+#title-screen[data-view=play] #inspect-name span{display:block}
+#title-screen[data-view=play] #inspect-description{font-size:clamp(12px,1vw,15px);margin-top:15px}
+#title-screen[data-view=play] #menu-horde-stats{
+  border-top:1px solid #ffffff20;padding-top:18px;margin-top:20px;display:grid;
+  grid-template-columns:1fr;gap:clamp(11px,2.15dvh,22px)
+}
+#title-screen[data-view=play] #menu-horde-stats>div{
+  display:grid;grid-template-columns:22px 64px minmax(0,1fr) 43px;align-items:center;
+  gap:8px;font-size:clamp(11px,.94vw,14px);font-weight:750
+}
+#title-screen[data-view=play] #menu-horde-stats svg{width:21px;height:21px;stroke-width:2}
+#title-screen[data-view=play] #menu-horde-stats strong{font-weight:750;text-align:right;font-size:inherit;color:#fbfffd}
+#title-screen[data-view=play] .hq-meter{grid-column:auto;display:flex;gap:4px;height:11.2px;border-radius:0;background:none;overflow:visible}
+#title-screen[data-view=play] .hq-meter i{height:100%;flex:1;min-width:0;background:#57605e;border-radius:0}
+#title-screen[data-view=play] .hq-meter i.on{background:#e3e8e5}
+.unified-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#title-screen[data-view=play] #hero-action{
+  margin:0;min-height:46px;max-width:none;justify-content:center;background:var(--menu-yellow);color:#161a16;
+  font-size:clamp(12px,1.22vw,18px);font-weight:900;border-radius:8px;box-shadow:none
+}
+#title-screen[data-view=play] #hero-action:hover{background:#fff45c}
+#title-screen[data-view=play] #hero-action:disabled{background:#4e5554;color:#d0d8d5;opacity:1}
+#title-screen #hero-try{padding:0 clamp(10px,1.3vw,19px);border:1px solid #89918e;border-radius:8px;color:#d1d7d4;font-size:clamp(12px,1.1vw,16px);opacity:.55;cursor:not-allowed}
+#title-screen[data-view=play] #hero-notice{font-size:clamp(10px,.9vw,13px);margin-top:9px;color:#bdc6c2;min-height:1.2em}
+@media(max-width:1200px){
+  #title-screen[data-view=play] #horde-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:600px){
+  #title-screen[data-view=play] #horde-select{left:calc(var(--menu-left) + 50px);right:var(--menu-right);width:auto;max-width:none;padding:11px;column-gap:10px;grid-template-columns:minmax(0,1fr) minmax(220px,34%)}
+  #title-screen[data-view=play] #hq-info{padding:11px;max-height:100%;overflow:auto}
+  #title-screen[data-view=play] #inspect-name{font-size:clamp(22px,3vw,29px);margin:8px 0 6px}
+  #title-screen[data-view=play] #inspect-name span{display:inline}
+  #title-screen[data-view=play] #inspect-description{display:none}
+  #title-screen[data-view=play] #menu-horde-stats{margin-top:11px;padding-top:9px;gap:clamp(7px,2.1dvh,11px)}
+  #title-screen[data-view=play] #menu-horde-stats>div{grid-template-columns:17px 46px minmax(0,1fr) 34px;gap:5px;font-size:10px}
+  #title-screen[data-view=play] #menu-horde-stats svg{width:17px;height:17px}
+  #title-screen[data-view=play] .hq-meter{gap:3px}
+  #title-screen[data-view=play] #hero-action{min-height:36px;font-size:clamp(10px,1.35vw,13px);padding:5px}
+  #title-screen[data-view=play] #hero-notice{margin-top:4px}
+  #title-screen[data-view=play] .inspect-action{padding-top:9px}
+  #title-screen[data-view=play] #roster-pages{display:none}
+  #title-screen[data-view=play] .roster-footer>span{font-size:9px}
+  #title-screen[data-view=play] #horde-filter button{padding:7px 9px}
+}
+@media(orientation:landscape) and (max-width:690px){
+  #title-screen[data-view=play] #horde-select{grid-template-columns:minmax(0,1fr) minmax(195px,36%);left:calc(var(--menu-left) + 35px);padding:8px}
+  #title-screen[data-view=play] .card-footer{padding:4px;gap:3px}
+  #title-screen[data-view=play] .card-footer strong{font-size:9px}
+  #title-screen[data-view=play] .card-status.owned{padding:2px 3px}
+  #title-screen[data-view=play] .roster-footer>span{display:none}
+}
+@media(max-aspect-ratio:6/5){
+  #title-screen[data-view=play] #horde-select{
+    left:var(--menu-left);right:var(--menu-right);width:auto;bottom:auto;max-width:none;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:12px;padding:12px;
+  }
+  #title-screen[data-view=play] #horde-choices{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:clamp(114px,17dvh,165px);height:auto}
+  #title-screen[data-view=play] #hq-info{grid-column:1;grid-row:4;min-height:310px;padding:16px}
+  #title-screen[data-view=play] #inspect-name span{display:inline}
+  #title-screen[data-view=play] #inspect-description{display:block}
+}
+#title-screen[data-view=play] #horde-choices button.horde-card:enabled:hover{transform:none}
+@media(orientation:landscape) and (min-height:601px){
+  #title-screen[data-view=play] .card-footer{padding:10px;gap:5px}
+  #title-screen[data-view=play] .card-footer strong{font-size:clamp(12px,1.06vw,15px)}
+  #title-screen[data-view=play] .card-status.owned{font-size:9px;padding:5px 6px}
+}
+
+/* V7.1: independent floating panes, compact cards and fine-grained HUD meters. */
+#title-screen[data-view=play] #horde-select{
+  background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;
+  grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(225px,30.5%);
+  column-gap:clamp(10px,1.35vw,20px);overflow:visible;
+}
+#title-screen[data-view=play] .roster-panel,
+#title-screen[data-view=play] #hq-info{
+  background:#262c2dec;border:1px solid #ffffff26;border-radius:15px;
+  box-shadow:0 8px 28px #17221c32;backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);min-width:0;min-height:0;
+}
+#title-screen[data-view=play] .roster-panel{
+  grid-column:1;grid-row:1;display:flex;flex-direction:column;padding:clamp(14px,1.6vw,24px);
+}
+#title-screen[data-view=play] #hq-info{
+  grid-column:2;grid-row:1;padding:clamp(15px,1.6vw,24px);
+}
+#title-screen[data-view=play] #horde-choices .horde-card{
+  border-radius:9px;background:#303738;border-color:#ffffff26;
+}
+#title-screen[data-view=play] #horde-choices .horde-card[aria-pressed=true]{
+  border-color:var(--menu-yellow);outline:1px solid var(--menu-yellow);
+}
+#title-screen[data-view=play] .card-model{background:#353e3e}
+#title-screen[data-view=play] .card-model img{transform:scale(1.12)}
+#title-screen[data-view=play] .locked .card-model{background:#2b3232}
+#title-screen[data-view=play] .locked .card-model img{opacity:.52;transform:translateY(-8%) scale(1.03)}
+#title-screen[data-view=play] .locked .card-fallback{opacity:.52}
+#title-screen[data-view=play] .card-lock{
+  display:grid;place-items:center;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:48px;height:48px;border-radius:9px;background:#171d1ef2;color:#f4f6f3;
+  z-index:2;border:1px solid #ffffff26;box-shadow:0 3px 8px #11171643;
+}
+#title-screen[data-view=play] .card-lock svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#title-screen[data-view=play] .card-footer{background:#252c2d;border-top:1px solid #ffffff12}
+#title-screen[data-view=play] .card-footer small{color:#b8c1bd}
+#title-screen[data-view=play] .card-status.owned{background:#ffffff12}
+#title-screen[data-view=play] .roster-footer{padding-top:12px}
+#title-screen[data-view=play] #inspect-name{margin:12px 0 10px}
+#title-screen[data-view=play] #inspect-name span{display:inline}
+#title-screen[data-view=play] #inspect-description{margin-top:12px}
+#title-screen[data-view=play] .inspect-portrait{
+  display:flex;flex:1 1 135px;min-height:75px;max-height:220px;
+  margin-top:12px;position:relative;justify-content:center;align-items:center;
+}
+#title-screen[data-view=play] .inspect-portrait img{width:100%;height:100%;position:absolute;object-fit:contain}
+#title-screen[data-view=play] #menu-horde-stats{margin-top:12px;padding-top:15px;gap:clamp(10px,1.9dvh,18px)}
+#title-screen[data-view=play] .hq-meter{gap:2px;height:11.2px}
+#title-screen[data-view=play] .hq-meter i{background:#59625f}
+#title-screen[data-view=play] .hq-meter i.on{background:#e7ede8}
+#title-screen[data-view=play] .inspect-action{padding-top:18px}
+#title-screen[data-view=play] .unified-actions{grid-template-columns:minmax(0,1fr) minmax(65px,24%)}
+#title-screen[data-view=play] #hero-try{border-radius:7px;padding:0 10px}
+@media(orientation:landscape) and (max-height:600px){
+  #title-screen[data-view=play] #horde-select{padding:0;grid-template-columns:minmax(0,1fr) minmax(220px,34%);column-gap:10px}
+  #title-screen[data-view=play] .roster-panel,#title-screen[data-view=play] #hq-info{padding:11px;border-radius:11px}
+  #title-screen[data-view=play] .card-lock{width:32px;height:32px;bottom:3px;border-radius:6px}
+  #title-screen[data-view=play] .card-lock svg{width:24px;height:24px}
+  #title-screen[data-view=play] .roster-footer{padding-top:4px}
+  #title-screen[data-view=play] .inspect-portrait{display:none}
+  #title-screen[data-view=play] #inspect-name{margin:8px 0 6px}
+  #title-screen[data-view=play] #menu-horde-stats{padding-top:10px;margin-top:12px;gap:clamp(7px,2.1dvh,11px)}
+  #title-screen[data-view=play] .hq-meter{gap:1px}
+  #title-screen[data-view=play] .inspect-action{padding-top:9px}
+  #title-screen[data-view=play] .unified-actions{grid-template-columns:minmax(0,1fr) auto}
+}
+@media(orientation:landscape) and (max-width:690px){
+  #title-screen[data-view=play] #horde-select{grid-template-columns:minmax(0,1fr) minmax(195px,36%);column-gap:7px}
+  #title-screen[data-view=play] .roster-panel,#title-screen[data-view=play] #hq-info{padding:8px}
+}
+@media(max-aspect-ratio:6/5){
+  #title-screen[data-view=play] #horde-select{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:12px;padding:0}
+  #title-screen[data-view=play] .roster-panel{padding:12px}
+  #title-screen[data-view=play] #hq-info{grid-column:1;grid-row:2;min-height:340px;padding:16px}
+  #title-screen[data-view=play] .inspect-portrait{display:none}
+}
+#title-screen[data-view=play] #menu-horde-stats>div{grid-template-columns:22px 64px minmax(0,1fr) 58px}
+#title-screen[data-view=play] #hero-try{text-align:center;display:grid;place-items:center;font-weight:850}
+#title-screen[data-view=play] #hero-action:disabled{transition:none;color:#d4dad7;background:#4a5352}
+#title-screen[data-view=play] #horde-choices .horde-card{transition:none}
+@media(orientation:landscape) and (min-height:601px){
+  #title-screen[data-view=play] .inspect-portrait{max-height:none}
+  #title-screen[data-view=play] .inspect-portrait img{max-height:220px}
+}
+@media(orientation:landscape) and (max-height:600px){
+  #title-screen[data-view=play] #menu-horde-stats>div{grid-template-columns:17px 46px minmax(0,1fr) 45px}
+}
+
+/* V7.3: keep the eight-card grid on every viewport. Redistribute the former
+   Back button's space as equal outer margins without widening the panels. */
+#title-screen .hq-top nav{
+  width:clamp(310px,42vw,740px);gap:clamp(3px,.38vw,6px);
+}
+#title-screen[data-view=play] #horde-select{
+  left:calc(var(--menu-left) + 30px);right:calc(var(--menu-right) + 30px);
+}
+#title-screen[data-view=play] #horde-choices{
+  grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+}
+#title-screen[data-view=play] #hero-action .hq-balance{gap:8px;font-size:1.06em}
+@media(orientation:landscape) and (max-height:600px){
+  #title-screen:is([data-view=home],[data-view=play],[data-view=detail]) .hq-top nav{
+    width:clamp(265px,45vw,625px);gap:3px;
+  }
+  #title-screen[data-view=play] #horde-select{
+    left:calc(var(--menu-left) + 25px);right:calc(var(--menu-right) + 25px);
+  }
+}
+@media(orientation:landscape) and (max-width:690px){
+  #title-screen:is([data-view=home],[data-view=play],[data-view=detail]) .hq-top nav{
+    width:clamp(235px,48vw,330px);gap:2px;
+  }
+  #title-screen[data-view=play] #horde-select{
+    left:calc(var(--menu-left) + 17.5px);right:calc(var(--menu-right) + 17.5px);
+  }
+}
+@media(max-width:1200px){
+  #title-screen[data-view=play] .card-footer{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:5px 6px;
+  }
+  #title-screen[data-view=play] .card-footer>span:first-child{display:contents}
+  #title-screen[data-view=play] .card-footer strong{grid-column:1/-1;font-size:clamp(10px,1.1vw,13px)}
+  #title-screen[data-view=play] .card-footer small{grid-column:1;grid-row:2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #title-screen[data-view=play] .card-status{grid-column:2;grid-row:2;justify-self:end;font-size:10px}
+  #title-screen[data-view=play] .card-status.owned{font-size:8px;padding:2px 4px}
+}
+@media(max-aspect-ratio:6/5){
+  #title-screen:is([data-view=home],[data-view=play],[data-view=detail]) .hq-top nav{width:100%;gap:3px}
+  #title-screen[data-view=play] #horde-select{
+    left:var(--menu-left);right:var(--menu-right);top:var(--collection-top);
+    min-height:0;
+  }
+  #title-screen[data-view=play] #horde-choices{
+    gap:6px;grid-template-rows:repeat(2,clamp(110px,16dvh,150px));grid-auto-rows:clamp(110px,16dvh,150px);
+  }
+  #title-screen[data-view=play] .roster-panel{padding:10px}
+  #title-screen[data-view=play] .card-lock{width:32px;height:32px;bottom:5px}
+  #title-screen[data-view=play] .card-lock svg{width:24px;height:24px}
+  #title-screen[data-view=play] .card-footer{padding:5px 4px}
+  #title-screen[data-view=play] .card-footer small{display:none}
+  #title-screen[data-view=play] .card-status{grid-column:1/-1;justify-self:start}
+  #title-screen[data-view=play] .card-footer strong{font-size:clamp(9px,2.3vw,12px)}
+}
+#title-screen[data-view=play] #hero-action{transition:none}
+#title-screen[data-view=play] #hero-action .hq-balance{color:inherit}
+
+/* Each square has an independent left-to-right fill so the segmented HUD
+   sweeps between values without altering its geometry or the gaps. */
+#title-screen:is([data-view=play],[data-view=detail]) .hq-meter i{
+  position:relative;overflow:hidden;background:#59625f;
+}
+#title-screen:is([data-view=play],[data-view=detail]) .hq-meter i.on{background:#59625f}
+#title-screen:is([data-view=play],[data-view=detail]) .hq-meter i::after{
+  content:"";position:absolute;inset:0;background:#e7ede8;
+  transform:scaleX(var(--stat-fill,0));transform-origin:left center;
+}

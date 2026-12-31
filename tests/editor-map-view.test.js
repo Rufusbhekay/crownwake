@@ -44,3 +44,20 @@ test("thick outline is editor-only, ignores fog, and resizes with live map chang
   assert.equal(editorFog(.013,30),.013);
   assert.ok(editorFog(.013,230)<.003);
 });
+
+test("editor slider runs continuously from entire map to close-up and follows wheel or pinch zoom",async()=>{
+  const {editorSliderDistance,editorSliderValue,EDITOR_MIN_DISTANCE}=await import("../editor-map-view.js");
+  for(const limit of [220,358,1200]){
+    assert.equal(editorSliderDistance(0,limit),limit);
+    assert.ok(Math.abs(editorSliderDistance(100,limit)-EDITOR_MIN_DISTANCE)<1e-9);
+    let previous=Infinity;
+    for(let v=0;v<=100;v+=.5){
+      const d=editorSliderDistance(v,limit);
+      assert.ok(d<previous);
+      assert.ok(Math.abs(editorSliderValue(d,limit)-v)<1e-8);
+      previous=d;
+    }
+    assert.equal(editorSliderValue(limit*2,limit),0);
+    assert.ok(Math.abs(editorSliderValue(1,limit)-100)<1e-8);
+  }
+});

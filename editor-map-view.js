@@ -12,6 +12,18 @@ export function editorZoomLimit(bounds,camera){
   return Math.max(220,editorOverviewDistance(bounds,camera)*1.18);
 }
 
+// Logarithmic travel gives useful precision near objects without requiring
+// hundreds of slider steps to reach the full-map overview.
+export const EDITOR_MIN_DISTANCE=10;
+export function editorSliderDistance(value,limit){
+  const t=THREE.MathUtils.clamp(value,0,100)/100;
+  return limit*Math.pow(EDITOR_MIN_DISTANCE/limit,t);
+}
+export function editorSliderValue(distance,limit){
+  const d=THREE.MathUtils.clamp(distance,EDITOR_MIN_DISTANCE,limit);
+  return 100*Math.log(limit/d)/Math.log(limit/EDITOR_MIN_DISTANCE);
+}
+
 // One mesh of four flat, joined red strips. Mesh width is used rather than
 // WebGL lineWidth, which is limited to one pixel on many devices.
 export function editorBoundary(){

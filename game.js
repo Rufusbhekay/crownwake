@@ -36,7 +36,7 @@ import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { recoverStalledHorde, recoverStalledPursuit, pursuitCoolingDown, resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=cc747e1adf5f";
-import { editorBoundary, editorOverviewDistance, editorZoomLimit, editorFog } from "./editor-map-view.js?v=1ccc6e7500df";
+import { editorBoundary, editorSliderDistance, editorSliderValue, EDITOR_MIN_DISTANCE, editorZoomLimit, editorFog } from "./editor-map-view.js?v=9801c05e9dc4";
 import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=c201727e7606";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=500ca4b55d68";
@@ -3966,23 +3966,37 @@ function updateEditorCameraRange(){
   if(mode!=="editor"||!editorCamera)return;
   camera.far=Math.max(editorCamera.farAtOpen,camera.position.distanceTo(editorCamera.focus)*2.5);
   camera.updateProjectionMatrix();
+  syncEditorZoomControl();
 }
-$("editor-frame-map").onclick=()=>{
+function syncEditorZoomControl(){
+  if(mode!=="editor"||!editorCamera)return;
+  const input=$("editor-overview-zoom"),distance=camera.position.distanceTo(editorCamera.focus);
+  const value=editorSliderValue(distance,editorZoomLimit(campaignBounds(),camera));
+  input.value=String(Math.round(value*10)/10);
+  const percent=Math.round(editorCamera.distanceAtOpen/distance*100)+"%";
+  $("editor-overview-zoom-value").textContent=percent;
+  input.setAttribute("aria-valuetext",percent+(value<=.05?", full map":value>=99.95?", close-up":""));
+}
+function setEditorZoomDistance(distance,centerMap=false){
   if(mode!=="editor"||!editorCamera||gizmo.dragging||editorDrag)return;
-  const direction=camera.position.clone().sub(editorCamera.focus).normalize();
-  editorCamera.focus.set(arenaOrigin.x,GROUND_Y,arenaOrigin.z);
-  camera.position.copy(editorCamera.focus).addScaledVector(direction,editorOverviewDistance(campaignBounds(),camera));
+  const offset=camera.position.clone().sub(editorCamera.focus);
+  offset.setLength(THREE.MathUtils.clamp(distance,EDITOR_MIN_DISTANCE,editorZoomLimit(campaignBounds(),camera)));
+  if(centerMap)editorCamera.focus.set(arenaOrigin.x,GROUND_Y,arenaOrigin.z);
+  camera.position.copy(editorCamera.focus).add(offset);
   updateEditorCameraRange();
   camera.updateMatrixWorld(true);
   updateFloorTiles();
+}
+$("editor-overview-zoom").oninput=event=>{
+  const value=event.target.valueAsNumber;
+  // At the full-map end, replace Frame map's centering behavior.
+  setEditorZoomDistance(editorSliderDistance(value,editorZoomLimit(campaignBounds(),camera)),value===0);
 };
 function zoomBattlefield(factor){
   if(mode==="editor"){
     if(gizmo.dragging || editorDrag)return;
-    const offset=camera.position.clone().sub(editorCamera.focus);
-    offset.setLength(THREE.MathUtils.clamp(offset.length()/factor,10,editorZoomLimit(campaignBounds(),camera)));
-    camera.position.copy(editorCamera.focus).add(offset);
-    updateEditorCameraRange();
+    setEditorZoomDistance(camera.position.distanceTo(editorCamera.focus)/factor);
+    return;
   }else if(mode==="playing" || mode==="paused"){
     const orientation=cameraOrientation();
     playMagnification[orientation]=THREE.MathUtils.clamp(playMagnification[orientation]*factor,.75,2.75);
@@ -4117,7 +4131,8 @@ for(const type of ["pointerup","pointercancel","lostpointercapture"]){
 }
 window.addEventListener("blur",touches.cancel);
 canvas.addEventListener("wheel",event=>{
-  if(event.ctrlKey || event.metaKey || !["playing","paused","editor"].includes(mode))return;
+  // Trackpad pinch generates Ctrl+wheel. Only consume it on the editor canvas.
+  if((event.ctrlKey&&mode!=="editor") || event.metaKey || !["playing","paused","editor"].includes(mode))return;
   event.preventDefault();
   const units=event.deltaMode===1?16:event.deltaMode===2?viewHeight:1;
   zoomBattlefield(Math.exp(-event.deltaY*units*.001));
@@ -4269,6 +4284,7 @@ for(const input of backdropInputs)input.onchange=()=>{
 const paletteCache=new WeakMap();
 const savedColours=savedColourLibrary();
 function refreshEditor(){
+  syncEditorZoomControl();
   refreshWrap();
   $("editor-dust-enabled").checked=blueprints.dustEnabled;
   applyLighting();
@@ -4549,7 +4565,7 @@ function openEditor(){
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
-  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far};
+  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far,distanceAtOpen:Math.max(EDITOR_MIN_DISTANCE,camera.position.distanceTo(gameplayCameraFocus))};
   mode="editor";updateEditorCameraRange();editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   showEditorPane(true);

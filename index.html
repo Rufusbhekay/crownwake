@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=960bd5d741a2">
+  <link rel="stylesheet" href="./styles.css?v=1a551c592eb6">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -200,6 +200,11 @@
     <button type="button" id="editor-pane-toggle" aria-controls="editor-panel" aria-expanded="true" aria-label="Hide editor pane"></button>
     <aside id="editor-panel" class="editor-panel hidden" aria-label="Game editor">
       <div class="editor-header"><div><span class="editor-eyebrow">HORDE / EDITOR</span><h2>Game editor</h2></div><button id="editor-close" class="editor-close" aria-label="Close editor">×</button></div>
+      <div class="editor-overview-control">
+        <label class="editor-control" for="editor-overview-zoom"><span>Editor zoom</span><output id="editor-overview-zoom-value" for="editor-overview-zoom">100%</output></label>
+        <input id="editor-overview-zoom" type="range" min="0" max="100" step="0.1" value="50">
+        <div class="editor-overview-labels" aria-hidden="true"><span>Full map</span><span>Close-up</span></div>
+      </div>
       <label class="editor-intro" for="section-search">Find a setting</label>
       <input type="search" id="section-search" placeholder="Try arrows, fog or skin" autocomplete="off">
       <div id="section-links"></div>
@@ -240,8 +245,7 @@
 <div class="editor-control">Generated map size <output id="editor-map-size-value" for="editor-map-size editor-map-depth"></output></div>
 <label class="editor-control" for="editor-map-size">Width · X</label><input id="editor-map-size" type="range" min="3" max="21" step="1">
 <label class="editor-control" for="editor-map-depth">Depth · Z</label><input id="editor-map-depth" type="range" min="3" max="21" step="1">
-<div class="slot-actions"><button type="button" id="editor-frame-map">Frame map</button></div>
-<p class="editor-help">Set each side in tiles. The red outline marks the playable boundary. Scroll or pinch to zoom; Frame map shows the entire level.</p>
+<p class="editor-help">Set each side in tiles. The red outline marks the playable boundary. Use the Editor zoom slider at the top of this panel, or scroll/pinch over the battlefield.</p>
 <details class="editor-subgroup" name="editor-general-level"><summary>Camera</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-zoom-landscape"><span>Landscape zoom</span><output id="editor-zoom-landscape-value"></output></label><input id="editor-zoom-landscape" type="range" min=".35" max="1.5" step=".01"><label class="editor-control" for="editor-zoom-portrait"><span>Portrait zoom</span><output id="editor-zoom-portrait-value"></output></label><input id="editor-zoom-portrait" type="range" min=".35" max="1.5" step=".01"><p class="editor-help">Rotate your device to preview each zoom setting.</p><label class="editor-control" for="editor-camera-offset-landscape"><span>Landscape vertical offset</span><output id="editor-camera-offset-landscape-value"></output></label><input id="editor-camera-offset-landscape" type="range" min="-.3" max=".3" step=".01"><label class="editor-control" for="editor-camera-offset-portrait"><span>Portrait vertical offset</span><output id="editor-camera-offset-portrait-value"></output></label><input id="editor-camera-offset-portrait" type="range" min="-.3" max=".3" step=".01"><p class="editor-help">Positive values show CH higher on the screen.</p></div></details><details class="editor-subgroup" name="editor-general-level"><summary>Floor</summary>
 <div class="editor-subgroup-content">
   <label class="editor-control" for="floor-style">Floor style</label>
@@ -710,7 +714,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=d5c8ab2e2412").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=be21d2470074").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

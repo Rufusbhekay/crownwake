@@ -34,24 +34,30 @@ export function reachableGrates(grates,bounds){
   });
 }
 
+// Rebuild from expired cooldowns only. Excess demand stays in the configured
+// spawn slots, without adding tickets or resetting their original due times.
+export function queueGratePickup(queue,slot,due){
+  const limit=10;
+  let i=queue.length;
+  while(i>0&&queue[i-1].due>due)i--;
+  if(i>=limit)return;
+  if(queue.length===limit)queue.pop();
+  queue.splice(i,0,{slot,due});
+}
+
 export function gratePoint(grates,random,allowed,occupied=[]){
-  // Rank whole placements, including their stretched ends. Draw ties before
-  // sorting so every multiplayer client consumes the same random sequence.
-  const ranked=grates.map(g=>{
-    const panel=[g];
-    const count=occupied.reduce((n,p)=>n+Number(onGrate(panel,p)),0);
-    return {g,count,tie:random()};
-  });
-  ranked.sort((a,b)=>a.count-b.count||a.tie-b.tie);
-  for(const {g} of ranked){
-    if(!g.radius)continue;
+  // Reserve the whole placement, including stretched ends and in-flight loads.
+  const blocked=grates.filter(g=>occupied.some(p=>onGrate([g],p)));
+  const free=grates.filter(g=>g.radius&&!blocked.includes(g)).map(g=>({g,tie:random()}));
+  free.sort((a,b)=>a.tie-b.tie);
+  for(const {g} of free){
     // Try four jittered positions around the centre before sampling the whole disk.
     const first=Math.floor(random()*4);
     for(let n=0;n<64;n++){
       const a=n<4?(first+n)*Math.PI/2+(random()-.5)*.26:random()*2*Math.PI;
       const r=(n<4?.84+.15*random():Math.sqrt(random()))*g.radius;
       const p={x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
-      if(allowed(p))return p;
+      if(!onGrate(blocked,p)&&allowed(p))return p;
     }
   }
   return null;

@@ -1,5 +1,5 @@
 import {stalledGoal} from "./enemy-objectives.js?v=47956a81ae5e";
-import {gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=d82aeb781dc6";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=1fd66e5087e3";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fbb54f9cf4dc";
@@ -197,7 +197,13 @@ export function setupField(game,gems,matchSeed,grates=[]){
     const t=game.tick;
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
-    for(const b of game.items)if(!b.alive&&t>=b.due){
+    const waiting=[],ready=[];
+    for(const b of game.items)if(!b.alive&&(b.waitSince!=null||t>=b.due)){
+      if(panels.length&&gratePickup(b))queueGratePickup(waiting,b,b.waitSince??b.due);
+      else ready.push(b);
+    }
+    for(const {slot} of waiting)if(t>=slot.due)ready.push(slot);
+    for(const b of ready){
       const pickup=panels.length>0&&gratePickup(b);
       const margin=pickup||!cfg||!grates.length?0:grateMargin(b.kind);
       // Recheck at activation too. Never accept a blocked last attempt.
@@ -214,7 +220,8 @@ export function setupField(game,gems,matchSeed,grates=[]){
           const p={x:spawnAxis(limitX),z:spawnAxis(limitZ)};
           if(!onGrate(grates,world(p),margin)&&clear(p))point=p;
         }
-        if(!point){b.due=t+10;continue}
+        if(!point){if(pickup)b.waitSince??=b.due;b.due=t+10;continue}
+        delete b.waitSince;
         Object.assign(b,point);
       }else if(units.some(u=>u.hp&&dist(u,b)<38**2))continue;
       b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}

@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {planVolley,playerWindup} from "./arrow-volley.js?v=be056d89e9c2";
+import {planVolley,playerWindup} from "./arrow-volley.js?v=2b24c5a87762";
 import {arrowPoint,blockedArrowTile} from "./arrow-projectile.js?v=11b767f4abea";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 

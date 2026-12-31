@@ -10,15 +10,16 @@ import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {createAimPreview,previewVolley} from "./arrow-aim.js?v=d62dff5880fd";
-import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=be056d89e9c2";
+import {createAimPreview,previewVolley} from "./arrow-aim.js?v=235808671d76";
+import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
+import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=2b24c5a87762";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e3ed10335d4d";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=4120b1941636";
-import {campaignMatch} from "./campaign-match.js?v=e6a6b7b0be21";
+import {campaignMatch} from "./campaign-match.js?v=eb08a0dbc6ef";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -494,7 +495,7 @@ const arrowGeometry=new THREE.CylinderGeometry(.035,.035,arrowBaseLength,6);
 const arrowMaterial=new THREE.MeshStandardMaterial({color:0xe4c48b,roughness:.8});
 let arrowMode=false,campaignVolleys=blueprints.startingArrows,previewVolleys=blueprints.startingArrows;
 let countArrows=arrowCounter(),perfectRefundTotal=0;
-const perfectArrowWaves=new WeakMap();
+const perfectArrowWaves=new WeakMap(),gameplayCounters=createHudCounters();
 function volleysLeft(){
   if(coop)return coop.game.units[coop.session.me]?.volleys??0;
   return mode==="editor"?previewVolleys:campaignVolleys;
@@ -2820,6 +2821,7 @@ function updateAttackChoice(){
   const refunds=coop?coop.game.units[coop.session.me]?.perfectRefundTotal??0:perfectRefundTotal;
   const shown=countArrows(left,performance.now()/1000,blueprints.arrowCountdown,refunds);
   $("volley-count").classList.toggle("perfect-refund",countArrows.refunding);
+  paintCounterFeedback($("volley-count"),countArrows.direction);
   if($("volley-count").textContent!==String(shown))$("volley-count").textContent=String(shown);
   if(arrowButton.disabled!==!left)arrowButton.disabled=!left;
   const label="Shoot arrows, "+left+" arrows left";
@@ -4459,7 +4461,7 @@ $("editor-pane-toggle").onclick=()=>showEditorPane($("editor-panel").classList.c
 function openEditor(){
   if(spectating)return;
   previewVolleys=blueprints.startingArrows;
-  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");
+  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");paintCounterFeedback($("volley-count"),0);
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
@@ -4470,7 +4472,7 @@ function openEditor(){
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
 }
 function closeEditor(keepSettings=false){
-  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");
+  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");paintCounterFeedback($("volley-count"),0);
   leaveBackdropEditor();
   if(mode!=="editor")return;
   enColourSlotPreview=null;chosenEnColourSlot=null;deleteEnColourSlotNumber=null;enColourLoad.disabled=true;enColourStatus.textContent="";
@@ -5624,25 +5626,25 @@ function updateHordeOverhead(){
     });
     element.hidden=!showEnemyHordeHud||!visible||!detected||!["playing","paused","editor"].includes(mode);
     if(element.hidden)continue;
-    const value=String(Math.round(power*10)/10);
-    const field=element.querySelector("b");if(field.textContent!==value)field.textContent=value;
+    const field=element.querySelector("b");
+    gameplayCounters.set(field,power,performance.now()/1000,{decimals:1,animate:mode==="playing"||mode==="editor"&&editorSimulation});
     element.style.transform="translate("+Math.round(x/visible)+"px,"+Math.round(top-5-hordeHudOffset)+"px) translate(-50%,-100%) scale("+hordeHudSize+")";
   }
 }
 
-function updateStats(){
+function updateStats(animate=mode==="playing"||mode==="editor"&&editorSimulation){
   let count=0,power=0,health=0;
   for(const {userData:soldier} of followers){
     if(!soldier.alive)continue;
     count++;power+=soldier.attack;health+=soldier.maxHp;
   }
-  $("army-count").textContent=count;
-  $("army-button-count").textContent=count;
-  $("territory-count").textContent=`${campaign.conquered.size}/7`;
-  $("ch-kills").textContent=chKills;
-  $("ch-power").textContent=power;
-  $("ch-max-hp").textContent=Math.round(health*10)/10;
-  $("coin-count").textContent=coinsCollected;
+  const now=performance.now()/1000;
+  for(const [id,value,decimals,suffix] of [
+    ["army-count",count,0,""],["army-button-count",count,0,""],
+    ["territory-count",campaign.conquered.size,0,"/7"],
+    ["ch-kills",chKills,0,""],["ch-power",power,1,""],
+    ["ch-max-hp",health,1,""],["coin-count",coinsCollected,0,""]
+  ])gameplayCounters.set($(id),value,now,{animate,decimals,suffix});
 }
 let roundElapsed=0,lastDisplayedSecond=-1;
 function beginSpectating(earned=coinsCollected,kills=chKills,elapsed=roundElapsed){
@@ -5704,7 +5706,7 @@ function updateClock(dt){
   $("hud").classList.add("hidden");
   $("end-home").focus();
 }
-function resetRunProgress(){coinsCollected=0;chKills=0;updateStats()}
+function resetRunProgress(){coinsCollected=0;chKills=0;updateStats(false)}
 let stage;
 // Only Home stages recurring items in view. Their interactions and rewards
 // still go through the Campaign models, objectives and collision handling.
@@ -6067,7 +6069,7 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
-  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");
+  countArrows=arrowCounter();perfectRefundTotal=0;$("volley-count").classList.remove("perfect-refund");paintCounterFeedback($("volley-count"),0);
   if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();
   endHomePreview();
@@ -6078,7 +6080,7 @@ function start(multiplayer=false){
     resetPlayerArmyAfterDefeat();
   }
   updateClock(0);
-  mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats();sounds.music.play().catch(()=>{});}
+  mode="playing";for(const model of placedModels)if((model.userData.interactable||model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup||model.userData.refillPickup||model.userData.energyPickup)&&model.userData.alive)queueLootIndicator(model);$("title-screen").classList.add("hidden");$("hud").classList.remove("hidden");syncPauseStatus();setActionIcon("sound",audioOn?"sound":"mute",audioOn?STR.audioOn:STR.audioOff);updateStats(false);sounds.music.play().catch(()=>{});}
 
 let checkingRelease=false;
 async function beginRound(training){
@@ -6590,6 +6592,7 @@ function loop(now){
   arrowTrails.end();
   if(arrowShadows.count)arrowShadows.instanceMatrix.needsUpdate=true;
   updateAttackChoice();
+  gameplayCounters.tick(performance.now()/1000);
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   camera.updateMatrixWorld();
   const chTrail=trailOptions("ch"),enTrail=trailOptions("en");

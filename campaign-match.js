@@ -3,7 +3,7 @@ import {arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
 import {bombDefaults} from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=4120b1941636";
-import {setupField} from "./match-field.js?v=ac67d8e66a69";
+import {setupField} from "./match-field.js?v=dce1cd7832d9";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.

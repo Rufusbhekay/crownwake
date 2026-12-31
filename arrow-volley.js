@@ -113,35 +113,38 @@ export function createPerfectVolley(spent,groups){
 }
 
 export function arrowCounter(){
-  let previous,previousRefunds,lastShown,refund=null;
+  let previous,previousRefunds,lastShown,gain=null;
   const pending=[];
   function show(amount,time,seconds,refunds=0){
-    const gained=previousRefunds===undefined?0:Math.max(0,refunds-previousRefunds);
+    const refunded=previousRefunds===undefined?0:Math.max(0,refunds-previousRefunds);
+    const gained=previous===undefined?0:Math.max(0,amount-previous);
     previousRefunds=refunds;
-    if(gained){
-      // Recover from the actual post-spend balance even if the old decrement
-      // animation was still holding. Chain further rewards without resetting.
-      const start=refund?Math.min(lastShown??amount,amount-gained):amount-gained;
-      refund={from:Math.max(0,start),to:amount,start:time,duration:Math.max(.65,Math.min(1.3,seconds||.8))};
+    if(refunded||gained){
+      // Count both pickups and perfect kills up from the post-spend balance,
+      // even if a previous decrement had not visually caught up yet.
+      const base=amount-(refunded||gained);
+      const start=gain?Math.min(lastShown??base,base):base;
+      gain={from:Math.max(0,start),to:amount,start:time,duration:Math.max(.65,Math.min(1.3,seconds||.8)),perfect:!!refunded||gain?.perfect===true};
       pending.length=0;
-    }else if(refund&&amount!==previous){
-      refund=null;
+    }else if(gain&&amount!==previous){
+      gain=null;
     }
-    if(refund){
-      const t=Math.max(0,Math.min(1,(time-refund.start)/refund.duration));
-      show.refunding=t<1;
+    if(gain){
+      const t=Math.max(0,Math.min(1,(time-gain.start)/gain.duration));
+      show.direction=t<1?1:0;show.refunding=t<1&&gain.perfect;
       previous=amount;
-      const shown=Math.round(refund.from+(refund.to-refund.from)*(1-(1-t)**2));
-      if(t===1)refund=null;
+      const shown=Math.round(gain.from+(gain.to-gain.from)*(1-(1-t)**2));
+      if(t===1)gain=null;
       return lastShown=shown;
     }
     show.refunding=false;
     // Each wave has its own hold so rapid shots never restart an earlier countdown.
-    if(!seconds||previous===undefined||amount>previous){
+    if(!seconds||previous===undefined){
       pending.length=0;
     }else if(amount<previous){
       pending.push({spent:previous-amount,start:time+1,duration:seconds});
     }
+    const instantLoss=previous!==undefined&&amount<previous&&!seconds;
     previous=amount;
     let shown=amount;
     for(let i=pending.length-1;i>=0;i--){
@@ -150,9 +153,10 @@ export function arrowCounter(){
       if(progress>=1)pending.splice(i,1);
       else shown+=spent*(1-progress*progress);
     }
+    show.direction=pending.length||instantLoss?-1:0;
     return lastShown=Math.round(shown);
   }
-  show.refunding=false;
+  show.refunding=false;show.direction=0;
   return show;
 }
 

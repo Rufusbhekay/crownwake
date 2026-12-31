@@ -92,18 +92,20 @@ test("EN warns for 500 ms and CH confirms for 200 ms before stagger, including r
   }
 });
 
-test("HUD holds one second, accelerates over the configured duration and snaps on refill",()=>{
+test("HUD holds one second, counts down red and counts refills up green",()=>{
   const show=arrowCounter();
   assert.equal(show(120,0,1.5),120);
-  assert.equal(show(100,1,1.5),120);
+  assert.equal(show(100,1,1.5),120);assert.equal(show.direction,-1);
   assert.equal(show(100,2,1.5),120);
   assert.equal(show(100,2.375,1.5),119);
   assert.equal(show(100,2.75,1.5),115);
   assert.equal(show(100,3.125,1.5),109);
-  assert.equal(show(100,3.5,1.5),100);
+  assert.equal(show(100,3.5,1.5),100);assert.equal(show.direction,0);
   assert.equal(show(95,3.75,0),95);
   assert.equal(show(80,4,1.5),95);
-  assert.equal(show(120,4.1,1.5),120);
+  assert.equal(show(120,4.1,1.5),80);assert.equal(show.direction,1);
+  const middle=show(120,4.6,1.5);assert.ok(middle>80&&middle<120);
+  assert.equal(show(120,5.5,1.5),120);assert.equal(show.direction,0);
 });
 
 test("overlapping waves keep their own delays and settle at zero",()=>{
@@ -114,8 +116,8 @@ test("overlapping waves keep their own delays and settle at zero",()=>{
   assert.equal(show(0,3,2),35);
   assert.equal(show(0,4,2),15);
   assert.equal(show(0,5,2),0);
-  assert.equal(show(20,6,2),20);
-  assert.equal(show(0,7,2),20);
+  assert.equal(show(20,6,2),0);assert.equal(show.direction,1);
+  assert.equal(show(0,7,2),20);assert.equal(show.direction,-1);
   assert.equal(show(0,7.1,0),0);
 });
 
@@ -133,7 +135,7 @@ test("a perfect volley refunds only its actual spent arrows once",()=>{
   assert.equal(reinforced.recordKill(a,false),0,"a newly recruited member still lives");
   assert.equal(reinforced.recordKill(b,true),0);
 });
-test("perfect reward counts up from spent balance in green, ordinary refills still snap",()=>{
+test("perfect reward and ordinary pickups both count up but retain distinct reward state",()=>{
   const show=arrowCounter();
   assert.equal(show(120,0,1.5,0),120);
   assert.equal(show(110,1,1.5,0),120);
@@ -143,8 +145,9 @@ test("perfect reward counts up from spent balance in green, ordinary refills sti
   assert.ok(middle>110&&middle<120);
   assert.equal(show(120,3,1.5,10),120);
   assert.equal(show.refunding,false);
-  assert.equal(show(150,4,1.5,10),150);
-  assert.equal(show.refunding,false);
+  assert.equal(show(150,4,1.5,10),120);
+  assert.equal(show.refunding,false);assert.equal(show.direction,1);
+  assert.equal(show(150,5.4,1.5,10),150);assert.equal(show.direction,0);
 });
 test("a full horde arrow defeat refunds the actual multiplayer volley on every client",()=>{
   const cfg={chSoldierCount:2,chHealth:12,chDamage:1,chRoam:1,arrowDamage:30,arrowSpread:0,arrowStagger:0,arrowWaves:1,startingArrows:9};

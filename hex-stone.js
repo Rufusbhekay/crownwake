@@ -25,7 +25,7 @@ export function hexLayout({gridSeed,pavingNoise}){
   const tiles=Array.from({length:columns*rows},(_,k)=>{
     const x=k%columns,y=Math.floor(k/columns),odd=x%2;
     const u=x/columns,v=(y+odd*.5)/rows;
-    const value=broad(u,v)*(.95-.5*noise)+medium(u,v)*(.18+.55*noise)+fine(u,v)*noise*.45;
+    const value=broad(u,v)*Math.max(0,.95-.5*noise)+medium(u,v)*(.18+.55*noise)+fine(u,v)*noise*.45;
     const height=Math.max(-2,Math.min(2,Math.round(value*2.35)));
     const near=[index(x+1,y+odd),index(x,y+1),index(x-1,y+odd),
       index(x-1,y+odd-1),index(x,y-1),index(x+1,y+odd-1)];

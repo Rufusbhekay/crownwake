@@ -8,7 +8,7 @@ export function concreteLayout({gridSeed,pavingNoise}){
   return Array.from({length:n*n},(_,i)=>{
     const x=i%n*2*Math.PI/n,y=Math.floor(i/n)*2*Math.PI/n;
     const broad=(Math.sin(2*x+y+phase)+Math.cos(3*y-x-phase))*.5;
-    const height=Math.tanh(2*(broad*(1-noise)+(rand()*2-1)*noise));
+    const height=Math.tanh(2*(broad*Math.max(0,1-noise)+(rand()*2-1)*noise));
     return {height,tint:(rand()+rand()-1),radius:.068+.06*rand(),
       wear:rand(),corner:Math.floor(rand()*4),moss:rand()};
   });

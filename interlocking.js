@@ -57,7 +57,7 @@ export function interlockingLayout({gridSeed,pavingNoise}){
   const stones=slabs.map(cells=>{
     const x=cells[0]%span*2*Math.PI/span,y=Math.floor(cells[0]/span)*2*Math.PI/span;
     const field=(Math.sin(2*x+y+phase)+Math.cos(3*y-x-phase))*.5;
-    const height=Math.tanh(2*(field*(1-noise)+(rand()*2-1)*noise));
+    const height=Math.tanh(2*(field*Math.max(0,1-noise)+(rand()*2-1)*noise));
     return {height,tint:rand()-.5,wear:rand(),moss:rand(),chip:cells[Math.floor(rand()*cells.length)]};
   });
   return Array.from(owners,(id,k)=>({id,stone:stones[id],edges:near(k).map(i=>owners[i]===id?null:stones[owners[i]].height)}));

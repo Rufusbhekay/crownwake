@@ -62,3 +62,31 @@ test("Installing the selected redesign preserves original and previous duplicate
  installLevelCopyDesign(store,original,redesigned,CROSSROADS_VERSION);
  assert.deepEqual(readLevelCopies(store).copy,edited);assert.deepEqual(readLevelCopies(store).priorCopy,old);
 });
+
+import {CROSSROADS_GAME_SCALE,CROSSROADS_PREVIEW_SCALE,compactCrossroads} from "../crossroads.js";
+test("Crossroads gameplay is 35% smaller while the Career display restores the connected pattern",()=>{
+ const original=source(),s={...squareGrateDefaults,...original.settings};
+ const large=crossroadsLayout(s,1),small=crossroadsLayout(s);
+ const compact=makeCrossroads(original),preview=careerPropLayout(compact);
+ assert.equal(compact.settings.gratePreviewScale,CROSSROADS_PREVIEW_SCALE);
+ assert.equal(CROSSROADS_GAME_SCALE,.65);
+ for(let i=0;i<12;i++){
+   const old=fixedGrateFootprint(large[i],s),current=fixedGrateFootprint(small[i],s);
+   // All outer T bars and pads shrink toward the centre exactly. The inner
+   // stems meet a centre grate which is quantized to full grid cells.
+   assert.ok(Math.abs(current.hx/old.hx-.65)<.04);
+   assert.ok(Math.abs(current.hz/old.hz-.65)<.04);
+   const p=preview.grates[i];assert.ok(Math.abs(p.x/preview.scale-large[i].x)<.3);assert.ok(Math.abs(p.z/preview.scale-large[i].z)<.3);
+   assert.ok(Math.abs(p.hx/preview.scale-old.hx)<.3);
+ }
+});
+test("Existing edited Crossroads copy is compacted without losing other objects or the original backup",()=>{
+ const original=source(),old=structuredClone(original);old.models=[...old.models,...crossroadsLayout(old.settings,1)];
+ const fixed=old.models.find(m=>m.key===FIXED_GRATE_KEY);fixed.x+=2;
+ const moved=compactCrossroads(old),actual=moved.models.find(m=>m.key===FIXED_GRATE_KEY);
+ assert.ok(Math.abs(actual.x-fixed.x*.65)<1e-8);
+ assert.deepEqual(moved.models.filter(m=>m.key!==FIXED_GRATE_KEY&&m.key!==DROP_GRATE_KEY),original.models);
+ const store=mem();duplicateLevel(store,original,old);installLevelCopyDesign(store,original,old,"crossroads-v1");
+ installLevelCopyDesign(store,original,moved,CROSSROADS_VERSION);
+ const saved=readLevelCopies(store);assert.deepEqual(saved.original,original);assert.deepEqual(saved.priorCopy,old);assert.deepEqual(saved.previousDesignCopy,old);
+});

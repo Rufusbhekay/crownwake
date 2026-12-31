@@ -42,7 +42,7 @@ export function installLevelCopyDesign(storage,original,copy,design){
   const existing=readLevelCopies(storage);
   if(existing?.design===design)return existing;
   const next={...(existing??{original:structuredClone(original)}),
-    priorCopy:existing?structuredClone(existing.copy):null,copy:structuredClone(copy),design};
+    priorCopy:existing?.priorCopy??(existing?structuredClone(existing.copy):null),previousDesignCopy:existing?.design?structuredClone(existing.copy):null,copy:structuredClone(copy),design};
   storage.setItem(levelCopiesKey,JSON.stringify(next));
   return next;
 }

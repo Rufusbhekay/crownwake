@@ -448,7 +448,7 @@
 <label class="editor-control" for="editor-grate-size"><span>Size</span><output id="editor-grate-size-value"></output></label>
 <input id="editor-grate-size" type="range" min=".1" max="8" step=".05">
 
-<details class="editor-subgroup"><summary>Frame &amp; recess</summary><div class="editor-subgroup-content">
+<details class="editor-subgroup"><summary>Frame &amp; recess</summary><div class="editor-subgroup-content"><label class="editor-toggle" for="editor-grate-corner-marks"><span>Yellow corner accents (all grates)</span><input id="editor-grate-corner-marks" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
 <label class="editor-control" for="editor-grate-frame-width"><span>Frame width</span><output id="editor-grate-frame-width-value"></output></label>
 <input id="editor-grate-frame-width" type="range" min="0" max="0.95" step=".01">
 <label class="editor-control" for="editor-grate-gap"><span>Inner gap</span><output id="editor-grate-gap-value"></output></label>
@@ -747,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=413c88e1f40b").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=3a856a9a420d").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

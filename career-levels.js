@@ -1,5 +1,6 @@
+import {grateCornerPreference,grateCornerSegments,GRATE_CORNER_COLOUR,GRATE_RIM} from "./grate-appearance.js?v=3cc8d0a50f0b";
 import {FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=b57060979f13";
-import {careerPropLayout} from "./career-preview.js?v=c7de0d6a66c6";
+import {careerPropLayout} from "./career-preview.js?v=345326caa326";
 
 // Lightweight fallback when WebGL is unavailable: still uses only the
 // selected level floor and grates, without gameplay actors or pickups.
@@ -9,7 +10,9 @@ export function careerMap(level){
   const polygon=layout.corners.map(p=>point(p).map(n=>n.toFixed(2)).join(",")).join(" ");
   const grates=layout.grates.map(g=>{
     const [x,z]=point(g),w=g.hx*20,h=g.hz*20;
-    return '<rect x="'+(x-w/2).toFixed(2)+'" y="'+(z-h/2).toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" fill="#303d48" stroke="#788a96" transform="rotate('+(-g.rotation*180/Math.PI).toFixed(2)+' '+x.toFixed(2)+' '+z.toFixed(2)+')"/>';
+    const corner=grateCornerPreference(globalThis.localStorage,level.settings.grateCornerMarks)
+      ?grateCornerSegments(w/2,h/2).map(([cx,cz,cw,cd])=>'<rect x="'+(x+cx-cw/2).toFixed(2)+'" y="'+(z+cz-cd/2).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+cd.toFixed(2)+'" fill="#'+GRATE_CORNER_COLOUR.toString(16)+'"/>').join(""):"";
+    return '<g transform="rotate('+(-g.rotation*180/Math.PI).toFixed(2)+' '+x.toFixed(2)+' '+z.toFixed(2)+')"><rect x="'+(x-w/2).toFixed(2)+'" y="'+(z-h/2).toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" fill="#303d48" stroke="#'+GRATE_RIM.toString(16)+'"/>'+corner+'</g>';
   }).join("");
   return '<svg viewBox="0 0 200 200" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><polygon points="'+polygon+'" fill="#777d78" stroke="#a9b4a9" stroke-width="1"/>'+grates+'</svg>';
 }

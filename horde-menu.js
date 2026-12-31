@@ -1,5 +1,6 @@
-import {createCareerPreview} from "./career-preview.js?v=c7de0d6a66c6";
-import {careerEntries,careerMap} from "./career-levels.js?v=fe18ea813ad8";
+import {grateCornerPreference} from "./grate-appearance.js?v=3cc8d0a50f0b";
+import {createCareerPreview} from "./career-preview.js?v=345326caa326";
+import {careerEntries,careerMap} from "./career-levels.js?v=dedb61fb232e";
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 import {createHordeInspection} from "./horde-inspection.js?v=741a15c04af0";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
@@ -287,7 +288,7 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     careerFallback.hidden=true;careerCanvas.hidden=false;
     if(!level){careerCanvas.hidden=true;return}
     careerPreview??=createCareerPreview(careerCanvas);
-    careerPreview.show(level);
+    careerPreview.show({...level,settings:{...level.settings,grateCornerMarks:grateCornerPreference(globalThis.localStorage,level.settings.grateCornerMarks)}});
   }
   careerCanvas.addEventListener("previewerror",()=>{
     careerCanvas.hidden=true;careerFallback.hidden=false;

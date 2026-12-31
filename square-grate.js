@@ -1,3 +1,4 @@
+import {GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3cc8d0a50f0b";
 import {GRATE_HALF} from "./grate-floor.js?v=8cab9348f189";
 
 import * as THREE from "./vendor/three.module.js";
@@ -62,7 +63,7 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:0x596477,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateCornerMarks:true,grateFinishVersion:1,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
 export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
@@ -121,7 +122,7 @@ export function squareGrateParts(content){
 // One batched mesh for the square frame and one for the open lattice.
 // Both use the same finish and the same pitch as the bevelled V3 panel.
 export function straightGrate(settings,drop=false){
-  const scene=new THREE.Group(),material=new THREE.MeshStandardMaterial({roughness:.44,metalness:.32});
+  const scene=new THREE.Group(),material=new THREE.MeshStandardMaterial({roughness:GRATE_ROUGHNESS,metalness:GRATE_METALNESS});
   const frame=new THREE.Mesh(new THREE.BufferGeometry(),material);
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
@@ -129,10 +130,10 @@ export function straightGrate(settings,drop=false){
   const leaves=[];
   if(drop)scene.dropLeaves=leaves;
   // Only the perimeter frame uses the edge swatch.
-  material.vertexColors=drop;
+  material.vertexColors=true;
   function paint(mesh,values){
     const colors=mesh.geometry.getAttribute("color");
-    const gridColor=values.grateColor??0x596477;
+    const gridColor=values.grateColor??GRATE_STEEL;
     const c=new THREE.Color(mesh===frame?(values.grateEdgeColor??gridColor):gridColor);
     for(let i=0;i<colors.count;i++)colors.setXYZ(i,c.r,c.g,c.b);
     colors.needsUpdate=true;
@@ -165,10 +166,8 @@ export function straightGrate(settings,drop=false){
       mesh.geometry=new THREE.BufferGeometry();
       mesh.geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
       mesh.geometry.computeVertexNormals();
-      if(drop){
-        mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
-        paint(mesh,values);
-      }
+      mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
+      paint(mesh,values);
       vertices.length=0;
     }
     frame.visible=width>0;
@@ -345,5 +344,5 @@ export function straightGrate(settings,drop=false){
     return dimensions;
   }
   updateGrate(settings);
-  return {scene,updateGrate,tintGrate:drop?tintGrate:null};
+  return {scene,updateGrate,tintGrate};
 }

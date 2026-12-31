@@ -1,11 +1,13 @@
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=c201727e7606";
 import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment} from "./blueprint-transforms.js?v=b57060979f13";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=6c11cb90b633";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=009eb6e18798";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=45309c9f38d8";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=ef20cd674b7d";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
-export const CROSSROADS_VERSION="crossroads-v1";
+export const CROSSROADS_VERSION="crossroads-v2";
+export const CROSSROADS_GAME_SCALE=.65;
+export const CROSSROADS_PREVIEW_SCALE=1/CROSSROADS_GAME_SCALE;
 export const CROSSROADS_HATCH=[39,39,61,61];
 export const CROSSROADS_FIXED=[
   [29,13,71,19],[47,19,53,39], // north T
@@ -45,13 +47,13 @@ export function fixedGrateFootprint(record,settings){
 export function levelGrateFootprints(records,settings){
   return [...pickupGrates(records,settings),...records.map(m=>fixedGrateFootprint(m,settings)).filter(Boolean)];
 }
-export function crossroadsLayout(settings){
+export function crossroadsLayout(settings,scale=CROSSROADS_GAME_SCALE){
   const {width,depth,yaw,point}=dimensions(settings);
   const rotation=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];
-  const c=counts(.22*width,.22*depth,settings),hatch=grateDimensions(settings,c);
+  const c=counts(.22*width*scale,.22*depth*scale,settings),hatch=grateDimensions(settings,c);
   // Align the static approaches with the actual centre panel's quantized grid.
   const left=50-hatch.hx/width*100,right=100-left,top=50-hatch.hz/depth*100,bottom=100-top;
-  const rects=CROSSROADS_FIXED.map(r=>r.slice());
+  const rects=CROSSROADS_FIXED.map(r=>r.map(p=>50+(p-50)*scale));
   rects[1][3]=top;rects[3][0]=right;rects[5][1]=bottom;rects[7][2]=left;
   const maxSpan=2*grateDimensions(settings,[grateCells.max,grateCells.max]).hx*1.5;
   // Large maps need multiple modular panels instead of an out-of-range scale.
@@ -73,7 +75,7 @@ export function crossroadsLayout(settings){
 export function makeCrossroads(level){
   if(!level)return null;
   const copy=structuredClone(level);
-  copy.settings={...copy.settings,pavingStyle:6,showGridLines:true};
+  copy.settings={...copy.settings,pavingStyle:6,showGridLines:true,gratePreviewScale:CROSSROADS_PREVIEW_SCALE};
   const grates=crossroadsLayout(copy.settings);
   // Layout design changes only grates, not collected objects, enemy counts,
   // hero stats, global settings or the source level.
@@ -91,5 +93,35 @@ export function makeCrossroads(level){
     return best?{...p,...best}:p;
   };
   copy.scene={...copy.scene,player:moveToStone(copy.scene.player),enemies:copy.scene.enemies.map(moveToStone)};
+  return copy;
+}
+
+// Upgrade existing copies once. The authored map is regenerated to keep all
+// four arms meeting the quantized centre hatch exactly. If the player edited
+// its layout, preserve their placement/rotation and shrink their own network.
+export function compactCrossroads(level){
+  if(!level)return null;
+  const copy=structuredClone(level),s=copy.settings;
+  const actual=copy.models.filter(m=>isGrate(m.key)),canonical=crossroadsLayout(s,1);
+  const equal=actual.length===canonical.length&&actual.every((m,i)=>{
+    const n=canonical[i];
+    return m.key===n.key&&Math.hypot(m.x-n.x,m.z-n.z)<.02&&
+      JSON.stringify(readAdjustment(m.adjustment))===JSON.stringify(readAdjustment(n.adjustment));
+  });
+  let compact;
+  if(equal)compact=crossroadsLayout(s);
+  else compact=actual.map(m=>{
+    const scale=CROSSROADS_GAME_SCALE,adj=readAdjustment(m.adjustment)??{};
+    const fixed=fixedGrateFootprint(m,s);
+    const footprint=fixed??pickupGrates([m],s)[0];
+    const out={...m,x:m.x*scale,z:m.z*scale};
+    if(!footprint)return out;
+    const w=2*footprint.hx*scale,d=2*footprint.hz*scale,cells=counts(w,d,s),dim=grateDimensions(s,cells);
+    out.adjustment={...adj,cells,scale:fixed?[Math.max(1/6,Math.min(2,w/(2*dim.hx))),adj.scale?.[1]??1,Math.max(1/6,Math.min(2,d/(2*dim.hz)))]:[1,adj.scale?.[1]??1,1]};
+    if(!fixed)out.adjustment.cellReferenceSize=values(s).grateSize;
+    return out;
+  });
+  copy.settings={...s,gratePreviewScale:CROSSROADS_PREVIEW_SCALE};
+  copy.models=[...copy.models.filter(m=>!isGrate(m.key)),...compact];
   return copy;
 }

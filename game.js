@@ -45,6 +45,7 @@ import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=7ebc660018ed";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=05700fdc87f7";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=bf168e07125f";
+import {batchCrateCoins,syncCrateCoins} from "./crate-coins.js?v=89cde7b93d33";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
@@ -2254,6 +2255,7 @@ function updateBlueprintAnimations(dt,simulate=false){
     animateBlueprint(model.userData,blueprints,dt);
     updateLiquidAura(model);
     const data=model.userData;
+    syncCrateCoins(data);
     if(!data.clickEffectMaterials)continue;
     const prefix=data.clickEffectPrefix,color=boxEffectColor.setHex(blueprints[prefix+"ClickBodyColor"]);
     const strength=editorEffectPreview===prefix+"Click"?previewEffectStrength(editorEffectPreview):bodyEffectPulse(totalTime,data.clickEffectAt,blueprints[prefix+"ClickBodyDuration"]);
@@ -3276,6 +3278,7 @@ function removePickup(model){
   if(model.userData.obstacle||model.userData.hinge)obstacleRevision++;
   // Cached geometry and the drop material live for the session.
   model.traverse(child=>{
+    if(child.userData.crateCoins)child.dispose();
     if((coinMaterials.has(child.material)||child.material===coinShadowMaterial)&&child.isMesh)return;
     if(!sharedGeometry.has(child.geometry)&&!child.isSprite&&child.geometry!==soldierBarGeometry)child.geometry?.dispose();
     const materials=Array.isArray(child.material)?child.material:[child.material];
@@ -3602,6 +3605,7 @@ function builtinTemplate(url){
   if(!builtinTemplates.has(url)){
     loadingModels++;
     builtinTemplates.set(url,gltfLoader.loadAsync(url).then(({scene})=>{
+      if(url===builtinModels.get(COIN_CRATE_KEY)?.url)batchCrateCoins(scene);
       scene.traverse(m=>{if(m.isMesh)sharedGeometry.add(m.geometry)});
       completedModels++;
       return scene;
@@ -3737,12 +3741,15 @@ async function createPlacedModel(modelKey,point,drop=false){
     });
     group.userData.clickEffectMaterials=entries;
     group.userData.clickEffectPrefix=modelKey===SQUARE_KEY?"square":modelKey===TALL_KEY?"tall":modelKey===CRATE_KEY?"crate":"original";
-    prepareBodyGradient(content,bodyGradientUniforms[group.userData.clickEffectPrefix],null);
+    if(modelKey!==COIN_CRATE_KEY)prepareBodyGradient(content,bodyGradientUniforms[group.userData.clickEffectPrefix],null);
     const size=bounds.getSize(new THREE.Vector3());
     group.userData.obstacle={halfX:size.x/2,halfZ:size.z/2,height:size.y};
     group.userData.interactable=true;group.userData.alive=true;group.userData.faction="loot";group.userData.hordeColor=0xd5a14a;group.userData.hp=group.userData.maxHp=boxHealth(modelKey);
     makeActorHealthWidget(group,false);
-    if(modelKey===COIN_CRATE_KEY)group.remove(group.userData.healthWidget);
+    if(modelKey===COIN_CRATE_KEY){
+      group.remove(group.userData.healthWidget);
+      group.userData.crateBatches=content.children.filter(m=>m.userData.crateCoins);
+    }
     group.userData.healthWidget.position.y=size.y+.2;group.userData.healthBarSizeKey=modelKey===TALL_KEY?"tallHealthBarSize":"squareHealthBarSize";
     if(modelKey===TALL_KEY){
       group.userData.healthWidget.userData.alwaysVisible=true;

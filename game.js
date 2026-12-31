@@ -1,6 +1,6 @@
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
-import {paintConcrete,concreteSpan} from "./concrete.js?v=bc93beaf8873";
+import {paintConcrete,concreteSpan} from "./concrete.js?v=aab783c6baba";
 import {paintInterlocking,span as interlockingSpan} from "./interlocking.js?v=1e1026a9da33";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";
 import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
@@ -837,6 +837,19 @@ gridGroundMaterial.onBeforeCompile=shader=>{
     }
   `);
   // Retain light, fog and shadow values but limit colour casts on reference grey.
+  // The concrete artwork already includes bevels and face shading. Anchor
+  // its mids after ACES, retaining direct shadows, editor brightness and fog.
+  shader.uniforms.arenaConcrete={get value(){return blueprints.pavingStyle===7}};
+  shader.fragmentShader="uniform bool arenaConcrete;\n"+shader.fragmentShader.replace(
+    "#include <tonemapping_fragment>",`#include <tonemapping_fragment>
+    if(arenaConcrete){
+      float ambientShare=0.48;
+      float sunShare=dot(reflectedLight.directDiffuse,vec3(.33333))/max(.001,dot(diffuseColor.rgb,vec3(.33333)));
+      float illumination=ambientShare+.52*clamp(sunShare/.45,0.,1.);
+      vec3 painted=diffuseColor.rgb*illumination+totalEmissiveRadiance;
+      gl_FragColor.rgb=mix(painted,gl_FragColor.rgb,.18);
+    }
+  `);
   shader.uniforms.referenceGrey={get value(){return blueprints.pavingStyle>=2&&blueprints.pavingStyle!==7&&blueprints.pavingGrey===gridDefaults.pavingGrey}};
   shader.fragmentShader="uniform bool referenceGrey;\n"+shader.fragmentShader.replace("#include <fog_fragment>",`#include <fog_fragment>
     if(referenceGrey){
@@ -844,7 +857,7 @@ gridGroundMaterial.onBeforeCompile=shader=>{
       gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(value)+vec3(.011,.001,-.035),.92);
     }
   `);
-  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale*(blueprints.pavingStyle===7?concreteSpan/ENVIRONMENT.gridCells:blueprints.pavingStyle===6?interlockingSpan*.73/ENVIRONMENT.gridCells:blueprints.pavingStyle===4?octagonSpan/ENVIRONMENT.gridCells:blueprints.pavingStyle===3?hexRows/ENVIRONMENT.gridCells:blueprints.pavingStyle===2?staggeredCells*.8/ENVIRONMENT.gridCells:blueprints.pavingStyle===1?1.5:1)}};
+  shader.uniforms.gridPeriod={get value(){return TILE_SIZE*blueprints.gridScale*(blueprints.pavingStyle===7?concreteSpan*2.45/ENVIRONMENT.gridCells:blueprints.pavingStyle===6?interlockingSpan*.73/ENVIRONMENT.gridCells:blueprints.pavingStyle===4?octagonSpan/ENVIRONMENT.gridCells:blueprints.pavingStyle===3?hexRows/ENVIRONMENT.gridCells:blueprints.pavingStyle===2?staggeredCells*.8/ENVIRONMENT.gridCells:blueprints.pavingStyle===1?1.5:1)}};
   shader.vertexShader="uniform float gridPeriod;\n"+shader.vertexShader.replace(
     "#include <uv_vertex>",
     "#include <uv_vertex>\n vMapUv=(modelMatrix*vec4(position,1.0)).xz*vec2(1.0,-1.0)/gridPeriod;"

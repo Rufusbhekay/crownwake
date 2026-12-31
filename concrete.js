@@ -10,7 +10,7 @@ export function concreteLayout({gridSeed,pavingNoise}){
     const cool=Math.pow(.5+.32*Math.cos(y+phase)+.18*Math.sin(x-y),2);
     const broad=(Math.sin(2*x+y+phase)+Math.cos(3*y-x-phase))*.5;
     const height=Math.tanh(2*(broad*(1-noise)+(rand()*2-1)*noise));
-    return {cool,height,tint:(rand()+rand()-1),radius:.045+.075*rand(),
+    return {cool,height,tint:(rand()+rand()-1),radius:.068+.06*rand(),
       wear:rand(),corner:Math.floor(rand()*4),moss:rand(),slope:rand()-.5};
   });
 }
@@ -36,8 +36,8 @@ export function paintConcrete(ctx,b){
   tiles.forEach((tile,i)=>{
     const x=i%n,y=Math.floor(i/n);
     const neighbours=[i-n,(x+1)%n+y*n,i+n,(x+n-1)%n+y*n];
-    const tone=tile.tint*15*mix+tile.height*relief*11;
-    const rgb=[16,8,0].map((shift,j)=>((base>>shift)&255)+tone+[-27,-10,14][j]*tile.cool*mix);
+    const tone=tile.tint*12*mix+tile.height*Math.min(relief,.85)*8;
+    const rgb=[16,8,0].map((shift,j)=>((base>>shift)&255)+tone+[-13,-7,6][j]*tile.cool*mix);
     const colour=d=>"rgb("+rgb.map(v=>Math.round(v+d)).join(",")+")";
     ctx.save();ctx.translate(x,y);
     const gap=b.showGridLines ? .009:0;

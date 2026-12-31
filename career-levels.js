@@ -1,4 +1,5 @@
-import {careerPropLayout} from "./career-preview.js?v=5e9a6d893190";
+import {FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=b57060979f13";
+import {careerPropLayout} from "./career-preview.js?v=c7de0d6a66c6";
 
 // Lightweight fallback when WebGL is unavailable: still uses only the
 // selected level floor and grates, without gameplay actors or pickups.
@@ -26,7 +27,7 @@ export function resolveCareerLevels({published=null,bundledPrimary=null,bundledC
 export function careerEntries(primary,copy){
   return [
     {id:1,title:"Level 1",subtitle:"Original arena",level:primary},
-    {id:2,title:"Level 2",subtitle:"Duplicate arena",level:copy}
+    {id:2,title:copy?.models?.some(m=>m.key===FIXED_GRATE_KEY)?"Crossroads":"Level 2",subtitle:"Duplicate arena",level:copy}
   ];
 }
 export function careerLevelFromURL(url){

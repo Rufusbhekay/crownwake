@@ -1,5 +1,6 @@
-import {campaignSpawn} from "./campaign-spawn.js?v=00dc29d3680e";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=e64ac9fb87d8";
+import {makeCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=4555e707e2c9";
+import {campaignSpawn} from "./campaign-spawn.js?v=ccb99320bdc0";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=fe18ea813ad8";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -9,7 +10,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=96b0ad5250e1";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=009eb6e18798";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -21,13 +22,13 @@ import {createAimPreview,previewVolley} from "./arrow-aim.js?v=53bb019a3de4";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=347e29e5997d";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=69cbba6d442b";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=ca7a5db8312a";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=8b2f33c272f1";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=a8e8f16a6b32";
+import {campaignMatch} from "./campaign-match.js?v=aac1e6a37750";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=96551e5fd84a";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -36,7 +37,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy} from "./level-json.js?v=936b65844484";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=596024ebd03d";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -45,10 +46,10 @@ import { editorBoundary, editorSliderDistance, editorSliderValue, EDITOR_MIN_DIS
 import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=c201727e7606";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=19da8f0c3602";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=f5cf01e3c29d";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=23b088824163";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=c2b19da15fd7";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=7d6bc9d6dcd2";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=6c11cb90b633";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=8cab9348f189";
+import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=b57060979f13";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
 import {prepareCarton,repackCarton} from "./carton-layout.js?v=4a2d02e0eade";
 import {syncCrateCoins} from "./crate-coins.js?v=d45c1d535be2";
@@ -380,7 +381,7 @@ function loadEditorSettings(saved){
     return {...blueprintFlags,...Object.fromEntries(Object.keys(bounds).map(key=>[key,stored[key]])),showRings:stored.showRings,showRoamRing:stored.showRoamRing,showChRoamRing:stored.showChRoamRing,showEnRoamRing:stored.showEnRoamRing,showAttackRing:stored.showAttackRing,showDetectionRing:stored.showDetectionRing,showNoFireRing:stored.showNoFireRing,showEvadeRing:stored.showEvadeRing,showNavigation:stored.showNavigation,showCollision:stored.showCollision,showIndicator:stored.showIndicator,showIndicatorBlock:stored.showIndicatorBlock,lootShowIndicator:stored.lootShowIndicator,lootShowIndicatorBlock:stored.lootShowIndicatorBlock};
   }catch{return null}
 }
-const obsoleteGrate=key=>key===retiredGrate||(isGrate(key)&&key!==DROP_GRATE_KEY);
+const obsoleteGrate=key=>key===retiredGrate||(isGrate(key)&&key!==DROP_GRATE_KEY&&key!==FIXED_GRATE_KEY);
 const levelKeys=new Set([...document.querySelectorAll("[data-model-key]")].map(el=>el.dataset.modelKey));
 levelKeys.add(DECAL);
 const checkLevel=data=>{
@@ -415,10 +416,11 @@ const [release,originalLevel,bundledCopy]=await Promise.all([
     return checkLevel(await response.json());
   }).catch(error=>{console.warn("Could not open Level 2",error);return null})
 ]);
-let savedOriginal=null,savedCopy=null,careerDraft=null;
+let savedOriginal=null,savedCopy=null,careerDraft=null,savedDesign=null;
 try{
   const copies=readLevelCopies(localStorage);
   if(copies){
+    savedDesign=copies.design;
     try{savedOriginal=checkLevel(structuredClone(copies.original))}catch(error){console.warn("Could not read saved original",error)}
     try{savedCopy=checkLevel(structuredClone(copies.copy))}catch(error){console.warn("Could not read saved Level 2",error)}
   }
@@ -431,9 +433,20 @@ if(!release.level&&!savedOriginal){
     if(settings&&models&&scene)careerDraft=checkLevel({format:"crownwake-level",version:1,settings:JSON.parse(settings),models:JSON.parse(models),scene:JSON.parse(scene)});
   }catch(error){console.warn("Could not read current local level for Career",error)}
 }
-const {primary:primaryLevel,copy:careerCopy}=resolveCareerLevels({
+const {primary:primaryLevel,copy:previousCareerCopy}=resolveCareerLevels({
   published:release.level,bundledPrimary:originalLevel,bundledCopy,savedOriginal,savedCopy,draft:careerDraft
 });
+// Install Crossroads on the duplicate only. Start from the user's saved
+// duplicate, or from the current released Level 1 if there is no copy.
+// Save the pre-redesign snapshot in the same local record; never write
+// the shared draft, the published settings, or the original snapshot.
+const needsCrossroads=savedDesign!==CROSSROADS_VERSION||!savedCopy;
+const designSource=savedCopy??primaryLevel??previousCareerCopy;
+let careerCopy=needsCrossroads?(designSource?checkLevel(makeCrossroads(designSource)):null):savedCopy;
+if(needsCrossroads&&careerCopy&&primaryLevel){
+  try{installLevelCopyDesign(localStorage,primaryLevel,careerCopy,CROSSROADS_VERSION)}
+  catch(error){console.warn("Could not save Crossroads on this device",error)}
+}
 const requestedCareer=careerLevelFromURL(location.href);
 const careerTwo=requestedCareer===2&&!!careerCopy,careerOne=requestedCareer===1&&!!primaryLevel;
 const careerRun=careerOne||careerTwo;
@@ -1045,9 +1058,9 @@ async function loadImportedModels(){
   try{await restorePlacedModels()}finally{lootModelsReady=true}
 }
 const builtinModels=new Map();
-const blueprintLists=new Map([[DROP_GRATE_KEY,"grate-model-list"],[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[COIN_CRATE_KEY,"coin-crate-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
+const blueprintLists=new Map([[DROP_GRATE_KEY,"grate-model-list"],[FIXED_GRATE_KEY,"grate-model-list"],[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[COIN_CRATE_KEY,"coin-crate-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
-  const key=item.dataset.modelKey,url=(key===STRAIGHT_GRATE_KEY||key===DROP_GRATE_KEY)?"":item.querySelector("a[download]").getAttribute("href");
+  const key=item.dataset.modelKey,url=(key===STRAIGHT_GRATE_KEY||key===DROP_GRATE_KEY||key===FIXED_GRATE_KEY)?"":item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
   builtinModels.set(key,{url,isBox});
   const startDrag=event=>{event.dataTransfer.setData("text/plain",key);event.dataTransfer.effectAllowed="copy"};
@@ -3727,7 +3740,7 @@ async function createPlacedModel(modelKey,point,drop=false){
   let result;
   const builtin=builtinModels.get(modelKey);
   if(modelKey===DECAL)result={scene:decalMesh()};
-  else if(modelKey===STRAIGHT_GRATE_KEY||modelKey===DROP_GRATE_KEY)result=straightGrate(blueprints,modelKey===DROP_GRATE_KEY);
+  else if(modelKey===STRAIGHT_GRATE_KEY||modelKey===DROP_GRATE_KEY||modelKey===FIXED_GRATE_KEY)result=straightGrate(blueprints,modelKey===DROP_GRATE_KEY);
   else if(builtin)result={scene:await builtinInstance(builtin.url,drop&&modelKey===COIN_KEY)};
   else if(modelKey.startsWith("imported:")){
     const model=importedModels.get(modelKey.slice(9));
@@ -4882,7 +4895,7 @@ function editorSnapshot(includeLayout=true,includeGrates=false){
 }
 function saveCareerCopy(){
   const level=checkLevel(editorSnapshot());
-  if(!readLevelCopies(localStorage))duplicateLevel(localStorage,checkLevel(structuredClone(primaryLevel)));
+  if(readLevelCopies(localStorage)?.design!==CROSSROADS_VERSION)installLevelCopyDesign(localStorage,checkLevel(structuredClone(primaryLevel??careerCopy)),level,CROSSROADS_VERSION);
   saveLevelCopy(localStorage,level);
   savedEditorSettings=level.settings;
 }
@@ -6527,11 +6540,17 @@ function applySnapshot(data){
 }
 function randomizeCampaignStart(){
   const grates=liveGrates();
+  const fixedRecords=placedModels.filter(m=>m.userData.placedModelKey===FIXED_GRATE_KEY)
+    .map(m=>({key:FIXED_GRATE_KEY,x:m.position.x,z:m.position.z,adjustment:m.userData.adjustment}));
+  grates.push(...fixedRecords.map(m=>fixedGrateFootprint(m,blueprints)).filter(Boolean));
   // Retry can begin before the level's models have finished loading.
   if(!lootModelsReady||missingPlacements){
     let records=bundledLevel?.models??[];
     try{if(localLevel.models)records=JSON.parse(localLevel.models)}catch{}
-    if(Array.isArray(records))grates.push(...pickupGrates(records.filter(r=>r&&!(Number.isFinite(r.hp)&&r.hp<=0)),blueprints));
+    if(Array.isArray(records)){
+      const valid=records.filter(r=>r&&!(Number.isFinite(r.hp)&&r.hp<=0));
+      grates.push(...pickupGrates(valid,blueprints),...valid.map(m=>fixedGrateFootprint(m,blueprints)).filter(Boolean));
+    }
   }
   const origin=new THREE.Vector3(),forward=new THREE.Vector3(0,0,-1);
   const slots=followers.map((unit,i)=>formationSlot(i,followers.length,origin,forward));
@@ -6578,10 +6597,10 @@ let checkingRelease=false;
 async function launchCareerLevel(level){
   if(mode!=="title")return;
   if(!(level===1?primaryLevel:careerCopy))throw Error("This level is unavailable.");
-  if(level===2&&!readLevelCopies(localStorage)){
+  if(level===2&&readLevelCopies(localStorage)?.design!==CROSSROADS_VERSION){
     // Snapshot the exact preview so later Level 1 publishes cannot modify
     // the duplicate. This does not write the shared Level 1 draft.
-    duplicateLevel(localStorage,checkLevel(structuredClone(primaryLevel??careerCopy)),checkLevel(structuredClone(careerCopy)));
+    installLevelCopyDesign(localStorage,checkLevel(structuredClone(primaryLevel??careerCopy)),checkLevel(structuredClone(careerCopy)),CROSSROADS_VERSION);
   }
   // A separate URL identifies the active level across retry/reload without
   // touching the shared editor draft, saved level 1, or multiplayer settings.

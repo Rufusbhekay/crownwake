@@ -1,7 +1,8 @@
+import {fixedGrateFootprint} from "./crossroads.js?v=4555e707e2c9";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=c201727e7606";
-import {isGrate,DROP_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=c2b19da15fd7";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=f5cf01e3c29d";
+import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=b57060979f13";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=6c11cb90b633";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -16,27 +17,28 @@ export function careerPropLayout(level){
   const width=Math.hypot(b.x-a.x,b.z-a.z),depth=Math.hypot(d.x-a.x,d.z-a.z);
   const u={x:(b.x-a.x)/width,z:(b.z-a.z)/width},v={x:(d.x-a.x)/depth,z:(d.z-a.z)/depth};
   const scale=10/Math.max(width,depth),point=p=>({x:p.x*scale,z:p.z*scale});
-  const grates=[];
+  const grates=[],network=(level.models??[]).some(m=>m.key===FIXED_GRATE_KEY);
   for(const m of level.models??[]){
     if(!isGrate(m.key))continue;
     const adj=readAdjustment(m.adjustment);
     const rotation=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
-    const cells=m.key===DROP_GRATE_KEY?dropCellCounts(settings,adj):[24,24];
-    const size=m.key===DROP_GRATE_KEY?panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...cells):
-      {hx:3.6*settings.grateSize*(adj?.scale?.[0]??1),hz:3.6*settings.grateSize*(adj?.scale?.[2]??1)};
+    const fixed=fixedGrateFootprint(m,settings);
+    const cells=fixed?.cells??(m.key===DROP_GRATE_KEY?dropCellCounts(settings,adj):[24,24]);
+    const size=fixed??(m.key===DROP_GRATE_KEY?panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...cells):
+      {hx:3.6*settings.grateSize*(adj?.scale?.[0]??1),hz:3.6*settings.grateSize*(adj?.scale?.[2]??1)});
     const x=(m.x-a.x)*u.x+(m.z-a.z)*u.z,z=(m.x-a.x)*v.x+(m.z-a.z)*v.z;
     if(x<0||x>width||z<0||z>depth)continue;
     // Widen the bars and overall grate relative to the floor. Keep the
     // entire prop inside the perimeter even beside edges or at a diagonal.
     const axisX={x:Math.cos(rotation),z:-Math.sin(rotation)},axisZ={x:Math.sin(rotation),z:Math.cos(rotation)};
     const extent=axis=>Math.abs(axis.x*axisX.x+axis.z*axisX.z)*size.hx+Math.abs(axis.x*axisZ.x+axis.z*axisZ.z)*size.hz;
-    const emphasis=Math.max(0,Math.min(CAREER_GRATE_EMPHASIS,(Math.min(x,width-x)-.1)/extent(u),(Math.min(z,depth-z)-.1)/extent(v)));
+    const emphasis=Math.max(0,Math.min(network?1:CAREER_GRATE_EMPHASIS,(Math.min(x,width-x)-.1)/extent(u),(Math.min(z,depth-z)-.1)/extent(v)));
     if(emphasis<.05)continue;
-    grates.push({...point(m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells});
+    grates.push({...point(m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells,key:m.key});
   }
   // Expansion must not obscure neighbouring positions. Shrink only the
   // display footprints when amplified panels would overlap each other.
-  for(let i=0;i<grates.length;i++)for(let j=i+1;j<grates.length;j++){
+  if(!network)for(let i=0;i<grates.length;i++)for(let j=i+1;j<grates.length;j++){
     const a=grates[i],b=grates[j],dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz);
     if(dist<1e-6||dist>Math.hypot(a.hx,a.hz)+Math.hypot(b.hx,b.hz)+.025)continue;
     const extent=g=>Math.abs(dx*Math.cos(g.rotation)-dz*Math.sin(g.rotation))*g.hx/dist+
@@ -125,7 +127,8 @@ export function createCareerPreview(canvas){
     const material=new THREE.MeshStandardMaterial({map:floorTexture(level.settings),roughness:.92,side:THREE.DoubleSide});
     const side=new THREE.MeshStandardMaterial({color:0x353d40,roughness:.86,side:THREE.DoubleSide});
     prop.add(new THREE.Mesh(floorGeometry(layout.corners,-CAREER_SLAB_HEIGHT,0),[material,side]));
-    const panels={base:[],rim:[],bars:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+    const network=layout.grates.some(g=>g.key===FIXED_GRATE_KEY);
+    const panels={base:[],rim:[],bars:[],active:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
     const add=(kind,g,x,y,z,w,d)=>{
       const c=Math.cos(g.rotation),si=Math.sin(g.rotation);
       position.set(g.x+x*c+z*si,y,g.z-x*si+z*c);q.setFromAxisAngle(axis,g.rotation);s.set(w,1,d);
@@ -133,12 +136,13 @@ export function createCareerPreview(canvas){
     };
     for(const g of layout.grates){
       const w=2*g.hx,d=2*g.hz,b=Math.min(w,d)*.032;
+      const frame=network&&g.key===DROP_GRATE_KEY?"active":"rim";
       add("base",g,0,.002,0,w,d);
       for(const sign of [-1,1]){
-        add("rim",g,sign*(w-b)/2,.004,0,b,d);
-        add("rim",g,0,.004,sign*(d-b)/2,w-2*b,b);
+        add(frame,g,sign*(w-b)/2,.004,0,b,d);
+        add(frame,g,0,.004,sign*(d-b)/2,w-2*b,b);
       }
-      const nx=Math.max(4,Math.min(12,Math.round(g.cells[0]/3))),nz=Math.max(4,Math.min(12,Math.round(g.cells[1]/3)));
+      const nx=network?Math.max(3,Math.min(64,Math.round(w/.12))):Math.max(4,Math.min(12,Math.round(g.cells[0]/3))),nz=network?Math.max(3,Math.min(64,Math.round(d/.12))):Math.max(4,Math.min(12,Math.round(g.cells[1]/3)));
       for(let i=1;i<nx;i++)add("bars",g,(i/nx-.5)*(w-2*b),.004,0,b*.60,d-2*b);
       for(let i=1;i<nz;i++)add("bars",g,0,.005,(i/nz-.5)*(d-2*b),w-2*b,b*.60);
     }
@@ -147,7 +151,7 @@ export function createCareerPreview(canvas){
     const grateColour=new THREE.Color(level.settings.grateEdgeColor??level.settings.grateColor??0x596477);
     for(const [kind,items] of Object.entries(panels)){
       if(!items.length)continue;
-      const colour=kind==="base"?new THREE.Color(0x141b20):grateColour.clone().lerp(new THREE.Color(0xaeb8bf),kind==="rim"?.22:.14);
+      const colour=kind==="base"?new THREE.Color(0x141b20):kind==="active"?new THREE.Color(0xb29c55):grateColour.clone().lerp(new THREE.Color(0xaeb8bf),kind==="rim"?.22:.14);
       const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:colour,roughness:.55,metalness:.45}),items.length);
       items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;prop.add(mesh);
     }

@@ -400,7 +400,7 @@
 <div class="slot-actions"><button type="button" id="level-backup">Download previous backup</button></div>
 <div class="slot-actions"><button type="button" id="level-duplicate">Duplicate current level</button></div>
 <div class="slot-actions"><button type="button" id="level-copy-open">Open Level 2</button><button type="button" id="level-copy-save">Save Level 2</button></div>
-<div class="slot-actions"><button type="button" id="level-original-open">Open Level 1 snapshot</button></div>
+<div class="slot-actions"><button type="button" id="level-original-open">Open Level 1 snapshot</button><button type="button" id="level-copy-prior-export" hidden>Export earlier Level 2</button></div>
 <p class="editor-help" id="level-copy-status" role="status">Level 2 is an independent copy. Opening or saving it does not publish changes to the original level.</p>
 <p class="editor-help" role="status" id="level-status">Includes settings and placed objects. Custom GLB files are separate.</p>
 </div></details><details class="editor-subgroup" name="editor-general-saves"><summary>Slot management</summary><div class="editor-subgroup-content"><div class="slot-actions"><button type="button" id="editor-save-slot">Save slot</button><button type="button" id="editor-load-slots" aria-expanded="false">Load slot</button></div><div id="editor-slot-list" class="slot-list" hidden></div><p id="editor-slot-status" class="editor-help" role="status"></p></div></details></div></details></div></details>
@@ -438,7 +438,7 @@
 <details class="editor-subgroup" data-model-name="Gunmetal grate"><summary>Gunmetal grate</summary>
 <div class="editor-subgroup-content">
 <div class="model-list"><article class="model-item model-draggable" data-model-key="builtin:drop-grate" draggable="true" title="Drag into the level">
-<span class="model-icon" aria-hidden="true">▦</span><div><strong>Square drop grate</strong><small>Opening panels · Safe centre (solo)</small></div></article></div>
+<span class="model-icon" aria-hidden="true">▦</span><div><strong>Square drop grate</strong><small>Opening panels · Safe centre (solo)</small></div></article><article class="model-item model-draggable" data-model-key="builtin:fixed-grate" draggable="true" title="Drag into the level"><span class="model-icon" aria-hidden="true">▦</span><div><strong>Fixed walkway grate</strong><small>Permanent walkable lattice · No opening panels</small></div></article></div>
 <button type="button" class="model-import" id="open-grate-bp">Edit square grate blueprint</button>
 </div></details>
 </div></details></div></details><details class="editor-group" name="editor-sections"><summary>Blueprints</summary><div class="editor-content"><h3>Blueprints</h3>
@@ -747,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=06e52fecac82").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=413c88e1f40b").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

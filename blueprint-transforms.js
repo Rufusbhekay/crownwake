@@ -8,7 +8,8 @@ export const GRATE_KEY="builtin:gunmetal-grate";
 export const STRAIGHT_GRATE_KEY="builtin:straight-grate";
 export const HINGED_KEY="builtin:hinged-grate";
 export const DROP_GRATE_KEY="builtin:drop-grate";
-export const isGrate=key=>key===DROP_GRATE_KEY||key===HINGED_KEY||key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
+export const FIXED_GRATE_KEY="builtin:fixed-grate";
+export const isGrate=key=>key===DROP_GRATE_KEY||key===FIXED_GRATE_KEY||key===HINGED_KEY||key===GRATE_KEY||key===STRAIGHT_GRATE_KEY;
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
@@ -93,7 +94,7 @@ export function applyModelTransform(model,settings){
   }
   const scale=axes.map((axis,i)=>{
     if(drop)return i===1?(adjustment?.scale?.[1]??1):1;
-    const base=grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
+    const base=data.placedModelKey===FIXED_GRATE_KEY?1:grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;
     if(data.placedModelKey===COIN_CRATE_KEY&&axis==="Y")return base*(settings.cartonHeight??100)/100*(adjustment?.scale?.[i]??1);

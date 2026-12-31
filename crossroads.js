@@ -1,0 +1,95 @@
+import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=c201727e7606";
+import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment} from "./blueprint-transforms.js?v=b57060979f13";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=6c11cb90b633";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=009eb6e18798";
+
+// Level 2 geometry, normalized to the playable floor. Existing Level 1
+// and non-grate placements are never edited.
+export const CROSSROADS_VERSION="crossroads-v1";
+export const CROSSROADS_HATCH=[39,39,61,61];
+export const CROSSROADS_FIXED=[
+  [29,13,71,19],[47,19,53,39], // north T
+  [81,29,87,71],[61,47,81,53], // east T
+  [29,81,71,87],[47,61,53,81], // south T
+  [13,29,19,71],[19,47,39,53], // west T
+  [22,22,32,27],[68,22,78,27],[22,73,32,78],[68,73,78,78]
+];
+
+function dimensions(settings){
+  const corners=battlefieldCorners(mapBounds(arenaOrigin,settings.mapSize,0,settings.mapDepth??settings.mapSize));
+  const [a,b,,d]=corners,width=Math.hypot(b.x-a.x,b.z-a.z),depth=Math.hypot(d.x-a.x,d.z-a.z);
+  const yaw=-Math.atan2(b.z-a.z,b.x-a.x)||0;
+  return {corners,width,depth,yaw,point:(u,v)=>({x:a.x+(b.x-a.x)*u/100+(d.x-a.x)*v/100,z:a.z+(b.z-a.z)*u/100+(d.z-a.z)*v/100})};
+}
+function values(settings){return {grateSize:1,...squareGrateDefaults,...settings}}
+function grateDimensions(settings,cells){
+  const s=values(settings);
+  return panelSize(s.grateFrameWidth,s.grateFrameWidth?s.grateGap:0,...cells);
+}
+function counts(width,depth,settings){
+  const {step}=grateDimensions(settings,[24,24]);
+  const count=size=>Math.min(grateCells.max,Math.max(grateCells.min,Math.round(24+(size-7.2)/step)));
+  return [count(width),count(depth)];
+}
+// Fixed rectangular panels use the same square-grate lattice; precise
+// horizontal scales keep abutting pieces aligned without stacking meshes.
+export function fixedGrateFootprint(record,settings){
+  if(record.key!==FIXED_GRATE_KEY)return null;
+  const adj=readAdjustment(record.adjustment),cells=adj?.cells??[24,24];
+  const p=grateDimensions(settings,cells);
+  const q=adj?.rotation??[0,0,0,1];
+  // Layout and editor restrict grate rotations to yaw.
+  const yaw=Math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]**2+q[0]**2));
+  return {x:record.x,z:record.z,hx:p.hx*(adj?.scale?.[0]??1),hz:p.hz*(adj?.scale?.[2]??1),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
+}
+export function levelGrateFootprints(records,settings){
+  return [...pickupGrates(records,settings),...records.map(m=>fixedGrateFootprint(m,settings)).filter(Boolean)];
+}
+export function crossroadsLayout(settings){
+  const {width,depth,yaw,point}=dimensions(settings);
+  const rotation=[0,Math.sin(yaw/2),0,Math.cos(yaw/2)];
+  const c=counts(.22*width,.22*depth,settings),hatch=grateDimensions(settings,c);
+  // Align the static approaches with the actual centre panel's quantized grid.
+  const left=50-hatch.hx/width*100,right=100-left,top=50-hatch.hz/depth*100,bottom=100-top;
+  const rects=CROSSROADS_FIXED.map(r=>r.slice());
+  rects[1][3]=top;rects[3][0]=right;rects[5][1]=bottom;rects[7][2]=left;
+  const maxSpan=2*grateDimensions(settings,[grateCells.max,grateCells.max]).hx*1.5;
+  // Large maps need multiple modular panels instead of an out-of-range scale.
+  const fixed=rects.flatMap(([x0,z0,x1,z1])=>{
+    const cols=Math.max(1,Math.ceil((x1-x0)*width/100/maxSpan)),rows=Math.max(1,Math.ceil((z1-z0)*depth/100/maxSpan));
+    const pieces=[];
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+      pieces.push([x0+(x1-x0)*i/cols,z0+(z1-z0)*j/rows,x0+(x1-x0)*(i+1)/cols,z0+(z1-z0)*(j+1)/rows]);
+    }
+    return pieces;
+  }).map(([x0,z0,x1,z1])=>{
+    const w=(x1-x0)*width/100,d=(z1-z0)*depth/100;
+    const cells=counts(w,d,settings),dim=grateDimensions(settings,cells);
+    return {key:FIXED_GRATE_KEY,...point((x0+x1)/2,(z0+z1)/2),adjustment:{cells,rotation:rotation.slice(),scale:[w/(2*dim.hx),1,d/(2*dim.hz)]}};
+  });
+  const active={key:DROP_GRATE_KEY,...point(50,50),adjustment:{cells:c,cellReferenceSize:values(settings).grateSize,rotation:rotation.slice(),openings:6,openingSeed:1202}};
+  return [...fixed,active];
+}
+export function makeCrossroads(level){
+  if(!level)return null;
+  const copy=structuredClone(level);
+  copy.settings={...copy.settings,pavingStyle:6,showGridLines:true};
+  const grates=crossroadsLayout(copy.settings);
+  // Layout design changes only grates, not collected objects, enemy counts,
+  // hero stats, global settings or the source level.
+  copy.models=[...copy.models.filter(m=>!isGrate(m.key)),...grates];
+  // If a saved spawn sits directly on a new opening, move it to the nearest
+  // grid sample on stone. The runtime still randomizes the CH formation.
+  const {point}=dimensions(copy.settings),panels=levelGrateFootprints(grates,copy.settings);
+  const moveToStone=p=>{
+    if(!onGrate(panels,p,3))return p;
+    let best=null,score=Infinity;
+    for(let x=10;x<=90;x+=5)for(let z=10;z<=90;z+=5){
+      const q=point(x,z),dist=Math.hypot(q.x-p.x,q.z-p.z);
+      if(dist<score&&!onGrate(panels,q,3)){best=q;score=dist}
+    }
+    return best?{...p,...best}:p;
+  };
+  copy.scene={...copy.scene,player:moveToStone(copy.scene.player),enemies:copy.scene.enemies.map(moveToStone)};
+  return copy;
+}

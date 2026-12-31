@@ -1,4 +1,4 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=c2b19da15fd7";
+import {readAdjustment} from "./blueprint-transforms.js?v=b57060979f13";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
@@ -35,6 +35,16 @@ export function duplicateLevel(storage,level,copy=level){
   const copies={original:structuredClone(level),copy:structuredClone(copy)};
   storage.setItem(levelCopiesKey,JSON.stringify(copies));
   return copies;
+}
+// Install an authored Level 2 redesign once, preserving the previous copy
+// and immutable original together in the same atomic storage record.
+export function installLevelCopyDesign(storage,original,copy,design){
+  const existing=readLevelCopies(storage);
+  if(existing?.design===design)return existing;
+  const next={...(existing??{original:structuredClone(original)}),
+    priorCopy:existing?structuredClone(existing.copy):null,copy:structuredClone(copy),design};
+  storage.setItem(levelCopiesKey,JSON.stringify(next));
+  return next;
 }
 export function saveLevelCopy(storage,level){
   const copies=readLevelCopies(storage);
@@ -113,6 +123,14 @@ export function wireLevelFiles({snapshot,validate,ready,checkAssets,onImported})
       download(JSON.parse(backup),"level-backup.json");
     }catch(error){status.textContent=error.message}
   };
+  const prior=el("level-copy-prior-export");
+  if(prior){
+    try{prior.hidden=!readLevelCopies(localStorage)?.priorCopy}catch{prior.hidden=true}
+    prior.onclick=()=>{
+      try{const old=readLevelCopies(localStorage)?.priorCopy;if(!old)throw Error("No earlier Level 2 saved.");download(validate(structuredClone(old)),"level-2-before-crossroads.json")}
+      catch(error){status.textContent=error.message}
+    };
+  }
   const copyStatus=el("level-copy-status");
   const copyError=error=>{copyStatus.textContent=error.message};
   async function openCopy(which){

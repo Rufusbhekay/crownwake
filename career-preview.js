@@ -1,9 +1,9 @@
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=3cc8d0a50f0b";
-import {fixedGrateFootprint} from "./crossroads.js?v=19fd1350b9d8";
+import {fixedGrateFootprint} from "./crossroads.js?v=ecf7a5ef83f4";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=c201727e7606";
-import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=2a2c12430d8d";
-import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=07c0d38b2126";
+import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=4f2c86910c06";
+import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=92ba42cf0628";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -26,7 +26,7 @@ export function careerPropLayout(level){
     if(!isGrate(m.key))continue;
     const adj=readAdjustment(m.adjustment),fixed=fixedGrateFootprint(m,settings);
     const rotation=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
-    const size=fixed??panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...dropCellCounts(settings,adj));
+    const size=fixed??panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...dropCellCounts(settings,adj),adj?.boxSnap,grateBoxUnits(settings));
     for(const [axis,limit] of [[u,width/2],[v,depth/2]]){
       const extent=Math.abs(axis.x*Math.cos(rotation)-axis.z*Math.sin(rotation))*size.hx+Math.abs(axis.x*Math.sin(rotation)+axis.z*Math.cos(rotation))*size.hz;
       const centre=Math.abs(m.x*axis.x+m.z*axis.z);
@@ -39,7 +39,7 @@ export function careerPropLayout(level){
     const rotation=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
     const fixed=fixedGrateFootprint(m,settings);
     const cells=fixed?.cells??(m.key===DROP_GRATE_KEY?dropCellCounts(settings,adj):[24,24]);
-    const size=fixed??(m.key===DROP_GRATE_KEY?panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...cells):
+    const size=fixed??(m.key===DROP_GRATE_KEY?panelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...cells,adj?.boxSnap,grateBoxUnits(settings)):
       {hx:3.6*settings.grateSize*(adj?.scale?.[0]??1),hz:3.6*settings.grateSize*(adj?.scale?.[2]??1)});
     const x=(m.x-a.x)*u.x+(m.z-a.z)*u.z,z=(m.x-a.x)*v.x+(m.z-a.z)*v.z;
     if(x<0||x>width||z<0||z>depth)continue;

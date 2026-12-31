@@ -1,11 +1,11 @@
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=c201727e7606";
-import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment} from "./blueprint-transforms.js?v=2a2c12430d8d";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=07c0d38b2126";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=1fd125d7db86";
+import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells} from "./blueprint-transforms.js?v=4f2c86910c06";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=92ba42cf0628";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=d597eb8aff69";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
-export const CROSSROADS_VERSION="crossroads-v2";
+export const CROSSROADS_VERSION="crossroads-v3";
 export const CROSSROADS_GAME_SCALE=.65;
 export const CROSSROADS_PREVIEW_SCALE=1/CROSSROADS_GAME_SCALE;
 export const CROSSROADS_HATCH=[39,39,61,61];
@@ -24,9 +24,9 @@ function dimensions(settings){
   return {corners,width,depth,yaw,point:(u,v)=>({x:a.x+(b.x-a.x)*u/100+(d.x-a.x)*v/100,z:a.z+(b.z-a.z)*u/100+(d.z-a.z)*v/100})};
 }
 function values(settings){return {grateSize:1,...squareGrateDefaults,...settings}}
-function grateDimensions(settings,cells){
+function grateDimensions(settings,cells,whole=false){
   const s=values(settings);
-  return panelSize(s.grateFrameWidth,s.grateFrameWidth?s.grateGap:0,...cells);
+  return panelSize(s.grateFrameWidth,s.grateFrameWidth?s.grateGap:0,...cells,whole,grateBoxUnits(s));
 }
 function counts(width,depth,settings){
   const {step}=grateDimensions(settings,[24,24]);
@@ -37,12 +37,12 @@ function counts(width,depth,settings){
 // horizontal scales keep abutting pieces aligned without stacking meshes.
 export function fixedGrateFootprint(record,settings){
   if(record.key!==FIXED_GRATE_KEY)return null;
-  const adj=readAdjustment(record.adjustment),cells=adj?.cells??[24,24];
-  const p=grateDimensions(settings,cells);
+  const adj=readAdjustment(record.adjustment),cells=adj?.boxSnap?snappedGrateCells(settings,adj.cells):adj?.cells??[24,24];
+  const p=grateDimensions(settings,cells,adj?.boxSnap);
   const q=adj?.rotation??[0,0,0,1];
   // Layout and editor restrict grate rotations to yaw.
   const yaw=Math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]**2+q[0]**2));
-  return {x:record.x,z:record.z,hx:p.hx*(adj?.scale?.[0]??1),hz:p.hz*(adj?.scale?.[2]??1),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
+  return {x:record.x,z:record.z,hx:p.hx*(adj?.boxSnap?1:adj?.scale?.[0]??1),hz:p.hz*(adj?.boxSnap?1:adj?.scale?.[2]??1),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
 }
 export function levelGrateFootprints(records,settings){
   return [...pickupGrates(records,settings),...records.map(m=>fixedGrateFootprint(m,settings)).filter(Boolean)];
@@ -76,7 +76,7 @@ export function makeCrossroads(level){
   if(!level)return null;
   const copy=structuredClone(level);
   copy.settings={...copy.settings,pavingStyle:6,showGridLines:true,gratePreviewScale:CROSSROADS_PREVIEW_SCALE};
-  const grates=crossroadsLayout(copy.settings);
+  const grates=wholeCrossroadsLayout(copy.settings);
   // Layout design changes only grates, not collected objects, enemy counts,
   // hero stats, global settings or the source level.
   copy.models=[...copy.models.filter(m=>!isGrate(m.key)),...grates];
@@ -123,5 +123,68 @@ export function compactCrossroads(level){
   });
   copy.settings={...s,gratePreviewScale:CROSSROADS_PREVIEW_SCALE};
   copy.models=[...copy.models.filter(m=>!isGrate(m.key)),...compact];
+  return copy;
+}
+
+// Snap each existing footprint, keeping its orientation and non-grate records.
+// Where two old panels met, keep their shared edge touching after snapping.
+// An anchored component containing the centre drop keeps that centre fixed.
+export function snapCrossroadsGrates(records,settings){
+  const s=values(settings),units=grateBoxUnits(s);
+  const {step,hx:margin}=grateDimensions(s,[0,0],true);
+  const entries=records.map((record,index)=>{
+    const old=fixedGrateFootprint(record,s)??pickupGrates([record],s)[0];
+    if(!old)return null;
+    const adj=readAdjustment(record.adjustment)??{};
+    const cells=[old.hx,old.hz].map(h=>snapGrateCount(2*(h-margin)/step,units));
+    const next=grateDimensions(s,cells,true);
+    const local=[old.x*old.c-old.z*old.s,old.x*old.s+old.z*old.c];
+    const adjustment={...adj,boxSnap:true,cells,scale:[1,adj.scale?.[1]??1,1]};
+    if(record.key===DROP_GRATE_KEY)adjustment.cellReferenceSize=s.grateSize;
+    return {record,index,old,local,position:local.slice(),size:[next.hx,next.hz],oldSize:[old.hx,old.hz],adjustment};
+  }).filter(Boolean);
+  for(const axis of [0,1]){
+    const edges=new Map(entries.map(e=>[e,[]]));
+    for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){
+      const a=entries[i],b=entries[j],other=1-axis;
+      if(Math.abs(a.old.c-b.old.c)+Math.abs(a.old.s-b.old.s)>1e-5)continue;
+      const delta=b.local[axis]-a.local[axis],side=Math.sign(delta);
+      if(!side||Math.abs(Math.abs(delta)-a.oldSize[axis]-b.oldSize[axis])>.03)continue;
+      if(Math.abs(a.local[other]-b.local[other])>=a.oldSize[other]+b.oldSize[other]-.03)continue;
+      const dist=side*(a.size[axis]+b.size[axis]);
+      edges.get(a).push([b,dist]);edges.get(b).push([a,-dist]);
+    }
+    const visited=new Set();
+    const ordered=[...entries.filter(e=>e.record.key===DROP_GRATE_KEY),...entries.filter(e=>e.record.key!==DROP_GRATE_KEY)];
+    for(const start of ordered){
+      if(visited.has(start))continue;
+      const component=[start];visited.add(start);
+      for(let i=0;i<component.length;i++){
+        const a=component[i];
+        for(const [b,dist] of edges.get(a)){
+          if(visited.has(b))continue;
+          b.position[axis]=a.position[axis]+dist;visited.add(b);component.push(b);
+        }
+      }
+      if(start.record.key!==DROP_GRATE_KEY){
+        const shift=component.reduce((sum,e)=>sum+e.local[axis]-e.position[axis],0)/component.length;
+        for(const e of component)e.position[axis]+=shift;
+      }
+    }
+  }
+  const byIndex=new Map(entries.map(e=>[e.index,e]));
+  return records.map((m,i)=>{
+    const e=byIndex.get(i);if(!e)return structuredClone(m);
+    const [x,z]=e.position,{c,s}=e.old;
+    return {...structuredClone(m),x:x*c+z*s,z:-x*s+z*c,adjustment:e.adjustment};
+  });
+}
+export function wholeCrossroadsLayout(settings,scale=CROSSROADS_GAME_SCALE){
+  return snapCrossroadsGrates(crossroadsLayout(settings,scale),settings);
+}
+export function refineCrossroads(level){
+  if(!level)return null;
+  const copy=structuredClone(level);
+  copy.models=snapCrossroadsGrates(copy.models,copy.settings);
   return copy;
 }

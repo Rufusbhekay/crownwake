@@ -1,7 +1,7 @@
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=3cc8d0a50f0b";
-import {makeCrossroads,compactCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=19fd1350b9d8";
-import {campaignSpawn} from "./campaign-spawn.js?v=a1e78a77267e";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=c6a322a8a773";
+import {makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=ecf7a5ef83f4";
+import {campaignSpawn} from "./campaign-spawn.js?v=72de47449339";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=63e782378967";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -11,7 +11,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=1fd125d7db86";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=d597eb8aff69";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -23,13 +23,13 @@ import {createAimPreview,previewVolley} from "./arrow-aim.js?v=53bb019a3de4";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=05d1e4bd2d1d";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=35a8701ae4fb";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=ca7a5db8312a";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=8302e0eb6383";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=275eafec80c1";
+import {campaignMatch} from "./campaign-match.js?v=8bfef920db78";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=55707b0f0fc5";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -38,7 +38,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=e504db0dcbff";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=397abdb82e9d";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -47,10 +47,10 @@ import { editorBoundary, editorSliderDistance, editorSliderValue, EDITOR_MIN_DIS
 import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=c201727e7606";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=59dc5ce5ee68";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=07c0d38b2126";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=37a142d34d26";
-import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=2a2c12430d8d";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=238852099819";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=92ba42cf0628";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=455bc4e6dae9";
+import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=4f2c86910c06";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
 import {prepareCarton,repackCarton} from "./carton-layout.js?v=4a2d02e0eade";
 import {syncCrateCoins} from "./crate-coins.js?v=d45c1d535be2";
@@ -444,7 +444,7 @@ const {primary:primaryLevel,copy:previousCareerCopy}=resolveCareerLevels({
 // the shared draft, the published settings, or the original snapshot.
 const needsCrossroads=savedDesign!==CROSSROADS_VERSION||!savedCopy;
 const designSource=savedCopy??primaryLevel??previousCareerCopy;
-let careerCopy=needsCrossroads?(designSource?checkLevel(savedDesign==="crossroads-v1"?compactCrossroads(designSource):makeCrossroads(designSource)):null):savedCopy;
+let careerCopy=needsCrossroads?(designSource?checkLevel(savedDesign==="crossroads-v1"?refineCrossroads(compactCrossroads(designSource)):savedDesign==="crossroads-v2"?refineCrossroads(designSource):makeCrossroads(designSource)):null):savedCopy;
 if(needsCrossroads&&careerCopy&&primaryLevel){
   try{installLevelCopyDesign(localStorage,primaryLevel,careerCopy,CROSSROADS_VERSION)}
   catch(error){console.warn("Could not save Crossroads on this device",error)}
@@ -3952,9 +3952,9 @@ canvas.addEventListener("drop",async event=>{
   if(!point||!(builtinModels.has(key)||key.startsWith("imported:")))return;
   try{const model=await createPlacedModel(key,point);
     if(key===DROP_GRATE_KEY){
-      model.userData.adjustment={openings:2,openingSeed:1+Math.floor(Math.random()*0x7fffffff)};
+      model.userData.adjustment={boxSnap:true,openings:2,openingSeed:1+Math.floor(Math.random()*0x7fffffff)};
       applyBlueprintSettings(model);
-    }
+    }else if(key===FIXED_GRATE_KEY){model.userData.adjustment={boxSnap:true};applyBlueprintSettings(model)}
     if(model.userData.interactable||model.userData.healthPickup)queueLootIndicator(model);savePlacedModels()}
   catch(error){$("model-import-status").textContent=error.message||"Could not place this model."}
 });

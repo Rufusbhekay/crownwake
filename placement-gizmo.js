@@ -1,6 +1,6 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=2a2c12430d8d";
+import { grateCells, snapGrateCount, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=4f2c86910c06";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -170,15 +170,19 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
       rotation:new THREE.Quaternion().fromArray(original?.rotation??[0,0,0,1]),
       scale:original?.scale??[1,1,1]};
     if(!rotate&&model.userData.updateGrate&&drag.index!==1){
-      const {visual,gratePitch}=model.userData;
+      const {visual,gratePitch,grateBoxUnits,grateExtension}=model.userData;
+      const units=grateBoxUnits??8;
       const step=basis[drag.index].clone().applyQuaternion(visual.quaternion)
-        .multiplyScalar(gratePitch*visual.scale.getComponent(drag.index));
+        .multiplyScalar(gratePitch*units);
       const delta=model.position.clone().add(step).project(camera).sub(model.position.clone().project(camera));
       const {width,height}=frame.getBoundingClientRect();
       const pixels=new THREE.Vector2(delta.x*width/2,-delta.y*height/2).dot(axis.dir);
       if(pixels<0)step.negate();
-      drag.stretch={step,origin:model.position.clone(),pixels:Math.max(3,Math.abs(pixels)),
-        cells:model.userData.dropCells??original?.cells??[grateCells.initial,grateCells.initial]};
+      const start=model.userData.dropCells??original?.cells??[grateCells.initial,grateCells.initial];
+      const cells=start.map((n,i)=>snapGrateCount(model.userData.dropCells?n:n*visual.scale.getComponent(i*2),units));
+      const half=(3.6+(grateExtension?.[drag.index/2]??0))*visual.scale.getComponent(drag.index);
+      drag.stretch={step,origin:model.position.clone(),pixels:Math.max(3,Math.abs(pixels)),units,cells,half};
+      drag.lastCount=cells[drag.index/2];
     }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
@@ -205,19 +209,23 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
     }else{
       const distance=p.sub(drag.p).dot(axis.dir);
       if(drag.stretch){
-        const {step,origin,pixels,cells}=drag.stretch;
+        const {step,origin,pixels,cells,units,half}=drag.stretch;
         const dim=index/2,next=cells.slice();
-        next[dim]=THREE.MathUtils.clamp(cells[dim]+Math.round(distance/pixels),grateCells.min,grateCells.max);
+        next[dim]=snapGrateCount(cells[dim]+Math.round(distance/pixels)*units,units);
         if(next[dim]===drag.lastCount)return true;
         drag.lastCount=next[dim];
-        model.position.copy(origin).addScaledVector(step,(next[dim]-cells[dim])/2);
-        model.userData.adjustment={...original,cells:next};
+        model.userData.adjustment={...original,cells:next,boxSnap:true,scale:[1,original?.scale?.[1]??1,1]};
         if(model.userData.dropCells){
           // Bake old horizontal scales into the cell counts only once.
           model.userData.adjustment.cellReferenceSize=model.userData.cellReferenceSize;
-          if(original?.scale)model.userData.adjustment.scale=[1,original.scale[1],1];
+
         }
-        value=next.join(" × ")+" cells";
+        // Rebuild, then move only by the actual half-extent change so the
+        // opposite edge stays anchored, even when snapping a legacy panel.
+        apply(model);
+        const current=(3.6+(model.userData.grateExtension?.[dim]??0))*model.userData.visual.scale.getComponent(index);
+        model.position.copy(origin).addScaledVector(step.clone().normalize(),current-half);
+        value=next.map(n=>n/units).join(" × ")+" boxes";
       }else{
         const scale=scaleFromStart(drag.scale,index,distance,radius,drag.locked);
         model.userData.adjustment={...original,scale};

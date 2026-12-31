@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
-import {DROP_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=2a2c12430d8d";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=07c0d38b2126";
+import {DROP_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=4f2c86910c06";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=92ba42cf0628";
 
 // Use the published layout for lockstep matches and live placements for Campaign.
 export function pickupGrates(records,settings){
@@ -8,7 +8,7 @@ export function pickupGrates(records,settings){
   const width=values.grateFrameWidth,gap=width?values.grateGap:0;
   return records.filter(r=>r.key===DROP_GRATE_KEY).map(({x,z,adjustment:a})=>{
     const adj=readAdjustment(a);
-    const {hx,hz}=panelSize(width,gap,...dropCellCounts(values,adj));
+    const {hx,hz}=panelSize(width,gap,...dropCellCounts(values,adj),adj?.boxSnap,grateBoxUnits(values));
     const yaw=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
     return {x,z,hx,hz,c:Math.cos(yaw),s:Math.sin(yaw),radius:Math.max(0,(Math.min(hx,hz)-width-gap-.4)*.8)};
   });

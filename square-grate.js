@@ -1,15 +1,17 @@
 import {GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3cc8d0a50f0b";
-import {GRATE_HALF} from "./grate-floor.js?v=37a142d34d26";
+import {GRATE_HALF} from "./grate-floor.js?v=455bc4e6dae9";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=2a2c12430d8d";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=4f2c86910c06";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
-export function panelSize(width,gap,nx,nz){
+export function panelSize(width,gap,nx,nz,whole=false,boxUnits=8){
   const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
-  const dx=(nx-base)*step/2,dz=(nz-base)*step/2;
-  const hx=GRATE_HALF+dx,hz=GRATE_HALF+dz;
+  const margin=width+gap+Math.min(.088*ratio,boxUnits*step*.09);
+  const hx=whole?nx*step/2+margin:GRATE_HALF+(nx-base)*step/2;
+  const hz=whole?nz*step/2+margin:GRATE_HALF+(nz-base)*step/2;
+  const dx=hx-GRATE_HALF,dz=hz-GRATE_HALF;
   return {ratio,step,dx,dz,hx,hz};
 }
 // Placement counts define the footprint. Fit whole openings within that span.
@@ -154,13 +156,15 @@ export function straightGrate(settings,drop=false){
   }
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
-  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1]){
+  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
     const gap=width>0?values.grateGap:0;
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2]].join(",");
+    const requested=grateBoxUnits(values);
+    if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole].join(",");
     if(next===signature)return dimensions;
     signature=next;
-    const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz);
+    const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
     const vertices=[];
     function box(x,z,w,d,top,bottom){
       for(let i=0;i<cube.count;i++)vertices.push(x+w*cube.getX(i),
@@ -188,8 +192,7 @@ export function straightGrate(settings,drop=false){
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
     // Keep incomplete strips at the perimeter solid.
-    const requested=Math.round(values.grateBoxSize??8);
-    const span=Math.min(requested,nx/(requested>8?2:3),nz)*step;
+    const span=(whole?requested:Math.min(requested,nx/(requested>8?2:3),nz))*step;
     const cols=Math.floor(nx*step/span+1e-6),rows=Math.floor(nz*step/span+1e-6);
     const rimWidth=Math.min(.088*ratio,span*.09);
     const halfX=(span-rimWidth)/2,halfZ=halfX;
@@ -372,7 +375,7 @@ export function straightGrate(settings,drop=false){
       for(const value of panels[i])vertices.push(value);
       flush(leaf);
     });
-    dimensions={boxColumns:cols,boxRows:rows,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
+    dimensions={boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;
   }
   updateGrate(settings);

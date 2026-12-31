@@ -444,7 +444,7 @@
 </div></details></div></details><details class="editor-group" name="editor-sections"><summary>Blueprints</summary><div class="editor-content"><h3>Blueprints</h3>
 <details class="editor-subgroup" id="square-grate-bp"><summary>Square grates</summary><div class="editor-subgroup-content">
 <div class="model-list" id="grate-model-list"></div>
-<p>Drag X or Z to stretch a grate. Use the sliders icon beside Stretch to set openings for that grate.</p>
+<p>Drag X or Z to add or remove whole grate boxes. The opposite edge stays anchored. Use the sliders icon beside Stretch to set openings for that grate.</p>
 <label class="editor-control" for="editor-grate-size"><span>Size</span><output id="editor-grate-size-value"></output></label>
 <input id="editor-grate-size" type="range" min=".1" max="8" step=".05">
 
@@ -747,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=c2ff5743ec6f").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=b7a6a2fb4510").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

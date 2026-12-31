@@ -53,16 +53,25 @@ export function migrateSizes(stored,saved){
 // A placement stores only the edits made with its gizmo. Blueprint defaults
 // still apply to every copy, including placements saved before these controls.
 export const grateCells={min:6,max:192,initial:24};
+export function grateBoxUnits(settings){return THREE.MathUtils.clamp(Math.round(settings.grateBoxSize??8),4,12)}
+export function snapGrateCount(value,units){
+  return units*THREE.MathUtils.clamp(Math.round(value/units),Math.ceil(grateCells.min/units),Math.floor(grateCells.max/units));
+}
+export function snappedGrateCells(settings,cells){
+  const units=grateBoxUnits(settings);
+  return (cells??[grateCells.initial,grateCells.initial]).map(n=>snapGrateCount(n,units));
+}
 export function dropCellCounts(settings,adjustment){
   const reference=adjustment?.cellReferenceSize??1;
   return (adjustment?.cells??[grateCells.initial,grateCells.initial]).map((n,i)=>{
     const factor=settings.grateSize/reference*(adjustment?.scale?.[2*i]??1);
-    return THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
+    return adjustment?.boxSnap?snapGrateCount(n*factor,grateBoxUnits(settings)):THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
   });
 }
 export function readAdjustment(value){
   if(!value)return;
   const {scale,rotation,cells}=value,adjustment={};
+  if(value.boxSnap===true)adjustment.boxSnap=true;
   if(validDecal(value.decal))adjustment.decal={...value.decal};
   if(Number.isInteger(value.openings)&&value.openings>=0&&value.openings<=2304)adjustment.openings=value.openings;
   if(Number.isInteger(value.openingSeed)&&value.openingSeed>0&&value.openingSeed<=0x7fffffff)adjustment.openingSeed=value.openingSeed;
@@ -86,14 +95,16 @@ export function applyModelTransform(model,settings){
   // V2 is modelled at four tiles wide. Keep the top flush as depth changes.
   const grate=isGrate(data.placedModelKey);
   const drop=data.placedModelKey===DROP_GRATE_KEY&&data.updateGrate;
+  const snap=!!(adjustment?.boxSnap&&data.updateGrate),fixedSnap=snap&&!drop;
   let cells=adjustment?.cells;
-  if(drop){
-    cells=dropCellCounts(settings,adjustment);
+  if(drop||fixedSnap){
+    cells=drop?dropCellCounts(settings,adjustment):snappedGrateCells(settings,adjustment?.cells);
     data.dropCells=cells;
-    data.cellReferenceSize=settings.grateSize;
-  }
+    data.cellReferenceSize=drop?settings.grateSize:1;
+  }else{delete data.dropCells;delete data.cellReferenceSize}
+  if(data.updateGrate)data.grateBoxUnits=grateBoxUnits(settings);
   const scale=axes.map((axis,i)=>{
-    if(drop)return i===1?(adjustment?.scale?.[1]??1):1;
+    if(drop||fixedSnap)return i===1?(adjustment?.scale?.[1]??1):1;
     const base=data.placedModelKey===FIXED_GRATE_KEY?1:grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;
@@ -104,10 +115,10 @@ export function applyModelTransform(model,settings){
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed].join(","):"";
+  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
-  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale));
+  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap));
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

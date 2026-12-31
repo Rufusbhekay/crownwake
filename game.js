@@ -5437,35 +5437,59 @@ function wireFloorPresets(){
     list.selectedIndex=index;
     list.onchange();
   }
+  function syncActions(){
+    const entry=copies[list.selectedIndex-1];
+    const title=name.value.trim();
+    const matches=entry && title===entry.name;
+    update.disabled=!matches;
+    $("floor-copy").disabled=!title||copies.some(p=>p.name.toLowerCase()===title.toLowerCase());
+    status.textContent=matches
+      ? "Update copy saves your current floor to “"+entry.name+"”. Load floor restores the saved version."
+      : title && $("floor-copy").disabled ? "That name is taken. Select the matching copy to update it."
+      : "Enter a unique name to save the current floor as a new copy.";
+  }
   list.onchange=()=>{
     name.value=copies[list.selectedIndex-1]?.name??"";
-    update.disabled=true;
-    status.textContent="Load a floor to edit it, or save the current floor as a copy on this device.";
+    syncActions();
   };
+  name.oninput=syncActions;
   $("floor-load").onclick=()=>{
     const entry=copies[list.selectedIndex-1];
-    Object.assign(blueprints,staggeredPreset,entry?.settings);
+    if(entry){
+      try{
+        const latest=read(),index=latest.findIndex(p=>p.name===entry.name);
+        copies=latest;
+        render(index+1);
+        if(index<0){status.textContent="This copy is no longer available. Your edits are unchanged.";return}
+      }catch{status.textContent="Cannot read saved floors. Your edits are unchanged.";return}
+    }else list.onchange();
+    const selected=copies[list.selectedIndex-1];
+    Object.assign(blueprints,staggeredPreset,selected?.settings);
     refreshEditor();
-    update.disabled=!entry;
-    status.textContent="Loaded in the editor. Use level settings to save or publish the active floor.";
+    status.textContent="Loaded “"+(selected?.name??"01 · Staggered stone")+"”.";
   };
   function save(replace){
     const title=name.value.trim(),index=replace?list.selectedIndex-1:copies.length;
-    if(!title||index<0){status.textContent="Enter a floor name.";return}
+    if(!title||(replace&&copies[index]?.name!==title)){syncActions();return}
     if(copies.some((p,i)=>i!==index&&p.name.toLowerCase()===title.toLowerCase())){
       status.textContent="Choose a different floor name.";return;
     }
     const next=copies.slice();
-    next[index]={name:title,settings:Object.fromEntries(fields.map(k=>[k,blueprints[k]]))};
+    next[index]={...copies[index],name:title,settings:Object.fromEntries(fields.map(k=>[k,blueprints[k]]))};
     try{
-      if(JSON.stringify(read())!==JSON.stringify(copies)){status.textContent="Floor list changed. Reload before saving.";return}
+      const latest=read();
+      if(JSON.stringify(latest)!==JSON.stringify(copies)){
+        copies=latest;
+        render(latest.findIndex(p=>p.name===title)+1);
+        status.textContent="Saved floors changed in another tab. Review the selection and try again. Your edits are unchanged.";
+        return;
+      }
       if(!valid(next[index]))throw Error();
       localStorage.setItem(key,JSON.stringify(next));
     }catch{status.textContent="Could not save this floor in browser storage.";return}
     copies=next;
     render(index+1);
-    update.disabled=false;
-    status.textContent="Saved on this device.";
+    status.textContent=(replace?"Updated “":"Saved “")+title+"” on this device.";
   }
   $("floor-copy").onclick=()=>save(false);
   update.onclick=()=>save(true);

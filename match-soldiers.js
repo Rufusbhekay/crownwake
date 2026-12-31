@@ -7,8 +7,9 @@ import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
-import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=2d9804f9d2af";
+import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=8539defde983";
 export function matchSoldiers(game,rand,breakBox,remove,burst){
+  const bounds=game.bounds??multiplayerBounds;
   const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
   const point=p=>new Vector3(p.x/10,0,p.z/10);
   const noop=()=>{};
@@ -132,7 +133,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
       a.commandTargetHorde=null;
       if(goal.box){goal.clicked=game.tick;sim.orderLoot(a,a.soldiers,model(goal),center)}
       else{
-        const p=clampBattlefield(point(goal),multiplayerBounds);
+        const p=clampBattlefield(point(goal),bounds);
         sim.orderCompany(a,a.soldiers,p,center,!!goal.kind,p,loot);
         if(goal.members)a.commandTargetHorde=anchors.get(goal.i);
       }
@@ -151,7 +152,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
       companies.forEach((c,i)=>{if(later[i].length)sim.assignEngagements(c.soldiers,later[i])});
       for(const c of companies)sim.moveCompanies([c],c.soldiers,dt,moveIdle);
       sim.collide(idle);
-      for(const actor of active)clampBattlefield(actor.position,multiplayerBounds);
+      for(const actor of active)clampBattlefield(actor.position,bounds);
       interact(soldiers,ctx.totalTime,frame===5?landing:null);
       if(frame===5&&landing)for(const shot of landing){
         if(shot.hitBomb)continue;

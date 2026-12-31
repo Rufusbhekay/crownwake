@@ -1,8 +1,9 @@
+import {matchBounds} from "./map-window.js?v=8539defde983";
 import {arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
 import {bombDefaults} from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import {coinDefaults} from "./coin-blueprint.js?v=909bbbc7dec3";
 import {behaviourDefaults} from "./soldier-logic.js?v=e34b4123184b";
-import {setupField} from "./match-field.js?v=6a536da958a6";
+import {setupField} from "./match-field.js?v=bfeb22a8eb17";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
@@ -14,15 +15,16 @@ export function campaignMatch(players,seed,settings={},ai=0,grates=[]){
   roster.enArrowDamage=settings.enArrowDamage??roster.arrowDamage;
   const bots=Array.from({length:ai},(_,i)=>1+((Math.imul(seed+i,2654435761)>>>0)%6));
   const seats=players.concat(bots);
+  const bounds=matchBounds(settings.mapSize),radius=Math.round(340*bounds.maxX/45);
   const units=seats.map((id,i)=>{
     const stats=heroValues(roster,id);
     const angle=i*2*Math.PI/seats.length;
-    const x=seats.length>2?Math.round(340*Math.cos(angle)):i?120:-120,z=seats.length>2?Math.round(340*Math.sin(angle)):0,count=Math.max(1,stats.chSoldierCount);
+    const x=seats.length>2?Math.round(radius*Math.cos(angle)):i?120:-120,z=seats.length>2?Math.round(radius*Math.sin(angle)):0,count=Math.max(1,stats.chSoldierCount);
     return {id,i,volleys:i>=players.length?roster.enStartingArrows:roster.startingArrows,stats,x,z,home:{x,z},bot:i>=players.length,max:stats.chHealth*count,count,
       speed:2.65*stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
       color:stats.chHorde1Color,respawn:0,kills:0};
   });
-  const game={units,campaign:roster,tick:0,radius:Infinity,drops:[],limit:(settings.roundSeconds||300)*10};
+  const game={units,bounds,campaign:roster,tick:0,radius:Infinity,drops:[],limit:(settings.roundSeconds||300)*10};
   const step=setupField(game,false,seed,grates);
   let cursor=0;
   game.advance=(until,commands)=>{

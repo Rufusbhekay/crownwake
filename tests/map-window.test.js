@@ -4,7 +4,7 @@ import * as THREE from "../vendor/three.module.js";
 import { TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, clampToMap, chooseHordeSpawn, bufferedFloorKeys, addVisibleFloor } from "../map-window.js";
 
 test("CH stays centered on either side of tile boundaries for every map size",()=>{
-  for(let size=5;size<=21;size+=2){
+  for(let size=3;size<=21;size++){
     for(const x of [-18.01,-18,-17.99,-.01,0,.01,9,17.99,18,18.01]){
       const center={x,z:-x/2};
       for(const margin of [0,ITEM_MARGIN,2.6,10.5]){
@@ -119,5 +119,20 @@ test("camera stops near the viewport edges and tracks again in the middle",()=>{
     const middle=target.clone().multiplyScalar(.1);
     assert.ok(focus(middle).distanceTo(middle)<1e-6);
     if(x&&!z)assert.ok(focus(target.clone().multiplyScalar(.97)).distanceTo(f)<1e-6);
+  }
+});
+
+test("compact fields fit multiplayer spawns and Campaign pickups",async()=>{
+  const {campaignMatch}=await import("../campaign-match.js");
+  const {chooseItemSpawn}=await import("../map-window.js");
+  for(const size of [3,4,5]){
+    const game=campaignMatch([1,2,3,4],42,{mapSize:size,healthCount:4,squareCount:4});
+    const origin={x:0,y:0,z:0};
+    assert.deepEqual(game.bounds,mapBounds(origin,size));
+    game.advance(1,[]);
+    for(const p of [...game.units,...game.items])
+      assert.ok(insideMap({x:p.x/10,z:p.z/10},game.bounds));
+    const bounds=mapBounds(origin,size,ITEM_MARGIN);
+    assert.ok(insideMap(chooseItemSpawn(origin,bounds,0,[],()=>.5,()=>true),bounds));
   }
 });

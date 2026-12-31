@@ -1,10 +1,10 @@
 import {pickupBatch,onGrate} from "./grate-pickups.js?v=21e8e4a3cf30";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
-import {multiplayerBounds} from "./map-window.js?v=2d9804f9d2af";
+import {multiplayerBounds} from "./map-window.js?v=8539defde983";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=530fde93808c";
+import {matchSoldiers} from "./match-soldiers.js?v=99e268a4ae97";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c32b85f164e1";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=50b4c1b76bd0";
@@ -14,12 +14,12 @@ const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const nearest=(p,list)=>list.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null);
 const round=n=>Math.round(n*1000)/1000;
 const world=p=>({x:p.x/10,z:p.z/10});
-function move(p,q,speed,gems){
+function move(p,q,speed,gems,limit){
   const f=Math.min(1,speed/Math.max(.001,Math.sqrt(dist(p,q))));
   p.x=round(p.x+(q.x-p.x)*f);
   p.z=round(p.z+(q.z-p.z)*f);
   const r=Math.sqrt(p.x*p.x+p.z*p.z);
-  if(!gems){p.x=Math.max(-450,Math.min(450,p.x));p.z=Math.max(-450,Math.min(450,p.z));return}
+  if(!gems){p.x=Math.max(-limit,Math.min(limit,p.x));p.z=Math.max(-limit,Math.min(limit,p.z));return}
   if(r>150){p.x=round(p.x*150/r);p.z=round(p.z*150/r)}
 }
 const slots=Array.from({length:40},(_,j)=>({
@@ -40,7 +40,9 @@ export function setupField(game,gems,matchSeed,grates=[]){
     return .8*Math.max(1,...["X","Y","Z"].map(axis=>(cfg[type+"Size"+axis]??6)/6));
   }
   const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
-  const walk=(p,q,speed)=>move(p,q,speed,gems);
+  const bounds=game.bounds??multiplayerBounds;
+  const limit=bounds.maxX*10,spread=limit-60;
+  const walk=(p,q,speed)=>move(p,q,speed,gems,limit);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   game.items=[];game.coins=[];game.bursts=[];game.arrows=[];game.embeddedArrows=[];
@@ -67,7 +69,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
       for(let i=0;i<(cfg[prefix+"Count"]??0);i++){
         let x,z;
         for(let attempt=0;attempt<40;attempt++){
-          x=Math.round(random()*780-390);z=Math.round(random()*780-390);
+          x=Math.round(random()*2*spread-spread);z=Math.round(random()*2*spread-spread);
           if(grates.length&&["box","crate","tall","bomb"].includes(kind)&&onGrate(grates,world({x,z}),grateMargin(kind)))continue;
           if(units.every(u=>dist(u,{x,z})>120**2)&&game.items.every(b=>dist(b,{x,z})>55**2))break;
         }
@@ -195,14 +197,14 @@ export function setupField(game,gems,matchSeed,grates=[]){
       // Recheck at activation too. Never accept a blocked last attempt.
       if(cfg&&grates.length&&b.renew&&(pickup||onGrate(grates,world(b),margin))){
         // The simulation uses tenths of a world unit. Reroll on each renewal.
-        const clear=p=>Math.abs(p.x)<=410&&Math.abs(p.z)<=410&&
+        const clear=p=>Math.abs(p.x)<=limit-40&&Math.abs(p.z)<=limit-40&&
           !units.some(u=>u.members.some(s=>s.alive&&dist(s,p)<40**2))&&
           !game.items.some(o=>o!==b&&o.alive&&dist(o,p)<(o.kind==="bomb"?Math.max(55,(cfg.bombRadius+1)*10):o.box?55:20)**2);
         const sim=p=>({x:round(p.x*10),z:round(p.z*10)});
         const target=pickup&&batch.choose(grates,random,p=>clear(sim(p)));
         let point=target?sim(target):null;
         for(let n=0;!point&&n<40;n++){
-          const p={x:Math.round(random()*780-390),z:Math.round(random()*780-390)};
+          const p={x:Math.round(random()*2*spread-spread),z:Math.round(random()*2*spread-spread)};
           if(!onGrate(grates,world(p),margin)&&clear(p))point=p;
         }
         if(!point){b.due=t+10;continue}
@@ -222,7 +224,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
         .flatMap(v=>v.members.map(s=>({unit:s,enemyHorde:v.bot,group:v.i,x:s.x/10,z:s.z/10})));
       const currentAim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg.enArrowRangeBonus);
-      const aim=leadVolley(currentAim,foes,origin,cfg,1.8,cfg.detection??12,multiplayerBounds,.45);
+      const aim=leadVolley(currentAim,foes,origin,cfg,1.8,cfg.detection??12,bounds,.45);
       if(aim){
         const shot=[t,u.i,Math.round(aim.x*10),Math.round(aim.z*10),2];
         botShots.set(shot,aim);moves.push(shot);

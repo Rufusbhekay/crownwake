@@ -6,6 +6,13 @@ export const ITEM_MARGIN=4;
 
 export const arenaOrigin={x:0,z:0};
 export const multiplayerBounds=mapBounds(arenaOrigin,5);
+// Keep the existing multiplayer cap for larger Campaign maps.
+export function matchBounds(size){
+  return size===3||size===4?mapBounds(arenaOrigin,size):multiplayerBounds;
+}
+export function itemDistance(bounds){
+  return Math.min(25,(bounds.maxX-bounds.minX)*.4);
+}
 
 // Ground axes of the gameplay camera (11,18,18). Enclose the original
 // spawn square so existing placements remain reachable on all devices.
@@ -52,7 +59,7 @@ export function insideMap(point,bounds){
 
 // Each camera-relative quarter gets a chance regardless of how much of it is offscreen.
 export function chooseItemSpawn(center,bounds,rightAngle,occupied,random,allowed){
-  const quarter=Math.PI/2;
+  const quarter=Math.PI/2,minimum=itemDistance(bounds);
   const sides=Array.from({length:4},(_,i)=>({i,count:0,tie:random()}));
   for(const p of occupied){
     const angle=Math.atan2(p.z-center.z,p.x-center.x)-rightAngle;
@@ -65,8 +72,8 @@ export function chooseItemSpawn(center,bounds,rightAngle,occupied,random,allowed
       const x=Math.cos(angle),z=Math.sin(angle);
       const limit=Math.min(x===0?Infinity:((x>0?bounds.maxX:bounds.minX)-center.x)/x,
         z===0?Infinity:((z>0?bounds.maxZ:bounds.minZ)-center.z)/z);
-      if(limit<25)continue;
-      const distance=25+random()*(limit-25);
+      if(limit<minimum)continue;
+      const distance=minimum+random()*(limit-minimum);
       const point=new THREE.Vector3(center.x+x*distance,center.y,center.z+z*distance);
       if(insideMap(point,bounds)&&allowed(point))return point;
     }

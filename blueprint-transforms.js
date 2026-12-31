@@ -1,8 +1,8 @@
 import {DECAL,validDecal} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=ec56864fea6c";
+import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=3ed105cf2c15";
 
-import { BOMB_KEY } from "./bomb-blueprint.js?v=50b4c1b76bd0";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
 
 export const GRATE_KEY="builtin:gunmetal-grate";
 export const STRAIGHT_GRATE_KEY="builtin:straight-grate";

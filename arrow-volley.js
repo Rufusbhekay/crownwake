@@ -1,4 +1,4 @@
-import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
+import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 
 
 // Observe actual motion before detection, without reading the player's destination.
@@ -91,16 +91,60 @@ export function spendArrows(volley,available){
   return available-volley.length;
 }
 
+// A perfect wave must personally eliminate every living member of one horde
+// that was present when it launched. A mixed or partial defeat never refunds,
+// and clearing multiple hordes cannot refund the same spent arrows twice.
+export function createPerfectVolley(spent,groups){
+  const membership=new Map();
+  for(const group of groups){
+    const members=new Set(group);
+    for(const member of members)membership.set(member,members);
+  }
+  let rewarded=false;
+  return {
+    recordKill(member,groupDefeated){
+      if(rewarded)return 0;
+      const remaining=membership.get(member);
+      if(!remaining||!remaining.delete(member)||remaining.size||!groupDefeated)return 0;
+      rewarded=true;
+      return spent;
+    }
+  };
+}
+
 export function arrowCounter(){
-  let previous;
+  let previous,previousRefunds,lastShown,gain=null;
   const pending=[];
-  return (amount,time,seconds)=>{
+  function show(amount,time,seconds,refunds=0){
+    const refunded=previousRefunds===undefined?0:Math.max(0,refunds-previousRefunds);
+    const gained=previous===undefined?0:Math.max(0,amount-previous);
+    previousRefunds=refunds;
+    if(refunded||gained){
+      // Count both pickups and perfect kills up from the post-spend balance,
+      // even if a previous decrement had not visually caught up yet.
+      const base=amount-(refunded||gained);
+      const start=gain?Math.min(lastShown??base,base):base;
+      gain={from:Math.max(0,start),to:amount,start:time,duration:Math.max(.65,Math.min(1.3,seconds||.8)),perfect:!!refunded||gain?.perfect===true};
+      pending.length=0;
+    }else if(gain&&amount!==previous){
+      gain=null;
+    }
+    if(gain){
+      const t=Math.max(0,Math.min(1,(time-gain.start)/gain.duration));
+      show.direction=t<1?1:0;show.refunding=t<1&&gain.perfect;
+      previous=amount;
+      const shown=Math.round(gain.from+(gain.to-gain.from)*(1-(1-t)**2));
+      if(t===1)gain=null;
+      return lastShown=shown;
+    }
+    show.refunding=false;
     // Each wave has its own hold so rapid shots never restart an earlier countdown.
-    if(!seconds||previous===undefined||amount>previous){
+    if(!seconds||previous===undefined){
       pending.length=0;
     }else if(amount<previous){
       pending.push({spent:previous-amount,start:time+1,duration:seconds});
     }
+    const instantLoss=previous!==undefined&&amount<previous&&!seconds;
     previous=amount;
     let shown=amount;
     for(let i=pending.length-1;i>=0;i--){
@@ -109,8 +153,11 @@ export function arrowCounter(){
       if(progress>=1)pending.splice(i,1);
       else shown+=spent*(1-progress*progress);
     }
-    return Math.round(shown);
-  };
+    show.direction=pending.length||instantLoss?-1:0;
+    return lastShown=Math.round(shown);
+  }
+  show.refunding=false;show.direction=0;
+  return show;
 }
 
 // Follow-ups run on simulation time

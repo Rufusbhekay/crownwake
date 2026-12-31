@@ -1,6 +1,6 @@
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 import {createHordeInspection} from "./horde-inspection.js?v=741a15c04af0";
-import {arrowDefaults} from "./arrow-projectile.js?v=11b767f4abea";
+import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 export {hordeProfiles};
 const symbols = {
   gear:'<path d="M9 2h6l.8 3.2 2 .9 2.8-1.7 2.8 4.9-2.5 2.2v2.9l2.5 2.2-2.8 4.9-2.8-1.7-2 .9L15 24H9l-.8-3.3-2-.9-2.8 1.7-2.8-4.9 2.5-2.2v-2.9L.6 9.3l2.8-4.9 2.8 1.7 2-.9Z"/><circle cx="12" cy="13" r="4"/>',

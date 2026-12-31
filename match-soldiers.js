@@ -1,13 +1,13 @@
-import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=50b4c1b76bd0";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=ec56864fea6c";
+import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=3ed105cf2c15";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=cbece4109d1b";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=fe7f54057f89";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
-import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
+import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=c201727e7606";
 export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
   const bounds=game.bounds??multiplayerBounds;
   const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();

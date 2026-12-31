@@ -43,6 +43,26 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(aim.arrowAimColor,0);
  assert.equal(aim.arrowAimRingOpacity,72);
  assert.equal(run('loadEditorSettings('+JSON.stringify(aim)+')').arrowAimSize,145);
+ for(const key of ["arrowGridSize","arrowTargetGridSize","arrowAimGridSize"]){
+   assert.equal(run('loadEditorSettings({})')[key],1);
+   for(const amount of [.25,1,3])assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:amount})+')')[key],amount);
+   assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:.2})+')'),null);
+ }
+ for(const key of ["arrowGridWidth","arrowTargetGridWidth","arrowAimGridWidth"]){
+   assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:.025})+')')[key],.025);
+   assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:.01})+')'),null);
+ }
+
+ for(const key of ["arrowNoFireFade","arrowAimRingFade","arrowTargetFade"]){
+   assert.equal(run('loadEditorSettings({})')[key],65);
+   for(const amount of [0,35,100,200,300]){
+     const settings=run('loadEditorSettings('+JSON.stringify({[key]:amount})+')');
+     assert.equal(settings[key],amount);
+     assert.equal(run('loadEditorSettings('+JSON.stringify(settings)+')')[key],amount);
+   }
+   assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:301})+')'),null);
+ }
+
  const vision=run('loadEditorSettings({chVisionEnabled:false,enVisionColor:0,enVisionWidth:120,chVisionGap:-90,enVisionGap:-15,chVisionEdge:0,enVisionFade:2.5})');
  assert.equal(vision.chVisionGap,-90);
  assert.equal(run('loadEditorSettings('+JSON.stringify(vision)+')').enVisionGap,-15);

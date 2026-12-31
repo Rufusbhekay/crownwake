@@ -1440,3 +1440,20 @@ body.defeat-fade :is(#game,#hud,#vignette){
   content:"";position:absolute;inset:0;background:#e7ede8;
   transform:scaleX(var(--stat-fill,0));transform-origin:left center;
 }
+
+
+/* Shared compact vertical shake for changing numeric HUD values. No sideways
+   movement or scaling of icons; feedback stops when the count settles. */
+.hud-counter{display:inline-block;font-variant-numeric:tabular-nums;transform:none}
+#hud .hud-counter.counter-up{color:#53f78b;text-shadow:0 0 5px #37dc7080,0 1px 3px #132828;animation:hud-counter-bob .14s ease-in-out infinite}
+#hud .hud-counter.counter-down{color:#ff6464;text-shadow:0 0 5px #ff343480,0 1px 3px #132828;animation:hud-counter-bob .14s ease-in-out infinite reverse}
+/* The arrow-button counter retains its normal tint during either direction. */
+#hud #volley-count.counter-up,#hud #volley-count.counter-down{
+  color:inherit;text-shadow:0 1px 3px #132828;
+}
+@keyframes hud-counter-bob{
+  0%,100%{transform:translateY(0)}
+  25%{transform:translateY(-3px)}
+  75%{transform:translateY(3px)}
+}
+@media(prefers-reduced-motion:reduce){#hud .hud-counter.counter-up,#hud .hud-counter.counter-down{animation:none}}

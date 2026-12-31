@@ -1,4 +1,4 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=b0c6d32e1fb5";
+import {readAdjustment} from "./blueprint-transforms.js?v=34fccea4c712";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
@@ -18,6 +18,30 @@ export function installLevel(storage,level,backup){
     while(i-->0)old[i]===null?storage.removeItem(keys[i]):storage.setItem(keys[i],old[i]);
     throw error;
   }
+}
+
+const levelCopiesKey="crownwake.levelCopies";
+export function readLevelCopies(storage){
+  const raw=storage.getItem(levelCopiesKey);
+  if(!raw)return null;
+  const copies=JSON.parse(raw);
+  if(!copies?.original||!copies?.copy)throw Error("Could not read saved level copies.");
+  return copies;
+}
+// A single atomic storage record preserves the entire source and independent
+// copy, including placements, rotations, settings and the spawn layout.
+export function duplicateLevel(storage,level){
+  if(readLevelCopies(storage))throw Error("Level 2 already exists. Open it or save changes to it.");
+  const copies={original:structuredClone(level),copy:structuredClone(level)};
+  storage.setItem(levelCopiesKey,JSON.stringify(copies));
+  return copies;
+}
+export function saveLevelCopy(storage,level){
+  const copies=readLevelCopies(storage);
+  if(!copies)throw Error("Duplicate the current level before saving changes.");
+  copies.copy=structuredClone(level);
+  storage.setItem(levelCopiesKey,JSON.stringify(copies));
+  return copies;
 }
 
 const point=p=>p&&[p.x,p.z].every(n=>Number.isFinite(n)&&Math.abs(n)<1e7);
@@ -88,6 +112,48 @@ export function wireLevelFiles({snapshot,validate,ready,checkAssets,onImported})
       if(!backup)throw new Error("No previous import backup.");
       download(JSON.parse(backup),"level-backup.json");
     }catch(error){status.textContent=error.message}
+  };
+  const copyStatus=el("level-copy-status");
+  const copyError=error=>{copyStatus.textContent=error.message};
+  async function openCopy(which){
+    try{
+      await ready;
+      let copies=readLevelCopies(localStorage);
+      if(!copies){
+        if(which==="original")throw Error("Duplicate the current level first to preserve its exact snapshot.");
+        // The repository supplies a Level 2 from the shipped map; a live
+        // editor can alternatively duplicate its currently loaded release.
+        const response=await fetch("./levels/level-2.json",{cache:"no-store"});
+        if(!response.ok)throw Error("Could not load the bundled Level 2.");
+        const bundled=validate(await response.json());
+        await checkAssets(bundled.models);
+        if(!confirm("Open bundled Level 2? A snapshot of your current level will be preserved."))return;
+        copies=duplicateLevel(localStorage,validate(snapshot()));
+        copies=saveLevelCopy(localStorage,bundled);
+      }else if(!confirm("Open "+(which==="original"?"the preserved Level 1":"Level 2")+"? The current layout will be backed up and the editor restarted."))return;
+      const level=validate(structuredClone(copies[which]));
+      await checkAssets(level.models);
+      installLevel(localStorage,level,validate(snapshot()));
+      if(onImported)onImported();else location.reload();
+    }catch(error){copyError(error)}
+  }
+  el("level-duplicate").onclick=async()=>{
+    try{
+      await ready;
+      const level=validate(snapshot());
+      duplicateLevel(localStorage,level);
+      copyStatus.textContent="Level 1 preserved; Level 2 created with "+level.models.length+" placed objects. Open Level 2 to edit its copy.";
+    }catch(error){copyError(error)}
+  };
+  el("level-copy-open").onclick=()=>openCopy("copy");
+  el("level-original-open").onclick=()=>openCopy("original");
+  el("level-copy-save").onclick=async()=>{
+    try{
+      await ready;
+      if(!confirm("Save the current layout and settings to Level 2? The preserved Level 1 remains unchanged."))return;
+      saveLevelCopy(localStorage,validate(snapshot()));
+      copyStatus.textContent="Level 2 saved on this device. Level 1 remains unchanged.";
+    }catch(error){copyError(error)}
   };
   el("level-import").onclick=()=>input.click();
   input.onchange=async()=>{

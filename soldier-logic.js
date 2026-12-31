@@ -1,6 +1,6 @@
-import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=47956a81ae5e";
+import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=cc747e1adf5f";
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
-import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=ec56864fea6c";
+import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=3ed105cf2c15";
 import * as THREE from "./vendor/three.module.js";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
@@ -28,6 +28,28 @@ export function applySoldierHit(attacker,victim,amount,pushback=2.25){
   data.velocity.z+=push.z;
 }
 
+// A visible animation or a repeatedly reset approach is not combat progress.
+export function combatProgressStalled(data,foe,distance,dt){
+  const hp=foe.userData.hp+(foe.userData.shield??0);
+  const old=data.duelProgress;
+  if(old?.foe!==foe||distance<old.best-.1||hp<old.hp){
+    data.duelProgress={foe,best:distance,hp,elapsed:0};
+    return false;
+  }
+  old.elapsed+=dt;
+  return old.elapsed>=4;
+}
+
+export function roamProgressStalled(data,distance,dt){
+  const old=data.roamProgress;
+  if(old?.target!==data.roamTarget||distance<old.best-.08){
+    data.roamProgress={target:data.roamTarget,best:distance,elapsed:0};
+    return false;
+  }
+  old.elapsed+=dt;
+  return old.elapsed>=2.5;
+}
+
 // Both the live scene and replayable matches supply actors in world units.
 export function soldierLogic(ctx){
   function pointOnCircle(center,angle,radius){
@@ -44,7 +66,7 @@ export function soldierLogic(ctx){
   }
   function resetDuel(unit){
     unit.userData.lockedTarget=null;unit.userData.faceoffAxis=null;unit.userData.faceoffHold=null;
-    unit.userData.duelTurnId=null;unit.userData.detour=null;unit.userData.missedLunges=0;
+    unit.userData.duelTurnId=null;unit.userData.detour=null;unit.userData.missedLunges=0;unit.userData.duelProgress=null;unit.userData.obstacleRoute=null;
     unit.userData.duelPhase=DUEL_PHASE.APPROACH;unit.userData.duelTimer=0;unit.userData.pathPreviousDistance=Infinity;unit.userData.pathStallTimer=0;unit.userData.pathFailures=0;unit.scale.set(1,1,1);
   }
   function releaseStaleDuel(unit){
@@ -268,11 +290,15 @@ export function soldierLogic(ctx){
     const strikeRange=1.15;
     const strikeDistance=unit.position.distanceTo(foe.position);
     const mutual=foe.userData.lockedTarget===unit;
-    if(mutual&&data.duelTurnId==null){
+    if(mutual&&(data.duelTurnId!==foe.userData.duelTurnId||(data.duelTurnId!==unit.id&&data.duelTurnId!==foe.id))){
       const firstAttacker=Math.min(unit.id,foe.id);
       data.duelTurnId=firstAttacker;foe.userData.duelTurnId=firstAttacker;
     }
     const mayAttack=!mutual||data.duelTurnId===unit.id;
+    // The approach watchdog alone misses oscillating lunges and pairs with
+    // inconsistent turns. Measure the actual fight, not animation progress.
+    const stalled=mayAttack&&combatProgressStalled(data,foe,strikeDistance,dt);
+    if(!mayAttack)data.duelProgress=null;
     const previousPhase=data.duelPhase;
     const next=mayAttack
       ?advanceDuelState({phase:data.duelPhase,timer:data.duelTimer,distance,strikeDistance,strikeRange,dt:dt*attackSpeedMultiplier(unit)})
@@ -298,6 +324,7 @@ export function soldierLogic(ctx){
       const distance=unit.position.distanceTo(foe.position);
       const valid=canApplyAttackDamage({attackerAlive:data.alive,victimAlive:foe.userData.alive,opposingFactions:opposingSoldiers(unit,foe),cooldown:0,distance,range:strikeRange});
       const strikeLanded=valid&&landed&&ctx.dealDamage(unit,foe);
+      if(strikeLanded)data.duelProgress=null;
       if(mutual&&valid&&landed&&foe.userData.alive){
         const turnId=nextDuelTurn({attackerId:unit.id,defenderId:foe.id,strikeLanded:true});
         data.duelTurnId=turnId;foe.userData.duelTurnId=turnId;
@@ -305,7 +332,7 @@ export function soldierLogic(ctx){
       }
     }
     const facing=foe.position.clone().sub(unit.position);if(facing.lengthSq()>.001)turnSoldier(unit,Math.atan2(facing.x,facing.z),dt);
-    return {desired,speed,acceleration,relock:(data.missedLunges??0)>=3};
+    return {desired,speed,acceleration,relock:(stalled&&!!data.duelProgress)||(data.missedLunges??0)>=3};
   }
   function routeLockedDesired(unit,desired,foe){
     const current=unit.userData.detour;
@@ -330,11 +357,14 @@ export function soldierLogic(ctx){
       data.regroupAfterCharge=false;
     }
     if(soldier.position.distanceToSquared(center)>roamRadius**2)return center.clone();
+    if(data.roamTarget&&roamProgressStalled(data,soldier.position.distanceTo(data.roamTarget),dt)){
+      data.roamTarget=null;data.roamWait=0;data.obstacleRoute=null;
+    }
     if(!data.roamTarget||soldier.position.distanceToSquared(data.roamTarget)<.04){
       data.roamWait=(data.roamWait??0)-dt;
       if(data.roamWait<=0){
         data.roamTarget=pointOnCircle(center,ctx.rand()*Math.PI*2,Math.sqrt(ctx.rand())*(roamRadius-.3));
-        data.roamWait=.35+ctx.rand()*.85;
+        data.roamWait=.35+ctx.rand()*.85;data.roamProgress=null;
       }
     }
     return (data.roamTarget??soldier.position).clone();

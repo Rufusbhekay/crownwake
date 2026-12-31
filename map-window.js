@@ -37,6 +37,16 @@ export function clampBattlefield(p,bounds,inset=0){
   return worldPoint(p,limit(right),limit(down));
 }
 
+// The editor outline uses the exact same playable limits as movement.
+export function battlefieldCorners(bounds){
+  if(bounds.maxX!==bounds.maxZ)return [
+    {x:bounds.minX,z:bounds.minZ},{x:bounds.maxX,z:bounds.minZ},
+    {x:bounds.maxX,z:bounds.maxZ},{x:bounds.minX,z:bounds.maxZ}
+  ];
+  const half=bounds.maxX*(cos+sin);
+  return [[-half,-half],[half,-half],[half,half],[-half,half]].map(([right,down])=>worldPoint({},right,down));
+}
+
 // Project the viewport onto the ground. Perspective makes the near edge
 // narrower, so the horizontal stopping distance depends on depth.
 export function edgeFocus(point,bounds,zoom,aspect,offset=0,magnification=1){

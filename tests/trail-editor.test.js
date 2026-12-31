@@ -31,6 +31,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(retired.gridScale,.85);
  assert.equal(retired.gridVariation,78);
  assert.equal('pavingCurve' in retired,false);
+ assert.equal(run('loadEditorSettings({mapSize:5})').mapDepth,5);
+ const rectangle=run('loadEditorSettings({mapSize:6,mapDepth:3})');
+ assert.equal(rectangle.mapSize,6);
+ assert.equal(run('loadEditorSettings('+JSON.stringify(rectangle)+')').mapDepth,3);
+ assert.equal(run('loadEditorSettings({mapSize:4,mapDepth:2})'),null);
  const old=run('loadEditorSettings({})');
  assert.equal(old.tileMix,0);
  assert.equal(old.showGridLines,true);

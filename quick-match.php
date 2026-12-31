@@ -154,7 +154,7 @@ if($q['start']){
     if($op==='sync' && empty($q['players'][$key]['bot']) && is_array($m)
         && array_keys($m)===range(0,count($m)-1) && is_int($m[0]??null) && is_int($m[1]??null)
         && (count($m)===2 || ($mode==='campaign' && count($m)===4 && in_array($m[2]??null,[1,2,3,4],true) && is_int($m[3]??null) && $m[3]>=0 && $m[3]<count($q['players'])+$q['ai'] && ($m[2]!==3 || $m[3]!==$me)))
-        && abs($m[0])<=($mode==='gem'?150:($mode==='campaign'?851:450)) && abs($m[1])<=($mode==='gem'?150:($mode==='campaign'?851:450)) && ($q['players'][$key]['last']??-1)<$tick){
+        && abs($m[0])<=($mode==='gem'?150:($mode==='campaign'?1890:450)) && abs($m[1])<=($mode==='gem'?150:($mode==='campaign'?851:450)) && ($q['players'][$key]['last']??-1)<$tick){
         $q['players'][$key]['last']=$tick;
         $q['moves'][]=array_merge([$tick+($mode==='campaign'?3:1),$me],$m);
     }

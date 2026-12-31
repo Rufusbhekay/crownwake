@@ -6,12 +6,13 @@ export const ITEM_MARGIN=4;
 
 export const arenaOrigin={x:0,z:0};
 export const multiplayerBounds=mapBounds(arenaOrigin,5);
-// Keep the existing multiplayer cap for larger Campaign maps.
-export function matchBounds(size){
+// Older square levels keep their original multiplayer arena.
+export function matchBounds(size,depth=size){
+  if(size!==depth)return mapBounds(arenaOrigin,size,0,depth);
   return size===3||size===4?mapBounds(arenaOrigin,size):multiplayerBounds;
 }
 export function itemDistance(bounds){
-  return Math.min(25,(bounds.maxX-bounds.minX)*.4);
+  return Math.min(25,Math.min(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ)*.4);
 }
 
 // Ground axes of the gameplay camera (11,18,18). Enclose the original
@@ -23,6 +24,12 @@ function worldPoint(p,right,down){
   return p;
 }
 export function clampBattlefield(p,bounds,inset=0){
+  // Rectangles follow the floor axes so spawn points and movement share the same limits.
+  if(bounds.maxX!==bounds.maxZ){
+    p.x=Math.max(bounds.minX+inset,Math.min(bounds.maxX-inset,p.x));
+    p.z=Math.max(bounds.minZ+inset,Math.min(bounds.maxZ-inset,p.z));
+    return p;
+  }
   const half=bounds.maxX*(cos+sin)-inset;
   const right=cos*p.x-sin*p.z,down=sin*p.x+cos*p.z;
   if(Math.abs(right)<=half&&Math.abs(down)<=half)return p;
@@ -33,7 +40,7 @@ export function clampBattlefield(p,bounds,inset=0){
 // Project the viewport onto the ground. Perspective makes the near edge
 // narrower, so the horizontal stopping distance depends on depth.
 export function edgeFocus(point,bounds,zoom,aspect,offset=0,magnification=1){
-  const half=bounds.maxX*(cos+sin);
+  const halfWidth=bounds.maxX*cos+bounds.maxZ*sin,half=bounds.maxX*sin+bounds.maxZ*cos;
   const right=cos*point.x-sin*point.z,down=sin*point.x+cos*point.z;
   const height=18/zoom,range=span/zoom,aim=height-.4;
   const distance=Math.hypot(range,aim),slope=Math.tan(37*Math.PI/360)/magnification;
@@ -45,12 +52,12 @@ export function edgeFocus(point,bounds,zoom,aspect,offset=0,magnification=1){
   const back=Math.min(half,Math.max(0,-ground(.88)));
   const focusZ=Math.max(-half+back,Math.min(half-front,down));
   const depth=((range-(down-focusZ))*range+height*aim)/distance;
-  const width=Math.min(half,.94*depth*slope*aspect);
-  return worldPoint(point,Math.max(-half+width,Math.min(half-width,right)),focusZ);
+  const width=Math.min(halfWidth,.94*depth*slope*aspect);
+  return worldPoint(point,Math.max(-halfWidth+width,Math.min(halfWidth-width,right)),focusZ);
 }
-export function mapBounds(center,mapSize,inset=0){
-  const half=mapSize*TILE_SIZE/2-inset;
-  return {minX:center.x-half,maxX:center.x+half,minZ:center.z-half,maxZ:center.z+half};
+export function mapBounds(center,mapSize,inset=0,depth=mapSize){
+  const half=mapSize*TILE_SIZE/2-inset,halfDepth=depth*TILE_SIZE/2-inset;
+  return {minX:center.x-half,maxX:center.x+half,minZ:center.z-halfDepth,maxZ:center.z+halfDepth};
 }
 
 export function insideMap(point,bounds){

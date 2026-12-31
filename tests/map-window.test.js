@@ -136,3 +136,26 @@ test("compact fields fit multiplayer spawns and Campaign pickups",async()=>{
     assert.ok(insideMap(chooseItemSpawn(origin,bounds,0,[],()=>.5,()=>true),bounds));
   }
 });
+
+test("rectangular maps preserve independent limits in Campaign and multiplayer",async()=>{
+  const {campaignMatch}=await import("../campaign-match.js");
+  for(const [w,d] of [[5,4],[5,3],[4,3],[6,5],[6,4],[6,3],[3,6],[21,3],[3,21]]){
+    const bounds=mapBounds({x:0,z:0},w,0,d);
+    assert.deepEqual(bounds,{minX:-9*w,maxX:9*w,minZ:-9*d,maxZ:9*d});
+    assert.deepEqual(clampBattlefield({x:500,z:-500},bounds,1),{x:9*w-1,z:1-9*d});
+    const g=campaignMatch([1,2,3,4],12,{mapSize:w,mapDepth:d,squareCount:8,healthCount:6});
+    assert.deepEqual(g.bounds,bounds);
+    g.advance(100,[]);
+    for(const p of [...g.items,...g.units.flatMap(u=>u.members)])
+      assert.ok(insideMap({x:p.x/10,z:p.z/10},bounds));
+    for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ]){
+      const corner=new THREE.Vector3(x,0,z);
+      const focus=edgeFocus(corner.clone(),bounds,.8,1.8);
+      const camera=new THREE.PerspectiveCamera(37,1.8,.1,160);
+      camera.position.copy(focus).add(new THREE.Vector3(11,18,18).divideScalar(.8));
+      camera.lookAt(focus.x,.4,focus.z);camera.updateMatrixWorld();
+      const p=corner.project(camera);
+      assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1);
+    }
+  }
+});

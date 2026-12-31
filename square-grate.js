@@ -1,8 +1,8 @@
 import {GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3cc8d0a50f0b";
-import {GRATE_HALF} from "./grate-floor.js?v=8cab9348f189";
+import {GRATE_HALF} from "./grate-floor.js?v=37a142d34d26";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells} from "./blueprint-transforms.js?v=b57060979f13";
+import {grateCells} from "./blueprint-transforms.js?v=2a2c12430d8d";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -119,6 +119,17 @@ export function squareGrateParts(content){
   };
 }
 
+// Fit one common pitch and one bar width in physical (world) units.
+// Any fractional room left over is absorbed by the perimeter, not by
+// stretching the cells. The returned span includes one virtual bar width.
+export function squareCellLayout(width,depth,pitch,barWidth){
+  const w=Math.max(width+barWidth,1e-6),d=Math.max(depth+barWidth,1e-6);
+  const nx=Math.max(1,Math.round(w/pitch)),nz=Math.max(1,Math.round(d/pitch));
+  const step=Math.min(w/nx,d/nz);
+  const cols=Math.max(1,Math.floor(w/step+1e-7)),rows=Math.max(1,Math.floor(d/step+1e-7));
+  return {cols,rows,step,clearWidth:cols*step-barWidth,clearDepth:rows*step-barWidth};
+}
+
 // One batched mesh for the square frame and one for the open lattice.
 // Both use the same finish and the same pitch as the bevelled V3 panel.
 export function straightGrate(settings,drop=false){
@@ -143,10 +154,10 @@ export function straightGrate(settings,drop=false){
   }
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
   let signature,dimensions;
-  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0){
+  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1]){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
     const gap=width>0?values.grateGap:0;
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2]].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz);
@@ -240,7 +251,21 @@ export function straightGrate(settings,drop=false){
     const doorX=span/2-seam,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
-    if(!drop)rim(x,z,border,.12*grateDepth);
+    let fine;
+    const fineWidth=.04*ratio,cell=values.grateCellSize??1;
+    const sx=scale[0],sz=scale[2];
+    if(!drop){
+      // Compensate for non-uniform placement scale as well as arbitrary
+      // rectangular footprints. Widen just the inner lip at the edges.
+      const barWidth=fineWidth*Math.min(sx,sz);
+      fine=squareCellLayout(2*inner*sx,2*innerZ*sz,step*cell*Math.min(sx,sz),barWidth);
+      const ix=fine.clearWidth/(2*sx),iz=fine.clearDepth/(2*sz);
+      for(const sign of [-1,1]){
+        box(0,sign*(z+iz)/2,2*x,z-iz,0,-.12*grateDepth);
+        box(sign*(x+ix)/2,0,x-ix,2*iz,0,-.12*grateDepth);
+      }
+      fine={...fine,ix,iz,barWidth};
+    }
     else{
       const bottom=-Math.max(.22,panelDepth+.04);
       for(const vertical of [true,false]){
@@ -314,25 +339,32 @@ export function straightGrate(settings,drop=false){
       fixed(cursor,end);
     }
     for(const vertical of [true,false]){
-      const units=vertical?nx:nz;
-      // Keep full interior cells at the chosen pitch. Trim at the rim only.
-      const cell=values.grateCellSize??1;
-      const {count,spacing}=drop
-        ?{count:Math.max(2,Math.ceil(units/cell)),spacing:pitch*cell}
-        :ribLayout(units,cell);
-      for(let i=1;i<count;i++){
-        const off=(drop?(count===2?0:i*spacing-units*pitch/2):(i-count/2)*spacing)*ratio,brace=!drop&&i%8===0;
-        if(drop){
-          const count=vertical?cols:rows;
-          const line=Math.round(off/span+count/2);
-          if(line>=0&&line<=count&&Math.abs(off-(line-count/2)*span)<rail+seam+.02*ratio)continue;
-          if(Math.abs(off)+.02*ratio>=(vertical?x:z)-rimWidth)continue;
+      const thickness=drop?fineWidth:fine.barWidth/(vertical?sx:sz);
+      const top=grateDepth*(vertical?-.024:-.020);
+      const bottom=-grateDepth*(vertical?.105:.115);
+      const offsets=[];
+      if(drop){
+        // Each fixed or moving square bay uses the same square openings,
+        // even for fractional cell-size slider values. Keep its hinge rail.
+        const count=vertical?cols:rows,limit=vertical?x:z;
+        const clear=2*(doorX-rail);
+        // Even subdivisions retain the centre support rib in each door.
+        const divisions=Math.max(2,2*Math.round((clear+fineWidth)/(2*step*cell)));
+        const layout={cols:divisions,step:(clear+fineWidth)/divisions};
+        for(let bay=0;bay<count;bay++){
+          const mid=(bay-(count-1)/2)*span;
+          for(let i=1;i<layout.cols;i++)offsets.push(mid+(i-layout.cols/2)*layout.step);
         }
-        const w=ratio*(brace?(vertical?.072:.136):.04);
-        const top=grateDepth*(vertical?-.024:brace?-.008:-.020);
-        const bottom=-grateDepth*(brace?.195:vertical?.105:.115);
-        if(vertical)rib(off,0,w,2*(z-border),top,bottom);
-        else rib(0,off,2*(x-border),w,top,bottom);
+        // Remainder strips are clipped at the frame; keep the same pitch.
+        for(let off=count*span/2+layout.step;off+fineWidth/2<limit-rimWidth;off+=layout.step)
+          offsets.push(-off,off);
+      }else{
+        const count=vertical?fine.cols:fine.rows,spacing=fine.step/(vertical?sx:sz);
+        for(let i=1;i<count;i++)offsets.push((i-count/2)*spacing);
+      }
+      for(const off of offsets){
+        if(vertical)rib(off,0,thickness,2*(drop?z-border:fine.iz),top,bottom);
+        else rib(0,off,2*(drop?x-border:fine.ix),thickness,top,bottom);
       }
     }
     flush(grid);

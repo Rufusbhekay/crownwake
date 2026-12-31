@@ -1,9 +1,9 @@
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=3cc8d0a50f0b";
-import {fixedGrateFootprint} from "./crossroads.js?v=bb4589e12fce";
+import {fixedGrateFootprint} from "./crossroads.js?v=19fd1350b9d8";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=c201727e7606";
-import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=b57060979f13";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=45309c9f38d8";
+import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment} from "./blueprint-transforms.js?v=2a2c12430d8d";
+import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=07c0d38b2126";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -153,13 +153,16 @@ export function createCareerPreview(canvas){
       const w=2*g.hx,d=2*g.hz,b=Math.min(w,d)*.032;
       const frame="rim";
       add("base",g,0,.002,0,w,d);
+      // Miniature also uses one physical pitch, not independent X/Z counts.
+      const pitch=network?.12:Math.min(w,d)/Math.max(4,Math.min(12,Math.round(Math.min(...g.cells)/3)));
+      const bar=b*.60,grid=squareCellLayout(w-2*b,d-2*b,pitch,bar);
+      const iw=grid.clearWidth,idepth=grid.clearDepth;
       for(const sign of [-1,1]){
-        add(frame,g,sign*(w-b)/2,.004,0,b,d);
-        add(frame,g,0,.004,sign*(d-b)/2,w-2*b,b);
+        add(frame,g,sign*(w+iw)/4,.004,0,(w-iw)/2,d);
+        add(frame,g,0,.004,sign*(d+idepth)/4,iw,(d-idepth)/2);
       }
-      const nx=network?Math.max(3,Math.min(64,Math.round(w/.12))):Math.max(4,Math.min(12,Math.round(g.cells[0]/3))),nz=network?Math.max(3,Math.min(64,Math.round(d/.12))):Math.max(4,Math.min(12,Math.round(g.cells[1]/3)));
-      for(let i=1;i<nx;i++)add("bars",g,(i/nx-.5)*(w-2*b),.004,0,b*.60,d-2*b);
-      for(let i=1;i<nz;i++)add("bars",g,0,.005,(i/nz-.5)*(d-2*b),w-2*b,b*.60);
+      for(let i=1;i<grid.cols;i++)add("bars",g,(i-grid.cols/2)*grid.step,.004,0,bar,idepth);
+      for(let i=1;i<grid.rows;i++)add("bars",g,0,.005,(i-grid.rows/2)*grid.step,iw,bar);
       if(level.settings.grateCornerMarks!==false){
         for(const [x,z,cw,cd] of grateCornerSegments(g.hx,g.hz))add("accent",g,x,.012,z,cw,cd);
       }

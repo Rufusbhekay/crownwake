@@ -1557,34 +1557,38 @@ impactMask.width=impactMask.height=512;
 let lastGridWidth,lastRingWidth,lastCenterFade,lastGridSize;
 const impactTexture=new THREE.CanvasTexture(impactMask);
 impactTexture.colorSpace=THREE.SRGBColorSpace;
+function syncImpactTexture(){
+  const grid=blueprints.arrowTargetGridVisible?4*blueprints.arrowTargetGridWidth:0;
+  const ring=blueprints.arrowTargetRingVisible?11*blueprints.arrowTargetRingWidth:0;
+  const fade=blueprints.arrowTargetFade??65,gridSize=blueprints.arrowTargetGridSize??1;
+  if(grid!==lastGridWidth||ring!==lastRingWidth||fade!==lastCenterFade||gridSize!==lastGridSize){
+    paintVolleyBoundary(impactMask,grid,ring,fade,gridSize);
+    impactTexture.needsUpdate=true;
+    lastGridWidth=grid;lastRingWidth=ring;lastCenterFade=fade;lastGridSize=gridSize;
+  }
+}
+function createImpactCircle(){
+  const circle=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
+    map:impactTexture,transparent:true,depthWrite:false,toneMapped:false
+  }));
+  circle.visible=false;circle.renderOrder=40;circle.raycast=()=>{};
+  battle.add(circle);
+  return circle;
+}
+function paintImpactCircle(circle,{x,z,radius}){
+  circle.material.color.setHex(blueprints.arrowTargetColor);
+  circle.material.opacity=blueprints.arrowTargetOpacity/100;
+  circle.scale.setScalar(radius*2*blueprints.arrowTargetSize/100);
+  circle.position.set(x,.052,z);
+  circle.visible=blueprints.arrowTargetVisible&&blueprints.arrowTargetOpacity>0;
+}
 function drawPredictions(){
   let i=0;
-  if(blueprints.arrowTargetVisible&&blueprints.arrowTargetOpacity>0&&predictions.size){
-    const grid=blueprints.arrowTargetGridVisible?4*blueprints.arrowTargetGridWidth:0;
-    const ring=blueprints.arrowTargetRingVisible?11*blueprints.arrowTargetRingWidth:0;
-    const fade=blueprints.arrowTargetFade??65,gridSize=blueprints.arrowTargetGridSize??1;
-    if(grid!==lastGridWidth||ring!==lastRingWidth||fade!==lastCenterFade||gridSize!==lastGridSize){
-      paintVolleyBoundary(impactMask,grid,ring,fade,gridSize);
-      impactTexture.needsUpdate=true;
-      lastGridWidth=grid;lastRingWidth=ring;lastCenterFade=fade;lastGridSize=gridSize;
-    }
-  }else predictions.clear();
-  for(const {x,z,radius} of predictions){
-    let circle=impactCircles[i];
-    if(!circle){
-      circle=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
-        map:impactTexture,transparent:true,depthWrite:false,toneMapped:false
-      }));
-      circle.renderOrder=40;
-      circle.raycast=()=>{};
-      battle.add(circle);
-      impactCircles.push(circle);
-    }
-    circle.material.color.setHex(blueprints.arrowTargetColor);
-    circle.material.opacity=blueprints.arrowTargetOpacity/100;
-    circle.scale.setScalar(radius*2*blueprints.arrowTargetSize/100);
-    circle.position.set(x,.052,z);
-    circle.visible=true;
+  if(blueprints.arrowTargetVisible&&blueprints.arrowTargetOpacity>0&&predictions.size)syncImpactTexture();
+  else predictions.clear();
+  for(const prediction of predictions){
+    const circle=impactCircles[i]??(impactCircles[i]=createImpactCircle());
+    paintImpactCircle(circle,prediction);
     i++;
   }
   for(;i<impactCircles.length;i++)impactCircles[i].visible=false;
@@ -4530,6 +4534,124 @@ function updateTrailPreview(dt){
   trailPreview.position.y=GROUND_Y;
   return trailPreview;
 }
+// Independent editor-only samples: no shot, pickup, actor or simulation state
+// is created. Use the same materials/settings as the live indicators.
+const editorCircleSections=[
+  ["aim","arrow-aim-size"],["landing","arrow-target-size"],["no-fire","arrow-no-fire-size"],
+  ["spread","arrow-spread"],["ch-roam","ch-roam"],["en-roam","en-roam"],
+  ["attack","attack"],["detection","detection"],["evade","en-disengage"],
+  ["thickness","thickness"],["bomb","bomb-radius"],["coin","coin-magnet-range"],
+  ["health","pickup-radius"],["energy","energy-radius"],["invincible","invincible-radius"],
+  ["refill","refill-radius"],["destination","destination-marker-size"]
+].map(([kind,id])=>({kind,control:$("editor-"+id)})).filter(entry=>entry.control);
+let activeCircleSection=null,editorAimSample=null,editorLandingSample=null,editorNoFireSample=null,editorDestinationSample=null;
+const editorRadiusSamples=[];
+const editorCirclePanel=$("editor-panel");
+function visibleCircleSection(entry){
+  const control=entry.control,section=control.closest("details");
+  return section?.open&&!control.closest("details:not([open]),[hidden],.hidden");
+}
+function chooseCircleSection(target){
+  const section=target?.closest("details");
+  const entry=editorCircleSections.find(e=>e.control===target)
+    ??editorCircleSections.find(e=>e.control.closest("details")===section);
+  if(entry&&visibleCircleSection(entry))activeCircleSection=entry;
+  else if(section&&(!activeCircleSection||section!==activeCircleSection.control.closest("details")))activeCircleSection=null;
+}
+for(const event of ["pointerdown","focusin","input","change","click"]){
+  editorCirclePanel.addEventListener(event,e=>chooseCircleSection(e.target));
+}
+editorCirclePanel.addEventListener("toggle",e=>{
+  if(!e.target.open)return;
+  const entry=editorCircleSections.find(e2=>e2.control.closest("details")===e.target);
+  if(entry&&visibleCircleSection(entry))activeCircleSection=entry;
+  else if(activeCircleSection&&e.target!==activeCircleSection.control.closest("details")&&
+    !e.target.contains(activeCircleSection.control))activeCircleSection=null;
+},true);
+function clearEditorCircleSamples(){
+  editorAimSample?.hide();
+  for(const mesh of [editorLandingSample,editorNoFireSample,editorDestinationSample,...editorRadiusSamples])if(mesh)mesh.visible=false;
+}
+function editorSamplePoint(){
+  // Place the sample in the exposed part of the battlefield, not beneath the
+  // right-hand editor (or bottom sheet on narrow screens).
+  const view=viewport.getBoundingClientRect(),pane=editorCirclePanel.getBoundingClientRect();
+  const rightPane=pane.left>view.left+view.width*.3&&pane.height>view.height*.5;
+  const x=rightPane?(view.left+Math.min(view.right,pane.left))/2:view.left+view.width/2;
+  const y=rightPane?view.top+view.height/2:(view.top+Math.max(view.top,Math.min(view.bottom,pane.top)))/2;
+  return editorGroundPoint({clientX:x,clientY:y})??editorCamera.focus.clone();
+}
+function editorRadiusSample(i,point,radius,color,thickness,opacity=.85){
+  if(radius<=0)return;
+  let mesh=editorRadiusSamples[i];
+  if(!mesh){
+    mesh=new THREE.Mesh(new THREE.RingGeometry(.97,1,96),new THREE.MeshBasicMaterial({
+      color,transparent:true,opacity,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
+    }));
+    mesh.rotation.x=-Math.PI/2;mesh.raycast=()=>{};mesh.renderOrder=42;
+    mesh.visible=false;battle.add(mesh);editorRadiusSamples[i]=mesh;
+  }
+  const inner=Math.max(0,1-thickness/radius);
+  if(mesh.userData.inner!==inner){mesh.geometry.dispose();mesh.geometry=new THREE.RingGeometry(inner,1,96);mesh.userData.inner=inner}
+  mesh.material.color.setHex(color);mesh.material.opacity=opacity;
+  mesh.scale.setScalar(radius);mesh.position.set(point.x,GROUND_Y+.07+i*.005,point.z);mesh.visible=true;
+}
+function updateEditorCirclePreview(){
+  clearEditorCircleSamples();
+  if(mode!=="editor"||!editorCamera||editingHome||editorCirclePanel.classList.contains("hidden")){
+    activeCircleSection=null;return;
+  }
+  // Accordion navigation alone is sufficient to show the relevant sample.
+  if(!activeCircleSection||!visibleCircleSection(activeCircleSection)){
+    activeCircleSection=editorCircleSections.find(entry=>visibleCircleSection(entry)&&
+      ![...entry.control.closest("details").querySelectorAll("details[open]")].some(d=>!d.contains(entry.control)&&!d.closest("details:not([open]),[hidden],.hidden")))??null;
+  }
+  if(!activeCircleSection)return;
+  const {kind}=activeCircleSection,point=editorSamplePoint();
+  const disk=landingDisk([point],blueprints.arrowSpread,floorCellSize);
+  if(kind==="aim"||kind==="spread"){
+    editorAimSample??=createAimPreview(battle);
+    // A deterministic presentation-only example; do not advance a volley or
+    // require living soldiers, arrow stock or Preview battle.
+    const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).setY(0).normalize();
+    const origin=point.clone().addScaledVector(right,-Math.max(5,(blueprints.arrowNoFireSize+2)*floorCellSize));
+    const example=previewVolley([{position:origin,userData:{alive:true}}],origin,point,blueprints,floorCellSize);
+    if(example)editorAimSample.draw(example,camera,kind==="spread"?{...blueprints,arrowAimTrail:false}:blueprints);
+  }else if(kind==="landing"){
+    editorLandingSample??=createImpactCircle();
+    syncImpactTexture();paintImpactCircle(editorLandingSample,disk);
+  }else if(kind==="no-fire"){
+    editorNoFireSample??=createVolleyBoundary(blueprints.arrowNoFireSize);
+    syncVolleyBoundaryAppearance(editorNoFireSample);
+    editorNoFireSample.scale.setScalar(2*Math.round(blueprints.arrowNoFireSize/2)*floorCellSize);
+    editorNoFireSample.position.set(point.x,.045,point.z);editorNoFireSample.visible=blueprints.arrowNoFireOpacity>0;
+  }else if(kind==="destination"){
+    if(!editorDestinationSample){
+      editorDestinationSample=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({map:destinationTexture,transparent:true,depthWrite:false,toneMapped:false}));
+      editorDestinationSample.raycast=()=>{};editorDestinationSample.renderOrder=42;battle.add(editorDestinationSample);
+    }
+    editorDestinationSample.material.color.setHex(blueprints.destinationMarkerColor);
+    editorDestinationSample.scale.setScalar(floorCellSize*blueprints.destinationMarkerSize/1.4);
+    editorDestinationSample.position.set(point.x,.06,point.z);editorDestinationSample.visible=true;
+  }else{
+    const enColor=enemyHordes.find(h=>h.color!=null)?.color??COLORS.amber;
+    const ranges={
+      "ch-roam":[[CH_ROAM_RADIUS,COLORS.player,ringThickness,.38]],
+      "en-roam":[[EN_ROAM_RADIUS,enColor,ringThickness,.38]],
+      attack:[[CH_ATTACK_RADIUS,COLORS.player,ringThickness,.64]],
+      detection:[[EN_DETECTION_RADIUS,enColor,ringThickness,.64]],
+      evade:[[EN_DETECTION_RADIUS*enDisengagePercent/100,0xffffff,ringThickness,.72]],
+      thickness:[[CH_ATTACK_RADIUS,COLORS.player,ringThickness,.64]],
+      bomb:[[blueprints.bombRadius,0xff643a,blueprints.bombRingThickness],[blueprints.bombBlastRadius,0xffba49,blueprints.bombRingThickness]],
+      coin:[[blueprints.coinMagnetRange,0xe9bf55,blueprints.coinMagnetRange*.03,.7],[blueprints.coinPickupRange,0x67d59a,blueprints.coinPickupRange*.03,.7]],
+      health:[[blueprints.pickupRadius,0x67d59a,.08]],
+      energy:[[blueprints.energyRadius,0x35c9c2,.08]],
+      invincible:[[blueprints.invincibleRadius,0xff643a,.08]],
+      refill:[[blueprints.refillRadius,0xfff5da,.08]]
+    };
+    ranges[kind]?.forEach(([radius,color,thickness,opacity],i)=>editorRadiusSample(i,point,radius,color,thickness,opacity));
+  }
+}
 let editingHome=false,homePublished=false;
 function leaveBackdropEditor(){
   if(!editingHome||mode!=="title")return;
@@ -4578,7 +4700,7 @@ function openEditor(){
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
   editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far,distanceAtOpen:Math.max(EDITOR_MIN_DISTANCE,camera.position.distanceTo(gameplayCameraFocus)),showBoundary:false};
-  mode="editor";updateEditorCameraRange();editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
+  mode="editor";activeCircleSection=null;updateEditorCameraRange();editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   showEditorPane(true);
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
@@ -4600,6 +4722,7 @@ function closeEditor(keepSettings=false){
   camera.position.copy(editorCamera.position).sub(editorCamera.focusAtOpen).multiplyScalar(editorCamera.zoomAtOpen/cameraZoom).add(editorCamera.focusAtOpen);camera.quaternion.copy(editorCamera.quaternion);
   camera.far=editorCamera.farAtOpen;camera.updateProjectionMatrix();
   mapOutline.mesh.visible=false;
+  clearEditorCircleSamples();activeCircleSection=null;
   editorCamera=null;
   mode=editorPreviousMode;
   if(gridGroundMaterial.map.image.dataset.palette!==gridPalette()){paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true}
@@ -6721,6 +6844,7 @@ function loop(now){
   updateAttackChoice();
   gameplayCounters.tick(performance.now()/1000);
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
+  updateEditorCirclePreview();
   camera.updateMatrixWorld();
   const chTrail=trailOptions("ch"),enTrail=trailOptions("en");
   const trailSample=updateTrailPreview(frame);

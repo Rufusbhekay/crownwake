@@ -9,6 +9,8 @@ import { COIN_KEY } from "./coin-blueprint.js?v=909bbbc7dec3";
 export { COIN_KEY };
 export const SQUARE_KEY="builtin:square-box";
 export const TALL_KEY="builtin:tall-box";
+export const COIN_CRATE_KEY="builtin:coin-crate";
+export const coinCrateHealth=base=>12*base;
 export const CRATE_KEY="builtin:vented-crate";
 
 // Preserve the old total using its saved tall-box percentage on the first load.
@@ -20,7 +22,7 @@ export function migrateBoxCounts(settings,saved){
 }
 
 export function spawnCategory(data){
-  if(!data.alive||data.fromTallBox)return null;
+  if(!data.alive||data.fromTallBox||data.placedModelKey===COIN_CRATE_KEY)return null;
   if(data.placedModelKey===BOMB_KEY)return BOMB_KEY;
   if(data.invinciblePickup)return INVINCIBLE_KEY;
   if(data.refillPickup)return REFILL_KEY;

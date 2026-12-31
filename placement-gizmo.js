@@ -1,6 +1,6 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=8d243ba9f805";
+import { grateCells, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=b0c6d32e1fb5";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;

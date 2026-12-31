@@ -1,13 +1,13 @@
 import {stalledGoal} from "./enemy-objectives.js?v=47956a81ae5e";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=1fd66e5087e3";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=8acf0a34108b";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fbb54f9cf4dc";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=e13896d5125b";
+import {matchSoldiers} from "./match-soldiers.js?v=fb5b9259dc66";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
-import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c32b85f164e1";
+import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=ec56864fea6c";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
@@ -31,7 +31,7 @@ const blast={bombRadius:14,bombBlastRadius:38,bombDamage:29,bombPushback:45};
 const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
-export function setupField(game,gems,matchSeed,grates=[]){
+export function setupField(game,gems,matchSeed,grates=[],placements=[]){
   const {units}=game;
   const cfg=game.campaign;
   // Match the collision footprint and reserve extra room for enlarged box models.
@@ -39,7 +39,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
     const type=kind==="tall"?"tall":kind==="bomb"?"bomb":"square";
     return .8*Math.max(1,...["X","Y","Z"].map(axis=>(cfg[type+"Size"+axis]??6)/6));
   }
-  const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
+  const boxHp=kind=>kind==='coinCrate'?coinCrateHealth(cfg.lootBoxHealth??200):(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
   const bounds=game.bounds??multiplayerBounds;
   const limitX=bounds.maxX*10,limitZ=bounds.maxZ*10;
   const gratePickup=b=>["health","shield","speed","invincible"].includes(b.kind);
@@ -55,7 +55,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
     return Math.round((min+random()*(max-min))*10);
   }
   function spawn(kind,x,z,renew=false){
-    const box=["box","crate","tall"].includes(kind);
+    const box=["coinCrate","box","crate","tall"].includes(kind);
     game.items.push({kind,x,z,box,renew,collectAt:cfg&&!renew?game.tick/10+.4:0,id:++serial,alive:true,hp:box?boxHp(kind):0,
       placedModelKey:kind==="bomb"?BOMB_KEY:null});
   }
@@ -68,6 +68,11 @@ export function setupField(game,gems,matchSeed,grates=[]){
   ];
   if(game.campaign){
     const cfg=game.campaign;
+    for(const record of placements)if(record.key===COIN_CRATE_KEY&&record.hp!==0){
+      spawn('coinCrate',record.x*10,record.z*10);
+      const b=game.items.at(-1);
+      if(record.maxHp>0&&record.hp>0)b.hp*=Math.min(1,record.hp/record.maxHp);
+    }
     for(const [kind,prefix] of Object.entries({box:"square",crate:"crate",tall:"tall",speed:"energy",health:"health",bomb:"bomb",shield:"shield",invincible:"invincible",refill:"refill"})){
       for(let i=0;i<(cfg[prefix+"Count"]??0);i++){
         let x,z;
@@ -108,6 +113,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
   }
   function breakBox(u,b){
     remove(b);burst(b,"box");
+    if(b.kind==="coinCrate")return;
     const enemyOpener=!!cfg&&u.bot;
     const result=rollLootOutcome(random(),enemyOpener);
     if(result.pickup)spawn(result.pickup,b.x,b.z);
@@ -174,13 +180,13 @@ export function setupField(game,gems,matchSeed,grates=[]){
     }
     return nearest(u,[...things.filter(b=>b.box),...game.drops])||enemy;
   }
-  function spill(s,u){
-    const values=coinDropValues(rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
+  function spill(s,u,crate=false){
+    const values=coinDropValues(crate?1:rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
     for(const value of values){
       if(cfg){
         const angle=random()*Math.PI*2,scatter=coinScatterScale(cfg.coinDropSpacing,values.length);
         const distance=Math.sqrt(random())*7*scatter;
-        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:0,
+        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:crate?1.4*(cfg.squareSizeY??6)/6:0,
           team:u.i,t:game.tick,flight:coinLaunch(cfg,angle,scatter,random)});
         continue;
       }
@@ -190,7 +196,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
       game.coins.push(coin);
     }
   }
-  const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst):null;
+  const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst,(b,u)=>spill(b,u,true)):null;
   const volleyQueue=createVolleyQueue();
   game.collectPendingPredictions=volleyQueue.collectPending;
   function step(moves){

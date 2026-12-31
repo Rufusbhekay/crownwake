@@ -1,14 +1,14 @@
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=50b4c1b76bd0";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=c32b85f164e1";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=ec56864fea6c";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=4120b1941636";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=cbece4109d1b";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
 import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
-export function matchSoldiers(game,rand,breakBox,remove,burst){
+export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
   const bounds=game.bounds??multiplayerBounds;
   const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
   const point=p=>new Vector3(p.x/10,0,p.z/10);
@@ -18,7 +18,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
     chChargeSpeed:cfg.chChargeSpeed??16,chChargeDelay:cfg.chChargeDelay??0,chChargeDistance:cfg.chChargeDistance??5,
     soldierSettings:{chRoamSpeed:cfg.chRoamSpeed??1},blueprints:cfg,
     companyAnchors:anchors,ensureCompanyAnchor:i=>anchors.get(i),rand,
-    showActorHealth:noop,spawnBoxHitDebris:(box,attacker)=>{box.item.attacker=attacker.id},savePlacedModels:noop,updateHordeRings:noop,
+    showActorHealth:noop,spawnBoxHitDebris:(box,attacker)=>{box.item.attacker=attacker.id;if(box.item.kind==='coinCrate')dropCoin(box.item,attacker.owner)},savePlacedModels:noop,updateHordeRings:noop,
     destroyLootBox:(box,actor)=>{box.userData.alive=false;breakBox(actor.owner,box.item)},
     opposing:(a,b)=>a.owner!==b.owner,
     busy(s){
@@ -52,6 +52,10 @@ export function matchSoldiers(game,rand,breakBox,remove,burst){
     if(!models.has(b)||models.get(b).id!==b.id)models.set(b,{id:b.id,item:b,position:point(b),
       userData:{automaticLoot:true,interactable:true,obstacle:{halfX:.8,halfZ:.8}}});
     const m=models.get(b);
+    if(b.kind==='coinCrate'){
+      m.userData.obstacle.halfX=1.265*(cfg.squareSizeX??6)/6;
+      m.userData.obstacle.halfZ=.88*(cfg.squareSizeZ??6)/6;
+    }
     Object.assign(m.userData,{hp:b.hp,alive:b.alive});
     return m;
   }

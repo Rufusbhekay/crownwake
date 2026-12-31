@@ -4,7 +4,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=1fd66e5087e3";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=8acf0a34108b";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -13,12 +13,12 @@ import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
 import {createAimPreview,previewVolley} from "./arrow-aim.js?v=23e57dd043db";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=fbb54f9cf4dc";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e3ed10335d4d";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=4ff0a0ac74a5";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=4120b1941636";
-import {campaignMatch} from "./campaign-match.js?v=ddad4287042a";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=cbece4109d1b";
+import {campaignMatch} from "./campaign-match.js?v=44d84178b234";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -28,19 +28,19 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=1b81d1b17402";
+import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles} from "./level-json.js?v=3c3fd38c0d1b";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=50b4c1b76bd0";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
 import { recoverStalledHorde, resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=47956a81ae5e";
 import { clampBattlefield, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=d3d3a5aa1586";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
-import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=50c79b399818";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=8a48ff8e657e";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=7433565f647c";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=c9f4be96f9e2";
-import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=8d243ba9f805";
-import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=c32b85f164e1";
+import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=b6b274135ca4";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=08ab8d10ad62";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=14f2f1b29cc4";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=68bb5a0b29df";
+import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=b0c6d32e1fb5";
+import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=ec56864fea6c";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
@@ -973,7 +973,7 @@ async function loadImportedModels(){
   try{await restorePlacedModels()}finally{lootModelsReady=true}
 }
 const builtinModels=new Map();
-const blueprintLists=new Map([[DROP_GRATE_KEY,"grate-model-list"],[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
+const blueprintLists=new Map([[DROP_GRATE_KEY,"grate-model-list"],[HINGED_KEY,"grate-model-list"],[GRATE_KEY,"grate-model-list"],[STRAIGHT_GRATE_KEY,"grate-model-list"],[REFILL_KEY,"refill-model-list"],[BOMB_KEY,"bomb-model-list"],[HEALTH_KEY,"health-model-list"],[SHIELD_KEY,"shield-model-list"],[INVINCIBLE_KEY,"invincible-model-list"],[ENERGY_KEY,"energy-model-list"],[SQUARE_KEY,"square-model-list"],[TALL_KEY,"tall-model-list"],[COIN_CRATE_KEY,"coin-crate-model-list"],[CRATE_KEY,"crate-model-list"],[COIN_KEY,"coin-model-list"]]);
 for(const item of document.querySelectorAll("[data-model-key]")){
   const key=item.dataset.modelKey,url=(key===STRAIGHT_GRATE_KEY||key===DROP_GRATE_KEY)?"":item.querySelector("a[download]").getAttribute("href");
   const isBox=key==="builtin:box"||url.startsWith("./Models/Boxes/");
@@ -1213,7 +1213,7 @@ function tintCharacter(character,color) {
   });
 }
 function boxHealth(key){
-  return key===TALL_KEY?blueprints.tallHealth:lootBoxHealth;
+  return key===COIN_CRATE_KEY?coinCrateHealth(lootBoxHealth):key===TALL_KEY?blueprints.tallHealth:lootBoxHealth;
 }
 function syncBombDebugRings(data){
   const thickness=blueprints.bombRingThickness;
@@ -2113,6 +2113,7 @@ function resolveBattle(){
   }
 }
 function spawnBoxHitDebris(target,attacker){
+  if(!coop&&target.userData.placedModelKey===COIN_CRATE_KEY)spawnSoldierCoins(target.position,0,target.userData.obstacle.height);
   const o=target.userData.obstacle,center=target.position;
   const dx=attacker.position.x-center.x,dz=attacker.position.z-center.z;
   const xSide=Math.abs(dx)/o.halfX>=Math.abs(dz)/o.halfZ;
@@ -2176,6 +2177,7 @@ function destroyLootBox(target,opener){
   removePickup(target);
   savePlacedModels();
 
+  if(target.userData.placedModelKey===COIN_CRATE_KEY)return;
   if(target.userData.placedModelKey===TALL_KEY){
     createPlacedModel(HEALTH_KEY,target.position).then(drop=>{
       // Bonus drops are independent of the ambient canister population.
@@ -3221,8 +3223,8 @@ function updateBombs(allies,enemies,dt,impact,shot){
   if(changed)savePlacedModels();
   return detonated;
 }
-function spawnSoldierCoins(position,carried=0){
-  const count=rollCoinDropCount(blueprints.coinDropMin,blueprints.coinDropMax,rand);
+function spawnSoldierCoins(position,carried=0,crateHeight=0){
+  const count=crateHeight?1:rollCoinDropCount(blueprints.coinDropMin,blueprints.coinDropMax,rand);
   const values=coinDropValues(count,blueprints.coinValue,carried);
   const scatter=coinScatterScale(blueprints.coinDropSpacing,values.length);
   for(let i=0;i<values.length;i++){
@@ -3230,6 +3232,7 @@ function spawnSoldierCoins(position,carried=0){
     const point=new THREE.Vector3(position.x+Math.cos(angle)*distance,GROUND_Y,position.z+Math.sin(angle)*distance);
     createPlacedModel(COIN_KEY,point,true).then(coin=>{
       coin.userData.automaticLoot=true;coin.userData.coinAge=0;coin.userData.coinValue=values[i];
+      coin.position.y+=crateHeight;
       coin.userData.coinFlight=coinLaunch(blueprints,angle,scatter,rand);
     }).catch(error=>console.warn("Could not drop coin",error));
   }
@@ -3655,7 +3658,9 @@ async function createPlacedModel(modelKey,point,drop=false){
     const size=bounds.getSize(new THREE.Vector3());
     group.userData.obstacle={halfX:size.x/2,halfZ:size.z/2,height:size.y};
     group.userData.interactable=true;group.userData.alive=true;group.userData.faction="loot";group.userData.hordeColor=0xd5a14a;group.userData.hp=group.userData.maxHp=boxHealth(modelKey);
-    makeActorHealthWidget(group,false);group.userData.healthWidget.position.y=size.y+.2;group.userData.healthBarSizeKey=modelKey===TALL_KEY?"tallHealthBarSize":"squareHealthBarSize";
+    makeActorHealthWidget(group,false);
+    if(modelKey===COIN_CRATE_KEY)group.remove(group.userData.healthWidget);
+    group.userData.healthWidget.position.y=size.y+.2;group.userData.healthBarSizeKey=modelKey===TALL_KEY?"tallHealthBarSize":"squareHealthBarSize";
     if(modelKey===TALL_KEY){
       group.userData.healthWidget.userData.alwaysVisible=true;
       showActorHealth(group,group.userData.hp);
@@ -5803,7 +5808,7 @@ function openIslandPreview(){
 }
 // Both players run the same simulation. The relay owns the clock and command order.
 let coop=null;
-const matchKeys={refill:REFILL_KEY,box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
+const matchKeys={coinCrate:COIN_CRATE_KEY,refill:REFILL_KEY,box:SQUARE_KEY,tall:TALL_KEY,crate:CRATE_KEY,bomb:BOMB_KEY,health:HEALTH_KEY,shield:SHIELD_KEY,speed:ENERGY_KEY,invincible:INVINCIBLE_KEY,coin:COIN_KEY};
 function startMultiplayer(session){
   endHomePreview();
   const settings=bundledLevel?.settings??defaultEditorSettings;
@@ -5811,7 +5816,7 @@ function startMultiplayer(session){
   bindHero(settings,session.players[session.me]);
   start(true);
   const grates=pickupGrates(bundledLevel?.models??[],blueprints);
-  const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0,grates);
+  const create=()=>campaignMatch(session.players,session.seed??0,settings,session.ai??0,grates,bundledLevel?.models??[]);
   $("spectator-status").hidden=true;
   coop={session,create,game:create(),moves:session.moves??[],actors:new Map(),items:new Map(),groups:new Map(),
     base:performance.now()-session.tick*100,last:performance.now(),shown:-1,arrows:new Map()};

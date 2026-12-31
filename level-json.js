@@ -1,4 +1,4 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=cae9130fe7a1";
+import {readAdjustment} from "./blueprint-transforms.js?v=c2b19da15fd7";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];

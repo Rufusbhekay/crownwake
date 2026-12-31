@@ -96,6 +96,7 @@ export function applyModelTransform(model,settings){
     const base=grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;
+    if(data.placedModelKey===COIN_CRATE_KEY&&axis==="Y")return base*(settings.cartonHeight??100)/100*(adjustment?.scale?.[i]??1);
     const crateScale=data.placedModelKey===COIN_CRATE_KEY&&axis!=="Y"
       ?(settings.coinCrateSize??100)*(footprint??100)/10000:1;
     return base*crateScale*(adjustment?.scale?.[i]??1);

@@ -1,5 +1,5 @@
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=c5d7aed69ae1";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=96b0ad5250e1";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
@@ -186,7 +186,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
       if(cfg){
         const angle=random()*Math.PI*2,scatter=coinScatterScale(cfg.coinDropSpacing,values.length)*(crate?(cfg.coinCrateSpread??100)/100:1);
         const distance=Math.sqrt(random())*7*scatter;
-        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:crate?1.4*(cfg.squareSizeY??6)/6*(cfg.coinCrateSize??100)/100:0,
+        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:crate?1.4*(cfg.squareSizeY??6)/6*(cfg.cartonHeight??100)/100:0,
           team:u.i,t:game.tick,flight:coinLaunch(cfg,angle,scatter,random)});
         continue;
       }

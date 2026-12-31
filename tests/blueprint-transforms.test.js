@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "../vendor/three.module.js";
 import {applyModelTransform,transformDefaults,migrateSizes} from "../blueprint-transforms.js";
-import {TALL_KEY,HEALTH_KEY,SQUARE_KEY} from "../pickup-blueprints.js";
+import {TALL_KEY,HEALTH_KEY,SQUARE_KEY,COIN_CRATE_KEY} from "../pickup-blueprints.js";
 
 function model(key){
   const group=new THREE.Group(),bounceGroup=new THREE.Group(),visual=new THREE.Group();
@@ -45,5 +45,17 @@ test("tilted models stay grounded through movement, edits, bounce and reset",()=
       assert.ok(Math.abs(center.x-item.position.x)<1e-6&&Math.abs(center.z-item.position.z)<1e-6);
       assert.equal(item.userData.bounceGroup.scale.y,1.12);
     }
+  }
+});
+
+test("coin box height stays independent of the footprint and defaults to 100 percent",()=>{
+  const box=model(COIN_CRATE_KEY),cfg={...transformDefaults,coinCrateSize:150};
+  applyModelTransform(box,cfg);
+  const original=box.userData.visual.scale.clone();
+  assert.equal(original.y,1);
+  for(const cartonHeight of [50,150,220]){
+    applyModelTransform(box,{...cfg,cartonHeight});
+    assert.deepEqual(box.userData.visual.scale.toArray(),[original.x,cartonHeight/100,original.z]);
+    assert.ok(Math.abs(new THREE.Box3().setFromObject(box).min.y-box.position.y)<1e-6);
   }
 });

@@ -44,6 +44,13 @@ test("open cardboard box repacks without stretching coins and depletes each inst
     assert(a.crateBatches.every(m=>m.count===Math.round(total*hp/100)));
     assert(b.crateBatches.every(m=>m.count===total));
   }
+  a.visual.scale.y=1.5;
+  repackCarton(a,options);
+  assert(batch.count>total);
+  batch.getMatrixAt(0,matrix);
+  const heightScale=new THREE.Vector3().setFromMatrixScale(matrix.premultiply(new THREE.Matrix4().makeScale(1,1.5,1)));
+  assert.ok(Math.abs(heightScale.y-1/6)<1e-6);
+  a.visual.scale.y=1;
   a.visual.scale.x=1.5;
   repackCarton(a,options);
   assert(batch.count>total);

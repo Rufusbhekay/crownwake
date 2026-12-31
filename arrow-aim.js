@@ -1,6 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
 import {planVolley,playerWindup} from "./arrow-volley.js?v=3420023a5d61";
 import {arrowPoint,blockedArrowTile} from "./arrow-projectile.js?v=506bbadb0b68";
+import {circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
 import {circleGridGLSL} from "./circle-grid.js?v=29b303399f89";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 
@@ -41,6 +42,7 @@ export function createAimPreview(scene){
         uniform vec3 tint;
         uniform float opacity,ringOpacity,rim,centerFade,gridSize,gridWidth;
         ${circleGridGLSL}
+        ${circleFadeGLSL}
         void main(){
           ${fragment}
           gl_FragColor=vec4(tint,alpha);
@@ -57,7 +59,7 @@ export function createAimPreview(scene){
     float aa=max(fwidth(d),.0001);
     float width=max(rim,2.5*aa);
     float ink=circleGrid(v,gridSize,gridWidth);
-    float interior=mix(.16,.52,ink)*mix(1.,smoothstep(0.,1.,d),centerFade);
+    float interior=mix(.16,.52,ink)*organicCircleFade(v,centerFade);
     float edge=smoothstep(1.-width-aa,1.-width,d);
     float alpha=ringOpacity*mix(interior,1.,edge)*(1.-smoothstep(1.-aa,1.,d));`);
   ring.rotation.x=-Math.PI/2;

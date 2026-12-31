@@ -46,7 +46,7 @@ test("aim centre fade is visual-only and independent from ring thickness and opa
   const scene=new Scene(),camera=new PerspectiveCamera(37,1.8,.1,150);
   camera.position.set(11,18,18);camera.lookAt(center);
   const preview=createAimPreview(scene),data=previewVolley(soldiers,center,target,cfg,1.8);
-  for(const fade of [0,65,100]){
+  for(const fade of [0,65,100,200,300]){
     const settings={...cfg,arrowAimRingFade:fade};
     preview.draw(data,camera,settings);
     assert.equal(preview.ring.material.uniforms.centerFade.value,fade/100);

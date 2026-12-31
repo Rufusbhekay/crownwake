@@ -55,12 +55,12 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
 
  for(const key of ["arrowNoFireFade","arrowAimRingFade","arrowTargetFade"]){
    assert.equal(run('loadEditorSettings({})')[key],65);
-   for(const amount of [0,35,100]){
+   for(const amount of [0,35,100,200,300]){
      const settings=run('loadEditorSettings('+JSON.stringify({[key]:amount})+')');
      assert.equal(settings[key],amount);
      assert.equal(run('loadEditorSettings('+JSON.stringify(settings)+')')[key],amount);
    }
-   assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:101})+')'),null);
+   assert.equal(run('loadEditorSettings('+JSON.stringify({[key]:301})+')'),null);
  }
 
  const vision=run('loadEditorSettings({chVisionEnabled:false,enVisionColor:0,enVisionWidth:120,chVisionGap:-90,enVisionGap:-15,chVisionEdge:0,enVisionFade:2.5})');

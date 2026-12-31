@@ -1,5 +1,5 @@
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=673204483295";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=7028f4727ddc";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";

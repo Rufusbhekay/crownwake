@@ -1,5 +1,5 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
-import {isGrate} from "./blueprint-transforms.js?v=05700fdc87f7";
+import {isGrate} from "./blueprint-transforms.js?v=31d431383324";
 
 const endpoint="./published-settings.php";
 const editorKey="crownwake.openSettings";

@@ -95,7 +95,9 @@ export function applyModelTransform(model,settings){
     if(drop)return i===1?(adjustment?.scale?.[1]??1):1;
     const base=grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
-    const crateScale=data.placedModelKey===COIN_CRATE_KEY?(settings.coinCrateSize??100)/100:1;
+    const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;
+    const crateScale=data.placedModelKey===COIN_CRATE_KEY&&axis!=="Y"
+      ?(settings.coinCrateSize??100)*(footprint??100)/10000:1;
     return base*crateScale*(adjustment?.scale?.[i]??1);
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
@@ -119,7 +121,7 @@ export function applyModelTransform(model,settings){
   data.hinge?.pose(0);
   visual.position.set(0,0,0);
   model.updateWorldMatrix(true,true);
-  const box=new THREE.Box3().setFromObject(data.hinge?.frame??visual,true);
+  const box=new THREE.Box3().setFromObject(data.cartonBody??data.hinge?.frame??visual,true);
   const center=box.getCenter(new THREE.Vector3());
   visual.position.set(model.position.x-center.x,model.position.y-(grate?box.max.y:box.min.y),model.position.z-center.z);
   bounce.scale.y=stretch;

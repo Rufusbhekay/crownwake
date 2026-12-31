@@ -1,4 +1,4 @@
-import {coinShading} from "./coin-shading.js?v=6af6c5a82505";
+import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintInterlocking,span as interlockingSpan} from "./interlocking.js?v=1e1026a9da33";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";

@@ -1,11 +1,22 @@
 import * as THREE from "./vendor/three.module.js";
 
-// Keep the amber sides readable even when the face is completely flat.
-const gold=new Map([
-  ["Polished sun",new THREE.Color(0xffd334)],
-  ["Honey gold",new THREE.Color(0xffc429)],
-  ["Amber edge",new THREE.Color(0xef910e)]
-]);
+// Both V3 face islands share the same gold atlas in the drop and carton GLBs.
+// Their centres are half a texture apart. The bevel starts at radius ~0.16.
+const faces=new Set(["Polished sun","Honey gold"]);
+const faceShader=`
+#include <map_fragment>
+#ifdef USE_MAP
+  vec2 coinCenter = vec2(vMapUv.x < 0.5 ? 0.25 : 0.75, 0.73);
+  vec2 coinOffset = vMapUv - coinCenter;
+  float faceMask = 1.0 - smoothstep(0.124, 0.162, length(coinOffset));
+  // Sample the opposite half of this face, preserving its baked radial detail.
+  // A dark texel can approach the lighter one, never the other way around.
+  vec3 oppositeGold = texture2D(map, coinCenter - coinOffset).rgb * diffuse;
+  vec3 lift = max(oppositeGold - diffuseColor.rgb, vec3(0.0));
+  float darkHalf = smoothstep(0.0, 0.045, oppositeGold.g - diffuseColor.g);
+  diffuseColor.rgb += lift * darkHalf * faceMask * (1.0 - coinShadeAmount);
+#endif
+`;
 
 export function coinShading(settings){
   const strength={get value(){return THREE.MathUtils.clamp((settings.coinShading??100)/100,0,1)}};
@@ -14,17 +25,14 @@ export function coinShading(settings){
     scene.traverse(mesh=>{
       if(!mesh.isMesh)return;
       for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
-        const flat=gold.get(material.name);
-        if(!flat||prepared.has(material))continue;
+        if(!faces.has(material.name)||!material.map||prepared.has(material))continue;
         prepared.add(material);
         material.onBeforeCompile=shader=>{
           shader.uniforms.coinShadeAmount=strength;
-          shader.uniforms.coinBaseGold={value:flat};
-          shader.fragmentShader="uniform float coinShadeAmount;\nuniform vec3 coinBaseGold;\n"+
-            shader.fragmentShader.replace("#include <opaque_fragment>",
-              "outgoingLight = mix(coinBaseGold, outgoingLight, coinShadeAmount);\n#include <opaque_fragment>");
+          shader.fragmentShader="uniform float coinShadeAmount;\n"+
+            shader.fragmentShader.replace("#include <map_fragment>",faceShader);
         };
-        material.customProgramCacheKey=()=>"horde-coin-shading-v1";
+        material.customProgramCacheKey=()=>"horde-coin-face-depth-v2";
         material.needsUpdate=true;
       }
     });

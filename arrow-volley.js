@@ -47,9 +47,10 @@ export function leadVolley(aim,foes,origin,cfg,cell,range,bounds,height=0){
 }
 
 // Positions and targets are in world units. The campaign grid is 18 units / 10 cells.
+export const playerWindup=.2;
 export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
   // Reserve the landing disk immediately. Repeated shots inherit the lead once.
-  const warning=enemy ? .5 : 0;
+  const warning=enemy ? .5 : playerWindup;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   // Match the visible ring, centred on each shooter for this eligibility check.
   const diameter=2*Math.round((cfg.arrowNoFireSize??arrowDefaults.arrowNoFireSize)/2);

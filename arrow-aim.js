@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {planVolley} from "./arrow-volley.js?v=00f7fa8b6226";
+import {planVolley,playerWindup} from "./arrow-volley.js?v=fbb54f9cf4dc";
 import {arrowPoint,blockedArrowTile} from "./arrow-projectile.js?v=11b767f4abea";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 
@@ -22,7 +22,7 @@ export function createAimPreview(scene){
   const steps=48;
   const geometry=new THREE.BufferGeometry(),indices=[];
   const positions=new THREE.BufferAttribute(new Float32Array((steps+1)*6),3).setUsage(THREE.DynamicDrawUsage);
-  const uv=new THREE.BufferAttribute(new Float32Array((steps+1)*4),2).setUsage(THREE.DynamicDrawUsage);
+  const uv=new THREE.BufferAttribute(new Float32Array((steps+1)*4),2);
   geometry.setAttribute("position",positions);
   geometry.setAttribute("uv",uv);
   for(let i=0;i<steps;i++){
@@ -30,17 +30,18 @@ export function createAimPreview(scene){
     indices.push(a,a+1,a+2,a+2,a+1,a+3);
   }
   geometry.setIndex(indices);
-  const uniforms={tint:{value:new THREE.Color()},opacity:{value:1},period:{value:1},shift:{value:0},rim:{value:.03}};
+  for(let i=0;i<=steps;i++){uv.setXY(2*i,i/steps,0);uv.setXY(2*i+1,i/steps,1)}
+  const uniforms={tint:{value:new THREE.Color()},opacity:{value:1},ringOpacity:{value:1},rim:{value:.03}};
   function makeMesh(geo,fragment){
     const material=new THREE.ShaderMaterial({
-      uniforms,transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,
+      uniforms,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,
       vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 v;
         uniform vec3 tint;
-        uniform float opacity,period,shift,rim;
+        uniform float opacity,ringOpacity,rim;
         void main(){
           ${fragment}
-          gl_FragColor=vec4(tint,opacity*alpha);
+          gl_FragColor=vec4(tint,alpha);
           #include <colorspace_fragment>
         }`
     });
@@ -52,44 +53,50 @@ export function createAimPreview(scene){
   const ring=makeMesh(new THREE.PlaneGeometry(1,1),`
     float d=length(v*2.-1.);
     float aa=max(fwidth(d),.0001);
-    float alpha=(.12+.88*smoothstep(1.-rim-aa,1.-rim,d))*(1.-smoothstep(1.-aa,1.,d));`);
+    float width=max(rim,2.5*aa);
+    float alpha=ringOpacity*(.16+.84*smoothstep(1.-width-aa,1.-width,d))*(1.-smoothstep(1.-aa,1.,d));`);
   ring.rotation.x=-Math.PI/2;
   const trail=makeMesh(geometry,`
-    float dash=abs(fract((v.x-shift)/max(.001,period))-.5);
-    float aa=min(.16,fwidth(v.x)/max(.001,period));
-    float alpha=period>0.?1.-smoothstep(.31-aa,.31+aa+.001,dash):1.;`);
+    float edge=abs(v.y*2.-1.);
+    float alpha=opacity*(1.-smoothstep(1.-min(1.,fwidth(v.y)*2.),1.,edge));`);
   trail.frustumCulled=false;
-  const p=new THREE.Vector3(),prev=new THREE.Vector3(),ray=new THREE.Vector3();
+  const p=new THREE.Vector3(),ray=new THREE.Vector3();
   const tangent=new THREE.Vector3(),offset=new THREE.Vector3(),back=new THREE.Vector3();
   function hide(){ring.visible=trail.visible=false}
-  function draw({shot,disk},camera,b,time){
+  function draw({shot,disk},camera,b){
     uniforms.tint.value.setHex(b.arrowAimColor);
     uniforms.opacity.value=b.arrowAimOpacity/100;
-    const radius=disk.radius*b.arrowAimSize/100;
+    uniforms.ringOpacity.value=b.arrowAimRingOpacity/100;
+    const radius=Math.max(1.45,disk.radius)*b.arrowAimSize/100;
     uniforms.rim.value=Math.min(1,b.arrowAimRingWidth/radius);
     ring.visible=b.arrowAimRing;
     ring.position.set(disk.x,.055,disk.z);
     ring.scale.setScalar(radius*2);
     trail.visible=b.arrowAimTrail;
     if(!trail.visible)return;
-    uniforms.period.value=b.arrowAimDash;
-    uniforms.shift.value=time*b.arrowAimSpeed;
     back.set(0,0,1).applyQuaternion(camera.quaternion);
     const depth=Math.max(.01,ray.subVectors(camera.position,ring.position).dot(back));
-    let distance=0;
     for(let i=0;i<=steps;i++){
       const a=arrowPoint(shot,shot.delay+shot.duration*i/steps);
       p.set(a.x,a.y,a.z);
-      if(i)distance+=prev.distanceTo(p);
-      prev.copy(p);
       tangent.set(a.dx,a.dy,a.dz);
       ray.subVectors(camera.position,p);
       offset.crossVectors(tangent,ray).setLength(.5*b.arrowAimWidth*ray.dot(back)/depth);
       positions.setXYZ(2*i,p.x-offset.x,p.y-offset.y,p.z-offset.z);
       positions.setXYZ(2*i+1,p.x+offset.x,p.y+offset.y,p.z+offset.z);
-      uv.setXY(2*i,distance,0);uv.setXY(2*i+1,distance,1);
     }
-    positions.needsUpdate=uv.needsUpdate=true;
+    positions.needsUpdate=true;
   }
-  return {draw,hide,ring,trail};
+  let flashUntil=-Infinity;
+  function confirm(now){
+    uniforms.tint.value.setHex(0xff3025);
+    flashUntil=now+playerWindup-.04;
+  }
+  function holdFlash(now,active){
+    if(active&&now<flashUntil)return true;
+    flashUntil=-Infinity;
+    hide();
+    return false;
+  }
+  return {draw,hide,confirm,holdFlash,ring,trail};
 }

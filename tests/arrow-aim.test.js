@@ -8,7 +8,7 @@ import {planVolley} from "../arrow-volley.js";
 const soldiers=[0,3].map(x=>({position:new Vector3(x,0,0),userData:{alive:true}}));
 const center=new Vector3(),target=new Vector3(24,0,3);
 const cfg={...arrowDefaults,arrowSpread:2,arrowAimColor:0xffffff,arrowAimWidth:.065,
-  arrowAimDash:.65,arrowAimSpeed:1,arrowAimRingWidth:.07,arrowAimSize:100,
+  arrowAimRingOpacity:90,arrowAimRingWidth:.07,arrowAimSize:100,
   arrowAimOpacity:85,arrowAimRing:true,arrowAimTrail:true};
 
 test("hover follows the real centre shot and spread without consuming a volley",()=>{
@@ -31,6 +31,13 @@ test("aim ribbon ends at the circle and can be hidden independently",()=>{
   assert.equal(preview.ring.scale.x,6);
   assert.equal(preview.trail.visible,false);
   assert.equal(data.disk.radius,2);
-  preview.hide();
+  preview.draw({...data,disk:{...data.disk,radius:.1}},camera,cfg);
+  assert.equal(preview.ring.scale.x,2.9);
+  assert.equal(preview.ring.material.uniforms.ringOpacity.value,.9);
+  preview.confirm(1);
+  assert.equal(preview.trail.material.uniforms.tint.value.getHex(),0xff3025);
+  assert.equal(preview.holdFlash(1.1,true),true);
+  assert.equal(preview.holdFlash(1.18,true),false);
+  assert.equal(preview.trail.visible,false);
   assert.equal(preview.ring.visible,false);
 });

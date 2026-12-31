@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Scene,PerspectiveCamera,Vector3} from "../vendor/three.module.js";
+import {previewVolley,createAimPreview} from "../arrow-aim.js";
+import {arrowDefaults} from "../arrow-projectile.js";
+import {planVolley} from "../arrow-volley.js";
+
+const soldiers=[0,3].map(x=>({position:new Vector3(x,0,0),userData:{alive:true}}));
+const center=new Vector3(),target=new Vector3(24,0,3);
+const cfg={...arrowDefaults,arrowSpread:2,arrowAimColor:0xffffff,arrowAimWidth:.065,
+  arrowAimDash:.65,arrowAimSpeed:1,arrowAimRingWidth:.07,arrowAimSize:100,
+  arrowAimOpacity:85,arrowAimRing:true,arrowAimTrail:true};
+
+test("hover follows the real centre shot and spread without consuming a volley",()=>{
+  assert.equal(previewVolley(soldiers,center,center,cfg,1.8),null);
+  const {shot,disk}=previewVolley(soldiers,center,target,cfg,1.8);
+  const real=planVolley([{x:0,y:.7,z:0}],[target],cfg,()=>0,1.8)[0].shot;
+  assert.deepEqual(shot,real);
+  assert.deepEqual(disk,{x:24,z:3,radius:2});
+});
+test("aim ribbon ends at the circle and can be hidden independently",()=>{
+  const scene=new Scene(),camera=new PerspectiveCamera(37,1.8,.1,150);
+  camera.position.set(11,18,18);camera.lookAt(center);
+  const preview=createAimPreview(scene),data=previewVolley(soldiers,center,target,cfg,1.8);
+  preview.draw(data,camera,cfg,1);
+  assert.equal(preview.ring.scale.x,4);
+  const pos=preview.trail.geometry.attributes.position;
+  const end=new Vector3().fromBufferAttribute(pos,pos.count-1).add(new Vector3().fromBufferAttribute(pos,pos.count-2)).multiplyScalar(.5);
+  assert.ok(end.distanceTo(target)<.00001);
+  preview.draw(data,camera,{...cfg,arrowAimSize:150,arrowAimTrail:false},2);
+  assert.equal(preview.ring.scale.x,6);
+  assert.equal(preview.trail.visible,false);
+  assert.equal(data.disk.radius,2);
+  preview.hide();
+  assert.equal(preview.ring.visible,false);
+});

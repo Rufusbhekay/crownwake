@@ -105,6 +105,19 @@ if(arrows){
   content(target).insertAdjacentHTML("beforeend",'<div class="editor-control"><span>Colour</span><output></output></div><div class="body-color-slots" data-feather-key="arrowTargetColor" role="group" aria-label="Target circle colour"></div>');
   wrapControls(arrows,"editor-arrow-spread","editor-arrow-stagger","Volley");
   const appearance=group("Appearance",["Size","Arrowhead","Shaft","Head binding","Tail binding","Feathers"].map(label=>find(arrows,label)));
+  const aim=group("Aim preview");
+  for(const [key,label,min,max,step] of [
+    ["target-aim-ring","Landing circle"],["aim-size","Circle size",100,300,5],["aim-ring-width","Ring thickness",.01,.4,.005],
+    ["target-aim-trail","Trajectory trail"],["aim-width","Trail width",.01,.4,.005],
+    ["aim-dash","Dash spacing",0,2,.05],["aim-speed","Travel speed",0,6,.1],
+    ["aim-opacity","Opacity",0,100,1]
+  ]){
+    const id="editor-arrow-"+key;
+    content(aim).insertAdjacentHTML("beforeend",min===undefined?
+      '<label class="editor-toggle" for="'+id+'"><span>'+label+'</span><input type="checkbox" role="switch" id="'+id+'"><span class="editor-toggle-track" aria-hidden="true"></span></label>':
+      '<label class="editor-control" for="'+id+'"><span>'+label+'</span><output id="'+id+'-value"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">');
+  }
+  content(aim).insertAdjacentHTML("beforeend",'<p class="editor-help">Hover in arrow mode to preview the volley. At 100% the circle shows arrow spread. Larger sizes only change the preview. Set spacing to zero for a solid trail or speed to zero to stop the animation.</p><div class="editor-control"><span>Preview colour</span><output></output></div><div class="body-color-slots" data-feather-key="arrowAimColor" role="group" aria-label="Preview colour"></div>');
   const trail=group("Arrow trail");
   content(trail).innerHTML='<label class="editor-toggle" for="editor-arrow-trail-visible"><span>Show trail</span><input type="checkbox" role="switch" id="editor-arrow-trail-visible"><span class="editor-toggle-track" aria-hidden="true"></span></label>';
   for(const [key,min,max,step] of [["Length",.25,16,.05],["Width",.01,.4,.01],["Opacity",0,100,1]]){
@@ -112,7 +125,7 @@ if(arrows){
     content(trail).insertAdjacentHTML("beforeend",'<label class="editor-control" for="'+id+'"><span>'+key+'</span><output id="'+id+'-value"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">');
   }
   content(trail).insertAdjacentHTML("beforeend",'<div class="editor-control"><span>Colour</span><output></output></div><div class="body-color-slots" data-feather-key="arrowTrailColor" role="group" aria-label="Arrow trail colour"></div>');
-  arrows.append(...["No-fire zone","Target appearance","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),trail,appearance);
+  arrows.append(aim,...["No-fire zone","Target appearance","Flight","Volley","Ammunition","Impact wobble"].map(label=>find(arrows,label)),trail,appearance);
 }
 // Both hordes use the same saved settings. Move the bound controls so IDs,
 // listeners and preview state stay unique when switching accordions.

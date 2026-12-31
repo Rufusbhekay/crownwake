@@ -36,6 +36,13 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(rectangle.mapSize,6);
  assert.equal(run('loadEditorSettings('+JSON.stringify(rectangle)+')').mapDepth,3);
  assert.equal(run('loadEditorSettings({mapSize:4,mapDepth:2})'),null);
+ const aim=run('loadEditorSettings({arrowAimTrail:false,arrowAimRing:true,arrowAimSize:145,arrowAimWidth:.125,arrowAimDash:0,arrowAimColor:0})');
+ assert.equal(aim.arrowAimTrail,false);
+ assert.equal(aim.arrowAimRing,true);
+ assert.equal(aim.arrowAimWidth,.125);
+ assert.equal(aim.arrowAimColor,0);
+ assert.equal(aim.arrowAimDash,0);
+ assert.equal(run('loadEditorSettings('+JSON.stringify(aim)+')').arrowAimSize,145);
  const vision=run('loadEditorSettings({chVisionEnabled:false,enVisionColor:0,enVisionWidth:120,chVisionEdge:0,enVisionFade:2.5})');
  assert.equal(vision.chVisionEnabled,false);
  assert.equal(vision.chVisionEdge,0);

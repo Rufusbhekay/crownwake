@@ -10,6 +10,7 @@ import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
+import {createAimPreview,previewVolley} from "./arrow-aim.js?v=e1c691bf1e57";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=e3ed10335d4d";
@@ -22,7 +23,7 @@ import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import "./editor-layout.js?v=c17f95d30a14";
+import "./editor-layout.js?v=cf003661bd43";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
@@ -193,9 +194,10 @@ const gridDefaults={pavingStyle:2,pavingCut:25,pavingNoise:57,pavingGrey:0x84827
 const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
-const targetDefaults={arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
+const targetDefaults={arrowAimTrail:true,arrowAimRing:true,arrowAimColor:0xfff5da,arrowAimOpacity:85,
+  arrowAimSize:100,arrowAimWidth:.065,arrowAimDash:.65,arrowAimSpeed:1.4,arrowAimRingWidth:.07,arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
   arrowTargetGridVisible:true,arrowTargetGridWidth:1,arrowTargetRingVisible:true,arrowTargetRingWidth:1,arrowTargetColor:0xff423a};
-const targetSwitches=[["visible","arrowTargetVisible"],["grid-visible","arrowTargetGridVisible"],["ring-visible","arrowTargetRingVisible"]];
+const targetSwitches=[["aim-trail","arrowAimTrail"],["aim-ring","arrowAimRing"],["visible","arrowTargetVisible"],["grid-visible","arrowTargetGridVisible"],["ring-visible","arrowTargetRingVisible"]];
 const blueprintDefaults={...targetDefaults,...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,...coinDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const bodyGradientUniforms=Object.fromEntries(["ch","en","square","tall","original","crate"].map(side=>[side,{value:0}]));
@@ -333,7 +335,7 @@ function loadEditorSettings(saved){
       if(saved.chRoamSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chRoamSpeed=saved.chSpeed;
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
-    const bounds={arrowTargetOpacity:[0,100],arrowTargetSize:[100,200],arrowTargetGridWidth:[.25,3],arrowTargetRingWidth:[.25,3],arrowTargetColor:[0,0xffffff],...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,...lightBounds,...squareGrateBounds,grateSize:[.1,8],grateDepth:[.25,2],grateColor:[0,0xffffff],floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],arrowHudSize:[.5,3],...trailBounds,...visionBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],portraitZoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],portraitCameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[3,21],mapDepth:[3,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enDisengagePercent:[10,120],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
+    const bounds={arrowAimColor:[0,0xffffff],arrowAimOpacity:[0,100],arrowAimSize:[100,300],arrowAimWidth:[.01,.4],arrowAimDash:[0,2],arrowAimSpeed:[0,6],arrowAimRingWidth:[.01,.4],arrowTargetOpacity:[0,100],arrowTargetSize:[100,200],arrowTargetGridWidth:[.25,3],arrowTargetRingWidth:[.25,3],arrowTargetColor:[0,0xffffff],...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,...lightBounds,...squareGrateBounds,grateSize:[.1,8],grateDepth:[.25,2],grateColor:[0,0xffffff],floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],arrowHudSize:[.5,3],...trailBounds,...visionBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],portraitZoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],portraitCameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[3,21],mapDepth:[3,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enDisengagePercent:[10,120],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing","showNoFireRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
     for(const type of ["health","bomb","energy","refill"]){
@@ -1534,8 +1536,10 @@ function drawPredictions(){
   }
   for(;i<impactCircles.length;i++)impactCircles[i].visible=false;
 }
+const aimPreview=createAimPreview(battle);
 let aimPointer=null;
 function updateTileHover(){
+  aimPreview.hide();
   tileHover.visible=false;
   const sizeInTiles=2*Math.round(blueprints.arrowNoFireSize/2);
   // CH companies share the firing centre. Draw one decal even when aiming
@@ -1556,7 +1560,20 @@ function updateTileHover(){
   const point=editorGroundPoint(aimPointer);
   if(!point)return;
   snapTile(tileHover.position,point);
-  if(arrowMode&&blockedArrowTile(point,volleyBoundary.position,floorCellSize,sizeInTiles))return;
+  if(arrowMode){
+    if(!volleysLeft())return;
+    const target=resolveArrowTarget(point,volleyBoundary.position,sizeInTiles);
+    if(!target)return;
+    tileHover.position.set(target.x,.06,target.z);
+    if(blueprints.arrowAimOpacity&&(blueprints.arrowAimRing||blueprints.arrowAimTrail)){
+      const company=coop?null:firingCompany(target);
+      const shooters=coop?followers:livingCompanyMembers(company);
+      const center=mainBodyCenter(shooters,volleyBoundary.position);
+      if(coop)target.set(Math.round(target.x*10)/10,.45,Math.round(target.z*10)/10);
+      const preview=previewVolley(shooters,center,target,blueprints,coop?1.8:floorCellSize);
+      if(preview)aimPreview.draw(preview,camera,blueprints,reducedMotion?0:totalTime);
+    }
+  }
   if(!arrowMode){
     for(const marker of destinationMarkers.values()){
       if(marker.position.equals(tileHover.position))return;
@@ -2859,6 +2876,18 @@ $("attack-choice-arrow").onclick=()=>{
   clearDestinationMarker("aim");
   updateAttackChoice();
 };
+function resolveArrowTarget(point,origin,diameter){
+  if(blockedArrowTile(point,origin,floorCellSize,diameter))return null;
+  const tapped=pickInteractiveLoot(null,"mouse",true);
+  const box=tapped?.userData.interactable?tapped:null;
+  if(box&&blockedArrowTile(box.position,origin,floorCellSize,diameter))return null;
+  const center=box?box.position.clone():snapTile(point.clone(),point);
+  center.y=point.y;
+  return clampBattlefield(center,coop?coop.game.bounds:campaignBounds());
+}
+function firingCompany(center){
+  return selectedCompanyId??chooseCompanyForAttack(ensureCompanyLayout().filter(c=>c.soldiers.length).map(c=>companyCombatState(c,center)));
+}
 function shootTile(point){
   if(!point||!canUseArrowMode()||!volleysLeft())return;
   // A tap inside the red area cancels aiming without issuing an order.
@@ -2867,18 +2896,13 @@ function shootTile(point){
   tileHover.visible=false;
   updateAttackChoice();
   clearDestinationMarker("aim");
-  if(blockedArrowTile(point,playerCenter(),floorCellSize,2*Math.round(blueprints.arrowNoFireSize/2)))return;
-  const tapped=pickInteractiveLoot(null,"mouse",true);
-  const aimedBox=tapped?.userData.interactable?tapped:null;
-  if(aimedBox&&blockedArrowTile(aimedBox.position,playerCenter(),floorCellSize,2*Math.round(blueprints.arrowNoFireSize/2)))return;
-  const center=aimedBox?aimedBox.position.clone():snapTile(point.clone(),point);
-  center.y=point.y;
-  center.copy(clampBattlefield(center,coop?coop.game.bounds:campaignBounds()));
+  aimPreview.hide();
+  const center=resolveArrowTarget(point,playerCenter(),2*Math.round(blueprints.arrowNoFireSize/2));
+  if(!center)return;
   clearDestinationMarker(0);
   showDestinationMarker("aim",point,true,1.2);
   if(coop){clearTacticalSelection();return sendNetworkOrder(center,2)}
-  const companies=ensureCompanyLayout().filter(c=>c.soldiers.length);
-  const company=selectedCompanyId??chooseCompanyForAttack(companies.map(c=>companyCombatState(c,center)));
+  const company=firingCompany(center);
   if(company===null)return;
   clearDestinationMarker(company);
   const anchor=ensureCompanyAnchor(company),shooters=livingCompanyMembers(company);
@@ -4251,7 +4275,7 @@ function refreshEditor(){
   $("editor-arrow-strength").disabled=blueprints.arrowCurve===0;
   for(const [id,key,suffix] of blueprintFields){
     $("editor-"+id).value=blueprints[key];
-    $("editor-"+id+"-value").textContent=key==="arrowNoFireSize"?blueprints[key]+" tiles":Number(blueprints[key].toFixed(2))+suffix;
+    $("editor-"+id+"-value").textContent=key==="arrowNoFireSize"?blueprints[key]+" tiles":Number(blueprints[key].toFixed(key.startsWith("arrowAim")?3:2))+suffix;
   }
   for(const type of ["health","bomb","energy","refill"]){
     const min=blueprints[type+"DelayMin"],max=blueprints[type+"DelayMax"],id="editor-"+type+"-delay-";
@@ -5286,6 +5310,8 @@ const blueprintFields=[
   ["arrow-rear-band-thickness","arrowRearBandThickness","×"],
   ["arrow-rear-band-metalness","arrowRearBandMetalness",""],
   ["feather-width","featherWidth","×"],["feather-height","featherHeight","×"],["feather-spacing","featherSpacing","×"],
+  ["arrow-aim-size","arrowAimSize","%"],["arrow-aim-width","arrowAimWidth",""],["arrow-aim-dash","arrowAimDash",""],["arrow-aim-speed","arrowAimSpeed",""],
+  ["arrow-aim-ring-width","arrowAimRingWidth",""],["arrow-aim-opacity","arrowAimOpacity","%"],
   ["arrow-trail-length","arrowTrailLength",""],["arrow-trail-width","arrowTrailWidth",""],["arrow-trail-opacity","arrowTrailOpacity","%"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
   ["arrow-target-opacity","arrowTargetOpacity","%"],["arrow-target-size","arrowTargetSize","%"],

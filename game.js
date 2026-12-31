@@ -4,7 +4,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=1edec2f2767d";
+import {gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=d82aeb781dc6";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -17,7 +17,7 @@ import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDef
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
-import {campaignMatch} from "./campaign-match.js?v=80f024b27373";
+import {campaignMatch} from "./campaign-match.js?v=7cfd5008819e";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -3304,6 +3304,11 @@ function updateEnergyPickups(allies){
   if(save)savePlacedModels();
 }
 const gratePickups=new Set([HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY]);
+function pickupPositions(pending){
+  const positions=placedModels.filter(m=>m.userData.alive&&gratePickups.has(m.userData.placedModelKey)).map(m=>m.position);
+  for(const p of pending)if(p)positions.push(p);
+  return positions;
+}
 function liveGrates(){
   return pickupGrates(placedModels.filter(m=>m.userData.placedModelKey===DROP_GRATE_KEY)
     .map(m=>({key:DROP_GRATE_KEY,x:m.position.x,z:m.position.z,adjustment:m.userData.adjustment})),blueprints);
@@ -3367,7 +3372,9 @@ function updateItemSpawns(state){
   const grates=liveGrates(),bounds=campaignBounds(ITEM_MARGIN);
   const panels=gratePickups.has(key)?reachableGrates(grates,bounds):[];
   // Retry occupied panels on the next spawn tick instead of spilling onto the floor.
-  const target=gratePoint(panels,rand,p=>insideMap(p,bounds)&&hasSpawnClearance(new THREE.Vector3(p.x,GROUND_Y,p.z),key,spacing,null,true));
+  const target=panels.length&&gratePoint(panels,rand,p=>insideMap(p,bounds)&&
+    hasSpawnClearance(new THREE.Vector3(p.x,GROUND_Y,p.z),key,spacing,null,true),
+    pickupPositions(spawnStates.filter(s=>gratePickups.has(s.key)).map(s=>s.pendingPoint)));
   const point=target?new THREE.Vector3(target.x,GROUND_Y,target.z):panels.length?null:findItemSpawnPoint(key,spacing,grates);
   if(!point){state.retryAt=totalTime+1;return}
   state.pendingPoint=point;
@@ -5605,20 +5612,24 @@ function updateHomeItems(preview){
     const panels=gratePickups.has(key)?grates.filter(g=>Math.hypot(g.x-gameplayCameraFocus.x,g.z-gameplayCameraFocus.z)<blueprints.homeRadius+g.radius):[];
     const excluded=panels.length?[]:grates;
     const point=gameplayCameraFocus.clone();
-    for(let i=0;i<24;i++){
-      const angle=rand()*Math.PI*2,r=blueprints.homeRadius*Math.sqrt(rand());
-      if(panels.length){
-        const p=gratePoint(panels,rand,()=>true);
-        if(!p)break;
-        point.set(p.x,GROUND_Y,p.z);
-        if(Math.hypot(p.x-gameplayCameraFocus.x,p.z-gameplayCameraFocus.z)>blueprints.homeRadius)continue;
-      }else point.set(gameplayCameraFocus.x+Math.cos(angle)*r,GROUND_Y,gameplayCameraFocus.z+Math.sin(angle)*r);
+    const allowed=p=>{
+      point.set(p.x,GROUND_Y,p.z);
+      if(Math.hypot(p.x-gameplayCameraFocus.x,p.z-gameplayCameraFocus.z)>blueprints.homeRadius)return false;
       const screen=point.clone().project(camera);
-      if(Math.abs(screen.x)>.72||Math.abs(screen.y)>.62||!insideMap(point,campaignBounds(ITEM_MARGIN)))continue;
-      if(enemyUnits.some(u=>u.userData.alive&&u.position.distanceToSquared(point)<9))continue;
-      if(placedModels.some(m=>!m.userData.decalMesh&&!isGrate(m.userData.placedModelKey)&&!m.userData.coinPickup&&m.position.distanceToSquared(point)<12))continue;
-      if(onGrate(excluded,point,.8))continue;
-      if(preview.items.some(s=>s.pending&&s.pending.distanceToSquared(point)<12))continue;
+      if(Math.abs(screen.x)>.72||Math.abs(screen.y)>.62||!insideMap(point,campaignBounds(ITEM_MARGIN)))return false;
+      if(enemyUnits.some(u=>u.userData.alive&&u.position.distanceToSquared(point)<9))return false;
+      if(placedModels.some(m=>!m.userData.decalMesh&&!isGrate(m.userData.placedModelKey)&&!m.userData.coinPickup&&m.position.distanceToSquared(point)<12))return false;
+      if(onGrate(excluded,point,.8))return false;
+      return !preview.items.some(s=>s.pending&&s.pending.distanceToSquared(point)<12);
+    };
+    for(let i=0;i<24;i++){
+      if(panels.length){
+        if(!gratePoint(panels,rand,allowed,pickupPositions(preview.items.map(s=>s.pendingPickup))))break;
+      }else{
+        const angle=rand()*Math.PI*2,r=blueprints.homeRadius*Math.sqrt(rand());
+        if(!allowed({x:gameplayCameraFocus.x+Math.cos(angle)*r,z:gameplayCameraFocus.z+Math.sin(angle)*r}))continue;
+      }
+      slot.pendingPickup=gratePickups.has(key)?point:null;
       slot.pending=point;
       slot.busy=true;
       createPlacedModel(key,point).then(model=>{
@@ -5627,7 +5638,7 @@ function updateHomeItems(preview){
         slot.model=model;
       }).catch(error=>{
         if(preview===homePreview)console.warn("Could not place backdrop item",error);
-      }).finally(()=>{slot.busy=false;slot.pending=null});
+      }).finally(()=>{slot.busy=false;slot.pending=null;slot.pendingPickup=null});
       break;
     }
   }

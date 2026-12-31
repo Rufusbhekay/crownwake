@@ -1,4 +1,4 @@
-import {gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=1edec2f2767d";
+import {gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=d82aeb781dc6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
@@ -41,6 +41,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
   const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
   const bounds=game.bounds??multiplayerBounds;
   const limitX=bounds.maxX*10,limitZ=bounds.maxZ*10;
+  const gratePickup=b=>["health","shield","speed","invincible"].includes(b.kind);
   const panels=reachableGrates(grates,{minX:bounds.minX+4,maxX:bounds.maxX-4,minZ:bounds.minZ+4,maxZ:bounds.maxZ-4});
   const spawnAxis=limit=>Math.round((random()*2-1)*(limit-60));
   const walk=(p,q,speed)=>move(p,q,speed,gems,limitX,limitZ);
@@ -193,7 +194,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
     for(const b of game.items)if(!b.alive&&t>=b.due){
-      const pickup=panels.length>0&&!b.box&&b.kind!=="bomb"&&b.kind!=="refill";
+      const pickup=panels.length>0&&gratePickup(b);
       const margin=pickup||!cfg||!grates.length?0:grateMargin(b.kind);
       // Recheck at activation too. Never accept a blocked last attempt.
       if(cfg&&grates.length&&b.renew&&(pickup||onGrate(grates,world(b),margin))){
@@ -202,7 +203,8 @@ export function setupField(game,gems,matchSeed,grates=[]){
           !units.some(u=>u.members.some(s=>s.alive&&dist(s,p)<40**2))&&
           !game.items.some(o=>o!==b&&o.alive&&dist(o,p)<(o.kind==="bomb"?Math.max(55,(cfg.bombRadius+1)*10):o.box?55:20)**2);
         const sim=p=>({x:round(p.x*10),z:round(p.z*10)});
-        const target=pickup&&gratePoint(panels,random,p=>clear(sim(p)));
+        const target=pickup&&gratePoint(panels,random,p=>clear(sim(p)),
+          game.items.filter(o=>o.alive&&gratePickup(o)).map(world));
         let point=target?sim(target):null;
         for(let n=0;!pickup&&!point&&n<40;n++){
           const p={x:spawnAxis(limitX),z:spawnAxis(limitZ)};

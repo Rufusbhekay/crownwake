@@ -63,3 +63,30 @@ test("arrow refills, bombs and boxes stay off grates while all four powerups spa
   assert.ok(boxes.every(b=>!onGrate(grates,{x:b.x/10,z:b.z/10},.8)));
   assert.equal(g.items.filter(b=>b.alive&&onGrate(grates,{x:b.x/10,z:b.z/10})).length,4);
 });
+
+const panels=pickupGrates([-16,0,16].map(x=>({key:"builtin:drop-grate",x,z:15})),{});
+test("reservations fill empty grates first, then the least crowded usable grate",()=>{
+  const occupied=[panels[0],panels[0],panels[1]];
+  const pick=allowed=>gratePoint(panels,()=>.25,allowed,occupied);
+  assert.ok(onGrate([panels[2]],pick(()=>true)));
+  assert.ok(onGrate([panels[1]],pick(p=>!onGrate([panels[2]],p))));
+  assert.equal(pick(()=>false),null);
+  assert.ok(onGrate([panels[1]],gratePoint([grates[0],panels[1]],()=>0,()=>true,[{x:0,z:6}])));
+});
+
+test("simultaneous mixed pickups spread across independent grates and refill a vacancy",()=>{
+  for(let seed=1;seed<=20;seed++){
+    const g=campaignMatch([1,2],seed,{healthCount:1,shieldCount:1,energyCount:1,invincibleCount:1,refillCount:0},0,panels);
+    for(const b of g.items)b.due=1;
+    g.advance(1,[]);
+    const contents=panel=>g.items.filter(b=>b.alive&&onGrate([panel],{x:b.x/10,z:b.z/10}));
+    const counts=()=>panels.map(p=>contents(p).length).sort();
+    assert.deepEqual(counts(),[1,1,2]);
+    const empty=panels.find(p=>contents(p).length===1);
+    const item=contents(empty)[0];
+    item.alive=false;item.due=2;
+    g.advance(2,[]);
+    assert.equal(contents(empty)[0],item);
+    assert.deepEqual(counts(),[1,1,2]);
+  }
+});

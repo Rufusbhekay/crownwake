@@ -34,11 +34,16 @@ export function reachableGrates(grates,bounds){
   });
 }
 
-export function gratePoint(grates,random,allowed){
-  if(!grates.length)return null;
-  const start=Math.floor(random()*grates.length);
-  for(let i=0;i<grates.length;i++){
-    const g=grates[(start+i)%grates.length];
+export function gratePoint(grates,random,allowed,occupied=[]){
+  // Rank whole placements, including their stretched ends. Draw ties before
+  // sorting so every multiplayer client consumes the same random sequence.
+  const ranked=grates.map(g=>{
+    const panel=[g];
+    const count=occupied.reduce((n,p)=>n+Number(onGrate(panel,p)),0);
+    return {g,count,tie:random()};
+  });
+  ranked.sort((a,b)=>a.count-b.count||a.tie-b.tie);
+  for(const {g} of ranked){
     if(!g.radius)continue;
     // Try four jittered positions around the centre before sampling the whole disk.
     const first=Math.floor(random()*4);

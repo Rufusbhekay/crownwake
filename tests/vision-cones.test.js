@@ -18,6 +18,14 @@ test("cones follow idle turns, hide with soldiers and share one mesh per side",(
   assert.equal(pose.getZ(0),1);
   assert.ok(Math.abs(pose.getW(0))<1e-6);
   assert.equal(mesh.material.uniforms.halfAngle.value,Math.PI/4);
+  update([s],{...settings,chVisionGap:25});
+  assert.equal(pose.getX(0),3.75);
+  assert.equal(pose.getY(0),-4);
+  assert.equal(mesh.material.uniforms.reach.value,2.25);
+  s.rotation.y=0;
+  update([s],{...settings,chVisionGap:25});
+  assert.equal(pose.getX(0),3);
+  assert.equal(pose.getY(0),-3.25);
   s.visible=false;
   update([s],settings);
   assert.equal(mesh.visible,false);

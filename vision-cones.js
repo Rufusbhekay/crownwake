@@ -56,17 +56,19 @@ export function createVisionCones(scene,side){
       pose.setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute("pose",pose);
     }
+    // Offset the apex along the facing vector, keeping the forward endpoint fixed.
+    const length=b[prefix+"Length"],gap=length*(b[prefix+"Gap"]??0)/100;
     let count=0;
     for(const unit of units){
       if(!unit.visible||!unit.userData.alive)continue;
-      const yaw=unit.rotation.y;
-      pose.setXYZW(count++,unit.position.x,unit.position.z,Math.sin(yaw),Math.cos(yaw));
+      const yaw=unit.rotation.y,dx=Math.sin(yaw),dz=Math.cos(yaw);
+      pose.setXYZW(count++,unit.position.x+dx*gap,unit.position.z+dz*gap,dx,dz);
     }
     geo.instanceCount=count;
     if(!count)return;
     pose.needsUpdate=true;
     uniforms.tint.value.setHex(b[prefix+"Color"]);
-    uniforms.reach.value=b[prefix+"Length"];
+    uniforms.reach.value=length-gap;
     uniforms.halfAngle.value=b[prefix+"Width"]*Math.PI/360;
     uniforms.thickness.value=b[prefix+"Edge"];
     uniforms.fadePower.value=b[prefix+"Fade"];

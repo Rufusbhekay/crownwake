@@ -4385,6 +4385,16 @@ function refreshEditor(){
   $("mix-title").textContent=concrete?"Shade mix":"Slab mix";
   $("slab-direction").hidden=concrete;
   $("concrete-help").hidden=!concrete;
+  $("concrete-palette").hidden=!concrete;
+  if(concrete){
+    const current=blueprints.pavingGrey===gridDefaults.pavingGrey?concreteFinish.pavingGrey:blueprints.pavingGrey;
+    $("concrete-shade-name").textContent="Custom";
+    for(const button of $("concrete-shades").children){
+      const selected=Number(button.dataset.color)===current;
+      button.setAttribute("aria-pressed",String(selected));
+      if(selected)$("concrete-shade-name").textContent=button.dataset.name;
+    }
+  }
   $("editor-grid-lines").checked=blueprints.showGridLines;
   const texture=gridGroundMaterial.map;
   if(texture.image.dataset.palette!==gridPalette()){
@@ -5447,6 +5457,23 @@ $("editor-arrow-curve").onchange=event=>{
   refreshEditor();
 };
 // Snapshot of published revision 66. Keep the original recoverable on every device.
+for(const [name,color] of [
+  ["Graphite",0x626767],["Basalt",0x6c7071],["Ash",0x747877],
+  ["Reference",concreteFinish.pavingGrey],["Mist",0x878b8a],["Limestone",0x949591]
+]){
+  const button=document.createElement("button");
+  button.type="button";
+  button.dataset.color=String(color);
+  button.dataset.name=name;
+  button.style.backgroundColor=colourHex(color);
+  button.title=name+" "+colourHex(color);
+  button.setAttribute("aria-label",button.title);
+  button.onclick=()=>{
+    blueprints.pavingGrey=color;
+    refreshEditor();
+  };
+  $("concrete-shades").append(button);
+}
 const staggeredPreset={pavingStyle:2,pavingCut:25,pavingNoise:57,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,showGridLines:true,stoneMaster:15,stoneWear:52,stoneMoss:0,gridScale:gridDefaults.gridScale,gridDepth:12,gridVariation:43,gridSoftness:69,gridShadow:15,gridHighlight:10,gridSeed:42,alternateTile:9542017,tileMix:0,floorLight:.95,floorRoughness:.71,floorColor:9474188,gridColor:3883576};
 function wireFloorPresets(){
   const key="crownwake.floorPresets.v1";

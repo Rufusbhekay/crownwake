@@ -23,7 +23,15 @@ test("floor copies update from the current canvas without loading over edits",()
   $("floor-load").onclick();
   copy("Sand");
   copy("Slate");
-  floor.pavingGrey=0xb08a69;
+  const shades=[];
+  Object.assign(context,{concreteFinish:{pavingGrey:0x7e7f80},colourHex:n=>n.toString(16),
+    document:{createElement:()=>({dataset:{},style:{},setAttribute(){}})}});
+  $("concrete-shades").append=b=>shades.push(b);
+  vm.runInContext(source.slice(source.lastIndexOf("for(const [name,color] of [",start),start),context);
+  assert.equal(shades.length,6);
+  assert.equal(new Set(shades.map(b=>b.dataset.color)).size,6);
+  shades[2].onclick();
+  assert.equal(floor.pavingGrey,0x747877);
   floor.gridScale=1.22;floor.pavingStyle=7;floor.pavingMix=200;floor.pavingNoise=200;
   select(1);
   assert.equal(floor.gridScale,1.22);
@@ -36,7 +44,7 @@ test("floor copies update from the current canvas without loading over edits",()
   select(1);
   $("floor-load").onclick();
   assert.equal(floor.gridScale,1.22);
-  assert.equal(floor.pavingGrey,0xb08a69);
+  assert.equal(floor.pavingGrey,0x747877);
   assert.equal(floor.pavingMix,200);
   assert.equal(floor.pavingNoise,200);
   name.value="Slate";name.oninput();

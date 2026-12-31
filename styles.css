@@ -212,6 +212,10 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .scale-tools .scale-lock svg{width:12px;height:12px}.transform-copy-button svg{width:13.5px;height:13.5px}.rotation-lock[aria-pressed=false] svg{opacity:.5}
 .scale-tools .rotation-lock[aria-pressed=false] svg:last-child{display:block}
 
+#concrete-shades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 2px 16px}
+#concrete-shades button{height:32px;padding:0;border:2px solid white;border-radius:7px;box-shadow:0 0 0 1px #a4b4aa;cursor:pointer}
+#concrete-shades button[aria-pressed=true]{box-shadow:0 0 0 2px #163f39}
+#concrete-shades button[aria-pressed=true]::after{content:"\2713";color:white;font-weight:bold;text-shadow:0 1px 2px #243332}
 .body-color-slots{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.body-color-slot{width:24px;height:24px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 0 0 1px #a4b4aa}.body-color-slot[aria-pressed=true]{box-shadow:0 0 0 2px #000}
 
 /* Keep consecutive editor controls comfortably separated. */

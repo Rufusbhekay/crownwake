@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=bc367c84e199">
+  <link rel="stylesheet" href="./styles.css?v=4ad50eb425fc">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -259,6 +259,10 @@
 <p class="editor-help" role="status" id="floor-status"></p></div></details><label class="editor-control" for="floor-style">Floor style</label>
 <select id="floor-style" style="width:100%"><option value="2">Staggered stone</option><option value="3">Hexagonal stone</option><option value="4">Octagon courtyard</option><option value="6">Interlocking stone</option><option value="7">Arena concrete</option></select>
 <details class="editor-subgroup"><summary>Tile composition</summary><div class="editor-subgroup-content">
+<div id="concrete-palette" hidden>
+<div class="editor-control">Concrete shades <output id="concrete-shade-name"></output></div>
+<div id="concrete-shades" role="group" aria-label="Concrete shades"></div>
+</div>
 <div class="editor-control">Stone colour <output></output></div>
 <div class="body-color-slots" role="group" aria-label="Stone colour" data-floor-key="pavingGrey"></div>
 <div id="octagon-composition" hidden>
@@ -721,7 +725,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=d682c88bd748").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=38896bcd693c").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

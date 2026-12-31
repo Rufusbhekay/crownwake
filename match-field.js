@@ -1,13 +1,13 @@
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=8eecf852c6ce";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=673204483295";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=be453b1aa70c";
+import {matchSoldiers} from "./match-soldiers.js?v=5ef85bd354dd";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
-import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=3ed105cf2c15";
+import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=bf168e07125f";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {coinDropValues,rollCoinDropCount,coinScatterScale} from "./coin-blueprint.js?v=909bbbc7dec3";
 
@@ -39,7 +39,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     const type=kind==="tall"?"tall":kind==="bomb"?"bomb":"square";
     return .8*Math.max(1,...["X","Y","Z"].map(axis=>(cfg[type+"Size"+axis]??6)/6));
   }
-  const boxHp=kind=>kind==='coinCrate'?coinCrateHealth(cfg.lootBoxHealth??200):(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
+  const boxHp=kind=>kind==='coinCrate'?coinCrateHealth(cfg.lootBoxHealth??200,cfg):(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
   const bounds=game.bounds??multiplayerBounds;
   const limitX=bounds.maxX*10,limitZ=bounds.maxZ*10;
   const gratePickup=b=>["health","shield","speed","invincible"].includes(b.kind);
@@ -181,12 +181,12 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     return nearest(u,[...things.filter(b=>b.box),...game.drops])||enemy;
   }
   function spill(s,u,crate=false){
-    const values=coinDropValues(crate?1:rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
+    const values=coinDropValues(crate?(cfg.coinCrateDrops??1):rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
     for(const value of values){
       if(cfg){
-        const angle=random()*Math.PI*2,scatter=coinScatterScale(cfg.coinDropSpacing,values.length);
+        const angle=random()*Math.PI*2,scatter=coinScatterScale(cfg.coinDropSpacing,values.length)*(crate?(cfg.coinCrateSpread??100)/100:1);
         const distance=Math.sqrt(random())*7*scatter;
-        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:crate?1.4*(cfg.squareSizeY??6)/6:0,
+        game.coins.push({id:++serial,value,x:s.x+Math.cos(angle)*distance,z:s.z+Math.sin(angle)*distance,y:crate?1.4*(cfg.squareSizeY??6)/6*(cfg.coinCrateSize??100)/100:0,
           team:u.i,t:game.tick,flight:coinLaunch(cfg,angle,scatter,random)});
         continue;
       }

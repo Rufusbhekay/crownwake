@@ -1,6 +1,6 @@
 import {DECAL,validDecal} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=3ed105cf2c15";
+import { COIN_CRATE_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=bf168e07125f";
 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
 
@@ -95,7 +95,8 @@ export function applyModelTransform(model,settings){
     if(drop)return i===1?(adjustment?.scale?.[1]??1):1;
     const base=grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
-    return base*(adjustment?.scale?.[i]??1);
+    const crateScale=data.placedModelKey===COIN_CRATE_KEY?(settings.coinCrateSize??100)/100:1;
+    return base*crateScale*(adjustment?.scale?.[i]??1);
   });
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;

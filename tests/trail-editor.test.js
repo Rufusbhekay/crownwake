@@ -74,6 +74,8 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(vision.enVisionFade,2.5);
  assert.equal(run('loadEditorSettings('+JSON.stringify(vision)+')').enVisionWidth,120);
  assert.equal(run('loadEditorSettings({chVisionLength:0})'),null);
+ const crate=run("loadEditorSettings({coinCrateSize:150,coinCrateDrops:4,coinCrateMultiplier:20,coinCrateSpread:55})");
+ assert.deepEqual([crate.coinCrateSize,crate.coinCrateDrops,crate.coinCrateMultiplier,crate.coinCrateSpread],[150,4,20,55]);
  const old=run('loadEditorSettings({})');
  assert.equal(old.chVisionGap,0);
  assert.equal(old.chVisionEnabled,true);

@@ -10,7 +10,7 @@ export { COIN_KEY };
 export const SQUARE_KEY="builtin:square-box";
 export const TALL_KEY="builtin:tall-box";
 export const COIN_CRATE_KEY="builtin:coin-crate";
-export const coinCrateHealth=base=>12*base;
+export const coinCrateHealth=(base,settings)=>base*(settings.coinCrateMultiplier??12);
 export const CRATE_KEY="builtin:vented-crate";
 
 // Preserve the old total using its saved tall-box percentage on the first load.

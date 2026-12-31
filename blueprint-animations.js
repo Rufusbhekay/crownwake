@@ -1,5 +1,5 @@
 import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
-import { TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=3ed105cf2c15";
+import { TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=bf168e07125f";
 
 export const animationDefaults={
   energyAnimation:true,energyFloatOnly:false,energySpinSpeed:90,energyBobHeight:.2,energyBobPeriod:2.5,

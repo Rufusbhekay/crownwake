@@ -1,7 +1,7 @@
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
-import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=3ed105cf2c15";
+import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=bf168e07125f";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=fe7f54057f89";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=ede993923e14";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
@@ -53,8 +53,8 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
       userData:{automaticLoot:true,interactable:true,obstacle:{halfX:.8,halfZ:.8}}});
     const m=models.get(b);
     if(b.kind==='coinCrate'){
-      m.userData.obstacle.halfX=1.265*(cfg.squareSizeX??6)/6;
-      m.userData.obstacle.halfZ=.88*(cfg.squareSizeZ??6)/6;
+      m.userData.obstacle.halfX=1.265*(cfg.squareSizeX??6)/6*(cfg.coinCrateSize??100)/100;
+      m.userData.obstacle.halfZ=.88*(cfg.squareSizeZ??6)/6*(cfg.coinCrateSize??100)/100;
     }
     Object.assign(m.userData,{hp:b.hp,alive:b.alive});
     return m;

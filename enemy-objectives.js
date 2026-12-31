@@ -41,6 +41,34 @@ export function recoverStalledHorde(horde,living,center,now){
   return true;
 }
 
+// Pursuit targets can remain in detection range even when their route is
+// completely blocked. Unlike idle waits, an active pursuit needs progress.
+export function recoverStalledPursuit(horde,living,center,target,now){
+  if(target==null||horde.fleeing||horde.recovering||living.some(s=>s.userData.charge||s.userData.lockedTarget?.userData.alive||s.userData.pickupPriority)){
+    horde.pursuitProgress=null;
+    return false;
+  }
+  const previous=horde.pursuitProgress;
+  if(previous?.target!==target||distance2(previous,center)>.6**2){
+    horde.pursuitProgress={target,x:center.x,z:center.z,since:now};
+    return false;
+  }
+  if(now-previous.since<4)return false;
+  horde.pursuitProgress=null;
+  horde.pursuitRetryTarget=target;
+  horde.pursuitRetryUntil=now+5;
+  horde.position.copy(center);
+  horde.roamDestination=null;horde.roamTimer=0;
+  for(const {userData:d} of living){
+    d.obstacleRoute=null;d.travelOffset=null;d.roamTarget=null;d.roamWait=0;
+  }
+  return true;
+}
+
+export function pursuitCoolingDown(horde,target,now){
+  return horde.pursuitRetryTarget===target&&now<horde.pursuitRetryUntil;
+}
+
 export function needsHealth(soldiers){
   return soldiers.some(({userData:d})=>d.alive&&d.hp>0&&d.hp<=d.maxHp*.5);
 }

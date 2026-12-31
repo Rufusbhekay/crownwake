@@ -20,8 +20,8 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=ca7a5db8312a";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=9da48049b7b4";
-import {campaignMatch} from "./campaign-match.js?v=43e2d25059ef";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=a4768ab62026";
+import {campaignMatch} from "./campaign-match.js?v=651e30b8826d";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7b4440f8b3fa";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -35,7 +35,7 @@ import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLe
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=909bbbc7dec3";
-import { recoverStalledHorde, resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=47956a81ae5e";
+import { recoverStalledHorde, recoverStalledPursuit, pursuitCoolingDown, resetEnemyLoot, chooseObjective, chooseRecoveryObjective, needsHealth, orangeBattle, selectPickupPriority, shouldFleeHorde } from "./enemy-objectives.js?v=cc747e1adf5f";
 import { clampBattlefield, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=d3d3a5aa1586";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=d3530abce703";
@@ -2385,7 +2385,7 @@ function updateBattle(dt){
       const injured=needsHealth(horde.soldiers);
       let closest=null,best=EN_DETECTION_RADIUS**2;
       for(const [other,position] of centers){
-        if(other===horde)continue;
+        if(other===horde||pursuitCoolingDown(horde,other,totalTime))continue;
         const d=center.distanceToSquared(position);
         // Pass a battle between other hordes, but defend against close attackers.
         if(injured&&battles.has(other)&&d>CH_ATTACK_RADIUS**2&&
@@ -2477,7 +2477,9 @@ function updateBattle(dt){
         soldier.userData.travelOffset=offset;soldier.userData.roamTarget=null;
       }
     };
-    const detectionCenter=horde.targetCompany==null?horde.position:center;
+    // Combat moves the formation independently of its previous roaming anchor.
+    // Detection must follow living soldiers, not an abandoned waypoint.
+    const detectionCenter=center;
     if(horde.evadedCompany!=null){
       const evaders=companies[horde.evadedCompany]?.soldiers??[];
       if(!evaders.some(ally=>ally.userData.alive&&ally.position.distanceToSquared(detectionCenter)<=EN_DETECTION_RADIUS**2))horde.evadedCompany=null;
@@ -2485,7 +2487,7 @@ function updateBattle(dt){
     let detected=null,distance=EN_DETECTION_RADIUS**2;
     if(!activeEncounter.done&&!horde.lootRival&&horde.targetCompany==null)for(const ally of livingAllies){
       const distanceSquared=ally.position.distanceToSquared(detectionCenter);
-      if(ally.userData.alive&&ally.userData.companyId!==horde.evadedCompany&&distanceSquared<=distance){detected=ally;distance=distanceSquared}
+      if(ally.userData.alive&&ally.userData.companyId!==horde.evadedCompany&&!pursuitCoolingDown(horde,ally.userData.companyId,totalTime)&&distanceSquared<=distance){detected=ally;distance=distanceSquared}
     }
     if(detected){horde.targetCompany=detected.userData.companyId;horde.enteredEvadeRing=false}
     let prey=companies[horde.targetCompany]?.soldiers.filter(soldier=>soldier.userData.alive);
@@ -2514,6 +2516,13 @@ function updateBattle(dt){
     if(!target&&horde.targetHorde){
       const rivals=horde.targetHorde.soldiers.filter(s=>s.userData.alive);
       if(rivals.length){target=hordeCenter(rivals,horde.targetHorde.position);}
+    }
+    const pursuit=target?(prey?.length?horde.targetCompany:horde.targetHorde):null;
+    // Loot-spawn rivals are intentionally committed to each other. Keep that
+    // rule, but give ordinary blocked pursuits a short opportunity to regroup.
+    if(!horde.lootRival&&recoverStalledPursuit(horde,soldiers,center,pursuit,totalTime)){
+      horde.targetCompany=null;horde.targetHorde=null;horde.enteredEvadeRing=false;
+      target=null;prey=null;
     }
     const interrupted=!!target||soldiers.some(s=>s.userData.lockedTarget?.userData.alive||s.userData.charge);
     const committed=horde.objective?.kind==="health"&&horde.objective.source?.userData.alive&&needsHealth(horde.soldiers)&&horde.soldiers.some(s=>s.userData.pickupPriority?.kind==="health");
@@ -2592,9 +2601,18 @@ function updateBattle(dt){
       soldier.userData.hordeTravel=!!(travelling&&horde.roamDestination&&!target&&!soldier.userData.lockedTarget);
       if(target&&!soldier.userData.lockedTarget){
         soldier.userData.roamTarget=null;
-        const availableOpponent=opponents.some(ally=>!ally.userData.lockedTarget?.userData.alive);
-        let destination=target.clone().addScaledVector(soldier.position.clone().sub(center),.55);
-        if(!availableOpponent){
+        // Pursue a real, unpaired opponent rather than the midpoint of a
+        // dispersed formation. The midpoint may be empty indefinitely.
+        const freeOpponent=opponents.reduce((best,ally)=>{
+          if(ally.userData.lockedTarget?.userData.alive||ally.userData.charge||ally.userData.pickupPriority||ally.userData.horde?.fleeing)return best;
+          if(soldier.userData.avoidOpponent===ally&&totalTime<soldier.userData.avoidUntil)return best;
+          return !best||soldier.position.distanceToSquared(ally.position)<soldier.position.distanceToSquared(best.position)?ally:best;
+        },null);
+        let destination=freeOpponent?freeOpponent.position.clone():target.clone();
+        if(!freeOpponent&&opponents.some(ally=>ally.userData.horde?.fleeing||ally.userData.pickupPriority||ally.userData.orderPending)){
+          const nearest=opponents.reduce((best,ally)=>!best||soldier.position.distanceToSquared(ally.position)<soldier.position.distanceToSquared(best.position)?ally:best,null);
+          if(nearest)destination=nearest.position.clone();
+        }else if(!freeOpponent){
           const away=soldier.position.clone().sub(target).setY(0);
           if(away.lengthSq()<.001)away.set(soldier.id%2?1:-1,0,0);
           away.normalize();

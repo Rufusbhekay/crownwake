@@ -172,3 +172,30 @@ test("an unreachable pickup is temporarily skipped by the group and individual s
   assert.equal(chooseObjective(h,[signal],10,false,6),null);
   assert.equal(selectPickupPriority(s,[signal],[],10,null,16).source,signal.source);
 });
+
+test("a stationary combat pursuit releases its unreachable target and regroups without moving units",async()=>{
+  const {recoverStalledPursuit,pursuitCoolingDown}=await import("../enemy-objectives.js");
+  const h=stalledFormation(),center={x:37,z:0},target={soldiers:[]};
+  const tick=t=>recoverStalledPursuit(h,h.soldiers,center,target,t);
+  assert.equal(tick(0),false);
+  assert.equal(tick(3.9),false);
+  assert.equal(tick(4),true);
+  assert.equal(h.position.x,37);
+  assert.equal(h.roamTimer,0);
+  assert.equal(h.roamDestination,null);
+  assert.deepEqual(h.soldiers.map(s=>s.position.x),[40,40,40,28]);
+  assert.equal(pursuitCoolingDown(h,target,8),true);
+  assert.equal(pursuitCoolingDown(h,target,9),false);
+});
+test("pursuit recovery respects active movement, duels and company zero",async()=>{
+  const {recoverStalledPursuit,pursuitCoolingDown}=await import("../enemy-objectives.js");
+  const h=stalledFormation(),center={x:37,z:0},tick=t=>recoverStalledPursuit(h,h.soldiers,center,0,t);
+  for(let t=0;t<10;t++){center.x+=1;assert.equal(tick(t),false)}
+  h.soldiers[0].userData.lockedTarget={userData:{alive:true}};
+  assert.equal(tick(30),false);
+  h.soldiers[0].userData.lockedTarget=null;
+  assert.equal(tick(31),false);
+  assert.equal(tick(35),true);
+  assert.equal(pursuitCoolingDown(h,0,36),true);
+  assert.equal(pursuitCoolingDown(h,1,36),false);
+});

@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "../vendor/three.module.js";
+import {createVisionCones} from "../vision-cones.js";
+
+test("cones follow idle turns, hide with soldiers and share one mesh per side",()=>{
+  const scene=new THREE.Group(),update=createVisionCones(scene,"ch");
+  const s=new THREE.Group();
+  s.position.set(3,0,-4);
+  s.userData.alive=true;
+  const settings={chVisionEnabled:true,chVisionLength:3,chVisionWidth:90,chVisionColor:0xffffff,chVisionFade:2,chVisionEdge:.05,chVisionOpacity:20};
+  update([s],settings);
+  const [mesh]=scene.children;
+  const pose=mesh.geometry.attributes.pose;
+  assert.deepEqual(Array.from(pose.array.slice(0,4)),[3,-4,0,1]);
+  s.rotation.y=Math.PI/2;
+  update([s],settings);
+  assert.equal(pose.getZ(0),1);
+  assert.ok(Math.abs(pose.getW(0))<1e-6);
+  assert.equal(mesh.material.uniforms.halfAngle.value,Math.PI/4);
+  s.visible=false;
+  update([s],settings);
+  assert.equal(mesh.visible,false);
+  s.visible=true;s.userData.alive=false;
+  update([s],settings);
+  assert.equal(mesh.geometry.instanceCount,0);
+  s.userData.alive=true;
+  update(Array(120).fill(s),settings);
+  assert.equal(mesh.geometry.instanceCount,120);
+  assert.equal(scene.children.length,1);
+  update([],settings);
+  assert.equal(mesh.visible,false);
+  update([s],{...settings,chVisionEnabled:false});
+  assert.equal(mesh.visible,false);
+});

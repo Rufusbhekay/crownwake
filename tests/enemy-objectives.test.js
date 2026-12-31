@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {chooseObjective,orangeBattle,selectPickupPriority,shouldFleeHorde} from "../enemy-objectives.js";
+import {recoverStalledHorde,chooseObjective,orangeBattle,selectPickupPriority,shouldFleeHorde} from "../enemy-objectives.js";
 
 const actor=()=>({position:{x:0,z:0},soldiers:[{userData:{alive:true,hp:5,maxHp:10}}],roamDestination:{x:40,z:0}});
 const item=(x,health=false)=>({source:{userData:{alive:true,healthPickup:health,interactable:!health}},position:{x,z:0}});
@@ -129,4 +129,46 @@ test("EN keeps looting while closing distance or damaging a box",async()=>{
     if(i>10)target.userData.hp--;
     assert.equal(trackLootProgress(h,target,Math.max(.2,10-i),1,i),"slots");
   }
+});
+
+function stalledFormation(){
+  const horde=actor();
+  horde.position={x:40,z:0,copy(p){Object.assign(this,p)}};
+  horde.soldiers=[40,40,40,28].map(x=>({position:{x,z:0},userData:{alive:true,horde,travelOffset:{},obstacleRoute:{}}}));
+  return horde;
+}
+test("one blocked straggler releases a completed waypoint without teleporting soldiers",()=>{
+  const h=stalledFormation(),step=t=>recoverStalledHorde(h,h.soldiers,{x:37,z:0},t);
+  assert.equal(step(0),false);
+  assert.equal(step(3.9),false);
+  assert.equal(step(4),true);
+  assert.equal(h.position.x,37);
+  assert.equal(h.roamDestination,null);
+  assert.equal(h.roamTimer,0);
+  assert.deepEqual(h.soldiers.map(s=>s.position.x),[40,40,40,28]);
+  assert.ok(h.soldiers.every(s=>!s.userData.travelOffset&&!s.userData.obstacleRoute));
+});
+test("ongoing progress, idle pauses and combat do not trigger recovery",()=>{
+  const h=stalledFormation(),step=t=>recoverStalledHorde(h,h.soldiers,{x:37,z:0},t);
+  for(let t=0;t<15;t++){
+    h.soldiers[3].position.x+=.2;
+    assert.equal(step(t),false);
+  }
+  h.soldiers[0].userData.lockedTarget={userData:{alive:true}};
+  assert.equal(step(30),false);
+  h.soldiers[0].userData.lockedTarget=null;
+  h.roamDestination=null;h.roamTimer=12;
+  assert.equal(step(50),false);
+  assert.equal(h.roamTimer,12);
+});
+test("an unreachable pickup is temporarily skipped by the group and individual soldiers",()=>{
+  const h=stalledFormation(),s=h.soldiers[0];
+  const signal={source:{userData:{alive:true,energyPickup:true}},position:{x:42,z:0}};
+  s.userData.pickupPriority=selectPickupPriority(s,[signal],[],10);
+  const step=t=>recoverStalledHorde(h,h.soldiers,{x:37,z:0},t);
+  step(1);
+  assert.ok(step(5));
+  assert.equal(selectPickupPriority(s,[signal],[],10,null,6),null);
+  assert.equal(chooseObjective(h,[signal],10,false,6),null);
+  assert.equal(selectPickupPriority(s,[signal],[],10,null,16).source,signal.source);
 });

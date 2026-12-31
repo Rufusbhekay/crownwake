@@ -1,5 +1,46 @@
 // An EN horde can follow an orange signal, but only identifies it inside its ring.
 const distance2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
+// Track actual progress, not the moving formation anchor. A blocked soldier
+// can otherwise hold the whole group at the end of a route indefinitely.
+export function stalledGoal(owner,goal,distance,now){
+  const last=owner.goalProgress;
+  if(!goal){owner.goalProgress=null;return false}
+  if(last?.goal!==goal||distance<last.best-.08||goal.hp<last.hp){
+    owner.goalProgress={goal,best:distance,since:now,hp:goal.hp};
+    return false;
+  }
+  if(now-last.since<4)return false;
+  owner.goalProgress=null;
+  return true;
+}
+
+export function recoverStalledHorde(horde,living,center,now){
+  const fighting=living.some(s=>s.userData.charge||s.userData.lockedTarget?.userData.alive);
+  const intent=horde.objective??living.find(s=>s.userData.pickupPriority)?.userData.pickupPriority;
+  // Loot attacks have a separate retry timer that accounts for damage.
+  const source=intent?.source,goal=source??horde.roamDestination;
+  if(!goal||fighting||intent?.kind==="loot"||(!source&&(horde.fleeing||horde.targetHorde||horde.targetCompany!=null))){
+    horde.goalProgress=null;
+    return false;
+  }
+  const point=intent?.position??goal;
+  let remaining=source?Infinity:0;
+  for(const s of living){
+    const d=distance2(s.position,point);
+    remaining=source?Math.min(remaining,d):Math.max(remaining,d);
+  }
+  if(!stalledGoal(horde,goal,Math.sqrt(remaining),now))return false;
+  if(source)(horde.lootRetryAt??=new WeakMap()).set(source,now+10);
+  resetEnemyLoot(horde);
+  horde.position.copy(center);
+  horde.objective=null;horde.recovering=false;
+  horde.roamDestination=null;horde.roamTimer=0;
+  for(const {userData:d} of living){
+    d.pickupPriority=null;d.travelOffset=null;d.roamTarget=null;d.roamWait=0;
+  }
+  return true;
+}
+
 export function needsHealth(soldiers){
   return soldiers.some(({userData:d})=>d.alive&&d.hp>0&&d.hp<=d.maxHp*.5);
 }
@@ -45,7 +86,7 @@ export function chooseObjective(horde,signals,radius,busy,now=0){
 }
 
 // Pickups may outrank combat by distance; loot boxes are deliberately excluded.
-export function selectPickupPriority(soldier,signals,opponents,radius,committedHealth=null){
+export function selectPickupPriority(soldier,signals,opponents,radius,committedHealth=null,now=0){
   if(committedHealth?.source?.userData?.alive&&needsHealth(soldier.userData.horde?.soldiers??[]))return committedHealth;
   const horde=soldier.userData.horde;
   const injured=(horde?.soldiers??[]).some(({userData:d})=>d.alive&&d.hp>0&&d.hp<d.maxHp);
@@ -53,7 +94,7 @@ export function selectPickupPriority(soldier,signals,opponents,radius,committedH
   for(const enemy of opponents)if(enemy.userData.alive)enemyDistance=Math.min(enemyDistance,distance2(soldier.position,enemy.position));
   let best=null,closest=radius*radius;
   for(const {source,position} of signals){
-    const d=source.userData;if(!d?.alive)continue;
+    const d=source.userData;if(!d?.alive||horde?.lootRetryAt?.get(source)>now)continue;
     const kind=d.healthPickup&&injured?"health":(d.energyPickup||d.invinciblePickup)?"boost":d.coinPickup?"coin":null;
     if(!kind)continue;
     const dist=distance2(soldier.position,position);

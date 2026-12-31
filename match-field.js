@@ -1,10 +1,11 @@
+import {stalledGoal} from "./enemy-objectives.js?v=47956a81ae5e";
 import {gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=d82aeb781dc6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=11b767f4abea";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=f21f6deb94d9";
+import {matchSoldiers} from "./match-soldiers.js?v=e13896d5125b";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=c32b85f164e1";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=50b4c1b76bd0";
@@ -140,7 +141,10 @@ export function setupField(game,gems,matchSeed,grates=[]){
   function botGoal(u,enemy){
     if(units[u.lootRival]?.hp)return units[u.lootRival];
     const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
-    const things=game.items.filter(b=>b.alive&&safe(b)&&b.kind!=="refill"&&b.kind!=="bomb");
+    const available=b=>!(u.retryItems?.get(b)>game.tick)&&(!cfg||
+      (b.kind!=="shield"||u.members.some(s=>s.shield<s.maxHp))&&
+      (b.kind!=="health"||u.members.some(s=>s.hp<s.maxHp)));
+    const things=game.items.filter(b=>available(b)&&b.alive&&safe(b)&&b.kind!=="refill"&&b.kind!=="bomb");
     const weak=u.members.length<u.peak*.3||u.members.filter(s=>s.hp<s.maxHp*.3).length>u.members.length/2;
     u.flee=false;
     if(!safe(u))return {x:0,z:0};
@@ -157,15 +161,15 @@ export function setupField(game,gems,matchSeed,grates=[]){
       const leader=units.find(v=>v.gems>=10&&v.hp);
       if(leader)return leader;
     }
-    if(u.target?.box&&u.target.alive&&safe(u.target))return u.target;
+    if(u.target?.box&&u.target.alive&&available(u.target)&&safe(u.target))return u.target;
     if(cfg&&cfg.enStartingArrows>0&&u.volleys===0){
       const range2=((cfg.detection??12)*10)**2;
       const nearby=b=>dist(u,b)<=range2;
       if(pickup&&nearby(pickup))return pickup;
       if(enemy&&nearby(enemy))return enemy;
-      const priority=nearest(u,[...things.filter(b=>b.box),...game.drops,...game.coins].filter(nearby));
+      const priority=nearest(u,[...things.filter(b=>b.box),...game.drops,...game.coins].filter(b=>available(b)&&nearby(b)));
       if(priority)return priority;
-      const refill=nearest(u,game.items.filter(b=>b.kind==="refill"&&b.alive&&safe(b)&&nearby(b)));
+      const refill=nearest(u,game.items.filter(b=>b.kind==="refill"&&b.alive&&available(b)&&safe(b)&&nearby(b)));
       if(refill)return refill;
     }
     return nearest(u,[...things.filter(b=>b.box),...game.drops])||enemy;
@@ -283,7 +287,13 @@ export function setupField(game,gems,matchSeed,grates=[]){
     if(campaignStep){
       for(const u of living)if(u.bot&&(t===1||t>=u.nextDecision)){
         u.nextDecision=t+12+u.i;
-        const goal=botGoal(u,nearest(u,living.filter(v=>v!==u)));
+        let goal=botGoal(u,nearest(u,living.filter(v=>v!==u)));
+        const item=goal&&!goal.members&&!u.members.some(s=>s.locked)?goal:null;
+        const distance=item?Math.sqrt(Math.min(...u.members.map(s=>dist(s,item))))/10:0;
+        if(stalledGoal(u,item,distance,t/10)){
+          (u.retryItems??=new WeakMap()).set(item,t+100);
+          goal=botGoal(u,nearest(u,living.filter(v=>v!==u)));
+        }
         if(goal&&(goal!==u.target||goal.members)){
           u.target=goal;
           moves.push([t,u.i,goal.x,goal.z]);

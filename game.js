@@ -127,7 +127,7 @@ const GROUND_Y=.015;
 const battle = new THREE.Group(), overview = new THREE.Group();
 scene.add(battle, overview); overview.visible = false;
 import {createDust} from "./movement-dust.js?v=dfbddfa6b989";
-import {createVisionCones} from "./vision-cones.js?v=de21ca8c33b6";
+import {createVisionCones} from "./vision-cones.js?v=bbde5567af28";
 const chVision=createVisionCones(battle,"ch"),enVision=createVisionCones(battle,"en");
 const dust=createDust(battle);
 const lungeTrails=createLungeTrails(battle);

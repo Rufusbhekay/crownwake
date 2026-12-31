@@ -56,7 +56,7 @@ export function createVisionCones(scene,side){
       pose.setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute("pose",pose);
     }
-    // Offset the apex along the facing vector, keeping the forward endpoint fixed.
+    // Translate the entire cone along the facing vector without shortening it.
     const length=b[prefix+"Length"],gap=length*(b[prefix+"Gap"]??0)/100;
     let count=0;
     for(const unit of units){
@@ -68,7 +68,7 @@ export function createVisionCones(scene,side){
     if(!count)return;
     pose.needsUpdate=true;
     uniforms.tint.value.setHex(b[prefix+"Color"]);
-    uniforms.reach.value=length-gap;
+    uniforms.reach.value=length;
     uniforms.halfAngle.value=b[prefix+"Width"]*Math.PI/360;
     uniforms.thickness.value=b[prefix+"Edge"];
     uniforms.fadePower.value=b[prefix+"Fade"];

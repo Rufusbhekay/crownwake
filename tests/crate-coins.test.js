@@ -63,3 +63,28 @@ test("open cardboard box repacks without stretching coins and depletes each inst
   repackCarton(a,{...options,cartonDiameter:150});
   assert(batch.count<total);
 });
+
+test("carton thickness moves the inner rim only and repacks without cumulative drift",()=>{
+  const body=new THREE.Group(),visual=new THREE.Group();
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute([1.282,1,1.082,1.22,1,1.02],3));
+  const part=new THREE.Mesh(geometry);
+  part.material.name="Fold";
+  body.add(part);
+  const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),1);
+  const data={visual,cartonBody:body,crateBatches:[batch]};
+  function pack(cartonEdge){
+    repackCarton(data,{coinSizeX:1,coinSizeY:1,coinThickness:1,cartonDiameter:100,cartonThickness:100,cartonFill:100,cartonEdge});
+    return batch.count;
+  }
+  const start=pack(100);
+  assert(pack(300)<start);
+  const p=part.geometry.attributes.position;
+  assert.equal(p.getX(0),geometry.attributes.position.getX(0));
+  assert.equal(p.getZ(0),geometry.attributes.position.getZ(0));
+  assert(Math.abs(p.getX(1)-1.12)<1e-6);
+  pack(40);
+  assert(Math.abs(p.getZ(1)-1.05)<1e-6);
+  assert.equal(pack(100),start);
+  assert.deepEqual(p.array,geometry.attributes.position.array);
+});

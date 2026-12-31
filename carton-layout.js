@@ -14,14 +14,47 @@ export function prepareCarton(scene){
   stacks.removeFromParent();
 }
 
+// Distances from the outer Kraft panels in Horde_Coin_Box_V1, before scaling.
+// Move the inner wall, return fold and tape together. Keep outside labels fixed.
+const originals=new WeakMap();
+function setEdge(body,ratio){
+  if(!body)return;
+  function shift(v,outer){
+    const depth=outer-Math.abs(v);
+    if(depth>.08)return v; // Ignore coordinates along the middle of a panel.
+    return v-Math.sign(v)*THREE.MathUtils.clamp(depth,0,.05)*(ratio-1);
+  }
+  body.traverse(part=>{
+    if(!part.isMesh||!["Kraft","Fold","Packing_Tape"].includes(part.material.name))return;
+    if(!originals.has(part)){
+      if(ratio===1)return;
+      originals.set(part,part.geometry.attributes.position);
+      part.geometry=part.geometry.clone();
+    }
+    const src=originals.get(part),dst=part.geometry.attributes.position;
+    for(let i=0;i<src.count;i++){
+      dst.setXYZ(i,shift(src.getX(i),1.28),src.getY(i),shift(src.getZ(i),1.08));
+    }
+    dst.needsUpdate=true;
+    part.geometry.computeBoundingBox();
+    part.geometry.computeBoundingSphere();
+  });
+}
+
 export function repackCarton(data,s){
+  const edge=(s.cartonEdge??100)/100;
+  if(data.edgeRatio!==edge){
+    setEdge(data.cartonBody,edge);
+    data.edgeRatio=edge;
+  }
   const {x,y,z}=data.visual.scale;
   const diameter=s.coinSizeX/3*s.cartonDiameter/100;
   const thickness=.39867*s.coinSizeY/6*s.coinThickness*s.cartonThickness/100;
-  const signature=[x,y,z,diameter,thickness,s.cartonFill,s.cartonLeaning].join();
+  const signature=[x,y,z,edge,diameter,thickness,s.cartonFill,s.cartonLeaning].join();
   if(data.packKey===signature)return;
   data.packKey=signature;
-  const w=2.44*x,l=2.04*z,h=1.225*y;
+  const inset=.1*(edge-1);
+  const w=(2.44-inset)*x,l=(2.04-inset)*z,h=1.225*y;
   const nx=Math.floor(w/diameter),straight=Math.floor(l/diameter);
   // Stagger alternate rows when that packs more coins without scaling them.
   const staggered=1+Math.floor((l-diameter)/(diameter*Math.sqrt(.75)));

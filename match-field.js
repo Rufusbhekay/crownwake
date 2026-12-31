@@ -1,4 +1,4 @@
-import {pickupBatch,onGrate} from "./grate-pickups.js?v=21e8e4a3cf30";
+import {gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=1edec2f2767d";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=d3d3a5aa1586";
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue} from "./arrow-volley.js?v=00f7fa8b6226";
@@ -31,7 +31,6 @@ const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
 export function setupField(game,gems,matchSeed,grates=[]){
-  const batch=pickupBatch();
   const {units}=game;
   const cfg=game.campaign;
   // Match the collision footprint and reserve extra room for enlarged box models.
@@ -42,6 +41,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
   const boxHp=kind=>(kind==="tall"?cfg?.tallHealth:null)??cfg?.lootBoxHealth??200;
   const bounds=game.bounds??multiplayerBounds;
   const limitX=bounds.maxX*10,limitZ=bounds.maxZ*10;
+  const panels=reachableGrates(grates,{minX:bounds.minX+4,maxX:bounds.maxX-4,minZ:bounds.minZ+4,maxZ:bounds.maxZ-4});
   const spawnAxis=limit=>Math.round((random()*2-1)*(limit-60));
   const walk=(p,q,speed)=>move(p,q,speed,gems,limitX,limitZ);
   let seed=units.reduce((n,u)=>(Math.imul(n,31)+u.id)>>>0,matchSeed^(gems?71:97)),serial=0;
@@ -71,7 +71,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
         let x,z;
         for(let attempt=0;attempt<40;attempt++){
           x=spawnAxis(limitX);z=spawnAxis(limitZ);
-          if(grates.length&&["box","crate","tall","bomb"].includes(kind)&&onGrate(grates,world({x,z}),grateMargin(kind)))continue;
+          if(grates.length&&["box","crate","tall","bomb","refill"].includes(kind)&&onGrate(grates,world({x,z}),grateMargin(kind)))continue;
           if(units.every(u=>dist(u,{x,z})>120**2)&&game.items.every(b=>dist(b,{x,z})>55**2))break;
         }
         spawn(kind,x,z,true);
@@ -193,7 +193,7 @@ export function setupField(game,gems,matchSeed,grates=[]){
     game.bursts=game.bursts.filter(b=>t-b.t<7);
     game.items=game.items.filter(b=>b.alive||b.renew);
     for(const b of game.items)if(!b.alive&&t>=b.due){
-      const pickup=!b.box&&b.kind!=="bomb";
+      const pickup=panels.length>0&&!b.box&&b.kind!=="bomb"&&b.kind!=="refill";
       const margin=pickup||!cfg||!grates.length?0:grateMargin(b.kind);
       // Recheck at activation too. Never accept a blocked last attempt.
       if(cfg&&grates.length&&b.renew&&(pickup||onGrate(grates,world(b),margin))){
@@ -202,15 +202,14 @@ export function setupField(game,gems,matchSeed,grates=[]){
           !units.some(u=>u.members.some(s=>s.alive&&dist(s,p)<40**2))&&
           !game.items.some(o=>o!==b&&o.alive&&dist(o,p)<(o.kind==="bomb"?Math.max(55,(cfg.bombRadius+1)*10):o.box?55:20)**2);
         const sim=p=>({x:round(p.x*10),z:round(p.z*10)});
-        const target=pickup&&batch.choose(grates,random,p=>clear(sim(p)));
+        const target=pickup&&gratePoint(panels,random,p=>clear(sim(p)));
         let point=target?sim(target):null;
-        for(let n=0;!point&&n<40;n++){
+        for(let n=0;!pickup&&!point&&n<40;n++){
           const p={x:spawnAxis(limitX),z:spawnAxis(limitZ)};
           if(!onGrate(grates,world(p),margin)&&clear(p))point=p;
         }
         if(!point){b.due=t+10;continue}
         Object.assign(b,point);
-        if(pickup)batch.commit(!!target);
       }else if(units.some(u=>u.hp&&dist(u,b)<38**2))continue;
       b.alive=true;b.id=++serial;if(b.box){b.hp=boxHp(b.kind);b.clicked=b.hit=b.attacker=undefined}
     }

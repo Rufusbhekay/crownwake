@@ -4,7 +4,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {pickupBatch,pickupGrates,onGrate} from "./grate-pickups.js?v=21e8e4a3cf30";
+import {gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=1edec2f2767d";
 import {hingedGrate} from "./hinged-grate.js?v=f78c5ddf38ae";
 import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -17,7 +17,7 @@ import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDef
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=7e7618378aa4";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=e34b4123184b";
-import {campaignMatch} from "./campaign-match.js?v=0d0888ec0439";
+import {campaignMatch} from "./campaign-match.js?v=80f024b27373";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ea756dd71fbe";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -3303,8 +3303,7 @@ function updateEnergyPickups(allies){
   }
   if(save)savePlacedModels();
 }
-const powerups=new Set([HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY,REFILL_KEY]);
-let campaignBatch=pickupBatch();
+const gratePickups=new Set([HEALTH_KEY,SHIELD_KEY,ENERGY_KEY,INVINCIBLE_KEY]);
 function liveGrates(){
   return pickupGrates(placedModels.filter(m=>m.userData.placedModelKey===DROP_GRATE_KEY)
     .map(m=>({key:DROP_GRATE_KEY,x:m.position.x,z:m.position.z,adjustment:m.userData.adjustment})),blueprints);
@@ -3314,11 +3313,11 @@ function hasSpawnClearance(point,key,spacing,ignore,grate=false){
   const clearance=bomb?Math.max(4,blueprints.bombRadius+1):health?Math.max(4,blueprints.pickupRadius+1):4;
   const tooClose=unit=>unit.userData.alive&&unit.position.distanceToSquared(point)<clearance**2;
   if(followers.some(tooClose)||enemyUnits.some(tooClose))return false;
-  if(grate&&spawnStates.some(s=>s.pendingPoint&&s.pendingPoint!==point&&s.pendingPoint.distanceToSquared(point)<8**2))return false;
+  if(grate&&spawnStates.some(s=>s.pendingPoint&&s.pendingPoint!==point&&s.pendingPoint.distanceToSquared(point)<(gratePickups.has(s.key)?2:8)**2))return false;
   return !placedModels.some(model=>{
     if(model===ignore||model.userData.decalMesh)return false;
     if(isGrate(model.userData.placedModelKey))return grate&&model.userData.hinge?.openingAt(point);
-    if(grate&&powerups.has(model.userData.placedModelKey))return model.position.distanceToSquared(point)<2**2;
+    if(grate&&gratePickups.has(model.userData.placedModelKey))return model.position.distanceToSquared(point)<2**2;
     const data=model.userData,otherBomb=data.placedModelKey===BOMB_KEY;
     const sameKind=bomb?otherBomb:health?data.healthPickup:data.interactable;
     const gap=Math.max(sameKind?spacing:8,bomb||otherBomb?blueprints.bombRadius+1:0);
@@ -3345,7 +3344,7 @@ function findItemSpawnPoint(key,spacing,grates){
   for(const state of spawnStates)if(state.pendingPoint)occupied.push(state.pendingPoint);
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   return chooseItemSpawn({x:center.x,y:GROUND_Y,z:center.z},bounds,Math.atan2(right.z,right.x),occupied,rand,
-    point=>!waveSpawnIsVisible(point)&&!onGrate(grates,point,powerups.has(key)?0:.8)&&hasSpawnClearance(point,key,spacing));
+    point=>!waveSpawnIsVisible(point)&&!onGrate(grates,point,.8)&&hasSpawnClearance(point,key,spacing));
 }
 function updateItemSpawns(state){
   if(state.busy)return;
@@ -3365,12 +3364,11 @@ function updateItemSpawns(state){
   const min=delay?blueprints[delay+"DelayMin"]:lootDelayMin,max=delay?blueprints[delay+"DelayMax"]:lootDelayMax;
   if(!scheduleSpawns(state,Math.max(0,count-existing),totalTime,min,max,rand)||totalTime<state.retryAt)return;
   const spacing=lootSpawnSpacing(Math.sqrt(mapSize*mapDepth)*TILE_SIZE,delay?count:blueprints.squareCount+blueprints.tallCount+blueprints.crateCount);
-  // Serialize only powerup loads so simultaneous queues cannot claim the same batch slot.
-  const batch=powerups.has(key)?campaignBatch:null;
-  if(batch&&spawnStates.some(s=>s.busy&&powerups.has(s.key)))return;
   const grates=liveGrates(),bounds=campaignBounds(ITEM_MARGIN);
-  const target=batch?.choose(grates,rand,p=>insideMap(p,bounds)&&hasSpawnClearance(new THREE.Vector3(p.x,GROUND_Y,p.z),key,spacing,null,true));
-  const point=target?new THREE.Vector3(target.x,GROUND_Y,target.z):findItemSpawnPoint(key,spacing,grates);
+  const panels=gratePickups.has(key)?reachableGrates(grates,bounds):[];
+  // Retry occupied panels on the next spawn tick instead of spilling onto the floor.
+  const target=gratePoint(panels,rand,p=>insideMap(p,bounds)&&hasSpawnClearance(new THREE.Vector3(p.x,GROUND_Y,p.z),key,spacing,null,true));
+  const point=target?new THREE.Vector3(target.x,GROUND_Y,target.z):panels.length?null:findItemSpawnPoint(key,spacing,grates);
   if(!point){state.retryAt=totalTime+1;return}
   state.pendingPoint=point;
   state.busy=true;
@@ -3379,13 +3377,11 @@ function updateItemSpawns(state){
     const center=playerCenter();
     const current=placedModels.filter(other=>spawnCategory(other.userData)===key).length;
     if(current>blueprints[setting]||!insideMap(point,campaignBounds(ITEM_MARGIN))||
-       (!batch&&overlapsGrate(liveGrates(),point,model))||
-       (batch&&(batch!==campaignBatch||onGrate(liveGrates(),point)!==!!target))||
+       (target?!onGrate(liveGrates(),point):overlapsGrate(liveGrates(),point,model))||
        (!target&&(waveSpawnIsVisible(point)||point.distanceToSquared(center)<itemDistance(campaignBounds(ITEM_MARGIN))**2))||
        !hasSpawnClearance(point,key,spacing,model,!!target)){
       removePickup(model);state.retryAt=totalTime+1;return;
     }
-    batch?.commit(!!target);
     state.queue.shift();
     model.userData.ambientSpawn=true;
     model.userData.automaticLoot=true;
@@ -5605,11 +5601,18 @@ function updateHomeItems(preview){
     if(totalTime<slot.at)continue;
     slot.at=totalTime+.5;
     const key=slot.keys[Math.floor(rand()*slot.keys.length)];
-    const excluded=powerups.has(key)?[]:liveGrates();
+    const grates=liveGrates();
+    const panels=gratePickups.has(key)?grates.filter(g=>Math.hypot(g.x-gameplayCameraFocus.x,g.z-gameplayCameraFocus.z)<blueprints.homeRadius+g.radius):[];
+    const excluded=panels.length?[]:grates;
     const point=gameplayCameraFocus.clone();
     for(let i=0;i<24;i++){
       const angle=rand()*Math.PI*2,r=blueprints.homeRadius*Math.sqrt(rand());
-      point.set(gameplayCameraFocus.x+Math.cos(angle)*r,GROUND_Y,gameplayCameraFocus.z+Math.sin(angle)*r);
+      if(panels.length){
+        const p=gratePoint(panels,rand,()=>true);
+        if(!p)break;
+        point.set(p.x,GROUND_Y,p.z);
+        if(Math.hypot(p.x-gameplayCameraFocus.x,p.z-gameplayCameraFocus.z)>blueprints.homeRadius)continue;
+      }else point.set(gameplayCameraFocus.x+Math.cos(angle)*r,GROUND_Y,gameplayCameraFocus.z+Math.sin(angle)*r);
       const screen=point.clone().project(camera);
       if(Math.abs(screen.x)>.72||Math.abs(screen.y)>.62||!insideMap(point,campaignBounds(ITEM_MARGIN)))continue;
       if(enemyUnits.some(u=>u.userData.alive&&u.position.distanceToSquared(point)<9))continue;
@@ -5941,7 +5944,6 @@ function applySnapshot(data){
   updateClock(0);
 }
 function start(multiplayer=false){
-  campaignBatch=pickupBatch();
   countArrows=arrowCounter();
   if(!multiplayer)campaignVolleys=blueprints.startingArrows;
   clearSpectator();

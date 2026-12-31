@@ -25,27 +25,29 @@ export function onGrate(grates,p,halfX=0,halfZ=halfX){
   });
 }
 
-// Draw without replacement. Failed loads never consume a slot.
-export function pickupBatch(){
-  let left=4,wanted=2;
-  return {
-    choose(grates,random,allowed){
-      if(!grates.length||!wanted||random()>=wanted/left)return null;
-      const start=Math.floor(random()*grates.length);
-      for(let i=0;i<grates.length;i++){
-        const g=grates[(start+i)%grates.length];
-        if(!g.radius)continue;
-        for(let n=0;n<32;n++){
-          const a=random()*2*Math.PI,r=Math.sqrt(random())*g.radius;
-          const p={x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
-          if(allowed(p,g))return p;
-        }
-      }
-      return null;
-    },
-    commit(placedOnGrate){
-      if(placedOnGrate)wanted--;
-      if(!--left){left=4;wanted=2}
+// Only use the ground when the map has no usable grate within its spawn bounds.
+export function reachableGrates(grates,bounds){
+  return grates.filter(g=>{
+    const dx=Math.max(0,bounds.minX-g.x,g.x-bounds.maxX);
+    const dz=Math.max(0,bounds.minZ-g.z,g.z-bounds.maxZ);
+    return dx*dx+dz*dz<g.radius*g.radius;
+  });
+}
+
+export function gratePoint(grates,random,allowed){
+  if(!grates.length)return null;
+  const start=Math.floor(random()*grates.length);
+  for(let i=0;i<grates.length;i++){
+    const g=grates[(start+i)%grates.length];
+    if(!g.radius)continue;
+    // Try four jittered positions around the centre before sampling the whole disk.
+    const first=Math.floor(random()*4);
+    for(let n=0;n<64;n++){
+      const a=n<4?(first+n)*Math.PI/2+(random()-.5)*.26:random()*2*Math.PI;
+      const r=(n<4?.84+.15*random():Math.sqrt(random()))*g.radius;
+      const p={x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
+      if(allowed(p))return p;
     }
-  };
+  }
+  return null;
 }

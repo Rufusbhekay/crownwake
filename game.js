@@ -1,6 +1,6 @@
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
-import {paintConcrete,concreteSpan} from "./concrete.js?v=59d1ee6330d9";
+import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
 import {paintInterlocking,span as interlockingSpan} from "./interlocking.js?v=cc86ec30cdd7";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";
 import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
@@ -5532,6 +5532,11 @@ function wireFloorPresets(){
   try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. Staggered stone is still available."}
 }
 wireFloorPresets();
+$("concrete-finish").onclick=()=>{
+  if(blueprints.pavingStyle!==7)return;
+  Object.assign(blueprints,concreteFinish);
+  refreshEditor();
+};
 $("floor-style").onchange=event=>{
   blueprints.pavingStyle=Number(event.target.value);
   // Staggered stone shares the stored mix value but uses a percentage of slabs.

@@ -273,7 +273,9 @@
 </div>
 <div id="slab-composition">
 <label class="editor-control" for="editor-paving-mix"><span id="mix-title">Slab mix</span> <output id="editor-paving-mix-value"></output></label><input id="editor-paving-mix" type="range" min="0" max="200" step="1">
-<p class="editor-help" id="concrete-help" hidden>Adjust subtle differences between tile colours. Lighting comes from the scene. Adjust Height variation under Grid depth for raised edges.</p><div id="slab-direction"><label class="editor-control" for="editor-paving-wide">Horizontal bias <output id="editor-paving-wide-value"></output></label><input id="editor-paving-wide" type="range" min="0" max="100" step="1">
+<div id="concrete-help" hidden>
+<div class="horde-colour-actions"><button type="button" id="concrete-finish">Use reference concrete</button></div>
+<p class="editor-help">Restore concrete colours, shade mix, floor brightness, roughness and edge shading. Keep scale, seed and height. Lower Pattern randomness for groups of raised stones.</p></div><div id="slab-direction"><label class="editor-control" for="editor-paving-wide">Horizontal bias <output id="editor-paving-wide-value"></output></label><input id="editor-paving-wide" type="range" min="0" max="100" step="1">
 <p class="editor-help">Set slab mix to zero for squares. Horizontal bias controls the direction of double tiles. Use Grid depth for scale and seed.</p></div></div>
 </div></details>
   <details class="editor-subgroup"><summary>Grid lines and colour</summary><div class="editor-subgroup-content"><label class="editor-toggle" for="editor-grid-lines"><span>Show grid lines</span><input id="editor-grid-lines" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label>
@@ -719,7 +721,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=91abed70d984").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=d682c88bd748").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

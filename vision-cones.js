@@ -47,6 +47,7 @@ export function createVisionCones(scene,side){
   scene.add(mesh);
   const prefix=side+"Vision";
   let pose;
+  const visualOrigin=new THREE.Vector3();
   return (units,b)=>{
     mesh.visible=false;
     if(!b[prefix+"Enabled"]||!b[prefix+"Opacity"]||!units.length)return;
@@ -62,7 +63,16 @@ export function createVisionCones(scene,side){
     for(const unit of units){
       if(!unit.visible||!unit.userData.alive)continue;
       const yaw=unit.rotation.y,dx=Math.sin(yaw),dz=Math.cos(yaw);
-      pose.setXYZW(count++,unit.position.x+dx*gap,unit.position.z+dz*gap,dx,dz);
+      // The rendered child moves laterally for travel sway and forward for
+      // combat poses; its logical actor stays fixed for gameplay. Project that
+      // rendered origin into the shared battle plane before applying the gap.
+      const visual=unit.children.find(child=>child.userData.characterVisual);
+      visualOrigin.copy(unit.position);
+      if(visual){
+        unit.updateMatrix();
+        visualOrigin.copy(visual.position).applyMatrix4(unit.matrix);
+      }
+      pose.setXYZW(count++,visualOrigin.x+dx*gap,visualOrigin.z+dz*gap,dx,dz);
     }
     geo.instanceCount=count;
     if(!count)return;

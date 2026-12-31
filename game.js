@@ -1,3 +1,4 @@
+import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=1eeaa618e4ee";
 import {paintInterlocking,span as interlockingSpan} from "./interlocking.js?v=1e1026a9da33";
 import {paintCourtyardOctagons,span as octagonSpan} from "./octagon.js?v=4d86247aa39b";
 import {paintHex,rows as hexRows} from "./hex-stone.js?v=438585370cda";
@@ -45,7 +46,7 @@ import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a3af77b2088e";
 import { DROP_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=31d431383324";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=bf168e07125f";
-import {prepareCarton,repackCarton} from "./carton-layout.js?v=844be4724b19";
+import {prepareCarton,repackCarton} from "./carton-layout.js?v=2efd31665f34";
 import {syncCrateCoins} from "./crate-coins.js?v=d45c1d535be2";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
@@ -196,9 +197,9 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,6],pavingCut:[10,40],pavingNoise:[0,100],pavingMix:[0,100],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.1,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const lightBounds={...iconBounds,skinPatternOutline:[0,24],wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,6],pavingCut:[10,40],pavingNoise:[0,100],pavingMix:[0,100],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.1,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={pavingStyle:2,pavingCut:25,pavingNoise:57,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:.65,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
-const floorDefaults={...iconDefaults,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
+const floorDefaults={...iconDefaults,skinPatternOutline:6,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:0x596477,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetDefaults={arrowAimTrail:true,arrowAimRing:true,arrowAimColor:0xfff5da,arrowAimOpacity:85,
@@ -1095,16 +1096,17 @@ function loadWrap(url,id){
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
   const prefix="wrap"+id;
   const primaryKey=prefix+"Primary",secondaryKey=prefix+"Secondary",brandKey=prefix+"Brand";
-  let source,top,bottom,brand;
+  let source,top,bottom,brand,outline,shapeDistance;
   texture.refreshPalette=()=>{
     if(!source)return;
     const preview=colourSlotPreview?.horde===1?colourSlotPreview:null;
-    const a=preview?.primary??blueprints[primaryKey],b=preview?.secondary??blueprints[secondaryKey],c=blueprints[brandKey];
-    if(a===top&&b===bottom&&c===brand)return;
-    top=a;bottom=b;brand=c;
+    const a=preview?.primary??blueprints[primaryKey],b=preview?.secondary??blueprints[secondaryKey],c=blueprints[brandKey],ink=blueprints.skinPatternOutline;
+    if(a===top&&b===bottom&&c===brand&&ink===outline)return;
+    top=a;bottom=b;brand=c;outline=ink;
     const original=a===floorDefaults[prefix+"Primary"]&&b===floorDefaults[prefix+"Secondary"];
     const result=ctx.createImageData(canvas.width,600);
     paintWrap(source.data,result.data,a,b,c,original,c===floorDefaults[prefix+"Brand"],id===3,id===5,id===6,id===7);
+    if(ink>0){shapeDistance??=skinOutlineDistance(source.data,canvas.width,canvas.height,id);applySkinOutline(result.data,shapeDistance,ink)}
     ctx.putImageData(result,0,0);
     texture.needsUpdate=true;
   };
@@ -1130,7 +1132,7 @@ function paintWrap(src,out,top,bottom,brand,original,originalBrand,panel=false,s
       // The source artwork is white on saturated blue or pink. Read its
       // coverage before tinting so even a white body can have dark markings.
       if(serial&&x<105&&y>=253&&y<266&&src[i+1]<80){out.set(src.subarray(i,i+4),i);continue}
-      const mask=rotor?Math.max(0,(src[i+1]-120)/135):flux?Math.max(0,Math.min(1,(src[i]-src[i+2]+6)/235)):Math.max(0,Math.min(1,(Math.min(src[i],src[i+1],src[i+2])-145)/100));
+      const mask=skinMarkCoverage(src[i],src[i+1],src[i+2],rotor?7:flux?6:0);
       for(let k=0;k<3;k++){
         const shift=16-8*k;
         const a=(top>>shift)&255,b=(bottom>>shift)&255;
@@ -1368,8 +1370,11 @@ const floorGeometry=new THREE.PlaneGeometry(TILE_SIZE+ENVIRONMENT.tileOverscan,T
 floorGeometry.rotateX(-Math.PI/2);
 const grateCuts=floorCutouts(floorGeometry,floorTiles);
 const mapOutline=editorBoundary();battle.add(mapOutline.mesh);
+function syncEditorBoundary(){
+  mapOutline.update(campaignBounds(),camera,viewHeight,GROUND_Y,mode==="editor"&&!editingHome&&editorCamera?.showBoundary===true);
+}
 function updateFloorTiles(){
-  mapOutline.update(campaignBounds(),camera,viewHeight,GROUND_Y,mode==="editor"&&!editingHome);
+  syncEditorBoundary();
   const floorCenter=mode==="editor"&&editorCamera?editorCamera.focus:playerCenter();
   const bounds=mapBounds(floorCenter,mapSize,0,mapDepth);
   const wideEditor=mode==="editor"&&editorCamera&&camera.position.distanceTo(editorCamera.focus)>110;
@@ -1556,34 +1561,38 @@ impactMask.width=impactMask.height=512;
 let lastGridWidth,lastRingWidth,lastCenterFade,lastGridSize;
 const impactTexture=new THREE.CanvasTexture(impactMask);
 impactTexture.colorSpace=THREE.SRGBColorSpace;
+function syncImpactTexture(){
+  const grid=blueprints.arrowTargetGridVisible?4*blueprints.arrowTargetGridWidth:0;
+  const ring=blueprints.arrowTargetRingVisible?11*blueprints.arrowTargetRingWidth:0;
+  const fade=blueprints.arrowTargetFade??65,gridSize=blueprints.arrowTargetGridSize??1;
+  if(grid!==lastGridWidth||ring!==lastRingWidth||fade!==lastCenterFade||gridSize!==lastGridSize){
+    paintVolleyBoundary(impactMask,grid,ring,fade,gridSize);
+    impactTexture.needsUpdate=true;
+    lastGridWidth=grid;lastRingWidth=ring;lastCenterFade=fade;lastGridSize=gridSize;
+  }
+}
+function createImpactCircle(){
+  const circle=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
+    map:impactTexture,transparent:true,depthWrite:false,toneMapped:false
+  }));
+  circle.visible=false;circle.renderOrder=40;circle.raycast=()=>{};
+  battle.add(circle);
+  return circle;
+}
+function paintImpactCircle(circle,{x,z,radius}){
+  circle.material.color.setHex(blueprints.arrowTargetColor);
+  circle.material.opacity=blueprints.arrowTargetOpacity/100;
+  circle.scale.setScalar(radius*2*blueprints.arrowTargetSize/100);
+  circle.position.set(x,.052,z);
+  circle.visible=blueprints.arrowTargetVisible&&blueprints.arrowTargetOpacity>0;
+}
 function drawPredictions(){
   let i=0;
-  if(blueprints.arrowTargetVisible&&blueprints.arrowTargetOpacity>0&&predictions.size){
-    const grid=blueprints.arrowTargetGridVisible?4*blueprints.arrowTargetGridWidth:0;
-    const ring=blueprints.arrowTargetRingVisible?11*blueprints.arrowTargetRingWidth:0;
-    const fade=blueprints.arrowTargetFade??65,gridSize=blueprints.arrowTargetGridSize??1;
-    if(grid!==lastGridWidth||ring!==lastRingWidth||fade!==lastCenterFade||gridSize!==lastGridSize){
-      paintVolleyBoundary(impactMask,grid,ring,fade,gridSize);
-      impactTexture.needsUpdate=true;
-      lastGridWidth=grid;lastRingWidth=ring;lastCenterFade=fade;lastGridSize=gridSize;
-    }
-  }else predictions.clear();
-  for(const {x,z,radius} of predictions){
-    let circle=impactCircles[i];
-    if(!circle){
-      circle=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({
-        map:impactTexture,transparent:true,depthWrite:false,toneMapped:false
-      }));
-      circle.renderOrder=40;
-      circle.raycast=()=>{};
-      battle.add(circle);
-      impactCircles.push(circle);
-    }
-    circle.material.color.setHex(blueprints.arrowTargetColor);
-    circle.material.opacity=blueprints.arrowTargetOpacity/100;
-    circle.scale.setScalar(radius*2*blueprints.arrowTargetSize/100);
-    circle.position.set(x,.052,z);
-    circle.visible=true;
+  if(blueprints.arrowTargetVisible&&blueprints.arrowTargetOpacity>0&&predictions.size)syncImpactTexture();
+  else predictions.clear();
+  for(const prediction of predictions){
+    const circle=impactCircles[i]??(impactCircles[i]=createImpactCircle());
+    paintImpactCircle(circle,prediction);
     i++;
   }
   for(;i<impactCircles.length;i++)impactCircles[i].visible=false;
@@ -4471,6 +4480,8 @@ function refreshEditor(){
   for(const model of placedModels){applyBlueprintSettings(model);if(model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup)applyLiquidSettings(model)}
   updateBlueprintAnimations(0);
   $("editor-map-size").value=mapSize;$("editor-map-depth").value=mapDepth;
+  $("editor-show-map-boundary").checked=editorCamera?.showBoundary===true;
+  $("editor-show-map-boundary").disabled=editingHome;
   $("editor-map-size-value").textContent=mapSize+" × "+mapDepth;
   for(const [name,value] of [["horde-count",hordeCount],["spawn-separation",spawnSeparation],["en-roam-interval",enRoamInterval],["ch-roam",CH_ROAM_RADIUS],["en-roam",EN_ROAM_RADIUS],["attack",CH_ATTACK_RADIUS],["detection",EN_DETECTION_RADIUS],["thickness",ringThickness],["zoom-landscape",levelZoom.landscape],["zoom-portrait",levelZoom.portrait],["fog",scene.fog.density],["indicator-length",indicatorLength],["indicator-thickness",indicatorThickness],["indicator-glow",indicatorGlow],["blob-length",blobLength],["indicator-extent",indicatorExtent],["indicator-timing",indicatorTiming],["en-sway",soldierSettings.enSway],["ch-sway",soldierSettings.chSway],["en-roam-speed",soldierSettings.enRoamSpeed],["en-seek-speed",soldierSettings.enSeekSpeed],["en-damage",soldierSettings.enDamage],["en-size",soldierSettings.enSize],["en-health",soldierSettings.enHealth],["ch-health",soldierSettings.chHealth],["ch-soldier-count",soldierSettings.chSoldierCount],["ch-roam-speed",soldierSettings.chRoamSpeed],["ch-seek-speed",soldierSettings.chSeekSpeed],["ch-damage",soldierSettings.chDamage],["ch-size",soldierSettings.chSize]]){
     $("editor-"+name).value=value;
@@ -4554,6 +4565,124 @@ function updateTrailPreview(dt){
   trailPreview.position.y=GROUND_Y;
   return trailPreview;
 }
+// Independent editor-only samples: no shot, pickup, actor or simulation state
+// is created. Use the same materials/settings as the live indicators.
+const editorCircleSections=[
+  ["aim","arrow-aim-size"],["landing","arrow-target-size"],["no-fire","arrow-no-fire-size"],
+  ["spread","arrow-spread"],["ch-roam","ch-roam"],["en-roam","en-roam"],
+  ["attack","attack"],["detection","detection"],["evade","en-disengage"],
+  ["thickness","thickness"],["bomb","bomb-radius"],["coin","coin-magnet-range"],
+  ["health","pickup-radius"],["energy","energy-radius"],["invincible","invincible-radius"],
+  ["refill","refill-radius"],["destination","destination-marker-size"]
+].map(([kind,id])=>({kind,control:$("editor-"+id)})).filter(entry=>entry.control);
+let activeCircleSection=null,editorAimSample=null,editorLandingSample=null,editorNoFireSample=null,editorDestinationSample=null;
+const editorRadiusSamples=[];
+const editorCirclePanel=$("editor-panel");
+function visibleCircleSection(entry){
+  const control=entry.control,section=control.closest("details");
+  return section?.open&&!control.closest("details:not([open]),[hidden],.hidden");
+}
+function chooseCircleSection(target){
+  const section=target?.closest("details");
+  const entry=editorCircleSections.find(e=>e.control===target)
+    ??editorCircleSections.find(e=>e.control.closest("details")===section);
+  if(entry&&visibleCircleSection(entry))activeCircleSection=entry;
+  else if(section&&(!activeCircleSection||section!==activeCircleSection.control.closest("details")))activeCircleSection=null;
+}
+for(const event of ["pointerdown","focusin","input","change","click"]){
+  editorCirclePanel.addEventListener(event,e=>chooseCircleSection(e.target));
+}
+editorCirclePanel.addEventListener("toggle",e=>{
+  if(!e.target.open)return;
+  const entry=editorCircleSections.find(e2=>e2.control.closest("details")===e.target);
+  if(entry&&visibleCircleSection(entry))activeCircleSection=entry;
+  else if(activeCircleSection&&e.target!==activeCircleSection.control.closest("details")&&
+    !e.target.contains(activeCircleSection.control))activeCircleSection=null;
+},true);
+function clearEditorCircleSamples(){
+  editorAimSample?.hide();
+  for(const mesh of [editorLandingSample,editorNoFireSample,editorDestinationSample,...editorRadiusSamples])if(mesh)mesh.visible=false;
+}
+function editorSamplePoint(){
+  // Place the sample in the exposed part of the battlefield, not beneath the
+  // right-hand editor (or bottom sheet on narrow screens).
+  const view=viewport.getBoundingClientRect(),pane=editorCirclePanel.getBoundingClientRect();
+  const rightPane=pane.left>view.left+view.width*.3&&pane.height>view.height*.5;
+  const x=rightPane?(view.left+Math.min(view.right,pane.left))/2:view.left+view.width/2;
+  const y=rightPane?view.top+view.height/2:(view.top+Math.max(view.top,Math.min(view.bottom,pane.top)))/2;
+  return editorGroundPoint({clientX:x,clientY:y})??editorCamera.focus.clone();
+}
+function editorRadiusSample(i,point,radius,color,thickness,opacity=.85){
+  if(radius<=0)return;
+  let mesh=editorRadiusSamples[i];
+  if(!mesh){
+    mesh=new THREE.Mesh(new THREE.RingGeometry(.97,1,96),new THREE.MeshBasicMaterial({
+      color,transparent:true,opacity,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
+    }));
+    mesh.rotation.x=-Math.PI/2;mesh.raycast=()=>{};mesh.renderOrder=42;
+    mesh.visible=false;battle.add(mesh);editorRadiusSamples[i]=mesh;
+  }
+  const inner=Math.max(0,1-thickness/radius);
+  if(mesh.userData.inner!==inner){mesh.geometry.dispose();mesh.geometry=new THREE.RingGeometry(inner,1,96);mesh.userData.inner=inner}
+  mesh.material.color.setHex(color);mesh.material.opacity=opacity;
+  mesh.scale.setScalar(radius);mesh.position.set(point.x,GROUND_Y+.07+i*.005,point.z);mesh.visible=true;
+}
+function updateEditorCirclePreview(){
+  clearEditorCircleSamples();
+  if(mode!=="editor"||!editorCamera||editingHome||editorCirclePanel.classList.contains("hidden")){
+    activeCircleSection=null;return;
+  }
+  // Accordion navigation alone is sufficient to show the relevant sample.
+  if(!activeCircleSection||!visibleCircleSection(activeCircleSection)){
+    activeCircleSection=editorCircleSections.find(entry=>visibleCircleSection(entry)&&
+      ![...entry.control.closest("details").querySelectorAll("details[open]")].some(d=>!d.contains(entry.control)&&!d.closest("details:not([open]),[hidden],.hidden")))??null;
+  }
+  if(!activeCircleSection)return;
+  const {kind}=activeCircleSection,point=editorSamplePoint();
+  const disk=landingDisk([point],blueprints.arrowSpread,floorCellSize);
+  if(kind==="aim"||kind==="spread"){
+    editorAimSample??=createAimPreview(battle);
+    // A deterministic presentation-only example; do not advance a volley or
+    // require living soldiers, arrow stock or Preview battle.
+    const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).setY(0).normalize();
+    const origin=point.clone().addScaledVector(right,-Math.max(5,(blueprints.arrowNoFireSize+2)*floorCellSize));
+    const example=previewVolley([{position:origin,userData:{alive:true}}],origin,point,blueprints,floorCellSize);
+    if(example)editorAimSample.draw(example,camera,kind==="spread"?{...blueprints,arrowAimTrail:false}:blueprints);
+  }else if(kind==="landing"){
+    editorLandingSample??=createImpactCircle();
+    syncImpactTexture();paintImpactCircle(editorLandingSample,disk);
+  }else if(kind==="no-fire"){
+    editorNoFireSample??=createVolleyBoundary(blueprints.arrowNoFireSize);
+    syncVolleyBoundaryAppearance(editorNoFireSample);
+    editorNoFireSample.scale.setScalar(2*Math.round(blueprints.arrowNoFireSize/2)*floorCellSize);
+    editorNoFireSample.position.set(point.x,.045,point.z);editorNoFireSample.visible=blueprints.arrowNoFireOpacity>0;
+  }else if(kind==="destination"){
+    if(!editorDestinationSample){
+      editorDestinationSample=new THREE.Mesh(destinationGeometry,new THREE.MeshBasicMaterial({map:destinationTexture,transparent:true,depthWrite:false,toneMapped:false}));
+      editorDestinationSample.raycast=()=>{};editorDestinationSample.renderOrder=42;battle.add(editorDestinationSample);
+    }
+    editorDestinationSample.material.color.setHex(blueprints.destinationMarkerColor);
+    editorDestinationSample.scale.setScalar(floorCellSize*blueprints.destinationMarkerSize/1.4);
+    editorDestinationSample.position.set(point.x,.06,point.z);editorDestinationSample.visible=true;
+  }else{
+    const enColor=enemyHordes.find(h=>h.color!=null)?.color??COLORS.amber;
+    const ranges={
+      "ch-roam":[[CH_ROAM_RADIUS,COLORS.player,ringThickness,.38]],
+      "en-roam":[[EN_ROAM_RADIUS,enColor,ringThickness,.38]],
+      attack:[[CH_ATTACK_RADIUS,COLORS.player,ringThickness,.64]],
+      detection:[[EN_DETECTION_RADIUS,enColor,ringThickness,.64]],
+      evade:[[EN_DETECTION_RADIUS*enDisengagePercent/100,0xffffff,ringThickness,.72]],
+      thickness:[[CH_ATTACK_RADIUS,COLORS.player,ringThickness,.64]],
+      bomb:[[blueprints.bombRadius,0xff643a,blueprints.bombRingThickness],[blueprints.bombBlastRadius,0xffba49,blueprints.bombRingThickness]],
+      coin:[[blueprints.coinMagnetRange,0xe9bf55,blueprints.coinMagnetRange*.03,.7],[blueprints.coinPickupRange,0x67d59a,blueprints.coinPickupRange*.03,.7]],
+      health:[[blueprints.pickupRadius,0x67d59a,.08]],
+      energy:[[blueprints.energyRadius,0x35c9c2,.08]],
+      invincible:[[blueprints.invincibleRadius,0xff643a,.08]],
+      refill:[[blueprints.refillRadius,0xfff5da,.08]]
+    };
+    ranges[kind]?.forEach(([radius,color,thickness,opacity],i)=>editorRadiusSample(i,point,radius,color,thickness,opacity));
+  }
+}
 let editingHome=false,homePublished=false;
 function leaveBackdropEditor(){
   if(!editingHome||mode!=="title")return;
@@ -4601,8 +4730,8 @@ function openEditor(){
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
-  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far,distanceAtOpen:Math.max(EDITOR_MIN_DISTANCE,camera.position.distanceTo(gameplayCameraFocus))};
-  mode="editor";updateEditorCameraRange();editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
+  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far,distanceAtOpen:Math.max(EDITOR_MIN_DISTANCE,camera.position.distanceTo(gameplayCameraFocus)),showBoundary:false};
+  mode="editor";activeCircleSection=null;updateEditorCameraRange();editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   showEditorPane(true);
   $("hud").classList.add("editing");sounds.music.pause();renderHordeColourSlots();renderEnHordeColourSlots();refreshEditor();$("editor-close").focus();
@@ -4624,6 +4753,7 @@ function closeEditor(keepSettings=false){
   camera.position.copy(editorCamera.position).sub(editorCamera.focusAtOpen).multiplyScalar(editorCamera.zoomAtOpen/cameraZoom).add(editorCamera.focusAtOpen);camera.quaternion.copy(editorCamera.quaternion);
   camera.far=editorCamera.farAtOpen;camera.updateProjectionMatrix();
   mapOutline.mesh.visible=false;
+  clearEditorCircleSamples();activeCircleSection=null;
   editorCamera=null;
   mode=editorPreviousMode;
   if(gridGroundMaterial.map.image.dataset.palette!==gridPalette()){paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true}
@@ -5405,7 +5535,14 @@ mountColourSlots($("editor-destination-marker-color"),()=>"destinationMarkerColo
 function refreshWrap(){
   for(const sync of colourControls)sync();
   syncSkinLibrary();
+  $("editor-skin-pattern-outline").value=blueprints.skinPatternOutline;
+  $("editor-skin-pattern-outline-value").textContent=blueprints.skinPatternOutline===0?"Off":blueprints.skinPatternOutline+" px";
 }
+$("editor-skin-pattern-outline").oninput=event=>{
+  blueprints.skinPatternOutline=Number(event.target.value);
+  $("editor-skin-pattern-outline-value").textContent=blueprints.skinPatternOutline===0?"Off":blueprints.skinPatternOutline+" px";
+  for(const actor of followers)updateCompanyBodyColor(actor);
+};
 function copyMainColours(key){
   const prefix="wrap"+blueprints.chWrap;
   if(!key||key==="chHorde1Color")blueprints[prefix+"Primary"]=blueprints.chHorde1Color;
@@ -5626,6 +5763,11 @@ for(const type of ["health","bomb","energy","refill"]){
 $("editor-loot-health").oninput=event=>{lootBoxHealth=Number(event.target.value);refreshEditor()};
 $("editor-loot-delay-min").oninput=event=>{lootDelayMin=Math.min(Number(event.target.value),lootDelayMax-1);refreshEditor()};
 $("editor-loot-delay-max").oninput=event=>{lootDelayMax=Math.max(Number(event.target.value),lootDelayMin+1);refreshEditor()};
+$("editor-show-map-boundary").onchange=event=>{
+  if(mode!=="editor"||!editorCamera||editingHome)return;
+  editorCamera.showBoundary=event.target.checked;
+  syncEditorBoundary();
+};
 $("editor-map-size").oninput=$("editor-map-depth").oninput=()=>{
   mapSize=Number($("editor-map-size").value);
   mapDepth=Number($("editor-map-depth").value);
@@ -6756,6 +6898,7 @@ function loop(now){
   updateAttackChoice();
   gameplayCounters.tick(performance.now()/1000);
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
+  updateEditorCirclePreview();
   camera.updateMatrixWorld();
   const chTrail=trailOptions("ch"),enTrail=trailOptions("en");
   const trailSample=updateTrailPreview(frame);

@@ -68,4 +68,3 @@ export function repackCarton(data,s){
     batch.computeBoundingBox();batch.computeBoundingSphere();
   }
 }
-

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from '../vendor/three.module.js';
 import {prepareBodyGradient} from '../soldier-feedback.js';
+import {skinMarkCoverage} from '../skin-outline.js';
 
 const code=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
 function functionSource(start,end){const a=code.indexOf(start),b=code.indexOf(end,a);assert.ok(a>=0&&b>a);return code.slice(a,b)}
@@ -99,7 +100,7 @@ test("switching main soldier wraps reuses the mapped geometry",()=>{
 });
 
 test("wrap colours keep branding independent of the gradient and cap",()=>{
-  const paint=vm.runInNewContext(functionSource("function paintWrap(","const skin58=loadWrap")+";paintWrap");
+  const paint=vm.runInNewContext(functionSource("function paintWrap(","const skin58=loadWrap")+";paintWrap",{skinMarkCoverage});
   const src=new Uint8ClampedArray(453*600*4),out=src.slice();
   const pixel=(x,y)=>(y*453+x)*4;
   const mark=pixel(50,300);

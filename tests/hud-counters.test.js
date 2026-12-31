@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createAnimatedCounter,createHudCounters} from "../hud-counters.js";
 test("generic counters smoothly rise, fall and settle",()=>{
   const c=createAnimatedCounter(1);
@@ -19,7 +20,7 @@ test("rapid increases continue from current value, resets snap without animation
   assert.deepEqual(c.read(2),{value:12.5,direction:1});
   assert.deepEqual(c.set(2,2.1,false),{value:2,direction:0});
 });
-test("DOM counters show red or green during the change and clear both when settled",()=>{
+test("DOM counters animate in both directions and clear the motion when settled",()=>{
   const tokens=new Set(),field={isConnected:true,textContent:"",classList:{add:key=>tokens.add(key),toggle:(key,value)=>value?tokens.add(key):tokens.delete(key)}};
   const hud=createHudCounters();
   hud.set(field,4,0,{suffix:"/7"});
@@ -36,4 +37,15 @@ test("DOM counters show red or green during the change and clear both when settl
   hud.tick(2.8);
   assert.equal(field.textContent,"3/7");
   assert.ok(!tokens.has("counter-down"));
+});
+
+test("all counter direction styles change motion only, never colour or glow",()=>{
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([,selector])=>/\.counter-(up|down)\b/.test(selector));
+  assert.ok(rules.length>=2);
+  for(const [,selector,declarations] of rules){
+    assert.doesNotMatch(declarations,/(?:^|;)\s*(?:color|text-shadow|background(?:-color)?|filter|opacity)\s*:/i,selector);
+  }
+  assert.match(css,/\.counter-up\{animation:hud-counter-bob \.14s/);
+  assert.match(css,/\.counter-down\{animation:hud-counter-bob \.14s[^}]*reverse/);
 });

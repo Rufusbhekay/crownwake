@@ -245,7 +245,8 @@
 <div class="editor-control">Generated map size <output id="editor-map-size-value" for="editor-map-size editor-map-depth"></output></div>
 <label class="editor-control" for="editor-map-size">Width · X</label><input id="editor-map-size" type="range" min="3" max="21" step="1">
 <label class="editor-control" for="editor-map-depth">Depth · Z</label><input id="editor-map-depth" type="range" min="3" max="21" step="1">
-<p class="editor-help">Set each side in tiles. The red outline marks the playable boundary. Use the Editor zoom slider at the top of this panel, or scroll/pinch over the battlefield.</p>
+<label class="editor-toggle" for="editor-show-map-boundary"><span>Show map boundary</span><input id="editor-show-map-boundary" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
+<p class="editor-help">Show the playable area as a red outline while editing. Off by default. Use the Editor zoom slider at the top of this panel.</p>
 <details class="editor-subgroup" name="editor-general-level"><summary>Camera</summary><div class="editor-subgroup-content"><label class="editor-control" for="editor-zoom-landscape"><span>Landscape zoom</span><output id="editor-zoom-landscape-value"></output></label><input id="editor-zoom-landscape" type="range" min=".35" max="1.5" step=".01"><label class="editor-control" for="editor-zoom-portrait"><span>Portrait zoom</span><output id="editor-zoom-portrait-value"></output></label><input id="editor-zoom-portrait" type="range" min=".35" max="1.5" step=".01"><p class="editor-help">Rotate your device to preview each zoom setting.</p><label class="editor-control" for="editor-camera-offset-landscape"><span>Landscape vertical offset</span><output id="editor-camera-offset-landscape-value"></output></label><input id="editor-camera-offset-landscape" type="range" min="-.3" max=".3" step=".01"><label class="editor-control" for="editor-camera-offset-portrait"><span>Portrait vertical offset</span><output id="editor-camera-offset-portrait-value"></output></label><input id="editor-camera-offset-portrait" type="range" min="-.3" max=".3" step=".01"><p class="editor-help">Positive values show CH higher on the screen.</p></div></details><details class="editor-subgroup" name="editor-general-level"><summary>Floor</summary>
 <div class="editor-subgroup-content">
   <label class="editor-control" for="floor-style">Floor style</label>
@@ -714,7 +715,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=8ace2501939e").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=4c8c8b664807").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

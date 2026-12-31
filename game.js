@@ -1366,8 +1366,11 @@ const floorGeometry=new THREE.PlaneGeometry(TILE_SIZE+ENVIRONMENT.tileOverscan,T
 floorGeometry.rotateX(-Math.PI/2);
 const grateCuts=floorCutouts(floorGeometry,floorTiles);
 const mapOutline=editorBoundary();battle.add(mapOutline.mesh);
+function syncEditorBoundary(){
+  mapOutline.update(campaignBounds(),camera,viewHeight,GROUND_Y,mode==="editor"&&!editingHome&&editorCamera?.showBoundary===true);
+}
 function updateFloorTiles(){
-  mapOutline.update(campaignBounds(),camera,viewHeight,GROUND_Y,mode==="editor"&&!editingHome);
+  syncEditorBoundary();
   const floorCenter=mode==="editor"&&editorCamera?editorCamera.focus:playerCenter();
   const bounds=mapBounds(floorCenter,mapSize,0,mapDepth);
   const wideEditor=mode==="editor"&&editorCamera&&camera.position.distanceTo(editorCamera.focus)>110;
@@ -4442,6 +4445,8 @@ function refreshEditor(){
   for(const model of placedModels){applyBlueprintSettings(model);if(model.userData.healthPickup||model.userData.shieldPickup||model.userData.invinciblePickup)applyLiquidSettings(model)}
   updateBlueprintAnimations(0);
   $("editor-map-size").value=mapSize;$("editor-map-depth").value=mapDepth;
+  $("editor-show-map-boundary").checked=editorCamera?.showBoundary===true;
+  $("editor-show-map-boundary").disabled=editingHome;
   $("editor-map-size-value").textContent=mapSize+" × "+mapDepth;
   for(const [name,value] of [["horde-count",hordeCount],["spawn-separation",spawnSeparation],["en-roam-interval",enRoamInterval],["ch-roam",CH_ROAM_RADIUS],["en-roam",EN_ROAM_RADIUS],["attack",CH_ATTACK_RADIUS],["detection",EN_DETECTION_RADIUS],["thickness",ringThickness],["zoom-landscape",levelZoom.landscape],["zoom-portrait",levelZoom.portrait],["fog",scene.fog.density],["indicator-length",indicatorLength],["indicator-thickness",indicatorThickness],["indicator-glow",indicatorGlow],["blob-length",blobLength],["indicator-extent",indicatorExtent],["indicator-timing",indicatorTiming],["en-sway",soldierSettings.enSway],["ch-sway",soldierSettings.chSway],["en-roam-speed",soldierSettings.enRoamSpeed],["en-seek-speed",soldierSettings.enSeekSpeed],["en-damage",soldierSettings.enDamage],["en-size",soldierSettings.enSize],["en-health",soldierSettings.enHealth],["ch-health",soldierSettings.chHealth],["ch-soldier-count",soldierSettings.chSoldierCount],["ch-roam-speed",soldierSettings.chRoamSpeed],["ch-seek-speed",soldierSettings.chSeekSpeed],["ch-damage",soldierSettings.chDamage],["ch-size",soldierSettings.chSize]]){
     $("editor-"+name).value=value;
@@ -4572,7 +4577,7 @@ function openEditor(){
   if(coop)return;
   if(!editingHome&&mode!=="playing"&&mode!=="paused")return;
   editorPreviousMode=mode;clearTacticalSelection();
-  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far,distanceAtOpen:Math.max(EDITOR_MIN_DISTANCE,camera.position.distanceTo(gameplayCameraFocus))};
+  editorCamera={focus:gameplayCameraFocus.clone(),focusAtOpen:gameplayCameraFocus.clone(),position:camera.position.clone(),quaternion:camera.quaternion.clone(),zoomAtOpen:cameraZoom,farAtOpen:camera.far,distanceAtOpen:Math.max(EDITOR_MIN_DISTANCE,camera.position.distanceTo(gameplayCameraFocus)),showBoundary:false};
   mode="editor";updateEditorCameraRange();editorSimulation=false;$("editor-live-preview").textContent="Preview battle";$("editor-live-preview").setAttribute("aria-pressed","false");$("editor-simulation").textContent=debugActive?"Exit debug":"Run debug";$("debug-panel").classList.add("hidden");canvas.classList.add("editor-panning");
   $("editor-error").classList.add("hidden");
   showEditorPane(true);
@@ -5581,6 +5586,11 @@ for(const type of ["health","bomb","energy","refill"]){
 $("editor-loot-health").oninput=event=>{lootBoxHealth=Number(event.target.value);refreshEditor()};
 $("editor-loot-delay-min").oninput=event=>{lootDelayMin=Math.min(Number(event.target.value),lootDelayMax-1);refreshEditor()};
 $("editor-loot-delay-max").oninput=event=>{lootDelayMax=Math.max(Number(event.target.value),lootDelayMin+1);refreshEditor()};
+$("editor-show-map-boundary").onchange=event=>{
+  if(mode!=="editor"||!editorCamera||editingHome)return;
+  editorCamera.showBoundary=event.target.checked;
+  syncEditorBoundary();
+};
 $("editor-map-size").oninput=$("editor-map-depth").oninput=()=>{
   mapSize=Number($("editor-map-size").value);
   mapDepth=Number($("editor-map-depth").value);

@@ -61,3 +61,15 @@ test("editor slider runs continuously from entire map to close-up and follows wh
     assert.ok(Math.abs(editorSliderValue(1,limit)-100)<1e-8);
   }
 });
+
+test("editor boundary is hidden by default until requested",()=>{
+  const c=new THREE.PerspectiveCamera(37,16/9,.1,2000),outline=editorBoundary();
+  const bounds=mapBounds(arenaOrigin,5,0,5);
+  assert.equal(outline.mesh.visible,false);
+  outline.update(bounds,c,700,.015,false);
+  assert.equal(outline.mesh.visible,false);
+  outline.update(bounds,c,700,.015,true);
+  assert.equal(outline.mesh.visible,true);
+  outline.update(bounds,c,700,.015,false);
+  assert.equal(outline.mesh.visible,false);
+});

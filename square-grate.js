@@ -175,10 +175,10 @@ export function straightGrate(settings,drop=false){
       for(let i=0;i<cube.count;i++)vertices.push(x+w*cube.getX(i),
         (top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
     }
-    function rim(x,z,w,h){
+    function rim(x,z,w,h,top=0){
       for(const sign of [-1,1]){
-        box(0,sign*(z-w/2),2*x,w,0,-h);
-        box(sign*(x-w/2),0,w,2*(z-w),0,-h);
+        box(0,sign*(z-w/2),2*x,w,top,-h);
+        box(sign*(x-w/2),0,w,2*(z-w),top,-h);
       }
     }
     function flush(mesh){
@@ -193,10 +193,18 @@ export function straightGrate(settings,drop=false){
     frame.visible=width>0;
     // Keep the authored footprint, using the former heavy surround for open cells.
     const lip=width*.16;
-    if(frame.visible)rim(hx,hz,lip,depth);
-    flush(frame);
-    // Scale the recess with the thinner frame and cap the cut ends of the ribs.
+    // The lattice sits on a lower shoulder inside the flush outer lip.
+    // Keep the seam inside the footprint and the opening pivots on the grid.
+    const inset=Math.min(.042,depth*.25,lip);
+    const outer=lip-Math.min(.022,lip*.4),seam=gap*.16+lip-outer;
     const x=hx-lip-gap*.16,z=hz-lip-gap*.16,border=.014*ratio;
+    grid.position.y=-inset;
+    if(frame.visible){
+      rim(hx,hz,outer,depth);
+      const seat=inset+.2*grateDepth;
+      rim(hx-outer,hz-outer,seam+border,seat+.035,-seat);
+    }
+    flush(frame);
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
     // Keep incomplete strips at the perimeter solid.
@@ -318,7 +326,7 @@ export function straightGrate(settings,drop=false){
       leaf.scale.z=1;
       leaf.userData.span=2*doorZ;
       leaf.userData.railHeight=panelDepth*.97;
-      leaf.position.set(cx,-panelDepth,cz+doorZ);
+      leaf.position.set(cx,-panelDepth-inset,cz+doorZ);
       leaf.userData.centerZ=cz;
       leaf.userData.halfX=halfX;
       leaf.userData.halfZ=halfZ;

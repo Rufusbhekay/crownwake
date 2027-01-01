@@ -415,7 +415,7 @@ test("shared grate seams have two panel edges and no centre divider on either ax
     scene.updateMatrixWorld(true);
     for(const swap of [false,true]){
       const hit=x=>new THREE.Raycaster(new THREE.Vector3(swap?span*.37:x,1,swap?x:span*.37),
-        new THREE.Vector3(0,-1,0)).intersectObject(scene,true).some(hit=>hit.point.y>-.015);
+        new THREE.Vector3(0,-1,0)).intersectObject(scene,true).some(hit=>hit.point.y>scene.getObjectByName("SquareGrid").position.y-.015);
       for(const seam of [-span,0,span]){
         for(const delta of [-.008,-.001,.001,.008])assert.ok(hit(seam+delta));
         assert.ok(!hit(seam-.02)&&!hit(seam+.02));
@@ -461,5 +461,20 @@ test("zero width removes only the outer frame and restores the saved gap when ra
     assert.ok(Math.abs(grid.geometry.boundingBox.max.x-3.6-zero.grateExtension[0])<1e-5);
     assert.deepEqual(updateGrate(settings,[36,24]),before);
     assert.ok(frame.visible&&frame.geometry.attributes.position.count>0);
+  }
+});
+
+test("grid and hinged bays sit just below the flush surround and reset without a frame",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  for(const drop of [true,false]){
+    const {scene,updateGrate}=straightGrate(settings,drop);
+    const grid=scene.getObjectByName("SquareGrid"),frame=scene.getObjectByName("SquareFrame");
+    updateGrate(settings,[48,32]);
+    assert.equal(new THREE.Box3().setFromObject(frame).max.y,0);
+    assert.ok(grid.position.y<0);
+    const inset=grid.position.y,hinges=scene.dropLeaves?.map(m=>m.position.y)??[];
+    updateGrate({...settings,grateFrameWidth:0},[48,32]);
+    assert.ok(grid.position.y===0);
+    scene.dropLeaves?.forEach((m,i)=>assert.ok(Math.abs(hinges[i]-m.position.y-inset)<1e-6));
   }
 });

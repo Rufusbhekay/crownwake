@@ -4,7 +4,7 @@ import {grateJoints,snapPlacement} from "./grate-joints.js?v=b2d1104a4aaf";
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=e1307b0b5f0b";
 import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=e587a72f2d90";
 import {campaignSpawn} from "./campaign-spawn.js?v=f30e7b34c013";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=fda37c47e053";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=77230c5b127a";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -32,7 +32,7 @@ import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} fr
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
 import {campaignMatch} from "./campaign-match.js?v=32313f47848d";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=25f4f6a9bcc3";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=9a559b142b75";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";

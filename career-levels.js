@@ -33,6 +33,14 @@ export function careerEntries(primary,copy){
     {id:2,title:copy?.models?.some(m=>m.key===FIXED_GRATE_KEY)?"Crossroads":"Level 2",subtitle:"Duplicate arena",level:copy}
   ];
 }
+// Keep the planned five-level strip visible without manufacturing playable maps.
+export function careerSelectionCards(entries,plannedCount=5){
+  const byId=new Map(entries.map(entry=>[entry.id,entry]));
+  const count=Math.max(plannedCount,...entries.map(entry=>entry.id));
+  return Array.from({length:count},(_,i)=>byId.get(i+1)??{
+    id:i+1,title:"Level "+(i+1),subtitle:"Coming soon",level:null
+  });
+}
 export function careerLevelFromURL(url){
   const value=new URL(url).searchParams.get("careerLevel");
   return value==="2"?2:value==="1"?1:0;

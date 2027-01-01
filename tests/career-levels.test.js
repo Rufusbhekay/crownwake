@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {careerEntries,careerMap,careerLevelFromURL,careerLevelURL} from "../career-levels.js";
+import {careerEntries,careerSelectionCards,careerMap,careerLevelFromURL,careerLevelURL} from "../career-levels.js";
 const level=(size,depth)=>({settings:{mapSize:size,mapDepth:depth},scene:{player:{x:0,z:0},enemies:[{x:10,z:10}]},models:[{x:0,z:10}]});
 test("Career offers separate level snapshots and does not invent unavailable levels",()=>{
   const primary=level(5,5),copy=level(5,7);
@@ -106,4 +106,16 @@ test("latest local Level 1 draft takes precedence over the archived original wit
  const resolved=resolveCareerLevels({draft,savedOriginal,savedCopy});
  assert.equal(resolved.primary,draft);assert.equal(resolved.copy,savedCopy);
  assert.equal(resolveCareerLevels({published:savedOriginal,draft,savedOriginal,savedCopy}).primary,savedOriginal);
+});
+
+test("Career level rail displays planned slots without making them playable",()=>{
+  const primary=level(5,5),copy=level(5,7);
+  const entries=careerEntries(primary,copy),cards=careerSelectionCards(entries);
+  assert.equal(cards.length,5);
+  assert.deepEqual(cards.map(card=>card.id),[1,2,3,4,5]);
+  assert.deepEqual(cards.map(card=>!!card.level),[true,true,false,false,false]);
+  assert.equal(cards[2].subtitle,"Coming soon");
+  assert.equal(entries.length,2);
+  assert.equal(careerSelectionCards(careerEntries(primary,null))[1].level,null);
+  assert.equal(careerSelectionCards([...entries,{id:6,level:primary}]).length,6);
 });

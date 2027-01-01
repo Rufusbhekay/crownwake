@@ -1,6 +1,6 @@
 import {grateCornerPreference} from "./grate-appearance.js?v=e1307b0b5f0b";
 import {createCareerPreview} from "./career-preview.js?v=a82e94b26176";
-import {careerEntries,careerMap} from "./career-levels.js?v=fda37c47e053";
+import {careerEntries,careerMap,careerSelectionCards} from "./career-levels.js?v=77230c5b127a";
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 import {createHordeInspection} from "./horde-inspection.js?v=741a15c04af0";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
@@ -300,12 +300,13 @@ export function initHordeMenu(settings,launch,getMatchCapacity=()=>settings.mult
     const available=levels.filter(entry=>entry.level).length;
     byId("career-available").textContent=available+" levels available";
     prevLevel.disabled=nextLevel.disabled=available<2;
-    levelButtons.replaceChildren(...levels.map(entry=>{
+    levelButtons.replaceChildren(...careerSelectionCards(levels).map(entry=>{
       const button=document.createElement("button");
       button.type="button";button.className="career-level-card";
       button.dataset.level=String(entry.id);button.disabled=!entry.level;
+      button.dataset.available=String(!!entry.level);
       button.setAttribute("aria-pressed",String(entry.id===careerSelection));
-      button.textContent=String(entry.id).padStart(2,"0");button.setAttribute("aria-label",entry.title+(entry.level?"":", unavailable"));
+      button.textContent=String(entry.id).padStart(2,"0");button.setAttribute("aria-label",entry.title+(entry.level?"":", coming soon"));
       button.onclick=()=>{careerSelection=entry.id;refreshCareerDetail();};
       return button;
     }));

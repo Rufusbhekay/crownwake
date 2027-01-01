@@ -49,3 +49,43 @@ test("all counter direction styles change motion only, never colour or glow",()=
   assert.match(css,/\.counter-up\{animation:hud-counter-bob \.14s/);
   assert.match(css,/\.counter-down\{animation:hud-counter-bob \.14s[^}]*reverse/);
 });
+
+test("reference inventory has five numbered slots, white outline icons and live counts",()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const row=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0];
+  const slots=[...row.matchAll(/<button([^>]+)>([\s\S]*?)<\/button>/g)];
+  assert.equal(slots.length,5);
+  const expected=["data-weapon=\"arrow\"","data-item=\"health\"","data-item=\"shield\"","data-item=\"invincible\"","data-item=\"speed\""];
+  slots.forEach(([,attrs,body],i)=>{
+    assert.ok(attrs.includes(expected[i]));
+    assert.ok(attrs.includes('data-slot="'+(i+1)+'"'));
+    assert.match(body,new RegExp('class="inventory-index"[^>]*>'+ (i+1) +'<'));
+    assert.match(body,/<b(?: id="volley-count")?>0<\/b>/);
+  });
+  assert.match(slots[0][1],/data-selected="true"/);
+  assert.match(source,/inventorySampleCounts=\[24,3,2,5,8\]/);
+  assert.match(source,/button\.querySelector\("b"\)\.textContent=count/);
+  assert.match(source,/volley-count"\)\.textContent=String\(shown\)/);
+  assert.match(source,/selectInventorySlot\(slot\.button\)/);
+  assert.match(source,/selectInventorySlot\(arrowButton\)/);
+  assert.match(css,/\.inventory-row svg\{[^}]*fill:none;stroke:currentColor/);
+  assert.match(css,/\.inventory-row button\[data-selected="true"\][^{]*\{[^}]*border-color:var\(--shade/);
+  assert.match(css,/\.inventory-row button\[data-selected="true"\]::after/);
+  assert.doesNotMatch(css,/#attack-choice b\[hidden\]/);
+});
+
+test("inventory style migration applies approved palette without changing old bottom alignment",()=>{
+  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  const defaults=source.match(/const inventoryDefaults=(\{[^;]+\});/)[1];
+  const migration=source.match(/function upgradeBoard\(settings,source\)\{\s*(if\(source\?\.inventoryStyleVersion!==2\)\{[\s\S]*?\n  \})/)[1];
+  const apply=new Function("settings","source","const inventoryDefaults="+defaults+";"+migration+";return settings;");
+  const upgraded=apply({inventoryColour:0xffb609,inventoryOffset:31},{});
+  assert.equal(upgraded.inventoryColour,0x15171d);
+  assert.equal(upgraded.inventoryShade,0xff8b32);
+  assert.equal(upgraded.inventoryStyleVersion,2);
+  assert.equal(upgraded.inventoryOffset,31);
+  const custom={...upgraded,inventoryColour:0x333333,inventorySize:92};
+  assert.deepEqual(apply({...custom},custom),custom);
+});

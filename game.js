@@ -215,9 +215,9 @@ const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetSwitches=[["aim-trail","arrowAimTrail"],["aim-ring","arrowAimRing"],["aim-grid","arrowAimGridVisible"],["visible","arrowTargetVisible"],["grid-visible","arrowTargetGridVisible"],["ring-visible","arrowTargetRingVisible"]];
 const coinCrateDefaults={cartonWidth:100,cartonLength:100,cartonHeight:100,cartonEdge:100,cartonDiameter:100,cartonThickness:100,cartonFill:100,cartonLeaning:1,cartonClickEnabled:1,cartonClickColor:16768901,cartonClickIntensity:1,cartonClickGlow:0.45,cartonClickDuration:0.65,cartonDamageEnabled:1,cartonDamageColor:16729122,cartonDamageIntensity:1,cartonDamageGlow:0.45,cartonDamageDuration:0.24,coinCrateDrops:1,coinCrateSize:100,coinCrateMultiplier:12,coinCrateSpread:100};
-const inventoryDefaults={inventorySize:40,inventorySpacing:14,inventoryIcon:60,inventoryShadow:4,inventoryOffset:14,inventoryColour:0xffb609,inventoryShade:0xe99207};
-const inventoryBounds={inventorySize:[32,64],inventorySpacing:[4,32],inventoryIcon:[40,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff]};
-const blueprintDefaults={...inventoryDefaults,...weaponSelectionDefaults,...daggerDefaults,...coinCrateDefaults,...targetDefaults,...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,bombDynamite:false,...coinDefaults,...gemDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
+const inventoryDefaults={inventorySize:64,inventorySpacing:4,inventoryIcon:36,inventoryShadow:3,inventoryOffset:14,inventoryColour:0x15171d,inventoryShade:0xff8b32};
+const inventoryBounds={inventoryStyleVersion:[2,2],inventorySize:[32,100],inventorySpacing:[4,32],inventoryIcon:[25,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff]};
+const blueprintDefaults={...inventoryDefaults,inventoryStyleVersion:2,...weaponSelectionDefaults,...daggerDefaults,...coinCrateDefaults,...targetDefaults,...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,bombDynamite:false,...coinDefaults,...gemDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const activeWeapon=()=>equippedWeapon(blueprints);
 const editWeaponKey=key=>activeWeapon()==="dagger"&&daggerKeys.has(key)?daggerKey(key):key;
@@ -300,6 +300,11 @@ function currentEditorSettings(){
 }
 // Switch old stock lighting to the board palette once. Keep manually edited values.
 function upgradeBoard(settings,source){
+  if(source?.inventoryStyleVersion!==2){
+    // The approved dark outlined inventory replaces the old gold buttons.
+    const offset=settings.inventoryOffset;
+    Object.assign(settings,inventoryDefaults,{inventoryStyleVersion:2,inventoryOffset:offset??inventoryDefaults.inventoryOffset});
+  }
   if(source?.gemStumbleRate==null&&source?.gemSpawnHeight===1.9&&(source.gemSpawnHeightVariation??.18)===.18){
     settings.gemSpawnHeight=gemDefaults.gemSpawnHeight;
     settings.gemSpawnHeightVariation=gemDefaults.gemSpawnHeightVariation;
@@ -406,7 +411,7 @@ const checkLevel=data=>{
   // Legacy releases predate independent camera offsets and HUD controls.
   const {arrowHudSize,enDisengagePercent}=defaultEditorSettings;
   const {zoom:portraitZoom,cameraVerticalOffset:portraitCameraVerticalOffset}=data.settings??{};
-  const settings={...inventoryDefaults,...gemDefaults,...weaponSelectionDefaults,...daggerDefaults,arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...coinCrateDefaults,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,bombDynamite:false,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,coinShading:coinDefaults.coinShading,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings,...seedDagger(data.settings)};
+  const settings={...inventoryDefaults,inventoryStyleVersion:2,...gemDefaults,...weaponSelectionDefaults,...daggerDefaults,arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...coinCrateDefaults,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,bombDynamite:false,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,coinShading:coinDefaults.coinShading,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings,...seedDagger(data.settings)};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   settings.mapDepth??=settings.mapSize;
   upgradeBoard(settings,data.settings);
@@ -3201,11 +3206,13 @@ function canUseArrowMode(){
 }
 const inventory=$("attack-choice");
 const inventoryPreview=$("inventory-preview");
-for(const source of [...inventory.children].slice(1,4)){
+const inventorySampleCounts=[24,3,2,5,8];
+for(const [index,source] of [...inventory.children].entries()){
   const sample=source.cloneNode(true);
   sample.removeAttribute("id");
-  sample.querySelector("b").remove();
+  const count=sample.querySelector("b");count.removeAttribute("id");count.textContent=inventorySampleCounts[index];
   sample.disabled=false;
+  sample.setAttribute("tabindex","-1");
   inventoryPreview.append(sample);
 }
 function paintInventory(){
@@ -3214,15 +3221,15 @@ function paintInventory(){
   for(const row of [$("attack-choice"),$("inventory-preview")]){
     for(const [key,value] of Object.entries({diameter:b.inventorySize,spacing:b.inventorySpacing,offset:b.inventoryOffset,depth:b.inventoryShadow}))
       row.style.setProperty("--"+key,value+"px");
-    row.style.setProperty("--glyph",b.inventoryIcon+"%");
+    row.style.setProperty("--glyph",b.inventoryIcon/100);
     row.style.setProperty("--face",colour(b.inventoryColour));
     row.style.setProperty("--shade",colour(b.inventoryShade));
     const weapon=row.querySelector("[data-weapon]");
     if(weapon){
       weapon.dataset.weapon=activeWeapon();
       weapon.querySelector("small").textContent=activeWeapon()==="arrow"?"Arrows":"Daggers";
-      const size=THREE.MathUtils.clamp(b.inventoryIcon*activeWeaponSettings().arrowHudSize,25,94)+"%";
-      weapon.querySelector("span").style.cssText="width:"+size+";height:"+size;
+      const size=THREE.MathUtils.clamp(b.inventoryIcon*activeWeaponSettings().arrowHudSize,25,85)/100;
+      weapon.querySelector("span").style.setProperty("--glyph",size);
     }
   }
   for(const key of Object.keys(inventoryDefaults)){
@@ -3244,12 +3251,16 @@ const supplies=new Map([...inventory.querySelectorAll("[data-item]")].map(button
   button.onclick=()=>useSupply(key);
   return [key,{button,count:0}];
 }));
+function selectInventorySlot(button){
+  if(button.dataset.selected==="true")return;
+  for(const slot of inventory.children)slot.dataset.selected=String(slot===button);
+}
 function setStock(key,count){
   const slot=supplies.get(key),button=slot.button;
   slot.count=count;
   button.querySelector("b").textContent=count;
   button.disabled=!count;
-
+  button.setAttribute("aria-label",button.querySelector("small").textContent+", "+count+" available");
 }
 function storeSupply(key,unit){
   if(mode!=="playing"||coop||unit?.userData.faction!=="player")return false;
@@ -3274,6 +3285,7 @@ function useSupply(key){
     playerPickupEffects.invincibleUntil=totalTime+blueprints.invincibleDuration;
   }
   setStock(key,slot.count-1);
+  selectInventorySlot(slot.button);
 }
 function onHealthRestored(soldier,previousHp){
   markHealed(soldier,totalTime,previousHp,blueprints);
@@ -3303,9 +3315,10 @@ function updateAttackChoice(){
     arrowButton.dataset.weapon=weapon;
     arrowButton.querySelector("small").textContent=dagger?"Daggers":"Arrows";
   }
-  const size=THREE.MathUtils.clamp(blueprints.inventoryIcon*b.arrowHudSize,25,94)+"%";
+  const size=String(THREE.MathUtils.clamp(blueprints.inventoryIcon*b.arrowHudSize,25,85)/100);
   const glyph=arrowButton.querySelector("span");
-  if(glyph.style.width!==size)glyph.style.width=glyph.style.height=size;
+  if(glyph.style.getPropertyValue("--glyph")!==size)glyph.style.setProperty("--glyph",size);
+  if(arrowMode||el.classList.contains("weapon-only"))selectInventorySlot(arrowButton);
   const left=volleysLeft(weapon);
   if(!left)arrowMode=false;
   const refunds=coop?(dagger?coop.game.units[coop.session.me]?.daggerRefundTotal:coop.game.units[coop.session.me]?.perfectRefundTotal)??0:(dagger?daggerRefundTotal:perfectRefundTotal);
@@ -3355,6 +3368,7 @@ function moveToGround(point){
 arrowButton.onclick=()=>{
   if(!canUseArrowMode()||!volleysLeft(activeWeapon()))return;
   arrowMode=!arrowMode;
+  selectInventorySlot(arrowButton);
   aimPointer=null;
   clearDestinationMarker("aim");
   updateAttackChoice();
@@ -7123,6 +7137,7 @@ function randomizeCampaignStart(){
   return true;
 }
 function start(multiplayer=false,editor=false){
+  selectInventorySlot(arrowButton);
   for(const key of supplies.keys())setStock(key,0);
   countArrows=arrowCounter();perfectRefundTotal=0;countDaggers=arrowCounter();daggerRefundTotal=0;$("volley-count").classList.remove("perfect-refund");paintCounterFeedback($("volley-count"),0);
   countDaggers=arrowCounter();daggerRefundTotal=0;

@@ -219,7 +219,7 @@ const inventoryDefaults={inventorySize:64,inventorySpacing:4,inventoryIcon:36,in
   inventoryPaneColour:0x0c0d0e,inventoryPaneOpacity:48,inventoryPaneBlur:8,inventoryOverheadSize:65,inventoryOverheadOffset:8,inventoryPaneBorderColour:0xffffff,inventoryPaneBorderOpacity:80,inventoryPaneBorderWidth:1,inventoryPaneRadius:10,inventoryPanePadding:7,
   inventorySlotRatio:1.2,inventorySlotHeightRatio:.82,inventorySlotRadius:7,inventorySlotBorderWidth:1,inventoryIconGap:15,inventoryIconStroke:1.9,inventoryIconColour:0xf1f2f4,inventoryCountSize:18,inventoryCountColour:0xffffff,inventoryMarkerWidth:14};
 const inventoryBounds={inventoryStyleVersion:[2,2],inventorySize:[32,100],inventorySpacing:[0,32],inventoryIcon:[25,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff],
-  inventoryPaneColour:[0,0xffffff],inventoryPaneOpacity:[0,100],inventoryPaneBlur:[0,24],inventoryOverheadSize:[40,100],inventoryOverheadOffset:[0,48],inventoryPaneBorderColour:[0,0xffffff],inventoryPaneBorderOpacity:[0,100],inventoryPaneBorderWidth:[0,6],inventoryPaneRadius:[0,32],inventoryPanePadding:[0,24],
+  inventoryPaneColour:[0,0xffffff],inventoryPaneOpacity:[0,100],inventoryPaneBlur:[0,24],inventoryOverheadSize:[40,150],inventoryOverheadOffset:[-30,100],inventoryPaneBorderColour:[0,0xffffff],inventoryPaneBorderOpacity:[0,100],inventoryPaneBorderWidth:[0,6],inventoryPaneRadius:[0,32],inventoryPanePadding:[0,24],
   inventorySlotRatio:[.9,1.6],inventorySlotHeightRatio:[.6,1.25],inventorySlotRadius:[0,24],inventorySlotBorderWidth:[0,5],inventoryIconGap:[0,30],inventoryIconStroke:[.5,4],inventoryIconColour:[0,0xffffff],inventoryCountSize:[10,32],inventoryCountColour:[0,0xffffff],inventoryMarkerWidth:[0,40]};
 const inventoryColourKeys=new Set(Object.keys(inventoryDefaults).filter(k=>/(Colour|Shade)$/.test(k)));
 const inventoryPercentKeys=new Set(["inventoryIcon","inventoryOverheadSize","inventoryPaneOpacity","inventoryPaneBorderOpacity","inventoryIconGap","inventoryCountSize","inventoryMarkerWidth"]);
@@ -3400,9 +3400,9 @@ function updateCHInventoryPosition(){
   if(!visible&&selectedCompanyId===null)sample(false);
   chInventory.hidden=!visible;
   if(!visible)return;
-  const scale=blueprints.inventoryOverheadSize/100,slot=blueprints.inventorySize*scale;
-  const n=coop?1:2,half=Math.min(right/2,(slot*blueprints.inventorySlotRatio*n+(n-1)*blueprints.inventorySpacing+2*(blueprints.inventoryPanePadding*scale+blueprints.inventoryPaneBorderWidth))/2+4);
-  const height=slot*blueprints.inventorySlotHeightRatio+2*(blueprints.inventoryPanePadding*scale+blueprints.inventoryPaneBorderWidth);
+  const scale=blueprints.inventoryOverheadSize/100,slot=64*scale;
+  const n=coop?1:2,half=Math.min(right/2,(slot*n+(n-1)*blueprints.inventorySpacing)/2+4);
+  const height=slot*.7;
   const px=Math.max(half,Math.min(right-half,x/visible));
   const py=Math.max(height+4,top-blueprints.inventoryOverheadOffset);
   const transform="translate("+Math.round(px)+"px,"+Math.round(py)+"px) translate(-50%,-100%)";

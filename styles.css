@@ -189,13 +189,13 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .inventory-row[hidden],#ch-attack-choice.weapon-only [data-item]{display:none}
 .inventory-row.editor-inventory [data-item],.inventory-row[inert] button{pointer-events:none}
 .inventory-overhead{
-  --slot-count:2;--slot:min(calc(var(--diameter) * var(--overhead-scale,.65)),calc((96vw - var(--gap))/(2 * var(--slot-ratio,1.2))));
-  padding:calc(var(--pane-padding,7px)*var(--overhead-scale,.65));
+  --slot-count:2;--slot:min(calc(64px * var(--overhead-scale,.65)),calc((96vw - var(--gap))/2));
+  padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;
 }
 #ch-attack-choice{position:absolute;top:0;left:0;z-index:44;transform:translate(-50%,-100%);will-change:transform}
 #inventory-preview,#inventory-overhead-preview{overflow:hidden;container-type:inline-size;margin-bottom:8px}
 #inventory-preview button{--slot:min(var(--diameter),calc((100cqw - 2 * var(--gap))/(3 * var(--slot-ratio,1.2))))}
-#inventory-overhead-preview button{--slot:min(calc(var(--diameter)*var(--overhead-scale,.65)),calc((100cqw - var(--gap))/(2 * var(--slot-ratio,1.2))))}
+#inventory-overhead-preview button{--slot:min(calc(64px*var(--overhead-scale,.65)),calc((100cqw - var(--gap))/2))}
 .inventory-row button{
   position:relative;display:flex;align-items:center;justify-content:center;gap:calc(var(--slot)*var(--icon-gap,.15));flex:none;
   width:calc(var(--slot)*var(--slot-ratio,1.2));height:calc(var(--slot)*var(--slot-height-ratio,.82));border:var(--slot-border-width,1px) solid transparent;border-radius:var(--slot-radius,7px);
@@ -222,6 +222,19 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 }
 .inventory-row button:enabled:active{background:var(--face,#15171d)}
 .inventory-row button:focus-visible{outline:2px solid white;outline-offset:-3px}
+/* CH uses floating glyphs and live counts, never a surrounding card.
+   Retain the original action hit targets and the active-aim feedback. */
+.inventory-overhead button,.inventory-overhead button[data-selected="true"],.inventory-overhead button[aria-pressed="true"],.inventory-overhead button:enabled:active{
+  width:auto;min-width:24px;height:calc(var(--slot)*.7);padding:0 2px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;
+}
+.inventory-overhead button>span{
+  --glyph-side:max(0px,min(calc(var(--slot)*var(--glyph)),calc(var(--slot)*.7)));
+}
+.inventory-overhead button[data-selected="true"]::after,.inventory-overhead button[aria-pressed="true"]::after{content:none}
+.inventory-overhead button[aria-pressed="true"]>span{color:var(--shade,#ff8b32)}
+.inventory-overhead svg{filter:drop-shadow(0 1px 1px #172324b3)}
+.inventory-overhead b{text-shadow:0 1px 2px #172324d9}
+
 .horde-overhead{position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;color:#fffaf0;filter:drop-shadow(0 1px 1px #27322e);font:500 12px/1 Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
 .horde-overhead[hidden]{display:none}
 .horde-overhead>span{display:inline-flex;align-items:center;gap:3px}

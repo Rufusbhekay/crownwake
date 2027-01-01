@@ -46,6 +46,16 @@ export function installLevelCopyDesign(storage,original,copy,design){
   storage.setItem(levelCopiesKey,JSON.stringify(next));
   return next;
 }
+export function matchGrateColours(storage,primary,copy){
+  const saved=readLevelCopies(storage);
+  if(!saved||saved.matchedGrateColours)return;
+  const {grateColor,grateEdgeColor,grateFinishVersion}=primary.settings;
+  const finish={grateColor,grateEdgeColor,grateFinishVersion};
+  Object.assign(copy.settings,finish);
+  Object.assign(saved.copy.settings,finish);
+  saved.matchedGrateColours=true;
+  storage.setItem(levelCopiesKey,JSON.stringify(saved));
+}
 export function saveLevelCopy(storage,level){
   const copies=readLevelCopies(storage);
   if(!copies)throw Error("Duplicate the current level before saving changes.");

@@ -2,6 +2,16 @@ const storageKey="horde.editor.saved-colours.v1";
 const valid=value=>Number.isInteger(value)&&value>=0&&value<=0xffffff;
 const hex=value=>"#"+value.toString(16).padStart(6,"0");
 
+// Seed this device once, keeping existing choices and subsequent deletions.
+export function saveGrateSwatches(storage,settings){
+  const key=storageKey+".level1-grate";
+  if(storage.getItem(key))return;
+  const values=JSON.parse(storage.getItem(storageKey)??"[]");
+  if(!Array.isArray(values)||!valid(settings.grateColor)||!valid(settings.grateEdgeColor))return;
+  storage.setItem(storageKey,JSON.stringify([...new Set([...values,settings.grateColor,settings.grateEdgeColor])]));
+  storage.setItem(key,"1");
+}
+
 export function savedColourLibrary(){
   const panels=new Map();
   function read(){

@@ -1,7 +1,8 @@
+import {saveGrateSwatches} from "../saved-colours.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {duplicateLevel,readLevelCopies,saveLevelCopy} from "../level-json.js";
+import {matchGrateColours,duplicateLevel,readLevelCopies,saveLevelCopy} from "../level-json.js";
 const memory=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}};
 const original=JSON.parse(readFileSync(new URL("../levels/current-level.json",import.meta.url)));
 test("the bundled Level 2 is a complete, independently loadable level document",()=>{
@@ -32,4 +33,23 @@ test("An existing distinct Level 2 snapshot and source can be saved atomically",
   const saved=readLevelCopies(store);
   assert.deepEqual(saved.original,original);
   assert.deepEqual(saved.copy,copy);
+});
+
+test("match only the grate colours once, preserving edits and saved swatches",()=>{
+ const store=memory(),one={settings:{grateColor:0xabcdef,grateEdgeColor:0x123456,grateFinishVersion:3}};
+ const two={settings:{grateColor:0,grateSize:2}};
+ duplicateLevel(store,one,two);
+ matchGrateColours(store,one,two);
+ assert.deepEqual(readLevelCopies(store).copy.settings,{...one.settings,grateSize:2});
+ two.settings.grateColor=42;
+ saveLevelCopy(store,two);
+ matchGrateColours(store,one,two);
+ assert.equal(two.settings.grateColor,42);
+ const key="horde.editor.saved-colours.v1";
+ store.setItem(key,"[123]");
+ saveGrateSwatches(store,one.settings);
+ assert.deepEqual(JSON.parse(store.getItem(key)),[123,0xabcdef,0x123456]);
+ store.setItem(key,"[123]");
+ saveGrateSwatches(store,one.settings);
+ assert.equal(store.getItem(key),"[123]");
 });

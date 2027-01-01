@@ -13,7 +13,7 @@ import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
 import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=05147c263739";
 import {hingedGrate} from "./hinged-grate.js?v=302ffe5568fe";
-import {savedColourLibrary} from "./saved-colours.js?v=e3d2b468fbb6";
+import {savedColourLibrary,saveGrateSwatches} from "./saved-colours.js?v=6dd1d6670905";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
 import {circleGridOffsets,circleGridGLSL} from "./circle-grid.js?v=29b303399f89";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -38,7 +38,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=397abdb82e9d";
+import {matchGrateColours,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=f7d130235023";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -448,6 +448,12 @@ let careerCopy=needsCrossroads?(designSource?checkLevel(savedDesign==="crossroad
 if(needsCrossroads&&careerCopy&&primaryLevel){
   try{installLevelCopyDesign(localStorage,primaryLevel,careerCopy,CROSSROADS_VERSION)}
   catch(error){console.warn("Could not save Crossroads on this device",error)}
+}
+if(primaryLevel){
+  try{saveGrateSwatches(localStorage,primaryLevel.settings)}
+  catch(error){console.warn("Could not save grate swatches",error)}
+  try{if(careerCopy)matchGrateColours(localStorage,primaryLevel,careerCopy)}
+  catch(error){console.warn("Could not save Level 2 grate colours",error)}
 }
 const requestedCareer=careerLevelFromURL(location.href);
 const careerTwo=requestedCareer===2&&!!careerCopy,careerOne=requestedCareer===1&&!!primaryLevel;

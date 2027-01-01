@@ -26,6 +26,10 @@ function aperture(model){
   ];
   const rings=profile.map(([offset,y,shade])=>({
     shade,points:outline(offset,model.userData.grateExtension,placedModelKey===STRAIGHT_GRATE_KEY||placedModelKey===DROP_GRATE_KEY||placedModelKey===FIXED_GRATE_KEY).map(([x,z])=>{
+      // Remove the inset only on joined sides so no floor shows through the seam.
+      const sides=model.userData.joinedSides;
+      if(sides?.[Number(x>0)])x-=Math.sign(x)*offset;
+      if(sides?.[2+Number(z>0)])z-=Math.sign(z)*offset;
       const p=new THREE.Vector3(x,0,z).applyMatrix4(visual.matrixWorld);
       p.y=y;
       return p;
@@ -40,7 +44,7 @@ function aperture(model){
   const sides=edges.filter((_,i)=>i%11===10);
   return {rings,bounds:new THREE.Box3().setFromPoints(points),
     edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
-    key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature].join(":")};
+    key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature,model.userData.joinedSides].join(":")};
 }
 
 // Clip each profile strip to its streamed tile. A shared material keeps

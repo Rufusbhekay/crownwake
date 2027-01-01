@@ -22,24 +22,30 @@ export function upgradeGrateFinish(settings,source=settings){
 }
 // Eight flush segments, meeting in four small L angles. No full painted
 // perimeter; clamp line width and length to the smaller panel dimension.
-export function grateCornerSegments(hx,hz){
+export function grateCornerSegments(hx,hz,turns=[]){
   const short=Math.min(hx,hz),width=Math.min(.065,short*.045);
   const length=Math.min(short*.32,.58),out=[];
   for(const sx of [-1,1])for(const sz of [-1,1]){
-    out.push([sx*(hx-length/2),sz*(hz-width/2),length,width]);
-    out.push([sx*(hx-width/2),sz*(hz-length/2),width,length]);
+    const turn=turns[2*Number(sx>0)+Number(sz>0)];
+    if(turn===3)continue;
+    // Carry the outward arm one strap width back to meet the other leg.
+    const xTurn=turn===2,zTurn=turn===1;
+    const xMid=xTurn?hx+(length-width)/2:hx-length/2;
+    const zMid=zTurn?hz+(length-width)/2:hz-length/2;
+    out.push([sx*xMid,sz*(hz+(xTurn?1:-1)*width/2),length+(xTurn?width:0),width]);
+    out.push([sx*(hx+(zTurn?1:-1)*width/2),sz*zMid,width,length+(zTurn?width:0)]);
   }
   return out;
 }
-export function grateCornerGeometry(hx,hz){
+export function grateCornerGeometry(hx,hz,turns){
   const positions=[];
-  for(const [x,z,w,d] of grateCornerSegments(hx,hz)){
+  for(const [x,z,w,d] of grateCornerSegments(hx,hz,turns)){
     const a=[x-w/2,0,z-d/2],b=[x+w/2,0,z-d/2],c=[x+w/2,0,z+d/2],e=[x-w/2,0,z+d/2];
     for(const p of [a,e,c,a,c,b])positions.push(...p);
     // Short turned-in fastening tabs at the ends of the silver straps.
     const alongX=w>d,side=Math.min(w,d);
-    const tx=alongX?x*.98:x-Math.sign(x)*side;
-    const tz=alongX?z-Math.sign(z)*side:z*.98;
+    const tx=alongX?x*.98:x+(Math.abs(x)>hx?1:-1)*Math.sign(x)*side;
+    const tz=alongX?z+(Math.abs(z)>hz?1:-1)*Math.sign(z)*side:z*.98;
     const u=side*(alongX ? .52:.65),v=side*(alongX ? .65:.52);
     const tab=[[tx-u,.002,tz-v],[tx-u,.002,tz+v],[tx+u,.002,tz+v],[tx+u,.002,tz-v]];
     for(const i of [0,1,2,0,2,3])positions.push(...tab[i]);

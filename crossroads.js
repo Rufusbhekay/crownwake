@@ -1,7 +1,7 @@
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=c201727e7606";
 import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells} from "./blueprint-transforms.js?v=4f2c86910c06";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=b4bb1cbbac5d";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=e560240671e1";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=5bdc0f03b698";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=fe4d9cdfee45";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
@@ -187,4 +187,28 @@ export function refineCrossroads(level){
   const copy=structuredClone(level);
   copy.models=snapCrossroadsGrates(copy.models,copy.settings);
   return copy;
+}
+
+// Older Crossroads saves can have narrow gaps after inheriting another
+// frame width. Follow centred arms outwards, leaving the four islands alone.
+export function closeWalkwayGaps(level){
+  if(!level)return;
+  const fixed=level.models.filter(m=>m.key===FIXED_GRATE_KEY&&m.adjustment?.boxSnap&&!m.jointEdited);
+  if(!fixed.length)return;
+  const queue=pickupGrates(level.models,level.settings).map(p=>({...p,dx:0,dz:0}));
+  const pending=new Map(fixed.map(m=>[m,fixedGrateFootprint(m,level.settings)]));
+  for(const a of queue){
+    for(const [record,b] of pending){
+      if(Math.abs(a.c-b.c)+Math.abs(a.s-b.s)>1e-5)continue;
+      const x=b.x-a.x,z=b.z-a.z,u=x*a.c-z*a.s,v=x*a.s+z*a.c;
+      const alongX=Math.abs(v)<.01;
+      if(!alongX&&Math.abs(u)>=.01)continue;
+      const d=alongX?u:v,gap=Math.abs(d)-(alongX?a.hx+b.hx:a.hz+b.hz);
+      if(Math.abs(gap)>.65)continue;
+      const shift=-Math.sign(d)*gap;
+      const dx=a.dx+shift*(alongX?a.c:a.s),dz=a.dz+shift*(alongX?-a.s:a.c);
+      record.x+=dx;record.z+=dz;
+      queue.push({...b,dx,dz});pending.delete(record);
+    }
+  }
 }

@@ -1,5 +1,5 @@
-import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3f70542262e5";
-import {GRATE_HALF} from "./grate-floor.js?v=455bc4e6dae9";
+import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=339ba1c86bcb";
+import {GRATE_HALF} from "./grate-floor.js?v=f7c7e4ab650e";
 
 import * as THREE from "./vendor/three.module.js";
 import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=4f2c86910c06";

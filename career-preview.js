@@ -1,9 +1,10 @@
-import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=3f70542262e5";
-import {fixedGrateFootprint} from "./crossroads.js?v=f0f8d45f0149";
+import {grateJoints} from "./grate-joints.js?v=18508bc268a6";
+import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=339ba1c86bcb";
+import {fixedGrateFootprint} from "./crossroads.js?v=8c0a301057b7";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=c201727e7606";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=4f2c86910c06";
-import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=b4bb1cbbac5d";
+import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=5bdc0f03b698";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -61,6 +62,7 @@ export function careerPropLayout(level){
     const factor=Math.min(1,Math.max(.05,(dist-.025)/(extent(a)+extent(b))));
     for(const g of [a,b]){g.hx*=factor;g.hz*=factor}
   }
+  grateJoints(grates).forEach(({turns},i)=>grates[i].turns=turns);
   return {corners:corners.map(point),scale,width:width*scale,depth:depth*scale,grates};
 }
 // Use the game's existing interlocking stone painter. A slightly coarser
@@ -169,7 +171,7 @@ export function createCareerPreview(canvas){
       for(let i=1;i<grid.cols;i++)add("bars",g,(i-grid.cols/2)*grid.step,.004,0,bar,idepth);
       for(let i=1;i<grid.rows;i++)add("bars",g,0,.005,(i-grid.rows/2)*grid.step,iw,bar);
       if(level.settings.grateCornerMarks!==false){
-        for(const [x,z,cw,cd] of grateCornerSegments(g.hx,g.hz))add("accent",g,x,.012,z,cw,cd);
+        for(const [x,z,cw,cd] of grateCornerSegments(g.hx,g.hz,g.turns))add("accent",g,x,.012,z,cw,cd);
       }
     }
     // Flat surface meshes with a minimal depth offset prevent z-fighting.

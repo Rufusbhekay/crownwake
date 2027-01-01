@@ -3,6 +3,31 @@ import * as THREE from "./vendor/three.module.js";
 // Local endpoints of the copper cord in Horde_Bomb_V5.
 const base=new THREE.Vector3(.586,.87,-.712);
 const tip=new THREE.Vector3(.2,2.17,-.712);
+// Blender exports the dynamite cord with arc length in UV.x and a centreline
+// in local Y-up coordinates. Only the triggered instance needs writable vertices.
+function prepareBurn(cord){
+  const path=cord.userData.burnPath;
+  if(!path)return null;
+  const source=cord.geometry;
+  const {position,uv}=source.attributes;
+  const points=[];
+  for(let i=0;i<path.length;i+=3)points.push(new THREE.Vector3().fromArray(path,i));
+  cord.geometry=source.clone();
+  const output=cord.geometry.attributes.position;
+  // Keep the full bounds for culling, including after restarting a burnt fuse.
+  if(!cord.geometry.boundingSphere)cord.geometry.computeBoundingSphere();
+  return (fraction,head)=>{
+    const end=points.length-1,at=fraction*end,lo=Math.min(end-1,Math.floor(at));
+    head.lerpVectors(points[lo],points[lo+1],at-lo);
+    for(let i=0;i<position.count;i++){
+      // Collapse the burnt part at the ember. The unburnt rope stays full width.
+      if(uv.getX(i)>fraction)output.setXYZ(i,head.x,head.y,head.z);
+      else output.copyAt(i,position,i);
+    }
+    output.needsUpdate=true;
+    cord.visible=fraction>0;
+  };
+}
 function prepare(visual){
   const cord=visual.getObjectByName("GEO-Fuse");
   if(!cord)return null;
@@ -30,26 +55,33 @@ function prepare(visual){
   sparks.frustumCulled=false;
   sparks.raycast=()=>{};
   cord.parent.add(sparks);
-  return {cord,sparks};
+  return {cord,sparks,burn:prepareBurn(cord),idle:false};
 }
 
 export function updateFuse(data,cfg,reduced){
   if(data.fuseLeft==null&&!data.fuseVisual)return;
   const fx=data.fuseVisual??=prepare(data.visual);
   if(!fx)return;
-  const {cord,sparks}=fx;
+  const {cord,sparks,burn}=fx;
   if(data.fuseLeft==null){
-    cord.position.set(0,0,0);cord.scale.setScalar(1);
+    if(fx.idle)return;
+    fx.idle=true;
+    if(burn)burn(1,sparks.position);
+    else {cord.position.set(0,0,0);cord.scale.setScalar(1)}
     sparks.visible=false;
     return;
   }
+  fx.idle=false;
   const fraction=Math.min(1,Math.max(0,data.fuseLeft/data.fuseDuration));
   const age=data.fuseDuration-data.fuseLeft;
   const urgent=data.fuseLeft<=1;
-  cord.scale.setScalar(fraction);
-  cord.position.copy(base).multiplyScalar(1-fraction);
-  sparks.position.copy(base).lerp(tip,fraction);
-  sparks.visible=cfg.bombSparkIntensity>0;
+  if(burn)burn(fraction,sparks.position);
+  else {
+    cord.scale.setScalar(fraction);
+    cord.position.copy(base).multiplyScalar(1-fraction);
+    sparks.position.copy(base).lerp(tip,fraction);
+  }
+  sparks.visible=fraction>0&&cfg.bombSparkIntensity>0;
   const count=reduced?0:Math.round(cfg.bombSparkCount);
   const {position,radius}=sparks.geometry.attributes;
   const size=cfg.bombSparkSize*Math.min(2,globalThis.devicePixelRatio||1);

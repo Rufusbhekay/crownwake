@@ -92,3 +92,33 @@ test("scaled shell, fuse off and repeated nearby arrows",()=>{
   cfg.bombFuseEnabled=false;
   assert.equal(land(2),true);
 });
+
+test("dynamite burns along the imported curve without trimming other instances",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const {GLTFLoader}=await import("../vendor/loaders/GLTFLoader.js");
+  const {updateFuse}=await import("../bomb-fuse.js");
+  const glb=readFileSync(new URL("../Models/Bombs/Horde_Dynamite_V1.glb",import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),"");
+  const other=scene.getObjectByName("GEO-Fuse");
+  const data={visual:scene.clone(),fuseDuration:3.5,fuseLeft:1.75};
+  const cord=data.visual.getObjectByName("GEO-Fuse");
+  const path=cord.userData.burnPath;
+  assert.equal(cord.geometry,other.geometry);
+  updateFuse(data,bombDefaults,false);
+  const {sparks}=data.fuseVisual;
+  assert.notEqual(cord.geometry,other.geometry);
+  const mid=(path.length/3-1)/2*3;
+  assert.deepEqual(sparks.position.toArray(),path.slice(mid,mid+3));
+  const original=other.geometry.attributes.position.array;
+  assert.notDeepEqual(cord.geometry.attributes.position.array,original);
+  data.fuseLeft=0;
+  updateFuse(data,bombDefaults,true);
+  assert.equal(cord.visible,false);
+  assert.equal(sparks.visible,false);
+  assert.deepEqual(sparks.position.toArray(),path.slice(0,3));
+  data.fuseLeft=null;
+  updateFuse(data,bombDefaults,false);
+  assert.equal(cord.visible,true);
+  assert.deepEqual(cord.geometry.attributes.position.array,original);
+  assert.equal(sparks.visible,false);
+});

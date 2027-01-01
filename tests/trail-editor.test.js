@@ -90,6 +90,8 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings('+JSON.stringify(weapon)+')').daggerArrowAimGridSize,2);
  assert.equal(run('loadEditorSettings({daggerWeaponRange:99})'),null);
  const old=run('loadEditorSettings({})');
+ assert.equal(old.bombDynamite,false);
+ assert.equal(run('loadEditorSettings({bombDynamite:true})').bombDynamite,true);
  assert.equal(old.chVisionGap,0);
  assert.equal(old.chVisionEnabled,true);
  assert.equal(old.enVisionEnabled,true);

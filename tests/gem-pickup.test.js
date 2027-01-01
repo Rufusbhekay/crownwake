@@ -110,3 +110,30 @@ test("five-second procedural charge climbs to release, fades, and stays off betw
  beam.update(s,2,0,0);assert.equal(beam.mesh.visible,false);
  beam.dispose();
 });
+
+test("billboard glints stay in front of the actual gem during spin, hop, squash and camera rotation",async()=>{
+ const b=readFileSync(new URL('../Models/Horde_Gem_V3.glb',import.meta.url));
+ const gltf=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ const geo=gemGeometry(gltf.scene),root=new THREE.Group(),view=createGemPickupView(root,geo,1);
+ const camera=new THREE.PerspectiveCamera(),gemMatrix=new THREE.Matrix4(),glintMatrix=new THREE.Matrix4(),v=new THREE.Vector3(),near=new THREE.Vector3(),q=new THREE.Quaternion();
+ const g={id:7,born:0,fromShaft:true,fromX:0,fromZ:0,x:40,z:20};
+ const s={...gemDefaults,gemSparkleStrength:1,gemSparkleRate:1.8,gemSlamStrength:.6};
+ let visible=0;
+ for(let frame=0;frame<240;frame++){
+   const theta=frame*.043;camera.position.set(4+Math.sin(theta)*12,6+Math.sin(theta*.3)*4,2+Math.cos(theta)*12);camera.lookAt(4,.4,2);
+   camera.getWorldQuaternion(q);near.set(0,0,1).applyQuaternion(q);
+   view.update([g],gemFlightTicks(s)+frame*.37,s,camera);
+   if(!view.sparkles.count)continue;
+   view.gems.getMatrixAt(0,gemMatrix);
+   let front=-Infinity;
+   const pos=geo.attributes.position;
+   for(let j=0;j<pos.count;j++)front=Math.max(front,v.fromBufferAttribute(pos,j).applyMatrix4(gemMatrix).dot(near));
+   const star=view.sparkles.geometry.attributes.position;
+   for(let i=0;i<view.sparkles.count;i++){
+      view.sparkles.getMatrixAt(i,glintMatrix);visible++;
+      for(let j=0;j<star.count;j++)assert.ok(v.fromBufferAttribute(star,j).applyMatrix4(glintMatrix).dot(near)>front,"sparkle cannot intersect or hide behind the gem");
+   }
+ }
+ assert.ok(visible>50);assert.equal(view.sparkles.material.depthTest,true);
+ assert.equal(root.children.length,2);view.dispose();
+});

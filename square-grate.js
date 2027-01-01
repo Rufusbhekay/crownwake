@@ -1,6 +1,6 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {gemDefaults} from "./gem-pickup.js?v=9cbe0189193c";
+import {gemDefaults} from "./gem-pickup.js?v=aeaf8e55f499";
 import {GRATE_HALF} from "./grate-floor.js?v=d552816c419e";
 
 import * as THREE from "./vendor/three.module.js";

@@ -164,6 +164,13 @@ export function createGemPickupView(parent,geometry,capacity=256){
   const sparkles=new THREE.InstancedMesh(star(),sparkleMaterial,capacity*2);sparkles.frustumCulled=false;sparkles.count=0;parent.add(sparkles);
   const matrix=new THREE.Matrix4(),rot=new THREE.Quaternion(),cameraFacing=new THREE.Quaternion(),scale=new THREE.Vector3(),point=new THREE.Vector3(),euler=new THREE.Euler();
   const tilt=new THREE.Quaternion().setFromEuler(euler.set(.18,0,.23)),axisY=new THREE.Vector3(0,1,0);
+  // Camera-facing glints must sit in front of the whole rotating gem, not
+  // at fixed world-space points which can pass behind its opaque faces.
+  // A box support calculation is constant time even for the detailed GLB.
+  geometry.computeBoundingBox();
+  const half=geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5);
+  const boxCenter=geometry.boundingBox.getCenter(new THREE.Vector3());
+  const cameraRight=new THREE.Vector3(),cameraUp=new THREE.Vector3(),cameraNear=new THREE.Vector3(),frontCenter=new THREE.Vector3();
   // Compute exact bottom support once for the authored clipped cube. Yaw does
   // not change it, so floor contact stays exact throughout every spin.
   let support=0;const vertices=geometry.getAttribute("position");
@@ -178,6 +185,10 @@ export function createGemPickupView(parent,geometry,capacity=256){
       const col=geometry.getAttribute("color");for(let i=0;i<col.array.length;i++)col.array[i]=1-(1-original[i])*shading/100;col.needsUpdate=true;
     }
     gems.count=Math.min(drops.length,capacity);sparkles.count=0;
+    camera.getWorldQuaternion(cameraFacing);
+    cameraRight.set(1,0,0).applyQuaternion(cameraFacing);
+    cameraUp.set(0,1,0).applyQuaternion(cameraFacing);
+    cameraNear.set(0,0,1).applyQuaternion(cameraFacing);
     for(let i=0;i<gems.count;i++){
       const g=drops[i],p=gemPose(g,tick,s);
       // Tilted cube retains the camera-facing clipped-corner silhouette while rotating.
@@ -191,12 +202,18 @@ export function createGemPickupView(parent,geometry,capacity=256){
       for(const i of [2,6,10])m[i]*=stretch;
       gems.setMatrixAt(i,matrix);
       if(!p.landed||s.gemSparkleStrength<=0)continue;
+      const extent=(index,h)=>h*Math.abs(cameraNear.x*m[index]+cameraNear.y*m[index+1]+cameraNear.z*m[index+2]);
+      const frontDepth=extent(0,half.x)+extent(4,half.y)+extent(8,half.z)+s.gemSize*.02;
+      frontCenter.copy(boxCenter).applyMatrix4(matrix).addScaledVector(cameraNear,frontDepth);
       for(let j=0;j<2;j++){
         const phase=tick/10*s.gemSparkleRate+g.id*.37+j*.43,pulse=Math.max(0,Math.sin(phase*Math.PI*2))**4;
         if(pulse<.045)continue;
         const a=g.id*2.399+j*Math.PI;
-        cameraFacing.copy(camera.quaternion);
-        matrix.compose(point.set(p.x+Math.cos(a)*s.gemSize*.29,ground+p.y+(support+.33+j*.19)*s.gemSize*p.squash,p.z+Math.sin(a)*s.gemSize*.29),cameraFacing,scale.setScalar(s.gemSparkleSize*pulse*Math.min(1.5,s.gemSparkleStrength)));
+        // Keep two glints near the visible upper edges in the camera plane.
+        // Normal depth testing still lets actual foreground objects obscure them.
+        point.copy(frontCenter).addScaledVector(cameraRight,Math.cos(a)*s.gemSize*.29)
+          .addScaledVector(cameraUp,(.18+Math.sin(a)*.16)*s.gemSize*p.squash);
+        matrix.compose(point,cameraFacing,scale.setScalar(s.gemSparkleSize*pulse*Math.min(1.5,s.gemSparkleStrength)));
         sparkles.setMatrixAt(sparkles.count++,matrix);
       }
     }

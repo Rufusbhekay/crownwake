@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
 import {DROP_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=359be0467158";
-import {panelSize,squareGrateDefaults,gemShaftHalf} from "./square-grate.js?v=887ed1085c30";
+import {panelSize,squareGrateDefaults,gemShaftHalf} from "./square-grate.js?v=890d9e9d33d4";
 
 // Use the published layout for lockstep matches and live placements for Campaign.
 export function pickupGrates(records,settings){

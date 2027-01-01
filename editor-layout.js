@@ -1,4 +1,4 @@
-import {weaponLibrary} from "./weapon-profile.js?v=e6a6f87313fd";
+import {weaponLibrary} from "./weapon-profile.js?v=b90f027ab484";
 const panel=document.querySelector(".editor-groups");
 const summaries=scope=>[...scope.children].filter(el=>el.tagName==="DETAILS");
 const name=el=>el.querySelector(":scope > summary")?.textContent.trim();
@@ -151,6 +151,9 @@ if(arrows&&bp){
     const range=document.createElement("div");range.id="editor-dagger-range-row";range.hidden=true;
     range.innerHTML='<label class="editor-control" for="editor-dagger-range"><span>Throw range (0 = arrow range)</span><output id="editor-dagger-range-value"></output></label><input id="editor-dagger-range" type="range" min="0" max="12" step=".5">';
     content(find(arrows,"Flight")).append(range);
+    const landing=group("Landing appearance");
+    content(landing).innerHTML='<label class="editor-control" for="editor-weapon-landing-depth"><span>Floor embedding</span><output id="editor-weapon-landing-depth-value"></output></label><input id="editor-weapon-landing-depth" type="range" min="0" max="150" step="5"><p class="editor-help">Shared by every weapon. 0% places the tip on the floor; 100% buries the blade or head. Cosmetic only.</p>';
+    find(arrows,"Impact wobble").after(landing);
     const shaft=find(content(find(arrows,"Appearance")),"Shaft");
     if(shaft){
       const shaftLength=shaft.querySelector('label[for="editor-arrow-shaft-length"] > span:first-child');
@@ -161,7 +164,7 @@ if(arrows&&bp){
         const header=arrowPalette.previousElementSibling;header.before(holder);holder.append(header,arrowPalette);
       }
       const colours=document.createElement("div");colours.dataset.daggerOnly="true";colours.hidden=true;
-      colours.innerHTML='<label class="editor-control" for="editor-dagger-shaft-colour"><span>Shaft colour</span><input type="color" id="editor-dagger-shaft-colour"></label><label class="editor-control" for="editor-dagger-ribbon-colour"><span>Ribbon colour</span><input type="color" id="editor-dagger-ribbon-colour"></label>';
+      colours.innerHTML='<div class="editor-control"><span>Shaft colour</span><output></output></div><div id="editor-dagger-shaft-colours" class="body-color-slots" role="group" aria-label="Dagger shaft colour" data-feather-key="shaftTint" data-dagger-palette></div><div class="editor-control"><span>Ribbon colour</span><output></output></div><div id="editor-dagger-ribbon-colours" class="body-color-slots" role="group" aria-label="Dagger ribbon colour" data-feather-key="ribbonTint" data-dagger-palette></div>';
       content(shaft).append(colours);
     }
     for(const note of arrows.querySelectorAll("p.editor-help"))if(note.textContent.includes("Each pickup restores volleys"))note.textContent="A pickup replenishes this weapon up to its starting supply.";

@@ -2,7 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {PerspectiveCamera,Vector3} from "../vendor/three.module.js";
 import {timeArrow,arrowPoint} from "../arrow-projectile.js";
-import {visibleArrowPoint,arrowSizeFactor} from "../arrow-view.js";
+import {visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "../arrow-view.js";
+
+test("Shared cosmetic landing depth preserves the old pose at 100% and interpolates both head shapes",()=>{
+  for(const [base,tip] of [[.235,.445],[-.126,.445],[-.252,.89]]){
+    const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+    near(weaponLandingAnchor(base,tip,0),tip);
+    near(weaponLandingAnchor(base,tip,50),(base+tip)/2);
+    near(weaponLandingAnchor(base,tip,100),base);
+    near(weaponLandingAnchor(base,tip,150),base-(tip-base)/2);
+    near(weaponLandingAnchor(base,tip,-100),tip);
+    near(weaponLandingAnchor(base,tip,Infinity),base);
+  }
+});
 
 const forward=new Vector3(11,0,18).normalize(),right=new Vector3(18,0,-11).normalize();
 function scene(zoom,side,range,arc){

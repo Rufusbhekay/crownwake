@@ -20,23 +20,23 @@ import {circleGridOffsets,circleGridGLSL} from "./circle-grid.js?v=29b303399f89"
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {createAimPreview,previewVolley} from "./arrow-aim.js?v=ad6e17d04cb7";
+import {createAimPreview,previewVolley} from "./arrow-aim.js?v=8007315679e4";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
-import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=8ebd24cdac44";
+import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9d5b948e3e1b";
 import {updateFuse} from "./bomb-fuse.js?v=103e5345fca2";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=a6726e8cb261";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
-import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=6b7742c144be";
+import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=736525e59a7a";
+import {campaignMatch} from "./campaign-match.js?v=84633d58984a";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7dc69efa66c0";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import {projectileTargetDefaults as targetDefaults,daggerDefaults,seedDagger,daggerBoundsFrom,daggerFlagsFrom,daggerKey,daggerKeys,weaponSettings,weaponTargetAllowed,weaponSelectionDefaults,equippedWeapon,weaponStock} from "./weapon-profile.js?v=e6a6f87313fd";
-import {makeDagger,styleDagger,styleDaggerGripColours} from "./dagger-model.js?v=b8404d500e2d";
-import "./editor-layout.js?v=e83182bd6b2d";
+import {projectileTargetDefaults as targetDefaults,daggerDefaults,seedDagger,daggerBoundsFrom,daggerFlagsFrom,daggerKey,daggerKeys,weaponSettings,weaponTargetAllowed,weaponSelectionDefaults,equippedWeapon,weaponStock,weaponPaletteKey} from "./weapon-profile.js?v=b90f027ab484";
+import {makeDagger,styleDagger,styleDaggerGripColours} from "./dagger-model.js?v=958f1f932814";
+import "./editor-layout.js?v=f179969d2c3a";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
@@ -357,7 +357,7 @@ function loadEditorSettings(saved){
       if(saved.chSeekSpeed===undefined&&Number.isFinite(saved.chSpeed))stored.chSeekSpeed=Math.max(.25,Math.min(2,saved.chSpeed*.7));
     }
     const bounds={cartonWidth:[50,220],cartonLength:[50,220],cartonHeight:[50,220],cartonEdge:[40,300],cartonDiameter:[60,180],cartonThickness:[60,200],cartonFill:[0,120],cartonLeaning:[0,1],cartonClickEnabled:[0,1],cartonClickColor:[0,16777215],cartonClickIntensity:[0,2],cartonClickGlow:[0,2],cartonClickDuration:[0.1,3],cartonDamageEnabled:[0,1],cartonDamageColor:[0,16777215],cartonDamageIntensity:[0,2],cartonDamageGlow:[0,2],cartonDamageDuration:[0.1,3],coinCrateDrops:[1,12],coinCrateSize:[25,300],coinCrateMultiplier:[1,50],coinCrateSpread:[0,300],arrowAimColor:[0,0xffffff],arrowAimOpacity:[0,100],arrowAimSize:[100,300],arrowAimWidth:[.01,1],arrowAimRingOpacity:[0,100],arrowAimRingWidth:[.01,.4],arrowAimRingFade:[0,300],arrowNoFireFade:[0,300],arrowTargetFade:[0,300],arrowTargetOpacity:[0,100],arrowTargetSize:[100,200],arrowTargetGridWidth:[.025,3],arrowGridSize:[.25,3],arrowTargetGridSize:[.25,3],arrowAimGridSize:[.25,3],arrowAimGridWidth:[.025,3],arrowTargetRingWidth:[.25,3],arrowTargetColor:[0,0xffffff],...backdropBounds,...arrowBounds,...behaviourBounds,...heroBounds,...lightBounds,...squareGrateBounds,grateFinishVersion:[1,3],gratePreviewScale:[1,2],grateSize:[.1,8],grateDepth:[.25,2],grateColor:[0,0xffffff],floorColor:[0,0xffffff],gridColor:[0,0xffffff],destinationMarkerColor:[0,0xffffff],destinationMarkerSize:[.3,4],arrowHudSize:[.5,3],...trailBounds,...visionBounds,...Object.fromEntries([...Object.keys(chExtraColourDefaults),...Object.keys(enColourDefaults)].map(key=>[key,[0,0xffffff]])),chHorde1SecondaryColor:[0,16777215],chHorde2SecondaryColor:[0,16777215],chHorde3SecondaryColor:[0,16777215],chHorde1Color:[0,16777215],chHorde2Color:[0,16777215],chHorde3Color:[0,16777215],chBodyGradient:[0,100],enBodyGradient:[0,100],squareBodyGradient:[0,100],tallBodyGradient:[0,100],originalBodyGradient:[0,100],crateBodyGradient:[0,100],...Object.fromEntries(Object.keys(bodyEffectDefaults).map(key=>[key,key.endsWith("Color")?[0,0xffffff]:key.endsWith("Duration")?[.1,30]:[0,3]])),lootChargeSpeed:[4,30],energyBoost:[1,3],energyDuration:[1,180],energyRadius:[.25,6],energyCount:[0,10],energyDelayMin:[0,59],energyDelayMax:[1,60],lootAlertWidth:[6,96],lootAlertHeight:[6,96],lootAlertText:[6,69],lootAlertSize:[10,48],enemyAlertWidth:[6,96],enemyAlertHeight:[6,96],enemyAlertText:[6,69],enemyAlertSize:[10,48],hordeHudSize:[.7,2],hordeHudOffset:[-100,100],...bombBounds,...coinBounds,...transformBounds,...animationBounds,tallHealth:[1,200],squareCount:[0,12],tallCount:[0,12],crateCount:[0,12],shieldAmount:[1,100],shieldCount:[0,10],invincibleDuration:[1,60],invincibleSpeed:[1,3],invincibleCount:[0,10],invincibleRadius:[.25,6],invincibleLiquidColor:[0,16777215],invincibleLiquidGlow:[0,5],healthAuraIntensity:[0,2],healthAuraSize:[.5,3],shieldAuraIntensity:[0,2],shieldAuraSize:[.5,3],invincibleAuraIntensity:[0,2],invincibleAuraSize:[.5,3],healthLiquidGlow:[0,5],shieldLiquidGlow:[0,5],healthLiquidColor:[0,16777215],shieldLiquidColor:[0,16777215],chHealthColor:[0,16777215],enHealthColor:[0,16777215],enHealthColorVersion:[1,1],chShieldColor:[0,16777215],enShieldColor:[0,16777215],healAmount:[1,100],healFillDelay:[0,1],healFillTime:[.1,6],healthDelayColor:[0,16777215],chHealthBarSize:[.5,4],enHealthBarSize:[.5,4],chHealthBarOffset:[-.5,2],enHealthBarOffset:[-.5,2],squareHealthBarSize:[.5,4],tallHealthBarSize:[.5,4],pickupRadius:[.75,6],healthCount:[0,10],healthDelayMin:[0,59],healthDelayMax:[1,60],chRoam:[1,10.5],enRoam:[1,10.5],attack:[3.6,24],detection:[8.1,20],thickness:[.02,.2],zoom:[.35,1.5],portraitZoom:[.35,1.5],cameraVerticalOffset:[-.3,.3],portraitCameraVerticalOffset:[-.3,.3],fog:[0,.05],mapSize:[3,21],mapDepth:[3,21],hordeCount:[1,12],spawnSeparation:[0,50],enRoamInterval:[1,60],enRoamDistance:[2,50],enRoamDistanceMin:[1,49],enDisengagePercent:[10,120],enChargeDistance:[1,10],enChargeDelay:[0,10],enChargeSpeed:[4,30],chChargeDistance:[1,10],chChargeDelay:[0,10],chChargeSpeed:[4,30],lootBoxHealth:[1,200],lootBoxDelay:[0,60],lootDelayMin:[0,59],lootDelayMax:[1,60],indicatorLength:[10,120],indicatorThickness:[1,12],indicatorGlow:[0,5],blobLength:[1,300],indicatorExtent:[.1,4],indicatorTiming:[.5,6],lootIndicatorLength:[10,120],lootIndicatorThickness:[1,12],lootIndicatorGlow:[0,5],lootBlobLength:[1,300],lootIndicatorExtent:[.1,4],lootIndicatorTiming:[.5,6],lootIndicatorInterval:[1,10],lootPulseMin:[1,10],lootPulseMax:[1,10],enPulseMin:[1,10],enPulseMax:[1,10],enRoamSpeed:[.25,3],enSeekSpeed:[.25,3],enSway:[0,2],...coinBounds,enSoldierMin:[0,20],enSoldierMax:[0,20],enDamage:[1,30],enSize:[.5,2],enHealth:[1,100],chRoamSpeed:[.25,3],chSeekSpeed:[.25,3],chSway:[0,2],chDamage:[1,30],chSize:[.5,2],chHealth:[1,100],chSoldierCount:[1,40]};
-    Object.assign(bounds,daggerBoundsFrom(bounds),{weaponSelection:[0,1]});
+    Object.assign(bounds,daggerBoundsFrom(bounds),{weaponSelection:[0,1],weaponLandingDepth:[0,150]});
     if(!Number.isInteger(stored?.weaponSelection))return null;
     if(!stored||typeof stored.showRings!=="boolean"||["showRoamRing","showChRoamRing","showEnRoamRing","showAttackRing","showDetectionRing","showEvadeRing","showNoFireRing"].some(key=>typeof stored[key]!=="boolean")||typeof stored.showNavigation!=="boolean"||typeof stored.showCollision!=="boolean"||typeof stored.showIndicator!=="boolean"||typeof stored.showIndicatorBlock!=="boolean"||typeof stored.lootShowIndicator!=="boolean"||typeof stored.lootShowIndicatorBlock!=="boolean"||!Object.entries(bounds).every(([key,[min,max]])=>typeof stored[key]==="number"&&Number.isFinite(stored[key])&&stored[key]>=min&&stored[key]<=max))return null;
     if(stored.enRoamDistanceMin>=stored.enRoamDistance)stored.enRoamDistanceMin=stored.enRoamDistance-1;
@@ -560,6 +560,9 @@ function sizeArrow(mesh){
     }
     const model=mesh.children[0];
     mesh.userData.headBaseY=model.position.y+model.scale.y*head.position.y;
+    const headMesh=head.children[0];
+    if(!headMesh.geometry.boundingBox)headMesh.geometry.computeBoundingBox();
+    mesh.userData.headTipY=model.position.y+model.scale.y*(head.position.y+head.scale.y*(headMesh.position.y+headMesh.scale.y*headMesh.geometry.boundingBox.max.y));
   }
   const rows=mesh.getObjectByName("Arrow_Feathers")?.children??[];
   for(const [i,row] of rows.entries()){
@@ -3288,7 +3291,11 @@ function faceArrowTail(mesh){
   mesh.quaternion.setFromRotationMatrix(arrowFrame.makeBasis(arrowSight,arrowDisplay,arrowView));
   if(impact){
     const base=mesh.userData.headBaseY??(arrowBaseLength/2-.21);
-    mesh.position.copy(pivot).addScaledVector(arrowDisplay,-base*mesh.scale.y);
+    const tip=mesh.userData.headTipY??arrowBaseLength/2;
+    const depth=blueprints.weaponLandingDepth??100,buried=depth>=100;
+    if(impact.buried!==buried){setArrowBuried(mesh,buried);impact.buried=buried}
+    const anchor=weaponLandingAnchor(base,tip,depth);
+    mesh.position.copy(pivot).addScaledVector(arrowDisplay,-anchor*mesh.scale.y);
   }
 }
 function embedArrow(mesh,shot){
@@ -3303,8 +3310,9 @@ function embedArrow(mesh,shot){
 
   const side=new THREE.Vector3().crossVectors(dir,camera.position.clone().sub(contact));
   if(side.lengthSq()<1e-8)side.set(-dir.y,dir.x,0);
-  setArrowBuried(mesh,true);
-  mesh.userData.impact={rest:dir,side:side.normalize(),contact,variation:Math.sin(point.x*41+point.z*73)};
+  const buried=(blueprints.weaponLandingDepth??100)>=100;
+  setArrowBuried(mesh,buried);
+  mesh.userData.impact={rest:dir,side:side.normalize(),contact,buried,variation:Math.sin(point.x*41+point.z*73)};
   mesh.userData.shaftAxis=dir.clone();
   poseImpact(mesh,0);
 }
@@ -4575,9 +4583,9 @@ function refreshEditor(){
     texture.needsUpdate=true;
   }
   for(const group of document.querySelectorAll("[data-floor-key],[data-feather-key]")){
-    const current=blueprints[group.dataset.floorKey??editWeaponKey(group.dataset.featherKey)];
+    const current=blueprints[paletteKey(group)];
     syncColourSelection(group,current);
-    group.previousElementSibling.querySelector("output").textContent=group.dataset.featherKey==="shaftTint"&&current===arrowDefaults.shaftTint?"Original":colourHex(current);
+    group.previousElementSibling.querySelector("output").textContent=group.dataset.featherKey==="shaftTint"&&!group.hasAttribute("data-dagger-palette")&&current===arrowDefaults.shaftTint?"Original":colourHex(current);
   }
   for(let i=1;i<=8;i++)for(const part of ["primary","secondary"]){
     const preview=enColourSlotPreview?.horde===i?enColourSlotPreview:null;
@@ -4685,8 +4693,6 @@ function refreshEditor(){
   $("editor-arrows-refill-amount").value=weaponEditor.arrowsPerPickup;
   $("editor-arrows-refill-amount-value").textContent=weaponEditor.arrowsPerPickup;
   updateWeaponEditorLabels(activeWeapon());
-  $("editor-dagger-shaft-colour").value=colourHex(daggerAppearance.shaftTint);
-  $("editor-dagger-ribbon-colour").value=colourHex(daggerAppearance.ribbonTint);
   for(const [id,key] of targetSwitches)$("editor-arrow-target-"+id).checked=blueprints[editWeaponKey(key)];
   $("editor-arrow-target-grid-width").disabled=!weaponEditor.arrowTargetGridVisible;
   $("editor-arrow-target-grid-size").disabled=!weaponEditor.arrowTargetGridVisible;
@@ -5473,9 +5479,11 @@ for(const group of document.querySelectorAll("[data-floor-key]")){
   }
 }
 for(const group of document.querySelectorAll("[data-feather-key]")){
-  const shaft=group.dataset.featherKey==="shaftTint";
+  const key=group.dataset.featherKey,dagger=group.hasAttribute("data-dagger-palette");
+  const shaft=key==="shaftTint"&&!dagger;
   const woods=shaft?[["Walnut",0x613820],["Cedar",0xa25c30],["Oak",0xd49a58],["Birch",0xffe4b6]]:[];
-  for(const [name,color] of [[shaft?"Original wood":"Original",(targetDefaults[group.dataset.featherKey]??arrowDefaults[group.dataset.featherKey])],...woods,...skinColours]){
+  const original=dagger?daggerDefaults[daggerKey(key)]:(targetDefaults[key]??arrowDefaults[key]);
+  for(const [name,color] of [[shaft?"Original wood":"Original",original],...woods,...skinColours]){
     const button=document.createElement("button");
     button.type="button";button.className="body-color-slot";button.title=name;
     button.setAttribute("aria-label",name);button.dataset.color=color;
@@ -5529,7 +5537,11 @@ function paletteKey(group){
  if(!key){const m=group.id.match(/^ch-horde-(primary|secondary)-colors-([1-8])$/);if(m)key="chHorde"+m[2]+(m[1]==="primary"?"Color":"SecondaryColor")}
  if(!key){const m=group.id.match(/^editor-(health|shield)-liquid-colors$/);if(m)key=m[1]+"LiquidColor"}
  if(!key){const m=group.id.match(/^editor-(ch|en)-(health|shield)-colors$/);if(m)key=m[1]+(m[2]==="health"?"Health":"Shield")+"Color"}
- return group.dataset.featherKey?editWeaponKey(key):key;
+ if(group.dataset.featherKey){
+   const scope=group.hasAttribute("data-dagger-palette")?"dagger":group.closest("[data-arrow-only]")?"arrow":"shared";
+   return weaponPaletteKey(key,activeWeapon(),scope);
+ }
+ return key;
 }
 let activeShadePopup=null;
 function closeShadePopup(){if(activeShadePopup){activeShadePopup.remove();activeShadePopup=null}}
@@ -5641,7 +5653,9 @@ for(const group of document.querySelectorAll("[data-body-effect]")){
 for(const group of document.querySelectorAll(".body-color-slots")){
   const key=paletteKey(group);
   if(!key)continue;
-  savedColours.attach(group,()=>blueprints[key],value=>{
+  // Re-evaluate shared weapon palettes after the equipped weapon changes.
+  savedColours.attach(group,()=>blueprints[paletteKey(group)],value=>{
+    const key=paletteKey(group);
     closeShadePopup();
     blueprints[key]=value;
     if(/^chHorde1(Secondary)?Color$/.test(key))copyMainColours(key);
@@ -6039,6 +6053,7 @@ const blueprintFields=[
   ["arrow-aim-ring-width","arrowAimRingWidth",""],["arrow-aim-ring-fade","arrowAimRingFade","%"],["arrow-aim-grid-size","arrowAimGridSize","×"],["arrow-aim-grid-width","arrowAimGridWidth","×"],["arrow-aim-opacity","arrowAimOpacity","%"],
   ["arrow-trail-length","arrowTrailLength",""],["arrow-trail-width","arrowTrailWidth",""],["arrow-trail-opacity","arrowTrailOpacity","%"],
   ["arrow-wobble-angle","arrowWobbleAngle","°"],["arrow-wobble-duration","arrowWobbleDuration"," s"],["arrow-wobble-frequency","arrowWobbleFrequency"," Hz"],["arrow-wobble-damping","arrowWobbleDamping",""],
+  ["weapon-landing-depth","weaponLandingDepth","%"],
   ["arrow-target-opacity","arrowTargetOpacity","%"],["arrow-target-size","arrowTargetSize","%"],
   ["arrow-target-grid-width","arrowTargetGridWidth","×"],["arrow-target-grid-size","arrowTargetGridSize","×"],["arrow-target-ring-width","arrowTargetRingWidth","×"],["arrow-target-fade","arrowTargetFade","%"],
   ["arrow-hud-size","arrowHudSize","×"],["arrow-scale","arrowScale","×"],["arrow-length","arrowLength","×"],["arrow-speed","arrowSpeed",""],["arrow-strength","arrowStrength","%"],["arrow-arc","arrowArc",""],["arrow-no-fire-size","arrowNoFireSize",""],["arrow-no-fire-opacity","arrowNoFireOpacity","%"],["arrow-no-fire-fade","arrowNoFireFade","%"],["arrow-ring-width","arrowRingWidth","×"],["arrow-grid-width","arrowGridWidth","×"],["arrow-grid-size","arrowGridSize","×"],["arrow-spread","arrowSpread",""],["arrow-damage","arrowDamage"," HP"],["en-arrow-range","enArrowRangeBonus","%"],["en-starting-arrows","enStartingArrows",""],["en-arrow-damage","enArrowDamage"," HP"],["arrow-waves","arrowWaves",""],["en-arrow-waves","enArrowWaves",""],["arrow-wave-delay","arrowWaveDelay"," s"],["en-arrow-wave-delay","enArrowWaveDelay"," s"],["arrow-stagger","arrowStagger"," s"],
@@ -6084,9 +6099,6 @@ $("editor-weapon-library").onchange=e=>{
   countArrows=arrowCounter();countDaggers=arrowCounter();paintCounterFeedback($("volley-count"),0);
   refreshEditor();updateAttackChoice();
 };
-for(const [id,key] of [["editor-dagger-shaft-colour","daggerShaftTint"],["editor-dagger-ribbon-colour","daggerRibbonTint"]]){
-  $(id).oninput=e=>{blueprints[key]=Number.parseInt(e.target.value.slice(1),16);refreshEditor()};
-}
 function updateWeaponEditorLabels(weapon){
   const panel=$("editor-weapon-library").closest(".editor-subgroup-content");
   for(const node of panel.querySelectorAll("[data-arrow-label]")){const original=node.dataset.arrowLabel;node.textContent=weapon==="dagger"?original.replace(/Arrowhead/g,"Blade").replace(/Head binding/g,"Guard").replace(/Tail binding/g,"Pommel").replace(/arrows/gi,m=>m[0]===m[0].toUpperCase()?"Daggers":"daggers").replace(/arrow/gi,m=>m[0]===m[0].toUpperCase()?"Dagger":"dagger"):original}

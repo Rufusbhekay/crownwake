@@ -136,3 +136,12 @@ export function setArrowBuried(mesh,buried){
   const head=mesh.getObjectByName("Arrow_Head_Pivot")??mesh.getObjectByName("Dagger_Blade");
   if(head)head.visible=!buried;
 }
+
+// Position the cosmetic floor contact along the visible model's local Y axis.
+// Zero places the tip at the surface, 100 the head/shaft join, and 150 allows
+// a little of the shaft to sink too. No simulation coordinates are changed.
+export function weaponLandingAnchor(base,tip,depth=100){
+  const amount=Math.max(0,Math.min(150,Number.isFinite(depth)?depth:100))/100;
+  const end=Math.max(base,tip);
+  return end-(end-base)*amount;
+}

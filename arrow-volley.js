@@ -1,4 +1,4 @@
-import {weaponTargetAllowed} from "./weapon-profile.js?v=e6a6f87313fd";
+import {weaponTargetAllowed} from "./weapon-profile.js?v=b90f027ab484";
 import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 
 

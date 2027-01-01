@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {seedDagger,weaponSettings,daggerDefaults,daggerBoundsFrom,weaponTargetAllowed,equippedWeapon} from "../weapon-profile.js";
+import {seedDagger,weaponSettings,daggerDefaults,daggerBoundsFrom,weaponTargetAllowed,equippedWeapon,weaponSelectionDefaults,weaponPaletteKey} from "../weapon-profile.js";
 import {arrowDefaults,arrowPoint} from "../arrow-projectile.js";
 import {planVolley} from "../arrow-volley.js";
 import {previewVolley} from "../arrow-aim.js";
@@ -54,8 +54,26 @@ test("Dagger shaft length, shaft colour and ribbon colour are independent on the
  for(const d of [makeDagger(),authored]){
   styleDagger(d,b);const grip=d.getObjectByName("Dagger_Grip");
   assert.equal(grip.scale.y,1.8);assert.equal(d.getObjectByName("Dagger_Blade").scale.y,b.arrowHeadLength*b.arrowHeadSize);
+  assert.ok(Math.abs(d.userData.headTipY-.445*b.arrowHeadLength*b.arrowHeadSize)<1e-6);
   for(let i=0;i<7;i++)assert.equal(grip.getObjectByName("Dagger_Band_"+i).material.color.getHex(),i%2?b.ribbonTint:b.shaftTint);
  }
+});
+test("Floor embedding is a single saved appearance value, never a dagger-specific setting",()=>{
+ assert.equal(weaponSelectionDefaults.weaponLandingDepth,100);
+ assert.equal(daggerDefaults.daggerWeaponLandingDepth,undefined);
+ assert.equal(seedDagger({weaponLandingDepth:35}).daggerWeaponLandingDepth,undefined);
+ assert.equal(weaponSettings({weaponLandingDepth:35},"dagger").weaponLandingDepth,undefined);
+});
+test("Dagger shaft and ribbon use standard swatch slots with weapon-specific saved values",()=>{
+ const layout=readFileSync(new URL("../editor-layout.js",import.meta.url),"utf8");
+ for(const [part,key] of [["shaft","shaftTint"],["ribbon","ribbonTint"]]){
+  assert.match(layout,new RegExp('id="editor-dagger-'+part+'-colours" class="body-color-slots"[^>]*data-feather-key="'+key+'" data-dagger-palette'));
+  assert.doesNotMatch(layout,new RegExp('type="color" id="editor-dagger-'+part+'-colour"'));
+  assert.equal(weaponPaletteKey(key,"arrow","dagger"),"dagger"+key[0].toUpperCase()+key.slice(1));
+ }
+ assert.equal(weaponPaletteKey("shaftTint","dagger","arrow"),"shaftTint");
+ assert.equal(weaponPaletteKey("headTint","arrow"),"headTint");
+ assert.equal(weaponPaletteKey("headTint","dagger"),"daggerHeadTint");
 });
 
 test("inactive projectile cannot be selected by a network command",()=>{

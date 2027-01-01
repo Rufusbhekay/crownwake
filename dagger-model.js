@@ -39,6 +39,8 @@ export function styleDagger(mesh,b){
   blade.material.emissive.copy(blade.material.color);blade.material.emissiveIntensity=b.arrowHeadEmission;
   grip.position.y=-.126*blade.scale.y;grip.scale.set(b.arrowShaftThickness,b.arrowShaftLength,b.arrowShaftThickness);
   mesh.userData.headBaseY=grip.position.y;
+  if(!blade.geometry.boundingBox)blade.geometry.computeBoundingBox();
+  mesh.userData.headTipY=blade.position.y+blade.geometry.boundingBox.max.y*blade.scale.y;
   grip.getObjectByName("Dagger_Guard").material.color.setHex(b.frontBandTint);
   // Pommel and guard have independent mesh material references.
   const pommel=grip.getObjectByName("Dagger_Pommel");

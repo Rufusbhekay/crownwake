@@ -5,7 +5,9 @@ import {arrowDefaults,arrowBounds,blockedArrowTile} from "./arrow-projectile.js?
 export const weaponLibrary=Object.freeze({
   arrow:{name:"Arrow"},dagger:{name:"Dagger"}
 });
-export const weaponSelectionDefaults={weaponSelection:0};
+// Landing depth is a shared cosmetic preference, not part of either weapon's
+// individual profile or simulation. 100% preserves the former buried-head look.
+export const weaponSelectionDefaults={weaponSelection:0,weaponLandingDepth:100};
 export const equippedWeapon=settings=>settings?.weaponSelection===1?"dagger":"arrow";
 export const weaponStock=weapon=>weapon==="dagger"?"daggers":"volleys";
 export const projectileTargetDefaults={arrowAimTrail:true,arrowAimRing:true,arrowAimColor:0xfff5da,arrowAimOpacity:85,
@@ -17,6 +19,11 @@ const primary={...Object.fromEntries(Object.entries(base).filter(([key])=>!exclu
   weaponRange:0,ribbonTint:0xd08428}; // Authored ochre grip wrapping; dagger only.
 export const daggerKey=key=>"dagger"+key[0].toUpperCase()+key.slice(1);
 export const daggerKeys=new Set(Object.keys(primary));
+export function weaponPaletteKey(key,weapon,scope="shared"){
+  if(scope==="dagger")return daggerKey(key);
+  if(scope==="arrow")return key;
+  return weapon==="dagger"&&daggerKeys.has(key)?daggerKey(key):key;
+}
 export const daggerDefaults=Object.fromEntries(Object.entries(primary).map(([key,value])=>[daggerKey(key),value]));
 export const daggerBoundsFrom=bounds=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="number").map(k=>[daggerKey(k),k==="weaponRange"?[0,12]:k==="arrowNoFireSize"?[0,12]:k==="ribbonTint"?[0,0xffffff]:bounds[k]??arrowBounds[k]]));
 export const daggerFlagsFrom=stored=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="boolean").map(k=>[daggerKey(k),typeof stored[daggerKey(k)]==="boolean"?stored[daggerKey(k)]:primary[k]]));

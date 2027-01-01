@@ -560,3 +560,34 @@ test("inner gap tint changes only the recessed seam of fixed and drop grates",()
     for(let i=0;i<color.count;i++)if(gapSurface.getX(i))assert.equal(color.getY(i),1);
   }
 });
+
+test("shared walls disappear only across the contact and return on separation",async()=>{
+  const {grateJoints}=await import("../grate-joints.js");
+  const {tiles,update}=fixture();
+  for(const angle of [0,Math.PI/5,Math.PI/2,Math.PI]){
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const point=(x,z)=>new THREE.Vector3(c*x+s*z,-.2,c*z-s*x);
+    const a=grate(0,0,1,angle,STRAIGHT_GRATE_KEY);
+    const b=grate(0,0,.5,angle,STRAIGHT_GRATE_KEY);
+    function move(x,z){
+      b.position.set(c*x+s*z,.015,c*z-s*x);
+      const models=[a,b];
+      const joints=grateJoints(models.map((m,i)=>({x:m.position.x,z:m.position.z,
+        rotation:angle,hx:i?1.8:3.6,hz:i?1.8:3.6})));
+      joints.forEach(({sides,contacts},i)=>{
+        Object.assign(models[i].userData,{joinedSides:sides,joinedContacts:contacts});
+      });
+      update(models);
+    }
+    const wall=x=>new THREE.Raycaster(point(x,3),new THREE.Vector3(s,0,c),0,1)
+      .intersectObjects(tiles,true).length>0;
+    move(0,5.4);
+    assert.equal(wall(.4),false);
+    assert.equal(wall(2.4),true);
+    move(1,5.4);
+    assert.equal(wall(2.4),false);
+    assert.equal(wall(-1.4),true);
+    move(1,6.5);
+    assert.equal(wall(.4),true);
+  }
+});

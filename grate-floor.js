@@ -1,3 +1,4 @@
+import {exposedEdges} from "./grate-joints.js?v=b2d1104a4aaf";
 import * as THREE from "./vendor/three.module.js";
 import {isGrate,STRAIGHT_GRATE_KEY,DROP_GRATE_KEY,FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=4f2c86910c06";
 
@@ -42,9 +43,30 @@ function aperture(model){
     return p=>dx*(p.z-a.z)-dz*(p.x-a.x);
   });
   const sides=edges.filter((_,i)=>i%11===10);
-  return {rings,bounds:new THREE.Box3().setFromPoints(points),
+  // The cutout stays closed for floor clipping. Only exposed lengths
+  // get a vertical concrete wall, including either side of a T joint.
+  const contacts=model.userData.joinedContacts;
+  const walls=[];
+  if(contacts&&points.length===4){
+    const [dx,dz]=model.userData.grateExtension??[0,0];
+    const hx=(GRATE_HALF+dx)*visual.scale.x,hz=(GRATE_HALF+dz)*visual.scale.z;
+    exposedEdges(contacts,hx,hz,(side,lo,hi)=>{
+      // Ring order is +Z, -X, -Z, +X. Account for the inset on free ends.
+      const i=[1,3,2,0][side],j=(i+1)%4;
+      const half=side<2?hz:hx;
+      const inset=.028*(side<2?visual.scale.z:visual.scale.x);
+      const first=side<2?2:0;
+      const a=-half+(contacts[first].length?0:inset);
+      const b=half-(contacts[first+1].length?0:inset);
+      lo=Math.max(a,lo);hi=Math.min(b,hi);
+      if(hi<=lo)return;
+      const t0=(lo-a)/(b-a),t1=(hi-a)/(b-a);
+      walls.push(i<2?[i,j,1-t1,1-t0]:[i,j,t0,t1]);
+    });
+  }else points.forEach((_,i)=>walls.push([i,(i+1)%points.length,0,1]));
+  return {rings,walls,bounds:new THREE.Box3().setFromPoints(points),
     edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
-    key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature,model.userData.joinedSides].join(":")};
+    key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature,model.userData.joinedSides,JSON.stringify(contacts)].join(":")};
 }
 
 // Clip each profile strip to its streamed tile. A shared material keeps
@@ -57,9 +79,9 @@ function seatGeometry(tile,width,holes){
     const others=holes.filter(other=>other!==hole&&other.bounds.intersectsBox(hole.bounds));
     for(let k=1;k<hole.rings.length;k++){
       const {points:outer,shade}=hole.rings[k-1],inner=hole.rings[k].points;
-      for(let i=0;i<outer.length;i++){
-        const j=(i+1)%outer.length;
-        let poly=[outer[i],inner[i],inner[j],outer[j]];
+      for(const [i,j,start,end] of hole.walls){
+        const at=(ring,t)=>t===0?ring[i]:t===1?ring[j]:ring[i].clone().lerp(ring[j],t);
+        let poly=[at(outer,start),at(inner,start),at(inner,end),at(outer,end)];
         for(const plane of planes){
           poly=clip(poly,plane);
           if(poly.length<3)break;

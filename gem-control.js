@@ -1,10 +1,10 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=6b90625f5bb5";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=5319626714f7";
 import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=359be0467158";
-import {gemDefaults,gemFlightTicks} from "./gem-pickup.js?v=f5fb76fea1b1";
-import {fixedGrateFootprint} from "./crossroads.js?v=07a3df093044";
+import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=9cbe0189193c";
+import {fixedGrateFootprint} from "./crossroads.js?v=1941d2e2f881";
 
 export const GEM_MODE="campaign-gem";
-export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:20,spawnRadius:10,maxLoose:24,pickupRadius:14});
+export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
 // All clients use the same published placements, not their private editor
 // draft. The extra hatch exists in Gem Rush only and is never saved to a level.
 export function centerGemPanel(records){
@@ -51,10 +51,10 @@ const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 // Relay coordinates are tenths of a world unit. Spawn positions derive from
 // the same opening grate layout on every peer; the level file stays untouched.
 export function createGemControl(game,seed,grates=[]){
-  const {units,bounds}=game,values={...gemDefaults,...game.campaign},rules={...GEM_RULES,spawnTicks:Math.round(values.gemSpawnInterval*10),spawnRadius:values.gemSpawnRadius,pickupRadius:values.gemPickupRadius*10};
+  const {units,bounds}=game,values={...gemDefaults,...game.campaign},rules={...GEM_RULES,spawnTicks:gemSpawnCycleTicks(values),spawnRadius:values.gemSpawnRadius,pickupRadius:values.gemPickupRadius*10};
   const central=grates.find(g=>g.gemShaftHalf)||grates.filter(g=>Math.hypot(g.x,g.z)<12).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
   const origin={x:Math.round((central?.x??0)*10),z:Math.round((central?.z??0)*10)};
-  const state={origin,radius:rules.spawnRadius,leader:null,hold:0,winner:null,nextSpawn:Math.min(10,rules.spawnTicks),lastSpawn:null};
+  const state={origin,radius:rules.spawnRadius,leader:null,hold:0,winner:null,nextSpawn:gemChargeTicks(values),lastSpawn:null};
   game.gemControl=state;
   for(const u of units)u.gems=0;
   let serial=0,randomState=seed>>>0;

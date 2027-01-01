@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {readFileSync} from 'node:fs';
-import {gemGeometry,gemDefaults,gemPose,gemFlightTicks,gemHatchProgress,createGemPickupView,createGemBeam} from '../gem-pickup.js';
+import {gemGeometry,gemDefaults,gemPose,gemFlightTicks,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks,createGemPickupView,createGemBeam} from '../gem-pickup.js';
 test("actual Blender gem GLB merges into a single faceted pickup geometry",async()=>{
  const buffer=readFileSync(new URL('../Models/Horde_Gem_V3.glb',import.meta.url));
  const bytes=buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength);
@@ -60,9 +60,12 @@ test("settled gems touch the floor on every slam, squash at contact and repeat t
 });
 test("gem shaft beam is one reusable upward-fading mesh with independent controls",()=>{
  const root=new THREE.Group(),beam=createGemBeam(root),geo=beam.mesh.geometry;
- beam.update({...gemDefaults,gemBeamHeight:9,gemBeamWidth:1.5,gemBeamColor:0xf0ab66,gemBeamOpacity:.4,gemBeamPulse:0,gemBeamFade:3},2,3);
- assert.equal(root.children.length,1);assert.equal(geo.attributes.position.count,12);
+ beam.update({...gemDefaults,gemBeamHeight:9,gemBeamWidth:1.5,gemBeamColor:0xf0ab66,gemBeamOpacity:.4,gemBeamPulse:0,gemBeamFade:3},2,3,1);
+ assert.equal(root.children.length,1);assert.equal(geo.attributes.position.count,24);
  assert.deepEqual(beam.mesh.scale.toArray(),[6,9,6]);
+ const pos=geo.attributes.position;
+ for(let i=0;i<pos.count;i++)assert.ok(Math.abs(pos.getX(i))===.5||Math.abs(pos.getZ(i))===.5);
+ assert.equal(beam.mesh.visible,true);
  assert.equal(beam.mesh.material.uniforms.tint.value.getHex(),0xf0ab66);
  assert.equal(beam.mesh.material.uniforms.opacity.value,.4);
  assert.equal(beam.mesh.material.uniforms.fade.value,3);
@@ -84,4 +87,26 @@ test("shaft inner edge colour and world depth are independent of the grate heigh
  assert.ok(Math.abs(colors.getX(topIndex)-c.r)<1e-6);
  grate.tintGrate({...settings,gemShaftEdgeColor:0x00ff00});
  assert.ok(Math.abs(colors.getY(topIndex)-1)<1e-6);
+});
+
+test("five-second procedural charge climbs to release, fades, and stays off between charges",()=>{
+ const s={...gemDefaults,gemBeamPulse:0};
+ assert.equal(gemChargeTicks(s),50);
+ assert.equal(gemSpawnCycleTicks(s),70);
+ const first={nextSpawn:50,lastSpawn:null};
+ assert.equal(gemBeamProgress(first,0,s),s.gemBeamStartGlow);
+ assert.ok(gemBeamProgress(first,25,s)>gemBeamProgress(first,10,s));
+ assert.equal(gemBeamProgress(first,50,s),1);
+ const second={nextSpawn:120,lastSpawn:50};
+ assert.equal(gemBeamProgress(second,50,s),1);
+ assert.equal(gemBeamProgress(second,53,s),.5);
+ assert.equal(gemBeamProgress(second,56,s),0);
+ assert.equal(gemBeamProgress(second,69,s),0);
+ assert.equal(gemBeamProgress(second,70,s),s.gemBeamStartGlow);
+ assert.equal(gemBeamProgress(second,119,s,24),0);
+ const beam=createGemBeam(new THREE.Group());
+ beam.update(s,2,0,.2);const low=beam.mesh.material.uniforms.opacity.value;
+ beam.update(s,2,0,1);assert.ok(beam.mesh.material.uniforms.opacity.value>low);
+ beam.update(s,2,0,0);assert.equal(beam.mesh.visible,false);
+ beam.dispose();
 });

@@ -7,8 +7,8 @@ export const gemDefaults={
   gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnHeight:1.9,gemFlightTime:.75,gemPickupRadius:1.4,
   gemBounceRate:1.4,gemLandingBounce:.30,gemSlamStrength:.20,
   gemShaftEdgeColor:0x334754,gemShaftDepth:1.4,
-  gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:.9,gemBeamOpacity:.65,gemBeamFade:1.6,
-  gemBeamPulse:.12,gemBeamPulseRate:.85
+  gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:1,gemBeamOpacity:.65,gemBeamFade:1.6,
+  gemBeamPulse:.12,gemBeamPulseRate:.85,gemBeamChargeTime:5,gemBeamReleaseTime:.6,gemBeamStartGlow:.12,gemBeamPeakGlow:1.5
 };
 export const gemBounds={
   gemColor:[0,0xffffff],gemSparkleColor:[0,0xffffff],gemSize:[.2,2],gemShading:[0,100],gemGlow:[0,2],
@@ -18,7 +18,7 @@ export const gemBounds={
   gemBounceRate:[.2,4],gemLandingBounce:[0,2],gemSlamStrength:[0,.6],
   gemShaftEdgeColor:[0,0xffffff],gemShaftDepth:[.2,5],
   gemBeamColor:[0,0xffffff],gemBeamHeight:[.2,15],gemBeamWidth:[.1,2],gemBeamOpacity:[0,1],gemBeamFade:[.25,5],
-  gemBeamPulse:[0,1],gemBeamPulseRate:[.1,5]
+  gemBeamPulse:[0,1],gemBeamPulseRate:[.1,5],gemBeamChargeTime:[.5,15],gemBeamReleaseTime:[.1,3],gemBeamStartGlow:[0,1],gemBeamPeakGlow:[.1,3]
 };
 export const gemFlightTicks=values=>Math.max(4,Math.ceil((values.gemFlightTime??gemDefaults.gemFlightTime)*10-1e-9));
 
@@ -81,42 +81,65 @@ export function gemPose(g,tick,settings){
   return {x,y,z,squash,angle:age*gemSpinSpeed*Math.PI/180+g.id*.63,landed:f===1};
 }
 
-// A single mesh with two crossed soft light sheets, anchored at the shaft.
-// It has no light/shadow passes, postprocess, particles or per-frame geometry.
+// Four procedural vertical walls match the square shaft perimeter. No
+// crossed centre sheets, extra lights, textures or per-frame geometry.
+export function gemChargeTicks(settings=gemDefaults){
+  return Math.max(1,Math.round((settings.gemBeamChargeTime??gemDefaults.gemBeamChargeTime)*10));
+}
+export function gemSpawnCycleTicks(settings=gemDefaults){
+  const release=Math.ceil((settings.gemBeamReleaseTime??gemDefaults.gemBeamReleaseTime)*10);
+  const idle=Math.round((settings.gemSpawnInterval??gemDefaults.gemSpawnInterval)*10);
+  return gemChargeTicks(settings)+Math.max(release,idle);
+}
+export function gemBeamProgress(state,tick,settings=gemDefaults,looseCount=0){
+  if(!state)return 0;
+  const charge=gemChargeTicks(settings),release=(settings.gemBeamReleaseTime??gemDefaults.gemBeamReleaseTime)*10;
+  const start=settings.gemBeamStartGlow??gemDefaults.gemBeamStartGlow;
+  const remaining=state.nextSpawn-tick;
+  const t=Math.max(0,Math.min(1,1-remaining/charge));
+  const approach=looseCount<24&&remaining>=0&&remaining<=charge?start+(1-start)*t*t:0;
+  const after=state.lastSpawn==null?Infinity:tick-state.lastSpawn;
+  const fade=after>=0&&after<release?1-after/release:0;
+  return Math.max(approach,fade);
+}
 export function createGemBeam(parent){
   const vertices=[],uv=[];
-  for(const axis of [0,1]){
+  const corners=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
+  for(let i=0;i<4;i++){
+    const a=corners[i],b=corners[(i+1)%4];
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-      vertices.push(axis?0:u-.5,v,axis?u-.5:0);uv.push(u,v);
+      vertices.push(a[0]+(b[0]-a[0])*u,v,a[1]+(b[1]-a[1])*u);uv.push(u,v);
     }
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
   const material=new THREE.ShaderMaterial({
-    uniforms:{tint:{value:new THREE.Color(gemDefaults.gemBeamColor)},opacity:{value:gemDefaults.gemBeamOpacity},fade:{value:gemDefaults.gemBeamFade}},
+    uniforms:{tint:{value:new THREE.Color(gemDefaults.gemBeamColor)},opacity:{value:0},fade:{value:gemDefaults.gemBeamFade},glow:{value:1}},
     vertexShader:"varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:`uniform vec3 tint;uniform float opacity;uniform float fade;varying vec2 vUv;
+    fragmentShader:`uniform vec3 tint;uniform float opacity;uniform float fade;uniform float glow;varying vec2 vUv;
       void main(){
-        float edge=smoothstep(0.,.23,vUv.x)*smoothstep(0.,.23,1.-vUv.x);
         float height=pow(max(0.,1.-vUv.y),fade);
-        gl_FragColor=vec4(tint,opacity*edge*height);
+        gl_FragColor=vec4(tint*glow,opacity*height);
         #include <colorspace_fragment>
       }`,
     transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false
   });
-  const mesh=new THREE.Mesh(geometry,material);mesh.name="GemShaftBeam";mesh.position.y=.02;mesh.raycast=()=>{};mesh.renderOrder=5;
+  const mesh=new THREE.Mesh(geometry,material);mesh.name="GemShaftBeam";mesh.position.y=.02;mesh.raycast=()=>{};mesh.renderOrder=5;mesh.visible=false;
   parent.add(mesh);
-  function update(settings,half,time=0){
+  function update(settings,half,time=0,charge=0){
     const {gemBeamPulse=gemDefaults.gemBeamPulse,gemBeamPulseRate=gemDefaults.gemBeamPulseRate,
       gemBeamOpacity=gemDefaults.gemBeamOpacity,gemBeamWidth=gemDefaults.gemBeamWidth,
-      gemBeamHeight=gemDefaults.gemBeamHeight,gemBeamColor=gemDefaults.gemBeamColor,gemBeamFade=gemDefaults.gemBeamFade}=settings??{};
+      gemBeamHeight=gemDefaults.gemBeamHeight,gemBeamColor=gemDefaults.gemBeamColor,gemBeamFade=gemDefaults.gemBeamFade,
+      gemBeamPeakGlow=gemDefaults.gemBeamPeakGlow}=settings??{};
     const pulse=1-gemBeamPulse*.5*(1-Math.sin(time*gemBeamPulseRate*Math.PI*2));
-    mesh.visible=half>0&&gemBeamOpacity>0;
+    const level=Math.max(0,Math.min(1,charge));
+    mesh.visible=half>0&&gemBeamOpacity>0&&level>0;
     mesh.scale.set(2*half*gemBeamWidth,gemBeamHeight,2*half*gemBeamWidth);
     material.uniforms.tint.value.setHex(gemBeamColor);
-    material.uniforms.opacity.value=gemBeamOpacity*pulse;
+    material.uniforms.opacity.value=gemBeamOpacity*pulse*level;
     material.uniforms.fade.value=gemBeamFade;
+    material.uniforms.glow.value=1+(gemBeamPeakGlow-1)*level;
   }
   return {mesh,update,dispose(){mesh.removeFromParent();geometry.dispose();material.dispose()}};
 }

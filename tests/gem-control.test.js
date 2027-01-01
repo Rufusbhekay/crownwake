@@ -13,7 +13,7 @@ function fixture(limit=3000,grates=[]){
 }
 test("gems spawn from the centre within the radius and never in an opening grate",()=>{
  const {game,advance}=fixture(3000,[{x:0,z:0,hx:2,hz:2,c:1,s:0}]);
- advance(490);assert.equal(game.drops.length,GEM_RULES.maxLoose);
+ advance(1720);assert.equal(game.drops.length,GEM_RULES.maxLoose);
  for(const g of game.drops){
    assert.ok(Math.hypot(g.x,g.z)<=GEM_RULES.spawnRadius*10+1);
    assert.ok(Math.abs(g.x)>24||Math.abs(g.z)>24);
@@ -22,11 +22,11 @@ test("gems spawn from the centre within the radius and never in an opening grate
  assert.equal(new Set(game.drops.map(g=>g.id)).size,game.drops.length);
 });
 test("a soldier picks up one gem; eliminated hordes return held gems to the arena",()=>{
- const {game,advance,units}=fixture();advance(10);
+ const {game,advance,units}=fixture();advance(50);
  const g=game.drops[0];Object.assign(units[0].members[0],{x:g.x,z:g.z});
- advance(18);assert.equal(units[0].gems,1);assert.equal(game.drops.length,0);
+ advance(58);assert.equal(units[0].gems,1);assert.equal(game.drops.length,0);
  units[0].gems=5;units[0].hp=0;units[0].members=[];
- advance(19);assert.equal(units[0].gems,0);assert.equal(game.drops.length,5);
+ advance(59);assert.equal(units[0].gems,0);assert.equal(game.drops.length,5);
 });
 test("a tied or overtaken leader must restart the fifteen-second countdown",()=>{
  const {game,advance,units}=fixture();units[0].gems=10;
@@ -106,7 +106,7 @@ test("Crossroads retains its complete central grid and dedicated square opening 
  grate.updateGrate.setJoint(joints[index].sides.some(Boolean)?joints[index]:null);
  assertVoid();
  const prop=careerPropLayout(copy);assert.equal(prop.grates.filter(g=>g.shaftHalf>0).length,1);
- const {game,advance}=fixture(3000,layout.grates);advance(490);
+ const {game,advance}=fixture(3000,layout.grates);advance(1720);
  assert.ok(game.drops.length>0,"a large centre grate must not suppress gem spawning");
  assert.ok(game.drops.every(g=>g.fromX===Math.round(layout.source.x*10)&&g.fromZ===Math.round(layout.source.z*10)));
  const peers=[0,1].map(()=>campaignMatch([1,2],321,settings,0,layout.grates,layout.placements,GEM_MODE));
@@ -115,4 +115,12 @@ test("Crossroads retains its complete central grid and dedicated square opening 
  assert.ok(peers[0].drops.length>0);
  assert.deepEqual(peers[0].drops,peers[1].drops);
 
+});
+
+test("first gem releases only after five seconds, then waits for the next full charge",()=>{
+ const {game,advance}=fixture();
+ advance(49);assert.equal(game.drops.length,0);
+ advance(50);assert.equal(game.drops.length,1);assert.equal(game.gemControl.lastSpawn,50);
+ advance(119);assert.equal(game.drops.length,1);
+ advance(120);assert.equal(game.drops.length,2);assert.equal(game.gemControl.lastSpawn,120);
 });

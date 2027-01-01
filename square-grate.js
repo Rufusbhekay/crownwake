@@ -1,9 +1,9 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {GRATE_HALF} from "./grate-floor.js?v=db36c827fcc2";
+import {GRATE_HALF} from "./grate-floor.js?v=dc86eb380427";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=efa568686464";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=10591a96d6eb";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -14,6 +14,26 @@ export function panelSize(width,gap,nx,nz,whole=false,boxUnits=8){
   const hz=whole?nz*step/2+margin:GRATE_HALF+(nz-base)*step/2;
   const dx=hx-GRATE_HALF,dz=hz-GRATE_HALF;
   return {ratio,step,dx,dz,hx,hz};
+}
+// The gem shaft occupies one central grate bay. It is independent of the
+// random trapdoor selection and stays open, even when neighbouring panels join.
+export function gemShaftHalf(values,cells,whole=false){
+  const requested=grateBoxUnits(values);
+  const [nx,nz]=whole?snappedGrateCells(values,cells):cells;
+  const {step,hx,hz}=panelSize(values.grateFrameWidth,values.grateFrameWidth?values.grateGap:0,nx,nz,whole,requested);
+  const span=(whole?requested:Math.min(requested,nx/(requested>8?2:3),nz))*step;
+  return Math.min(span/2,hx*.8,hz*.8);
+}
+// Split a rectangular piece around a centred square cutout, with no overdraw.
+export function cutGemShaft(x,z,w,d,half){
+  if(w<=0||d<=0)return [];
+  const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2;
+  if(!half||x1<=-half||x0>=half||z1<=-half||z0>=half)return [[x,z,w,d]];
+  const l=Math.max(x0,-half),r=Math.min(x1,half);
+  const parts=[];
+  const add=(a,b,c,e)=>{if(c>a+1e-8&&e>b+1e-8)parts.push([(a+c)/2,(b+e)/2,c-a,e-b])};
+  add(x0,z0,l,z1);add(r,z0,x1,z1);add(l,z0,r,Math.min(z1,-half));add(l,Math.max(z0,half),r,z1);
+  return parts;
 }
 // Placement counts define the footprint. Fit whole openings within that span.
 function ribLayout(units,scale=1){
@@ -177,24 +197,32 @@ export function straightGrate(settings,drop=false){
     joint=next;jointKey=key;
     updateGrate(...lastArgs);
   };
-  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false){
+  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false,gemShaft=false){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
     const gap=width>0?values.grateGap:0;
-    lastArgs=[values,[nx,nz],openings,seed,scale,whole];
+    lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,jointKey].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,jointKey].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
     const vertices=[],gapFaces=[],detailWidths=[];
-    function box(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
+    const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole):0;
+    const shaftRim=Math.min(.10,shaftHalf*.16),shaftOuter=shaftHalf+shaftRim;
+    let leafLocal=false;
+    function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
       const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
       for(let i=0;i<cube.count;i++){
         vertices.push(x+w*cube.getX(i),(top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
         gapFaces.push(Number(isGap));
         detailWidths.push(detail);
       }
+    }
+    function box(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
+      if(!shaftHalf||leafLocal)return rawBox(x,z,w,d,top,bottom,isGap,fineDetail);
+      for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,shaftOuter))
+        rawBox(cx,cz,cw,cd,top,bottom,isGap,fineDetail);
     }
     function rim(x,z,w,h,top=0,isGap=false){
       for(const sign of [-1,1]){
@@ -273,6 +301,7 @@ export function straightGrate(settings,drop=false){
       const candidates=[];
       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
         if(cols>2&&Math.abs(i-cx)<1)continue;
+        if(shaftHalf&&Math.abs((i-cx)*span)<shaftOuter+span/2&&Math.abs((j-cz)*span)<shaftOuter+span/2)continue;
         let hash=Math.imul(i+1,73856093)^Math.imul(j+1,19349663)^seed;
         hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
         hash=Math.imul(hash^(hash>>>16),0x45d9f3b)>>>0;
@@ -391,7 +420,7 @@ export function straightGrate(settings,drop=false){
       leaf.userData.halfX=halfX;
       leaf.userData.halfZ=halfZ;
       const start=vertices.length;
-      surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
+      leafLocal=true;surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);leafLocal=false;
       panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
       panelDetails[i].push(...detailWidths.splice(start/3));
     });
@@ -421,9 +450,9 @@ export function straightGrate(settings,drop=false){
         const local=off-point[1-axis];
         if(Math.abs(local)+thick/2>=(vertical?doorX:doorZ)-rail)continue;
         const start=vertices.length,scale=panelDepth/(.2*grateDepth);
-        box(vertical?local:0,(vertical?0:local)-doorZ,
+        leafLocal=true;box(vertical?local:0,(vertical?0:local)-doorZ,
           vertical?w:2*(doorX-rail),vertical?2*(doorZ-rail):d,
-          panelDepth+top*scale,panelDepth+bottom*scale,false,true);
+          panelDepth+top*scale,panelDepth+bottom*scale,false,true);leafLocal=false;
         panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
         panelDetails[i].push(...detailWidths.splice(start/3));
       }
@@ -470,13 +499,19 @@ export function straightGrate(settings,drop=false){
       }
 
     }
+    // The four rim walls share the existing batched geometry. No plate or
+    // bars cover the shaft; the existing grate floor cutout supplies the void.
+    if(shaftHalf)for(const sign of [-1,1]){
+      rawBox(0,sign*(shaftHalf+shaftRim/2),2*shaftOuter,shaftRim,inset,-Math.max(1.1,depth));
+      rawBox(sign*(shaftHalf+shaftRim/2),0,shaftRim,2*shaftHalf,inset,-Math.max(1.1,depth));
+    }
     flush(grid);
     leaves.forEach((leaf,i)=>{
       for(const value of panels[i])vertices.push(value);
       for(const value of panelDetails[i])detailWidths.push(value);
       flush(leaf);
     });
-    dimensions={boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
+    dimensions={gemShaftHalf:shaftHalf,gemShaftOuter:shaftOuter,boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;
   }
   updateGrate(settings);

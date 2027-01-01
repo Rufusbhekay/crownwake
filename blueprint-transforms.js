@@ -72,6 +72,7 @@ export function readAdjustment(value){
   if(!value)return;
   const {scale,rotation,cells}=value,adjustment={};
   if(value.boxSnap===true)adjustment.boxSnap=true;
+  if(value.gemShaft===true)adjustment.gemShaft=true;
   if(validDecal(value.decal))adjustment.decal={...value.decal};
   if(Number.isInteger(value.openings)&&value.openings>=0&&value.openings<=2304)adjustment.openings=value.openings;
   if(Number.isInteger(value.openingSeed)&&value.openingSeed>0&&value.openingSeed<=0x7fffffff)adjustment.openingSeed=value.openingSeed;
@@ -118,10 +119,10 @@ export function applyModelTransform(model,settings){
   if(grate)scale[1]*=settings.grateHeight??1;
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap].join(","):"";
+  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
-  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap));
+  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap,adjustment?.gemShaft===true));
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

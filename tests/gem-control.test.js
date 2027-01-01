@@ -67,3 +67,52 @@ test("Gem Rush inserts the true central hatch in a copy of a normal published ma
  const reused=gemArenaLayout(a.placements,{grateSize:.65,grateBoxSize:8});
  assert.equal(reused.placements.length,a.placements.length);
 });
+
+test("Crossroads retains its complete central grid and dedicated square opening across Career and Gem Rush",async()=>{
+ const {withCentralGemShaft}=await import("../gem-control.js");
+ const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
+ const {grateJoints}=await import("../grate-joints.js");
+ const {levelGrateFootprints}=await import("../crossroads.js");
+ const {dropCellCounts,readAdjustment}=await import("../blueprint-transforms.js");
+ const {careerPropLayout}=await import("../career-preview.js");
+ const THREE=await import("../vendor/three.module.js");
+ const legacy=JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url)));
+ const copy=withCentralGemShaft(legacy),settings={grateSize:1,grateDepth:1,...squareGrateDefaults,...copy.settings};
+ const layout=gemArenaLayout(copy.models,settings);
+ assert.equal(layout.placements.length,legacy.models.length);
+ assert.deepEqual(layout.placements.map(m=>[m.key,m.x,m.z]),legacy.models.map(m=>[m.key,m.x,m.z]));
+ assert.equal(layout.placements.filter(m=>m.adjustment?.gemShaft).length,1);
+ assert.equal(legacy.models.some(m=>m.adjustment?.gemShaft),false);
+ assert.equal(readAdjustment(layout.source.adjustment).gemShaft,true);
+ const original=legacy.models.find(m=>m.x===layout.source.x&&m.z===layout.source.z&&m.key===layout.source.key);
+ assert.deepEqual(layout.source.adjustment.cells,original.adjustment.cells);
+ const cells=dropCellCounts(settings,layout.source.adjustment),grate=straightGrate(settings,true);
+ const size=grate.updateGrate(settings,cells,6,1202,[1,1,1],true,true);
+ assert.ok(size.gemShaftHalf>0&&size.gemShaftHalf<=size.grateBoxSpan/2);
+ assert.equal(layout.grates.find(g=>g.gemShaftHalf).gemShaftHalf,size.gemShaftHalf);
+ const assertVoid=()=>{
+   grate.scene.updateMatrixWorld(true);
+   for(const mesh of grate.scene.children)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite),"all vertices must be finite");
+   for(const x of [-.8,-.4,0,.4,.8])for(const z of [-.8,-.4,0,.4,.8]){
+     const ray=new THREE.Raycaster(new THREE.Vector3(x*size.gemShaftHalf,4,z*size.gemShaftHalf),new THREE.Vector3(0,-1,0));
+     assert.equal(ray.intersectObjects(grate.scene.children,true).length,0,"shaft must contain no bars or trapdoor");
+   }
+ };
+ assertVoid();
+ const footprints=levelGrateFootprints(layout.placements,settings);
+ const joints=grateJoints(footprints.map(g=>({...g,rotation:Math.atan2(g.s,g.c)})));
+ const index=footprints.findIndex(g=>g.gemShaftHalf);
+ assert.ok(index>=0);
+ grate.updateGrate.setJoint(joints[index].sides.some(Boolean)?joints[index]:null);
+ assertVoid();
+ const prop=careerPropLayout(copy);assert.equal(prop.grates.filter(g=>g.shaftHalf>0).length,1);
+ const {game,advance}=fixture(3000,layout.grates);advance(490);
+ assert.ok(game.drops.length>0,"a large centre grate must not suppress gem spawning");
+ assert.ok(game.drops.every(g=>g.fromX===Math.round(layout.source.x*10)&&g.fromZ===Math.round(layout.source.z*10)));
+ const peers=[0,1].map(()=>campaignMatch([1,2],321,settings,0,layout.grates,layout.placements,GEM_MODE));
+ peers[0].advance(100,[]);
+ for(let t=10;t<=100;t+=10)peers[1].advance(t,[]);
+ assert.ok(peers[0].drops.length>0);
+ assert.deepEqual(peers[0].drops,peers[1].drops);
+
+});

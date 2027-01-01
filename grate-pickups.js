@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
-import {DROP_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=efa568686464";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=bb215016496d";
+import {DROP_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=10591a96d6eb";
+import {panelSize,squareGrateDefaults,gemShaftHalf} from "./square-grate.js?v=e6f3dbb12a6e";
 
 // Use the published layout for lockstep matches and live placements for Campaign.
 export function pickupGrates(records,settings){
@@ -10,7 +10,7 @@ export function pickupGrates(records,settings){
     const adj=readAdjustment(a);
     const {hx,hz}=panelSize(width,gap,...dropCellCounts(values,adj),adj?.boxSnap,grateBoxUnits(values));
     const yaw=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
-    return {x,z,hx,hz,c:Math.cos(yaw),s:Math.sin(yaw),radius:Math.max(0,(Math.min(hx,hz)-width-gap-.4)*.8)};
+    return {x,z,hx,hz,...(adj?.gemShaft?{gemShaftHalf:gemShaftHalf(values,dropCellCounts(values,adj),adj?.boxSnap)}:{}),c:Math.cos(yaw),s:Math.sin(yaw),radius:Math.max(0,(Math.min(hx,hz)-width-gap-.4)*.8)};
   });
 }
 
@@ -57,7 +57,7 @@ export function gratePoint(grates,random,allowed,occupied=[]){
       const a=n<4?(first+n)*Math.PI/2+(random()-.5)*.26:random()*2*Math.PI;
       const r=(n<4?.84+.15*random():Math.sqrt(random()))*g.radius;
       const p={x:g.x+r*Math.cos(a),z:g.z+r*Math.sin(a)};
-      if(!onGrate(blocked,p)&&allowed(p))return p;
+      if(!onGrate(blocked,p)&&(!g.gemShaftHalf||!onGrate([{...g,hx:g.gemShaftHalf,hz:g.gemShaftHalf}],p,.4))&&allowed(p))return p;
     }
   }
   return null;

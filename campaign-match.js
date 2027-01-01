@@ -1,11 +1,11 @@
-import {createGemControl,GEM_MODE} from "./gem-control.js?v=778c7f28593a";
+import {createGemControl,GEM_MODE} from "./gem-control.js?v=33db7effd9f4";
 import {matchBounds} from "./map-window.js?v=5e53faee3176";
 import {seedDagger,weaponSelectionDefaults} from "./weapon-profile.js?v=b90f027ab484";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 import {bombDefaults} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {coinDefaults} from "./coin-blueprint.js?v=5ec18207f318";
 import {behaviourDefaults} from "./soldier-logic.js?v=1e458eaf78de";
-import {setupField} from "./match-field.js?v=f823cc346375";
+import {setupField} from "./match-field.js?v=537fed036c02";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.

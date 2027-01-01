@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {fixedGrateFootprint} from "./crossroads.js?v=e587a72f2d90";
+import {fixedGrateFootprint} from "./crossroads.js?v=0fc3f3af9be6";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
-import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=efa568686464";
-import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=bb215016496d";
+import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=10591a96d6eb";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=e6f3dbb12a6e";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -50,7 +50,7 @@ export function careerPropLayout(level){
     const extent=axis=>Math.abs(axis.x*axisX.x+axis.z*axisX.z)*size.hx+Math.abs(axis.x*axisZ.x+axis.z*axisZ.z)*size.hz;
     const emphasis=network?networkScale:Math.max(0,Math.min(CAREER_GRATE_EMPHASIS,(Math.min(x,width-x)-.1)/extent(u),(Math.min(z,depth-z)-.1)/extent(v)));
     if(emphasis<.05)continue;
-    grates.push({...point(network?{x:m.x*networkScale,z:m.z*networkScale}:m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells,key:m.key});
+    grates.push({...point(network?{x:m.x*networkScale,z:m.z*networkScale}:m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells,key:m.key,shaftHalf:adj?.gemShaft?gemShaftHalf(settings,cells,adj.boxSnap)*scale*emphasis:0});
   }
   // Expansion must not obscure neighbouring positions. Shrink only the
   // display footprints when amplified panels would overlap each other.
@@ -60,7 +60,7 @@ export function careerPropLayout(level){
     const extent=g=>Math.abs(dx*Math.cos(g.rotation)-dz*Math.sin(g.rotation))*g.hx/dist+
       Math.abs(dx*Math.sin(g.rotation)+dz*Math.cos(g.rotation))*g.hz/dist;
     const factor=Math.min(1,Math.max(.05,(dist-.025)/(extent(a)+extent(b))));
-    for(const g of [a,b]){g.hx*=factor;g.hz*=factor}
+    for(const g of [a,b]){g.hx*=factor;g.hz*=factor;g.shaftHalf*=factor}
   }
   grateJoints(grates).forEach((joint,i)=>{
     grates[i].turns=joint.turns;
@@ -148,11 +148,16 @@ export function createCareerPreview(canvas){
     const side=new THREE.MeshStandardMaterial({color:0x353d40,roughness:.86,side:THREE.DoubleSide});
     prop.add(new THREE.Mesh(floorGeometry(layout.corners,-CAREER_SLAB_HEIGHT,0),[material,side]));
     const network=layout.grates.some(g=>g.key===FIXED_GRATE_KEY);
-    const panels={base:[],rim:[],gap:[],bars:[],accent:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
-    const add=(kind,g,x,y,z,w,d)=>{
+    const panels={base:[],shaft:[],rim:[],gap:[],bars:[],accent:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+    const emit=(kind,g,x,y,z,w,d)=>{
       const c=Math.cos(g.rotation),si=Math.sin(g.rotation);
       position.set(g.x+x*c+z*si,y,g.z-x*si+z*c);q.setFromAxisAngle(axis,g.rotation);s.set(w,1,d);
       panels[kind].push(matrix.compose(position,q,s).clone());
+    };
+    const add=(kind,g,x,y,z,w,d)=>{
+      if(g.shaftHalf&&(kind==="bars"||kind==="rim"||kind==="gap")){
+        for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,g.shaftHalf))emit(kind,g,cx,y,cz,cw,cd);
+      }else emit(kind,g,x,y,z,w,d);
     };
     for(const g of layout.grates){
       const w=2*g.hx,d=2*g.hz,b=Math.min(w,d)*.032;
@@ -183,6 +188,16 @@ export function createCareerPreview(canvas){
         for(let i=1;i<grid.cols;i++)add("bars",g,(i-grid.cols/2)*grid.step,.004,0,bar,idepth);
         for(let i=1;i<grid.rows;i++)add("bars",g,0,.005,(i-grid.rows/2)*grid.step,iw,bar);
       }
+      if(g.shaftHalf){
+        const h=g.shaftHalf,t=Math.min(.019,h*.17);
+        emit("shaft",g,0,.008,0,2*h,2*h);
+        for(const sign of [-1,1]){
+          emit("rim",g,0,.009,sign*(h+t/2),2*(h+t),t);
+          emit("rim",g,sign*(h+t/2),.009,0,t,2*h);
+        }
+        if(level.settings.grateCornerMarks!==false)
+          for(const [x,z,cw,cd] of grateCornerSegments(h+t,h+t))emit("accent",g,x,.015,z,cw,cd);
+      }
       if(level.settings.grateCornerMarks!==false){
         for(const [x,z,cw,cd] of grateCornerSegments(g.hx,g.hz,g.turns))add("accent",g,x,.012,z,cw,cd);
       }
@@ -192,7 +207,7 @@ export function createCareerPreview(canvas){
     const gridColour=new THREE.Color(level.settings.grateColor??GRATE_STEEL),rimColour=new THREE.Color(level.settings.grateEdgeColor??GRATE_RIM),gapColour=new THREE.Color(level.settings.grateGapColor??defaultGrateGapColour(level.settings.grateEdgeColor));
     for(const [kind,items] of Object.entries(panels)){
       if(!items.length)continue;
-      const colour=kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
+      const colour=kind==="shaft"?new THREE.Color(0x070e15):kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
       const material=kind==="accent"?new THREE.MeshBasicMaterial({color:GRATE_CORNER_COLOUR}):new THREE.MeshStandardMaterial({color:colour,roughness:.4,metalness:.32});
       const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material,items.length);
       items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;prop.add(mesh);

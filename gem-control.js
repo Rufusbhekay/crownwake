@@ -1,16 +1,26 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=f9bd607c645e";
-import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=efa568686464";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=d41146f27582";
+import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=10591a96d6eb";
 import {gemDefaults,gemFlightTicks} from "./gem-pickup.js?v=f89e3e71eb34";
-import {fixedGrateFootprint} from "./crossroads.js?v=e587a72f2d90";
+import {fixedGrateFootprint} from "./crossroads.js?v=0fc3f3af9be6";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:20,spawnRadius:10,maxLoose:24,pickupRadius:14});
 // All clients use the same published placements, not their private editor
 // draft. The extra hatch exists in Gem Rush only and is never saved to a level.
+export function centerGemPanel(records){
+  return records.filter(m=>m.key===DROP_GRATE_KEY&&Math.hypot(m.x,m.z)<12)
+    .sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
+}
+export function withCentralGemShaft(level){
+  if(!level)return level;
+  const copy=structuredClone(level),panel=centerGemPanel(copy.models);
+  for(const m of copy.models)if(m!==panel&&m.adjustment?.gemShaft)delete m.adjustment.gemShaft;
+  if(panel)panel.adjustment={...panel.adjustment,gemShaft:true};
+  return copy;
+}
 export function gemArenaLayout(records=[],settings={}){
   const placements=structuredClone(records);
-  let source=placements.filter(m=>m.key===DROP_GRATE_KEY&&Math.hypot(m.x,m.z)<12)
-    .sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
+  let source=centerGemPanel(placements);
   const units=grateBoxUnits(settings),singleBay={boxSnap:true,cells:[units,units],cellReferenceSize:settings.grateSize??1,openings:1,openingSeed:1202};
   if(!source){
     source={key:DROP_GRATE_KEY,x:0,z:0,adjustment:singleBay};
@@ -29,11 +39,11 @@ export function gemArenaLayout(records=[],settings={}){
       }
     }
     placements.push(source);
-  }else{
-    const opening=pickupGrates([source],settings)[0];
-    if(opening&&Math.max(opening.hx,opening.hz)>(settings.gemSpawnRadius??gemDefaults.gemSpawnRadius)*.7)
-      source.adjustment={...source.adjustment,...singleBay};
   }
+  // Preserve the full central panel and connected approaches. Only the
+  // square shaft is open; the surrounding lattice remains walkable.
+  for(const m of placements)if(m!==source&&m.adjustment?.gemShaft)delete m.adjustment.gemShaft;
+  source.adjustment={...source.adjustment,gemShaft:true};
   return {placements,source,grates:pickupGrates(placements,settings)};
 }
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -42,7 +52,7 @@ const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 // the same opening grate layout on every peer; the level file stays untouched.
 export function createGemControl(game,seed,grates=[]){
   const {units,bounds}=game,values={...gemDefaults,...game.campaign},rules={...GEM_RULES,spawnTicks:Math.round(values.gemSpawnInterval*10),spawnRadius:values.gemSpawnRadius,pickupRadius:values.gemPickupRadius*10};
-  const central=grates.filter(g=>Math.hypot(g.x,g.z)<12).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
+  const central=grates.find(g=>g.gemShaftHalf)||grates.filter(g=>Math.hypot(g.x,g.z)<12).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
   const origin={x:Math.round((central?.x??0)*10),z:Math.round((central?.z??0)*10)};
   const state={origin,radius:rules.spawnRadius,leader:null,hold:0,winner:null,nextSpawn:Math.min(10,rules.spawnTicks),lastSpawn:null};
   game.gemControl=state;
@@ -50,7 +60,8 @@ export function createGemControl(game,seed,grates=[]){
   let serial=0,randomState=seed>>>0;
   const random=()=>((randomState=(Math.imul(randomState,1664525)+1013904223)>>>0)/4294967296);
   const inBounds=p=>p.x>bounds.minX*10+5&&p.x<bounds.maxX*10-5&&p.z>bounds.minZ*10+5&&p.z<bounds.maxZ*10-5;
-  const safe=p=>inBounds(p)&&!onGrate(grates,{x:p.x/10,z:p.z/10},.45);
+  const unsafeGrates=grates.map(g=>g.gemShaftHalf?{...g,hx:g.gemShaftHalf,hz:g.gemShaftHalf}:g);
+  const safe=p=>inBounds(p)&&!onGrate(unsafeGrates,{x:p.x/10,z:p.z/10},.45);
   const drop=(p,from=origin)=>game.drops.push({fromShaft:from===origin,id:++serial,x:Math.round(p.x),z:Math.round(p.z),fromX:Math.round(from.x),fromZ:Math.round(from.z),born:game.tick,alive:true});
   const spawnPoint=()=>{
     for(let k=0;k<96;k++){

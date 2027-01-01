@@ -1,4 +1,3 @@
-import {daylightController} from "./daylight.js?v=dcdaca53a877";
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=399347c04b3b";
 import {makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=efda62bb0850";
 import {campaignSpawn} from "./campaign-spawn.js?v=c94a90c0c17f";
@@ -96,7 +95,6 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = ENVIRONMENT.exposure;
 
 const scene = new THREE.Scene();
-const applyDaylight=daylightController(scene);
 scene.background = new THREE.Color(ENVIRONMENT.background);
 scene.fog = new THREE.FogExp2(ENVIRONMENT.background, 0.013);
 const camera = new THREE.PerspectiveCamera(37, viewWidth / viewHeight, 0.1, 160);
@@ -197,7 +195,7 @@ function trailOptions(side){
     lifetime:blueprints[key+"Length"]/1000,opacity:blueprints[key+"Opacity"]/100,fade:blueprints[key+"Fade"]};
 }
 // Shared by old level imports, local saves and the global level editor.
-const lightDefaults={hdriEnabled:true,hdriIntensity:.2,hdriRotation:0,sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
+const lightDefaults={sunPower:1.9,sunElevation:54,sunHeading:139,sunTint:0xfffbed,skyPower:1.55,skyTint:0xe4f5ff,bounceTint:0x758887,shadowStrength:88,mistTint:0x67bdbe,sceneExposure:.84,floorLight:1,floorRoughness:.96,edgeShade:7,postSaturation:110,postContrast:96,postBrightness:102};
 const iconKeys=["ch","en"].flatMap(side=>Array.from({length:8},(_,i)=>side+"Horde"+(i+1)));
 const iconDefaults={},iconBounds={};
 for(const key of iconKeys){
@@ -205,7 +203,7 @@ for(const key of iconKeys){
   iconDefaults[key+"IconColor"]=0xfff9ef;
   iconBounds[key+"IconColor"]=[0,0xffffff];
 }
-const lightBounds={...iconBounds,skinPatternOutline:[0,48],skinPatternFade:[0,100],wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,7],pavingCut:[10,40],pavingNoise:[0,200],pavingMix:[0,200],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.1,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],hdriIntensity:[0,2],hdriRotation:[0,360],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
+const lightBounds={...iconBounds,skinPatternOutline:[0,48],skinPatternFade:[0,100],wrap0Primary:[0,16777215],wrap0Secondary:[0,16777215],wrap0Brand:[0,16777215],wrap1Primary:[0,16777215],wrap1Secondary:[0,16777215],wrap1Brand:[0,16777215],wrap2Primary:[0,16777215],wrap2Secondary:[0,16777215],wrap2Brand:[0,16777215],wrap3Primary:[0,16777215],wrap3Secondary:[0,16777215],wrap3Brand:[0,16777215],wrap4Primary:[0,16777215],wrap4Secondary:[0,16777215],wrap4Brand:[0,16777215],wrap5Primary:[0,16777215],wrap5Secondary:[0,16777215],wrap5Brand:[0,16777215],wrap6Primary:[0,16777215],wrap6Secondary:[0,16777215],wrap6Brand:[0,16777215],wrap7Primary:[0,16777215],wrap7Secondary:[0,16777215],wrap7Brand:[0,16777215],wrap8Primary:[0,16777215],wrap8Secondary:[0,16777215],wrap8Brand:[0,16777215],wrap9Primary:[0,16777215],wrap9Secondary:[0,16777215],wrap9Brand:[0,16777215],deletedSkins:[0,1023],chWrap:[0,9],dustOpacity:[0,100],dustLength:[0.3,5],dustTaper:[0,100],dustSoftness:[0,100],dustSize:[0.05,0.8],dustLife:[0.1,2],dustRate:[0,20],dustDelay:[0,2],dustAngle:[5,90],dustLimit:[10,500],pavingStyle:[0,7],pavingCut:[10,40],pavingNoise:[0,200],pavingMix:[0,200],pavingWide:[0,100],pavingGrey:[0,16777215],pavingColor:[0,16777215],stoneMaster:[0,100],stoneWear:[0,100],stoneMoss:[0,100],gridScale:[0.1,3],gridDepth:[0,100],gridVariation:[0,100],gridSoftness:[0,100],gridShadow:[0,100],gridHighlight:[0,100],gridSeed:[1,1000],postSaturation:[0,180],postContrast:[60,140],postBrightness:[60,140],alternateTile:[0,16777215],tileMix:[0,100],sunPower:[0,5],sunElevation:[20,85],sunHeading:[0,360],sunTint:[0,16777215],skyPower:[0,4],skyTint:[0,16777215],bounceTint:[0,16777215],shadowStrength:[0,100],mistTint:[0,16777215],sceneExposure:[0.35,1.6],floorLight:[0.5,3],floorRoughness:[0.3,1],edgeShade:[0,60]};
 const gridDefaults={pavingStyle:2,pavingCut:25,pavingNoise:57,pavingGrey:0x848278,pavingMix:100,pavingWide:71,pavingColor:0xc4aa87,stoneMaster:30,stoneWear:55,stoneMoss:18,gridScale:.65,gridDepth:12,gridVariation:35,gridSoftness:60,gridShadow:15,gridHighlight:10,gridSeed:42};
 const floorDefaults={...iconDefaults,skinPatternOutline:6,skinPatternFade:0,wrap0Primary:0x10ace6,wrap0Secondary:0xff2961,wrap0Brand:0xffffff,wrap1Primary:0x101c99,wrap1Secondary:0x84cdff,wrap1Brand:0xfff9f5,wrap2Primary:0x14116e,wrap2Secondary:0x719aff,wrap2Brand:0xfff9f5,wrap3Primary:0x191b20,wrap3Secondary:0xff4237,wrap3Brand:0xfff9ee,wrap4Primary:0x971906,wrap4Secondary:0xee5034,wrap4Brand:0xf1eedc,wrap5Primary:0x116779,wrap5Secondary:0x7bd8da,wrap5Brand:0xffffff,wrap6Primary:0x111215,wrap6Secondary:0x44474d,wrap6Brand:0xf54b10,wrap7Primary:0x25124e,wrap7Secondary:0xa478ff,wrap7Brand:0xa1ffda,wrap8Primary:0x061c3c,wrap8Secondary:0x13b6aa,wrap8Brand:0xfff7f5,wrap9Primary:0x290e52,wrap9Secondary:0xff6542,wrap9Brand:0xfff7f5,deletedSkins:0,chWrap:0,dustEnabled:true,dustOpacity:15,dustLength:1.65,dustTaper:85,dustSoftness:80,dustSize:0.18,dustLife:0.45,dustRate:4,dustDelay:0.4,dustAngle:25,dustLimit:150,...gridDefaults,...lightDefaults,...squareGrateDefaults,grateColor:GRATE_STEEL,grateSize:1,grateDepth:1,showGridLines:true,floorColor:0xd4dbc2,alternateTile:0x919981,tileMix:0,gridColor:0x606955,destinationMarkerSize:1.4,destinationMarkerColor:0xffffff};
 const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,"homeZoom":85,"homeBombShake":3,"homeWaveSize":3,homeWaveDelay:1,"homeSurvivors":2,"homeWait":4,"homeBoxes":1,"homePickups":1,"homeRadius":9,"homeDelayMin":4,"homeDelayMax":8,"homeHeader":50,"homeSide":50};
@@ -250,7 +248,6 @@ let floorSurface;
 const sunlightOffset=new THREE.Vector3();
 function applyLighting(){
   const b=blueprints;
-  applyDaylight(b);
   skyLight.color.setHex(b.skyTint);
   skyLight.groundColor.setHex(b.bounceTint);
   skyLight.intensity=b.skyPower;
@@ -372,7 +369,7 @@ function loadEditorSettings(saved){
     }
     if(!Number.isInteger(stored.enStartingArrows)||!Number.isInteger(stored.startingArrows)||!Number.isInteger(stored.arrowsPerPickup)||!Number.isInteger(stored.roundSeconds)||!Number.isInteger(stored.multiplayerHordeCount)||heroes.some(h=>!Number.isInteger(stored[heroKey(h.id,"chSoldierCount")])))return null;
     stored.bombBlastRadius=Math.max(stored.bombRadius,stored.bombBlastRadius);
-    const blueprintFlags={hdriEnabled:stored.hdriEnabled!==false,grateCornerMarks:stored.grateCornerMarks!==false,dustEnabled:stored.dustEnabled!==false,...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
+    const blueprintFlags={grateCornerMarks:stored.grateCornerMarks!==false,dustEnabled:stored.dustEnabled!==false,...Object.fromEntries(targetSwitches.map(([,key])=>[key,stored[key]!==false])),arrowTrailVisible:stored.arrowTrailVisible!==false,arrowGridVisible:stored.arrowGridVisible!==false,arrowRingVisible:stored.arrowRingVisible!==false,bombFuseEnabled:stored.bombFuseEnabled!==false,consistentArrowSize:stored.consistentArrowSize!==false,showGridLines:stored.showGridLines!==false,chPermanentOutline:stored.chPermanentOutline===true,enPermanentOutline:stored.enPermanentOutline===true,...Object.fromEntries(Object.keys(rotationLockDefaults).map(key=>[key,stored[key]===true])),energyFloatOnly:stored.energyFloatOnly===true,bombFloatOnly:stored.bombFloatOnly===true,energyLocked:stored.energyLocked===true,lootAlertLocked:stored.lootAlertLocked===true,lootAlertShow:stored.lootAlertShow!==false,enemyAlertLocked:stored.enemyAlertLocked===true,showEnemyAlert:stored.showEnemyAlert!==false,showEnemyHordeHud:stored.showEnemyHordeHud!==false,coinShowRanges:stored.coinShowRanges===true,healthFloatOnly:stored.healthFloatOnly===true,bombDebugRings:typeof stored.bombDebugRings==="boolean"?stored.bombDebugRings:bombDefaults.bombDebugRings};
     for(const side of ["ch","en"])blueprintFlags[side+"VisionEnabled"]=stored[side+"VisionEnabled"]!==false;
     for(const side of ["ch","en"])for(const field of trailSwitches){
       const key=side+"Trail"+field;
@@ -4436,8 +4433,6 @@ const savedColours=savedColourLibrary();
 function refreshEditor(){
   syncEditorZoomControl();
   refreshWrap();
-  $("editor-hdri-enabled").checked=blueprints.hdriEnabled;
-  $("editor-hdri-intensity").disabled=$("editor-hdri-rotation").disabled=!blueprints.hdriEnabled;
   $("editor-dust-enabled").checked=blueprints.dustEnabled;
   $("editor-grate-corner-marks").checked=blueprints.grateCornerMarks!==false;
   applyLighting();
@@ -5792,10 +5787,6 @@ for(const menu of skinMenus){
     refreshWrap();
   };
 }
-$("editor-hdri-enabled").onchange=event=>{
-  blueprints.hdriEnabled=event.target.checked;
-  refreshEditor();
-};
 $("editor-dust-enabled").onchange=event=>{blueprints.dustEnabled=event.target.checked};
 $("editor-cartonLeaning").oninput=e=>{blueprints.cartonLeaning=Number(e.target.checked);refreshEditor()};
 $("editor-cartonClickEnabled").oninput=e=>{blueprints.cartonClickEnabled=Number(e.target.checked);refreshEditor()};
@@ -5834,7 +5825,6 @@ const blueprintFields=[
   ["sun-power","sunPower",""],
   ["sun-elevation","sunElevation","°"],
   ["sun-heading","sunHeading","°"],
-  ["hdri-intensity","hdriIntensity","×"],["hdri-rotation","hdriRotation","°"],
   ["sky-power","skyPower",""],
   ["shadow-strength","shadowStrength","%"],
   ["scene-exposure","sceneExposure",""],

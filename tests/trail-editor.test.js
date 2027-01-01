@@ -29,14 +29,6 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  for(const key of ['pavingMix','pavingNoise']){
    assert.equal(run('loadEditorSettings({pavingStyle:7,'+key+':200}).'+key),200);
  }
- const daylight=run('loadEditorSettings({})');
- assert.equal(daylight.hdriEnabled,true);
- assert.equal(daylight.hdriIntensity,.2);
- assert.equal(daylight.hdriRotation,0);
- const savedLight=run('loadEditorSettings({hdriEnabled:false,hdriIntensity:1.45,hdriRotation:275})');
- assert.equal(savedLight.hdriEnabled,false);
- assert.equal(savedLight.hdriIntensity,1.45);
- assert.equal(savedLight.hdriRotation,275);
  const retired=run('loadEditorSettings({pavingStyle:5,pavingCurve:60,pavingFrequency:2,gridScale:.85,gridVariation:78,alternateTile:0})');
  assert.equal(retired.pavingStyle,2);
  assert.equal(retired.gridScale,.85);

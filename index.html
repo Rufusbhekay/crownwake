@@ -333,14 +333,6 @@
 <div class="editor-control">Sky colour <output></output></div><div class="body-color-slots" role="group" aria-label="Sky colour" data-floor-key="skyTint"></div>
 <div class="editor-control">Ground bounce <output></output></div><div class="body-color-slots" role="group" aria-label="Ground bounce" data-floor-key="bounceTint"></div>
 </div></details>
-<details class="editor-subgroup" name="editor-Sunlight"><summary>HDRI environment</summary><div class="editor-subgroup-content">
-<label class="editor-toggle" for="editor-hdri-enabled"><span>HDRI lighting</span><input type="checkbox" role="switch" id="editor-hdri-enabled"><span class="editor-toggle-track" aria-hidden="true"></span></label>
-<label class="editor-control" for="editor-hdri-intensity"><span>Intensity</span><output id="editor-hdri-intensity-value"></output></label>
-<input id="editor-hdri-intensity" type="range" min="0" max="2" step="0.01">
-<label class="editor-control" for="editor-hdri-rotation"><span>Rotation</span><output id="editor-hdri-rotation-value"></output></label>
-<input id="editor-hdri-rotation" type="range" min="0" max="360" step="1">
-<p class="editor-help">Rotate the daylight reflections without moving the sun or changing the background.</p>
-</div></details>
 <details class="editor-subgroup" name="editor-Sunlight"><summary>Shadows</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-shadow-strength"><span>Shadow strength</span><output id="editor-shadow-strength-value"></output></label><input id="editor-shadow-strength" type="range" min="0" max="100" step="1">
 </div></details></div></details>
@@ -755,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=cf77813c1565").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=4502303d0765").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

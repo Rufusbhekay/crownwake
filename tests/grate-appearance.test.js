@@ -1,7 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,upgradeGrateFinish,grateCornerSegments,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "../grate-appearance.js";
+import {GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,upgradeGrateFinish,grateCornerSegments,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference,grateDetailVisibility} from "../grate-appearance.js";
 import {straightGrate,squareGrateDefaults} from "../square-grate.js";
+import * as THREE from "../vendor/three.module.js";
+test("Grate minification preserves resolved detail and reduces subpixel glints smoothly",()=>{
+ assert.equal(grateDetailVisibility(0,.03),1);
+ assert.equal(grateDetailVisibility(.02,.01),1);
+ assert.equal(grateDetailVisibility(.02,.10),0);
+ assert.ok(grateDetailVisibility(.02,.02)>grateDetailVisibility(.02,.04));
+});
+test("Fine grid and moving hatch ribs share one opaque shaded pass; frames retain original finish",()=>{
+ const settings={...squareGrateDefaults,grateDepth:1,grateSize:1};
+ for(const drop of [false,true]){
+  const {scene,updateGrate}=straightGrate(settings,drop);
+  updateGrate(settings,[48,32],4,123,[.7,1,1.2],true);
+  const frame=scene.getObjectByName("SquareFrame"),grid=scene.getObjectByName("SquareGrid");
+  const fine=mesh=>Array.from(mesh.geometry.attributes.grateDetailWidth.array);
+  assert.ok(fine(frame).every(v=>v===0));
+  assert.ok(fine(grid).some(v=>v>0));
+  for(const leaf of scene.dropLeaves??[]){assert.ok(fine(leaf).some(v=>v>0));assert.ok(fine(leaf).some(v=>v===0))}
+  for(const mesh of scene.children){
+   assert.equal(mesh.geometry.attributes.position.count,mesh.geometry.attributes.grateDetailWidth.count);
+   assert.equal(mesh.material,grid.material);assert.equal(mesh.material.transparent,false);
+  }
+  const shader={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+  grid.material.onBeforeCompile(shader);
+  assert.match(shader.vertexShader,/vGrateDetailWidth = grateDetailWidth/);
+  assert.match(shader.fragmentShader,/dFdx\(vViewPosition\)/);
+  assert.match(shader.fragmentShader,/roughnessFactor = mix/);
+ }
+});
 test("Reference metallic palette migrates once and preserves future choices",()=>{
  const s={grateColor:0x123456,grateEdgeColor:0x333333},old={...s};upgradeGrateFinish(s,old);
  assert.equal(s.grateColor,GRATE_STEEL);assert.equal(s.grateEdgeColor,GRATE_RIM);assert.equal(s.grateCornerMarks,true);

@@ -1,5 +1,5 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
-import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=339ba1c86bcb";
+import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
 import {GRATE_HALF} from "./grate-floor.js?v=e5d6b5c5db17";
 
 import * as THREE from "./vendor/three.module.js";
@@ -136,7 +136,7 @@ export function squareCellLayout(width,depth,pitch,barWidth){
 // One batched mesh for the square frame and one for the open lattice.
 // Both use the same finish and the same pitch as the bevelled V3 panel.
 export function straightGrate(settings,drop=false){
-  const scene=new THREE.Group(),material=new THREE.MeshStandardMaterial({roughness:GRATE_ROUGHNESS,metalness:GRATE_METALNESS});
+  const scene=new THREE.Group(),material=softenGrateDetail(new THREE.MeshStandardMaterial({roughness:GRATE_ROUGHNESS,metalness:GRATE_METALNESS}));
   const frame=new THREE.Mesh(new THREE.BufferGeometry(),material);
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
@@ -187,11 +187,13 @@ export function straightGrate(settings,drop=false){
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
-    const vertices=[],gapFaces=[];
-    function box(x,z,w,d,top,bottom,isGap=false){
+    const vertices=[],gapFaces=[],detailWidths=[];
+    function box(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
+      const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
       for(let i=0;i<cube.count;i++){
         vertices.push(x+w*cube.getX(i),(top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
         gapFaces.push(Number(isGap));
+        detailWidths.push(detail);
       }
     }
     function rim(x,z,w,h,top=0,isGap=false){
@@ -208,8 +210,9 @@ export function straightGrate(settings,drop=false){
       mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
       // Only the recessed seam has this tag; keep the outer lip and the lattice independent.
       mesh.geometry.setAttribute("gapSurface",new THREE.Uint8BufferAttribute(Array.from({length:vertices.length/3},(_,i)=>gapFaces[i]??0),1));
+      mesh.geometry.setAttribute("grateDetailWidth",new THREE.Float32BufferAttribute(detailWidths,1));
       paint(mesh,values);
-      vertices.length=0;gapFaces.length=0;
+      vertices.length=0;gapFaces.length=0;detailWidths.length=0;
     }
     frame.visible=width>0;
     // Keep the authored footprint, using the former heavy surround for open cells.
@@ -319,7 +322,7 @@ export function straightGrate(settings,drop=false){
 
     const doorX=span/2,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
-    const panels=centres.map(()=>[]);
+    const panels=centres.map(()=>[]),panelDetails=centres.map(()=>[]);
     let fine;
 
     const sx=scale[0],sz=scale[2];
@@ -328,7 +331,7 @@ export function straightGrate(settings,drop=false){
       const spacing=requested*step/divisions;
       const edge=frame.visible?outer+seam+border:0;
       joinedLattice(joint,hx,hz,spacing,fineWidth,edge,
-        (cx,cz,w,d)=>box(cx,cz,w,d,-.024*grateDepth,-.195*grateDepth),
+        (cx,cz,w,d)=>box(cx,cz,w,d,-.024*grateDepth,-.195*grateDepth,false,true),
         drop?endX:0,drop?endZ:0);
     }else if(!drop){
       // Compensate for non-uniform placement scale as well as arbitrary
@@ -390,9 +393,10 @@ export function straightGrate(settings,drop=false){
       const start=vertices.length;
       surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
       panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
+      panelDetails[i].push(...detailWidths.splice(start/3));
     });
     function rib(cx,cz,w,d,top,bottom){
-      if(!drop)return box(cx,cz,w,d,top,bottom);
+      if(!drop)return box(cx,cz,w,d,top,bottom,false,true);
       // Split each long rib at every frame along its length. The fixed
       // sections and the inset moving sections share the same grid lines.
       const vertical=d>w,axis=vertical?1:0;
@@ -406,8 +410,8 @@ export function straightGrate(settings,drop=false){
       cuts.sort((a,b)=>centres[a][axis]-centres[b][axis]);
       function fixed(lo,hi){
         if(hi<=lo+1e-7)return;
-        if(vertical)box(off,(lo+hi)/2,w,hi-lo,top,bottom);
-        else box((lo+hi)/2,off,hi-lo,d,top,bottom);
+        if(vertical)box(off,(lo+hi)/2,w,hi-lo,top,bottom,false,true);
+        else box((lo+hi)/2,off,hi-lo,d,top,bottom,false,true);
       }
       let cursor=-end;
       for(const i of cuts){
@@ -419,8 +423,9 @@ export function straightGrate(settings,drop=false){
         const start=vertices.length,scale=panelDepth/(.2*grateDepth);
         box(vertical?local:0,(vertical?0:local)-doorZ,
           vertical?w:2*(doorX-rail),vertical?2*(doorZ-rail):d,
-          panelDepth+top*scale,panelDepth+bottom*scale);
+          panelDepth+top*scale,panelDepth+bottom*scale,false,true);
         panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
+        panelDetails[i].push(...detailWidths.splice(start/3));
       }
       fixed(cursor,end);
     }
@@ -468,6 +473,7 @@ export function straightGrate(settings,drop=false){
     flush(grid);
     leaves.forEach((leaf,i)=>{
       for(const value of panels[i])vertices.push(value);
+      for(const value of panelDetails[i])detailWidths.push(value);
       flush(leaf);
     });
     dimensions={boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};

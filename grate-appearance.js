@@ -9,6 +9,38 @@ export const GRATE_GAP=defaultGrateGapColour();
 export const GRATE_CORNER_COLOUR=0xfafafa;
 export const GRATE_METALNESS=.34;
 export const GRATE_ROUGHNESS=.43;
+// A rib smaller than the framebuffer pixel footprint has unstable geometric
+// coverage even with MSAA. Preserve the exact authored finish at close range,
+// but progressively reduce the fine ribs' contrast and specular glints as
+// they become subpixel. Never apply this to frames or hinge rails.
+const GRATE_MIN_DETAIL=.35,GRATE_FULL_DETAIL=1.6;
+export function grateDetailVisibility(width,pixelFootprint){
+  if(!(width>0))return 1;
+  const p=width/Math.max(pixelFootprint,1e-6);
+  const t=Math.max(0,Math.min(1,(p*p-GRATE_MIN_DETAIL**2)/(GRATE_FULL_DETAIL**2-GRATE_MIN_DETAIL**2)));
+  return t*t*(3-2*t);
+}
+export function softenGrateDetail(material){
+  // This is a single opaque MeshStandardMaterial pass. No extra mesh,
+  // post-processing, texture lookup, frame callback or per-frame JS work.
+  material.customProgramCacheKey=()=>"grate-minification-v1";
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader
+      .replace("#include <common>","#include <common>\nattribute float grateDetailWidth;\nvarying float vGrateDetailWidth;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvGrateDetailWidth = grateDetailWidth;");
+    shader.fragmentShader=shader.fragmentShader
+      .replace("#include <common>","#include <common>\nvarying float vGrateDetailWidth;")
+      .replace("#include <color_fragment>",`#include <color_fragment>
+        // Squared view-space derivatives estimate the actual framebuffer's
+        // world-units-per-pixel, including camera angle, zoom and pixel ratio.
+        vec3 grateDx = dFdx(vViewPosition), grateDy = dFdy(vViewPosition);
+        float gratePixelArea = max(max(dot(grateDx,grateDx),dot(grateDy,grateDy)),1e-12);
+        float grateDetail = vGrateDetailWidth <= 0.0 ? 1.0 : smoothstep(${GRATE_MIN_DETAIL**2},${GRATE_FULL_DETAIL**2},vGrateDetailWidth*vGrateDetailWidth/gratePixelArea);
+        diffuseColor.rgb *= mix(0.48,1.0,grateDetail);`)
+      .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor = mix(max(roughnessFactor,0.88),roughnessFactor,grateDetail);");
+  };
+  return material;
+}
 export const GRATE_FINISH_VERSION=3;
 export function upgradeGrateFinish(settings,source=settings){
   if(source?.grateFinishVersion!==GRATE_FINISH_VERSION){

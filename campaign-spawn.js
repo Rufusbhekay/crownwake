@@ -1,5 +1,5 @@
 import {battlefieldCorners} from "./map-window.js?v=c201727e7606";
-import {onGrate} from "./grate-pickups.js?v=970dff23c016";
+import {onGrate} from "./grate-pickups.js?v=c85d93e08e1c";
 
 // Sample in the same axes as the playable border, including rotated square maps.
 export function campaignSpawn(bounds,grates,radius,enemies,clearance,random=Math.random){

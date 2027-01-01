@@ -151,8 +151,7 @@ export function straightGrate(settings,drop=false){
     const normals=mesh.geometry.attributes.normal;
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
-      const seat=mesh===frame&&mesh.geometry.attributes.position.getY(i)<-.001;
-      const finish=silver?(normals.getY(i)>.9?(seat ? .12 : 1.75):.42):1;
+      const finish=silver?(normals.getY(i)>.9?1.75:.42):1;
       colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
     }
     colors.needsUpdate=true;
@@ -197,9 +196,8 @@ export function straightGrate(settings,drop=false){
     // The lattice sits on a lower shoulder inside the flush outer lip.
     // Keep the seam inside the footprint and the opening pivots on the grid.
     const inset=Math.min(.042,depth*.25,lip);
-    // Keep a clear channel between the floor frame and the insert's continuous band.
-    const outer=lip,seam=gap*.4+Math.min(.036,width*.2);
-    const x=hx-outer-seam,z=hz-outer-seam,border=(width ? .052 : .014)*ratio;
+    const outer=lip-Math.min(.022,lip*.4),seam=gap*.16+lip-outer;
+    const x=hx-lip-gap*.16,z=hz-lip-gap*.16,border=.014*ratio;
     grid.position.y=-inset;
     if(frame.visible){
       rim(hx,hz,outer,depth);
@@ -208,7 +206,6 @@ export function straightGrate(settings,drop=false){
     }
     flush(frame);
     const inner=x-border,innerZ=z-border;
-    const railX=width?inner:x,railZ=width?innerZ:z;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
     // Keep incomplete strips at the perimeter solid.
     const span=(whole?requested:Math.min(requested,nx/(requested>8?2:3),nz))*step;
@@ -302,8 +299,8 @@ export function straightGrate(settings,drop=false){
         const lines=[-count*span/2-rail/2,count*span/2+rail/2];
         if(!width&&limit-count*span/2>rail*1.5)lines.push(-limit+rail/2,limit-rail/2);
         for(const at of lines){
-          if(vertical)box(at,0,rail,2*railZ,0,bottom);
-          else box(0,at,2*railX,rail,-.0005,bottom);
+          if(vertical)box(at,0,rail,2*z,0,bottom);
+          else box(0,at,2*x,rail,-.0005,bottom);
         }
       }
     }
@@ -378,7 +375,7 @@ export function straightGrate(settings,drop=false){
       if(drop){
         // Each fixed or moving square bay uses the same square openings,
         // even for fractional cell-size slider values. Keep its hinge rail.
-        const count=vertical?cols:rows,limit=vertical?railX:railZ;
+        const count=vertical?cols:rows,limit=vertical?x:z;
         const clear=2*(doorX-rail);
         // Even subdivisions retain the centre support rib in each door.
         const divisions=Math.max(2,2*Math.round((clear+fineWidth)/(2*step*cell)));
@@ -407,8 +404,8 @@ export function straightGrate(settings,drop=false){
       // Carry the internal division bars across the fixed outer strips only.
       const endX=cols*span/2,endZ=rows*span/2;
       for(const side of [-1,1]){
-        for(let i=1;i<cols;i++)box(i*span-endX,side*(railZ+endZ)/2,2*rail,railZ-endZ,-.006,-panelDepth);
-        for(let j=1;j<rows;j++)box(side*(railX+endX)/2,j*span-endZ,railX-endX,2*rail,-.006,-panelDepth);
+        for(let i=1;i<cols;i++)box(i*span-endX,side*(z+endZ)/2,2*rail,z-endZ,-.006,-panelDepth);
+        for(let j=1;j<rows;j++)box(side*(x+endX)/2,j*span-endZ,x-endX,2*rail,-.006,-panelDepth);
       }
       if(width)rim(x,z,border,.195*grateDepth);
     }

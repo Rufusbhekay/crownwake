@@ -478,31 +478,3 @@ test("grid and hinged bays sit just below the flush surround and reset without a
     scene.dropLeaves?.forEach((m,i)=>assert.ok(Math.abs(hinges[i]-m.position.y-inset)<1e-6));
   }
 });
-
-test("a continuous insert band separates every rib from the recessed channel",()=>{
-  for(const drop of [true,false]){
-    const settings={...squareGrateDefaults,grateDepth:1};
-    const {scene,updateGrate}=straightGrate(settings,drop);
-    updateGrate(settings,[40,24]);
-    scene.updateMatrixWorld(true);
-    const grid=scene.getObjectByName("SquareGrid"),frame=scene.getObjectByName("SquareFrame");
-    const inner=new THREE.Box3().setFromObject(grid).max;
-    const outer=new THREE.Box3().setFromObject(frame).max;
-    for(const axis of ["x","z"])for(const sign of [-1,1]){
-      const other=axis==="x"?"z":"x";
-      assert.ok(outer[axis]-inner[axis]>.1);
-      for(let i=-12;i<=12;i++){
-        const probe=offset=>{
-          const p=new THREE.Vector3(0,1,0);
-          p[axis]=sign*(inner[axis]+offset);
-          p[other]=i*inner[other]/13;
-          return new THREE.Raycaster(p,new THREE.Vector3(0,-1,0)).intersectObject(scene,true)[0];
-        };
-        const band=probe(-.03),channel=probe(.035);
-        assert.equal(band.object,grid);
-        assert.equal(channel.object,frame);
-        assert.ok(channel.point.y<band.point.y-.1);
-      }
-    }
-  }
-});

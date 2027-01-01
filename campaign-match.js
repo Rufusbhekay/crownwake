@@ -1,14 +1,15 @@
+import {createGemControl,GEM_MODE} from "./gem-control.js?v=778c7f28593a";
 import {matchBounds} from "./map-window.js?v=5e53faee3176";
 import {seedDagger,weaponSelectionDefaults} from "./weapon-profile.js?v=b90f027ab484";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 import {bombDefaults} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {coinDefaults} from "./coin-blueprint.js?v=5ec18207f318";
 import {behaviourDefaults} from "./soldier-logic.js?v=1e458eaf78de";
-import {setupField} from "./match-field.js?v=2b8ecc14de84";
+import {setupField} from "./match-field.js?v=f823cc346375";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
-export function campaignMatch(players,seed,settings={},ai=0,grates=[],placements=[]){
+export function campaignMatch(players,seed,settings={},ai=0,grates=[],placements=[],mode="campaign"){
   settings={...settings,...seedDagger(settings)};
   const roster={...weaponSelectionDefaults,...arrowDefaults,...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
     healAmount:76,shieldAmount:100,pickupRadius:1.5,energyRadius:1.5,invincibleRadius:1.5,
@@ -29,13 +30,15 @@ export function campaignMatch(players,seed,settings={},ai=0,grates=[],placements
   });
   const game={units,bounds,campaign:roster,tick:0,radius:Infinity,drops:[],limit:(settings.roundSeconds||300)*10};
   const step=setupField(game,false,seed,grates,placements);
+  const gemStep=mode===GEM_MODE?createGemControl(game,seed,grates):null;
   let cursor=0;
   game.advance=(until,commands)=>{
-    while(game.tick<Math.min(game.limit,until)){
+    while(game.tick<Math.min(game.limit,until)&&(!game.gemControl||game.gemControl.winner===null)){
       const first=cursor;
       game.tick++;
       while(commands[cursor]?.[0]<=game.tick)cursor++;
       step(commands.slice(first,cursor));
+      gemStep?.();
 
     }
   };

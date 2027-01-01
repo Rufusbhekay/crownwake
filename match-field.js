@@ -160,6 +160,13 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
         nearest(u,things.filter(b=>b.box||b.kind==="shield"));
       if(recovery){u.flee=true;return recovery}
     }
+    if(game.gemControl){
+      const leader=units[game.gemControl.leader];
+      if(leader===u)return u.home;
+      if(leader?.hp)return leader;
+      const jewel=nearest(u,game.drops.filter(g=>g.alive&&available(g)));
+      if(jewel)return jewel;
+    }
     if(gems&&u.gems>=10)return u.home;
     const pickup=nearest(u,things.filter(b=>!b.box&&(b.kind!=="health"||u.hp<u.max)));
     if(pickup&&dist(u,pickup)<45**2&&(!enemy||dist(u,pickup)<dist(u,enemy)))return pickup;

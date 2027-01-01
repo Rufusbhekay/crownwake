@@ -13,7 +13,7 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    return elements.get(id);
  }
  const state={$,ENVIRONMENT:(await import("../src/sim.js")).environmentGrade()};
- for(const module of ['grate-appearance','square-grate','arrow-projectile','weapon-profile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
+ for(const module of ['grate-appearance','square-grate','arrow-projectile','weapon-profile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','gem-pickup','loot-interaction','horde-roster','soldier-logic']){
    Object.assign(state,await import('../'+module+'.js'));
  }
  state.targetDefaults=state.projectileTargetDefaults;
@@ -133,6 +133,17 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({grateFrameWidth:0})').grateFrameWidth,0);
  assert.equal(run('loadEditorSettings({grateFrameWidth:-.01})'),null);
  assert.equal(old.grateFrameDepth,.48);
+ assert.equal(old.gemColor,0x48c7cf);
+ for(const key of Object.keys(state.gemDefaults)){
+   assert.equal(run("loadEditorSettings({})")[key],state.gemDefaults[key],key);
+   const [min,max]=state.gemBounds[key];
+   assert.equal(run("loadEditorSettings("+JSON.stringify({[key]:min})+")")[key],min,key);
+   assert.equal(run("loadEditorSettings("+JSON.stringify({[key]:max})+")")[key],max,key);
+   assert.equal(run("loadEditorSettings("+JSON.stringify({[key]:max+1})+")"),null,key);
+ }
+ assert.ok(html.includes('data-floor-key="gemColor"'));
+ assert.ok(html.includes('data-floor-key="gemSparkleColor"'));
+
  assert.equal(old.grateHeight,1);
  for(const h of [.1,1,3])assert.equal(run("loadEditorSettings({grateHeight:"+h+"})").grateHeight,h);
  assert.equal(run("loadEditorSettings({grateHeight:0})"),null);

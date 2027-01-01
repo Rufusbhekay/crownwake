@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createGemControl,GEM_MODE,GEM_RULES,gemArenaLayout} from "../gem-control.js";
+import {campaignMatch} from "../campaign-match.js";
+import {createQueue} from "../tools/lobby.mjs";
+
+function fixture(limit=3000,grates=[]){
+ const units=[{i:0,x:-150,z:0,hp:10,members:[{hp:10,x:-150,z:0}]},{i:1,x:150,z:0,hp:10,members:[{hp:10,x:150,z:0}]}];
+ const game={units,bounds:{minX:-45,maxX:45,minZ:-45,maxZ:45},tick:0,limit,drops:[],items:[]};
+ const update=createGemControl(game,123,grates),advance=n=>{while(game.tick<n&&game.gemControl.winner===null){game.tick++;update()}};
+ return {game,advance,units};
+}
+test("gems spawn from the centre within the radius and never in an opening grate",()=>{
+ const {game,advance}=fixture(3000,[{x:0,z:0,hx:2,hz:2,c:1,s:0}]);
+ advance(490);assert.equal(game.drops.length,GEM_RULES.maxLoose);
+ for(const g of game.drops){
+   assert.ok(Math.hypot(g.x,g.z)<=GEM_RULES.spawnRadius*10+1);
+   assert.ok(Math.abs(g.x)>24||Math.abs(g.z)>24);
+   assert.equal(g.fromX,0);assert.equal(g.fromZ,0);
+ }
+ assert.equal(new Set(game.drops.map(g=>g.id)).size,game.drops.length);
+});
+test("a soldier picks up one gem; eliminated hordes return held gems to the arena",()=>{
+ const {game,advance,units}=fixture();advance(10);
+ const g=game.drops[0];Object.assign(units[0].members[0],{x:g.x,z:g.z});
+ advance(18);assert.equal(units[0].gems,1);assert.equal(game.drops.length,0);
+ units[0].gems=5;units[0].hp=0;units[0].members=[];
+ advance(19);assert.equal(units[0].gems,0);assert.equal(game.drops.length,5);
+});
+test("a tied or overtaken leader must restart the fifteen-second countdown",()=>{
+ const {game,advance,units}=fixture();units[0].gems=10;
+ advance(100);assert.equal(game.gemControl.hold,100);assert.equal(game.gemControl.winner,null);
+ units[1].gems=10;advance(101);assert.equal(game.gemControl.hold,0);
+ units[1].gems=11;advance(250);assert.equal(game.gemControl.winner,null);
+ advance(251);assert.equal(game.gemControl.winner,1);
+});
+test("at the match time limit the highest unique positive gem score wins, ties draw",()=>{
+ for(const [scores,winner] of [[[3,2],0],[[3,3],-1],[[0,0],-1]]){
+  const {game,advance,units}=fixture(30);units.forEach((u,i)=>u.gems=scores[i]);advance(30);assert.equal(game.gemControl.winner,winner);
+ }
+});
+test("two campaign Gem Rush peers replay identical published map, gem state and collections",()=>{
+ const published=JSON.parse(readFileSync(new URL("../levels/current-level.json",import.meta.url))).settings;
+ const a=campaignMatch([1,2],321,published,1,[],[],GEM_MODE),b=campaignMatch([1,2],321,published,1,[],[],GEM_MODE);
+ const commands=[[1,0,0,0],[1,1,10,10]];
+ a.advance(65,commands);for(let t=5;t<=65;t+=5)b.advance(t,commands);
+ assert.deepEqual(a.units,b.units);assert.deepEqual(a.gemControl,b.gemControl);assert.deepEqual(a.drops,b.drops);
+ const normal=campaignMatch([1,2],321,published);normal.advance(20,[]);assert.equal(normal.gemControl,undefined);assert.equal(normal.drops.length,0);
+});
+test("Gem Rush and Campaign queues remain isolated, with normal campaign capacity and command timing",()=>{
+ let now=10000;const q=createQueue(()=>now,()=>2);
+ const ask=(n,mode,action="queue",move)=>q({mode,action,move,hero:1,token:String(n).repeat(32)});
+ ask(1,GEM_MODE);assert.equal(ask(2,"campaign").players.length,1);
+ assert.equal(ask(3,GEM_MODE).ready,true);
+ assert.equal(ask(1,GEM_MODE,"sync",[100,100,4,0]).moves[0][0],3);
+ now+=400;assert.equal(ask(3,GEM_MODE,"sync").moves.length,1);
+ assert.equal(ask(2,"campaign").players.length,1);
+});
+
+test("Gem Rush inserts the true central hatch in a copy of a normal published map",()=>{
+ const records=[{key:"builtin:coin-v3",x:5,z:2}],original=structuredClone(records);
+ const a=gemArenaLayout(records,{grateSize:.65,grateBoxSize:8}),b=gemArenaLayout(records,{grateSize:.65,grateBoxSize:8});
+ assert.deepEqual(records,original);assert.deepEqual(a,b);assert.equal(a.source.key,"builtin:drop-grate");
+ assert.equal(a.source.adjustment.openings,1);assert.equal(a.grates.length,1);
+ assert.equal(a.grates[0].x,0);assert.equal(a.grates[0].z,0);
+ const reused=gemArenaLayout(a.placements,{grateSize:.65,grateBoxSize:8});
+ assert.equal(reused.placements.length,a.placements.length);
+});

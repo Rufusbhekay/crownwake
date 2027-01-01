@@ -1,0 +1,103 @@
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=f9bd607c645e";
+import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=efa568686464";
+import {gemDefaults,gemFlightTicks} from "./gem-pickup.js?v=f89e3e71eb34";
+import {fixedGrateFootprint} from "./crossroads.js?v=e587a72f2d90";
+
+export const GEM_MODE="campaign-gem";
+export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:20,spawnRadius:10,maxLoose:24,pickupRadius:14});
+// All clients use the same published placements, not their private editor
+// draft. The extra hatch exists in Gem Rush only and is never saved to a level.
+export function gemArenaLayout(records=[],settings={}){
+  const placements=structuredClone(records);
+  let source=placements.filter(m=>m.key===DROP_GRATE_KEY&&Math.hypot(m.x,m.z)<12)
+    .sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
+  const units=grateBoxUnits(settings),singleBay={boxSnap:true,cells:[units,units],cellReferenceSize:settings.grateSize??1,openings:1,openingSeed:1202};
+  if(!source){
+    source={key:DROP_GRATE_KEY,x:0,z:0,adjustment:singleBay};
+    const opening=pickupGrates([source],settings)[0];
+    const occupied=placements.map(m=>fixedGrateFootprint(m,settings)??pickupGrates([m],settings)[0]).filter(Boolean);
+    const candidates=[{x:0,z:0}];
+    for(const radius of [3,6,9])for(let i=0;i<8;i++)candidates.push({x:radius*Math.cos(i*Math.PI/4),z:radius*Math.sin(i*Math.PI/4)});
+    const point=candidates.find(p=>!onGrate(occupied,p,opening.hx+.1,opening.hz+.1));
+    if(point)Object.assign(source,point);
+    else{
+      // A centre fully covered by existing panels must still get a real hatch;
+      // only the Gem Rush copy omits conflicting panels.
+      for(let i=placements.length-1;i>=0;i--){
+        const area=fixedGrateFootprint(placements[i],settings)??pickupGrates([placements[i]],settings)[0];
+        if(area&&onGrate([area],source,opening.hx+.1,opening.hz+.1))placements.splice(i,1);
+      }
+    }
+    placements.push(source);
+  }else{
+    const opening=pickupGrates([source],settings)[0];
+    if(opening&&Math.max(opening.hx,opening.hz)>(settings.gemSpawnRadius??gemDefaults.gemSpawnRadius)*.7)
+      source.adjustment={...source.adjustment,...singleBay};
+  }
+  return {placements,source,grates:pickupGrates(placements,settings)};
+}
+const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
+
+// Relay coordinates are tenths of a world unit. Spawn positions derive from
+// the same opening grate layout on every peer; the level file stays untouched.
+export function createGemControl(game,seed,grates=[]){
+  const {units,bounds}=game,values={...gemDefaults,...game.campaign},rules={...GEM_RULES,spawnTicks:Math.round(values.gemSpawnInterval*10),spawnRadius:values.gemSpawnRadius,pickupRadius:values.gemPickupRadius*10};
+  const central=grates.filter(g=>Math.hypot(g.x,g.z)<12).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
+  const origin={x:Math.round((central?.x??0)*10),z:Math.round((central?.z??0)*10)};
+  const state={origin,radius:rules.spawnRadius,leader:null,hold:0,winner:null,nextSpawn:Math.min(10,rules.spawnTicks),lastSpawn:null};
+  game.gemControl=state;
+  for(const u of units)u.gems=0;
+  let serial=0,randomState=seed>>>0;
+  const random=()=>((randomState=(Math.imul(randomState,1664525)+1013904223)>>>0)/4294967296);
+  const inBounds=p=>p.x>bounds.minX*10+5&&p.x<bounds.maxX*10-5&&p.z>bounds.minZ*10+5&&p.z<bounds.maxZ*10-5;
+  const safe=p=>inBounds(p)&&!onGrate(grates,{x:p.x/10,z:p.z/10},.45);
+  const drop=(p,from=origin)=>game.drops.push({fromShaft:from===origin,id:++serial,x:Math.round(p.x),z:Math.round(p.z),fromX:Math.round(from.x),fromZ:Math.round(from.z),born:game.tick,alive:true});
+  const spawnPoint=()=>{
+    for(let k=0;k<96;k++){
+      const angle=random()*Math.PI*2,rad=(.25+.75*Math.sqrt(random()))*rules.spawnRadius*10;
+      const p={x:Math.round(origin.x+Math.cos(angle)*rad),z:Math.round(origin.z+Math.sin(angle)*rad)};
+      if(safe(p)&&game.drops.every(g=>dist(g,p)>7**2)&&!game.items.some(b=>b.alive&&b.box&&dist(b,p)<20**2))return p;
+    }
+    return null;
+  };
+  function spill(u){
+    for(let j=0;j<u.gems;j++){
+      let p={x:u.x,z:u.z};
+      for(let k=0;k<48;k++){
+        const angle=(j+k)*2.399963229728653,rad=6+Math.sqrt(j+k)*6;
+        const q={x:u.x+Math.cos(angle)*rad,z:u.z+Math.sin(angle)*rad};
+        if(safe(q)){p=q;break}
+      }
+      if(!safe(p))p=spawnPoint();
+      if(p)drop(p,{x:u.x,z:u.z});
+    }
+    u.gems=0;
+  }
+  const living=()=>units.filter(u=>u.hp>0&&!u.left&&u.members.length>0);
+  function update(){
+    for(const u of units)if((!u.hp||u.left)&&u.gems)spill(u);
+    if(game.tick>=state.nextSpawn){
+      state.nextSpawn=game.tick+rules.spawnTicks;
+      if(game.drops.length<rules.maxLoose){const p=spawnPoint();if(p){drop(p);state.lastSpawn=game.tick}}
+    }
+    const alive=living();
+    game.drops=game.drops.filter(g=>{
+      if(game.tick-g.born<gemFlightTicks(values))return true;
+      let closest=null,best=rules.pickupRadius**2;
+      for(const u of alive)for(const s of u.members){
+        const distance=dist(s,g);
+        if(s.hp>0&&distance<=best&&(closest===null||distance<best||u.i<closest.i)){closest=u;best=distance}
+      }
+      if(!closest)return true;
+      closest.gems++;g.alive=false;return false;
+    });
+    const ordered=alive.slice().sort((a,b)=>b.gems-a.gems||a.i-b.i);
+    const top=ordered[0],unique=top&&top.gems>(ordered[1]?.gems??-1);
+    const leader=unique&&top.gems>=rules.target?top.i:null;
+    state.hold=leader===null?0:leader===state.leader?state.hold+1:1;
+    state.leader=leader;
+    if(leader!==null&&state.hold>=rules.holdTicks)state.winner=leader;
+    else if(!alive.length||game.tick>=game.limit)state.winner=unique&&top.gems>0?top.i:-1;
+  }
+  return update;
+}

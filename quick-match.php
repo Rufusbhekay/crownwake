@@ -18,7 +18,7 @@ $mode=$data['mode'] ?? '';
 $key=$data['token'] ?? '';
 $op=$data['action'] ?? '';
 $hero=$data['hero'] ?? 0;
-if (!in_array($mode,['campaign','gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
+if (!in_array($mode,['campaign','campaign-gem','gem','showdown'],true) || !is_string($key) || !preg_match('/^[a-f0-9]{32}$/D',$key)
     || !in_array($op,['queue','sync','leave'],true) || !is_int($hero) || $hero<1 || $hero>40) failMatch(400);
 $offset=$data['offset']??0;
 if (!is_int($offset) || $offset<0) failMatch(400);
@@ -36,8 +36,9 @@ if ($op==='queue') {
     if ($revision!==($release['version']??0)) failMatch(409);
     $level=$release['level']??json_decode(@file_get_contents(__DIR__.'/levels/current-level.json'),true);
 }
+$campaign=in_array($mode,['campaign','campaign-gem'],true);
 $configured=$level['settings']['multiplayerHordeCount']??10;
-$cap=$mode==='campaign'?(is_int($configured)&&$configured>=2&&$configured<=10?$configured:10):($mode==='gem'?6:10);
+$cap=$campaign?(is_int($configured)&&$configured>=2&&$configured<=10?$configured:10):($mode==='gem'?6:10);
 $file=fopen($dir.'/'.$mode.'.json','c+');
 if (!$file || !flock($file,LOCK_EX)) failMatch(503);
 $rooms=json_decode(stream_get_contents($file),true) ?: [];
@@ -54,14 +55,14 @@ foreach($rooms as $i=>&$q){
             }
             if(count($q['players'])+$q['ai'] >= $cap) $q['start']=$now;
         }
-        if($mode==='campaign'){
+        if($campaign){
             while($q['waves'] && $now >= $q['waves'][0] && count($q['players'])+$q['ai']<$q['cap']){array_shift($q['waves']);$q['ai']++;}
             if($now >= $q['end']) $q['ai']=$q['cap']-count($q['players']);
             if(count($q['players'])+$q['ai']>=$q['cap'])$q['start']=min($now,$q['end']);
         }
         if($now >= $q['end']) $q['start']=$q['end'];
     }
-    if(!$q['players'] || $now-max(array_column($q['players'],'seen'))>12000 || $now>$q['end']+($mode==='campaign'?3630000:330000)){
+    if(!$q['players'] || $now-max(array_column($q['players'],'seen'))>12000 || $now>$q['end']+($campaign?3630000:330000)){
         unset($rooms[$i]);continue;
     }
     if(isset($q['players'][$key])) $id=$i;
@@ -78,13 +79,13 @@ if($id===null && $op==='queue'){
     if($open===null){
         if(count($rooms)>=64) failMatch(503);
         $second=$now+random_int(22000,23800);
-        $rooms[]=['duration'=>max(1,min(3600,(int)($level['settings']['roundSeconds']??300)))*1000,'revision'=>$revision,'cap'=>$cap,'ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+($mode==='campaign'?25000:29000),'start'=>0,'players'=>[],'moves'=>[]];
+        $rooms[]=['duration'=>max(1,min(3600,(int)($level['settings']['roundSeconds']??300)))*1000,'revision'=>$revision,'cap'=>$cap,'ai'=>0,'waves'=>[[$now+15000,random_int(2,3)],[$second,random_int(2,4)],[$second+random_int(5000,$now+28900-$second),random_int(1,3)]],'end'=>$now+($campaign?25000:29000),'start'=>0,'players'=>[],'moves'=>[]];
         $open=array_key_last($rooms);
     }
     $id=$open;
     $cap=$rooms[$id]['cap'];
     $rooms[$id]['players'][$key]=['player'=>$player,'hero'=>$hero,'seen'=>$now,'earned'=>0,'activeMs'=>0,'balance'=>$wallet['coins']];
-    if($mode==='campaign'){
+    if($campaign){
         $r=&$rooms[$id];
         $r['waves']=[];
         $n=count($r['players'])+$r['ai'];
@@ -126,7 +127,7 @@ if($q['start']){
     foreach($q['players'] as $k=>$p){
         if($now-$p['seen']>5500 && empty($p['bot'])){
             $q['players'][$k]['bot']=true;
-            $q['moves'][]=[$tick+($mode==='campaign'?3:1),array_search($k,array_keys($q['players']),true)];
+            $q['moves'][]=[$tick+($campaign?3:1),array_search($k,array_keys($q['players']),true)];
         }
     }
     // Only count intervals with two distinct, recently syncing wallets.
@@ -153,10 +154,10 @@ if($q['start']){
     $m=$data['move']??null;
     if($op==='sync' && empty($q['players'][$key]['bot']) && is_array($m)
         && array_keys($m)===range(0,count($m)-1) && is_int($m[0]??null) && is_int($m[1]??null)
-        && (count($m)===2 || ($mode==='campaign' && count($m)===4 && in_array($m[2]??null,[1,2,3,4],true) && is_int($m[3]??null) && $m[3]>=0 && $m[3]<count($q['players'])+$q['ai'] && ($m[2]!==3 || $m[3]!==$me)))
-        && abs($m[0])<=($mode==='gem'?150:($mode==='campaign'?1890:450)) && abs($m[1])<=($mode==='gem'?150:($mode==='campaign'?851:450)) && ($q['players'][$key]['last']??-1)<$tick){
+        && (count($m)===2 || ($campaign && count($m)===4 && in_array($m[2]??null,[1,2,3,4],true) && is_int($m[3]??null) && $m[3]>=0 && $m[3]<count($q['players'])+$q['ai'] && ($m[2]!==3 || $m[3]!==$me)))
+        && abs($m[0])<=($mode==='gem'?150:($campaign?1890:450)) && abs($m[1])<=($mode==='gem'?150:($campaign?851:450)) && ($q['players'][$key]['last']??-1)<$tick){
         $q['players'][$key]['last']=$tick;
-        $q['moves'][]=array_merge([$tick+($mode==='campaign'?3:1),$me],$m);
+        $q['moves'][]=array_merge([$tick+($campaign?3:1),$me],$m);
     }
 }
 

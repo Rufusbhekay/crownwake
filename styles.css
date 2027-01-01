@@ -1538,3 +1538,16 @@ body.defeat-fade :is(#game,#hud,#vignette){
 /* One projectile button, showing the equipped weapon. */
 #attack-choice button{position:relative}
 #attack-choice-arrow[data-weapon="dagger"] span::before{mask:none;-webkit-mask:none;clip-path:polygon(50% 0,68% 40%,68% 60%,59% 67%,82% 67%,82% 75%,59% 75%,59% 91%,72% 91%,72% 100%,28% 100%,28% 91%,41% 91%,41% 75%,18% 75%,18% 67%,41% 67%,32% 60%,32% 40%)}
+
+/* Gem Rush uses the same compact control card and restrained HUD as Campaign. */
+#title-screen .match-card[data-match="campaign-gem"]{margin-top:10px;background:linear-gradient(130deg,#15383f,#27595e);box-shadow:0 3px 0 #182e32}
+#gem-rush-hud{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 14px;background:#122c33db;border:1px solid #87d9de65;border-radius:8px;color:#eaffff;font-size:clamp(10px,1.3vw,14px);letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+#gem-rush-hud[hidden]{display:none}
+#gem-rush-hud strong{font-size:clamp(14px,1.8vw,21px)}
+#gem-rush-hud strong span{color:var(--gem-tint,#70dfe4)}
+#gem-rush-hud small{opacity:.6;font-size:.65em}
+#gem-rush-hud.leading{border-color:#c2f2f0;background:#244d54e8}
+#gem-rush-countdown{color:#b8eeee;font-size:1.2em}
+@media (orientation:portrait) and (max-width:1030px){#gem-rush-hud{top:calc(env(safe-area-inset-top,0px) + 92px)}}
+#hud.actions-wrapped:not(.icons-hidden) #gem-rush-hud{top:calc(env(safe-area-inset-top,0px) + 142px)}
+#end-gem-stat[hidden]{display:none!important}

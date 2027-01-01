@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../vendor/three.module.js';
+import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
+import {readFileSync} from 'node:fs';
+import {gemGeometry,gemDefaults,gemPose,gemFlightTicks,gemHatchProgress,createGemPickupView} from '../gem-pickup.js';
+test("actual Blender gem GLB merges into a single faceted pickup geometry",async()=>{
+ const buffer=readFileSync(new URL('../Models/Horde_Gem_V3.glb',import.meta.url));
+ const bytes=buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength);
+ const gltf=await new GLTFLoader().parseAsync(bytes,'');
+ const geo=gemGeometry(gltf.scene);
+ assert.ok(geo.attributes.position.count>36);
+ assert.equal(geo.attributes.position.count,geo.attributes.color.count);
+ assert.equal(geo.index,null);
+ const sz=geo.boundingBox.getSize(new THREE.Vector3());assert.ok(Math.abs(Math.max(...sz.toArray())-1)<1e-6);
+ assert.ok(new Set(geo.attributes.color.array).size>2);
+ const root=new THREE.Group(),camera=new THREE.PerspectiveCamera();
+ const view=createGemPickupView(root,geo,5);
+ const drop={id:1,born:0,fromShaft:true,fromX:0,fromZ:0,x:25,z:30};
+ view.update([drop],40,gemDefaults,camera);
+ assert.equal(view.gems.count,1);assert.equal(root.children.length,2);
+ view.update([drop],40,{...gemDefaults,gemSparkleStrength:0,gemShading:0,gemColor:0x9933ff},camera);
+ assert.equal(view.sparkles.count,0);assert.equal(view.gems.material.color.getHex(),0x9933ff);
+ assert.ok(geo.attributes.color.array.every(v=>v===1));
+ view.dispose();assert.equal(root.children.length,0);
+});
+test("gem starts below the shaft, rises, arcs then settles at its pickup point",()=>{
+ const g={id:5,born:0,fromShaft:true,fromX:0,fromZ:0,x:50,z:30};
+ const first=gemPose(g,0,gemDefaults),middle=gemPose(g,4,gemDefaults),end=gemPose(g,gemFlightTicks(gemDefaults),gemDefaults);
+ assert.ok(first.y<0);assert.ok(middle.y>gemDefaults.gemHoverHeight);assert.ok(end.landed);
+ assert.equal(end.x,5);assert.equal(end.z,3);
+ assert.ok(gemPose({...g,fromShaft:false},0,gemDefaults).y>=0);
+});
+test("source opens before gem release, then closes down and stays shut between events",()=>{
+ let state={nextSpawn:10,lastSpawn:null};
+ assert.equal(gemHatchProgress(state,0),0);
+ assert.equal(gemHatchProgress(state,10),1);
+ state={nextSpawn:30,lastSpawn:10};
+ assert.equal(gemHatchProgress(state,12),1);
+ assert.equal(gemHatchProgress(state,17),0);
+ assert.equal(gemHatchProgress(state,29,24),0);
+});

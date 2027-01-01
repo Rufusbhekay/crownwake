@@ -20,23 +20,23 @@ import {circleGridOffsets,circleGridGLSL} from "./circle-grid.js?v=29b303399f89"
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {createAimPreview,previewVolley} from "./arrow-aim.js?v=30a9c987ad30";
+import {createAimPreview,previewVolley} from "./arrow-aim.js?v=ad6e17d04cb7";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
-import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9946c6eb3a83";
+import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=8ebd24cdac44";
 import {updateFuse} from "./bomb-fuse.js?v=103e5345fca2";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=a6726e8cb261";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=6b7742c144be";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=24a774c9df2a";
+import {campaignMatch} from "./campaign-match.js?v=736525e59a7a";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7dc69efa66c0";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import {projectileTargetDefaults as targetDefaults,daggerDefaults,seedDagger,daggerBoundsFrom,daggerFlagsFrom,daggerKey,daggerKeys,weaponSettings,weaponTargetAllowed,weaponSelectionDefaults,equippedWeapon,weaponStock} from "./weapon-profile.js?v=84f7dc37ac05";
-import {makeDagger,styleDagger} from "./dagger-model.js?v=07bb5db89164";
-import "./editor-layout.js?v=55701f202e53";
+import {projectileTargetDefaults as targetDefaults,daggerDefaults,seedDagger,daggerBoundsFrom,daggerFlagsFrom,daggerKey,daggerKeys,weaponSettings,weaponTargetAllowed,weaponSelectionDefaults,equippedWeapon,weaponStock} from "./weapon-profile.js?v=e6a6f87313fd";
+import {makeDagger,styleDagger,styleDaggerGripColours} from "./dagger-model.js?v=b8404d500e2d";
+import "./editor-layout.js?v=e83182bd6b2d";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
@@ -3946,6 +3946,7 @@ async function createPlacedModel(modelKey,point,drop=false){
     feather.emissive.setHex(0xff2435);
     content.getObjectByName("Pickup_Feathers_Right").material.emissive.setHex(0xff2435);
     const daggerPickup=daggerTemplate.clone();
+    styleDaggerGripColours(daggerPickup,weaponSettings(blueprints,"dagger"));
     // The refill uses the same decorative prop as the selected weapon.
     daggerPickup.scale.setScalar(.85);daggerPickup.position.y=.25;
     daggerPickup.visible=false;daggerPickup.traverse(child=>child.raycast=()=>{});
@@ -4532,6 +4533,9 @@ function refreshEditor(){
   $("editor-grate-corner-marks").checked=blueprints.grateCornerMarks!==false;
   applyLighting();
   refreshBackdrop();
+  const daggerAppearance=weaponSettings(blueprints,"dagger");
+  styleDaggerGripColours(daggerTemplate,daggerAppearance);
+  for(const model of placedModels)if(model.userData.refillDagger)styleDaggerGripColours(model.userData.refillDagger,daggerAppearance);
   for(const {mesh} of arrowProjectiles)sizeArrow(mesh);
   for(const {mesh,age} of embeddedArrows){sizeArrow(mesh);poseImpact(mesh,age)}
   refreshHeroControls();
@@ -4681,6 +4685,8 @@ function refreshEditor(){
   $("editor-arrows-refill-amount").value=weaponEditor.arrowsPerPickup;
   $("editor-arrows-refill-amount-value").textContent=weaponEditor.arrowsPerPickup;
   updateWeaponEditorLabels(activeWeapon());
+  $("editor-dagger-shaft-colour").value=colourHex(daggerAppearance.shaftTint);
+  $("editor-dagger-ribbon-colour").value=colourHex(daggerAppearance.ribbonTint);
   for(const [id,key] of targetSwitches)$("editor-arrow-target-"+id).checked=blueprints[editWeaponKey(key)];
   $("editor-arrow-target-grid-width").disabled=!weaponEditor.arrowTargetGridVisible;
   $("editor-arrow-target-grid-size").disabled=!weaponEditor.arrowTargetGridVisible;
@@ -6078,10 +6084,14 @@ $("editor-weapon-library").onchange=e=>{
   countArrows=arrowCounter();countDaggers=arrowCounter();paintCounterFeedback($("volley-count"),0);
   refreshEditor();updateAttackChoice();
 };
+for(const [id,key] of [["editor-dagger-shaft-colour","daggerShaftTint"],["editor-dagger-ribbon-colour","daggerRibbonTint"]]){
+  $(id).oninput=e=>{blueprints[key]=Number.parseInt(e.target.value.slice(1),16);refreshEditor()};
+}
 function updateWeaponEditorLabels(weapon){
   const panel=$("editor-weapon-library").closest(".editor-subgroup-content");
-  for(const node of panel.querySelectorAll("[data-arrow-label]")){const original=node.dataset.arrowLabel;node.textContent=weapon==="dagger"?original.replace(/Arrowhead/g,"Blade").replace(/Shaft/g,"Grip").replace(/Head binding/g,"Guard").replace(/Tail binding/g,"Pommel").replace(/arrows/gi,m=>m[0]===m[0].toUpperCase()?"Daggers":"daggers").replace(/arrow/gi,m=>m[0]===m[0].toUpperCase()?"Dagger":"dagger"):original}
+  for(const node of panel.querySelectorAll("[data-arrow-label]")){const original=node.dataset.arrowLabel;node.textContent=weapon==="dagger"?original.replace(/Arrowhead/g,"Blade").replace(/Head binding/g,"Guard").replace(/Tail binding/g,"Pommel").replace(/arrows/gi,m=>m[0]===m[0].toUpperCase()?"Daggers":"daggers").replace(/arrow/gi,m=>m[0]===m[0].toUpperCase()?"Dagger":"dagger"):original}
   for(const node of panel.querySelectorAll("[data-arrow-only]"))node.hidden=weapon==="dagger";
+  for(const node of panel.querySelectorAll("[data-dagger-only]"))node.hidden=weapon!=="dagger";
 }
 const copiedTransforms={size:null,rotation:null};
 const transformPasteButtons=[];

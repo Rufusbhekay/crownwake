@@ -14,11 +14,11 @@ export const projectileTargetDefaults={arrowAimTrail:true,arrowAimRing:true,arro
 const excluded=new Set(["refillCount","refillRadius","refillSize","refillFloat","refillGlow","refillDelayMin","refillDelayMax","featherRows","featherWidth","featherHeight","featherSpacing","featherPrimary","featherSecondary"]);
 const base={...arrowDefaults,...projectileTargetDefaults,arrowHudSize:1,consistentArrowSize:true};
 const primary={...Object.fromEntries(Object.entries(base).filter(([key])=>!excluded.has(key))),
-  weaponRange:0};
+  weaponRange:0,ribbonTint:0xd08428}; // Authored ochre grip wrapping; dagger only.
 export const daggerKey=key=>"dagger"+key[0].toUpperCase()+key.slice(1);
 export const daggerKeys=new Set(Object.keys(primary));
 export const daggerDefaults=Object.fromEntries(Object.entries(primary).map(([key,value])=>[daggerKey(key),value]));
-export const daggerBoundsFrom=bounds=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="number").map(k=>[daggerKey(k),k==="weaponRange"?[0,12]:k==="arrowNoFireSize"?[0,12]:bounds[k]??arrowBounds[k]]));
+export const daggerBoundsFrom=bounds=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="number").map(k=>[daggerKey(k),k==="weaponRange"?[0,12]:k==="arrowNoFireSize"?[0,12]:k==="ribbonTint"?[0,0xffffff]:bounds[k]??arrowBounds[k]]));
 export const daggerFlagsFrom=stored=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="boolean").map(k=>[daggerKey(k),typeof stored[daggerKey(k)]==="boolean"?stored[daggerKey(k)]:primary[k]]));
 const oldDefaults={...primary,arrowArc:.65,arrowCurve:0,arrowStrength:0,arrowScale:1.5,arrowNoFireSize:0,arrowSpread:.35,
   startingArrows:120,enStartingArrows:0,arrowsPerPickup:60,headTint:0xcbd0d5,shaftTint:0xa95b1b,

@@ -1,10 +1,10 @@
 import {matchBounds} from "./map-window.js?v=5e53faee3176";
-import {seedDagger,weaponSelectionDefaults} from "./weapon-profile.js?v=84f7dc37ac05";
+import {seedDagger,weaponSelectionDefaults} from "./weapon-profile.js?v=e6a6f87313fd";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 import {bombDefaults} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {coinDefaults} from "./coin-blueprint.js?v=5ec18207f318";
 import {behaviourDefaults} from "./soldier-logic.js?v=1e458eaf78de";
-import {setupField} from "./match-field.js?v=681f8ea46b49";
+import {setupField} from "./match-field.js?v=6f67d93b9757";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.

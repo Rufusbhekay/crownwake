@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {seedDagger,weaponSettings,daggerDefaults,weaponTargetAllowed,equippedWeapon} from "../weapon-profile.js";
+import {seedDagger,weaponSettings,daggerDefaults,daggerBoundsFrom,weaponTargetAllowed,equippedWeapon} from "../weapon-profile.js";
 import {arrowDefaults,arrowPoint} from "../arrow-projectile.js";
 import {planVolley} from "../arrow-volley.js";
 import {previewVolley} from "../arrow-aim.js";
 import {campaignMatch} from "../campaign-match.js";
 import {makeDagger,styleDagger} from "../dagger-model.js";
+import {readFileSync} from "node:fs";
+import {GLTFLoader} from "../vendor/loaders/GLTFLoader.js";
 const origin={x:0,y:.7,z:0},close={x:3,y:.45,z:0},far={x:15,y:.45,z:0};
 test("weapon choices have independent settings and compatible defaults",()=>{
  const settings={...arrowDefaults,...daggerDefaults,arrowArc:7,daggerArrowNoFireSize:0,daggerWeaponRange:4,daggerArrowArc:.3,daggerArrowAimRingFade:230};
@@ -37,6 +39,23 @@ test("dagger visual has independent faceted blade and grip",()=>{
  const d=makeDagger();styleDagger(d,weaponSettings({},"dagger"));
  assert.ok(d.getObjectByName("Dagger_Blade"));assert.ok(d.getObjectByName("Dagger_Guard"));
  assert.equal(d.userData.weapon,"dagger");
+});
+test("Dagger shaft length, shaft colour and ribbon colour are independent on the actual game asset and fallback",async()=>{
+ const data=readFileSync(new URL("../Models/Horde_Dagger_V1.glb",import.meta.url));
+ const glb=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),"");
+ const authored=glb.scene.getObjectByName("Dagger");
+ const settings={...arrowDefaults,daggerShaftTint:0x162b45,daggerRibbonTint:0xe9335a,daggerArrowShaftLength:1.8};
+ const recovered=seedDagger(settings),b=weaponSettings(recovered,"dagger");
+ assert.equal(b.shaftTint,0x162b45);assert.equal(b.ribbonTint,0xe9335a);assert.equal(b.arrowShaftLength,1.8);
+ assert.equal(seedDagger({}).daggerRibbonTint,0xd08428);
+ assert.deepEqual(daggerBoundsFrom({}).daggerRibbonTint,[0,0xffffff]);
+ assert.equal(weaponSettings(settings,"arrow").shaftTint,arrowDefaults.shaftTint);
+ assert.equal(weaponSettings(settings,"arrow").ribbonTint,undefined);
+ for(const d of [makeDagger(),authored]){
+  styleDagger(d,b);const grip=d.getObjectByName("Dagger_Grip");
+  assert.equal(grip.scale.y,1.8);assert.equal(d.getObjectByName("Dagger_Blade").scale.y,b.arrowHeadLength*b.arrowHeadSize);
+  for(let i=0;i<7;i++)assert.equal(grip.getObjectByName("Dagger_Band_"+i).material.color.getHex(),i%2?b.ribbonTint:b.shaftTint);
+ }
 });
 
 test("inactive projectile cannot be selected by a network command",()=>{

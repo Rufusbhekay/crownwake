@@ -1,4 +1,4 @@
-import {equippedWeapon,weaponSettings,weaponStock} from "./weapon-profile.js?v=84f7dc37ac05";
+import {equippedWeapon,weaponSettings,weaponStock} from "./weapon-profile.js?v=e6a6f87313fd";
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {Vector3} from "./vendor/three.module.js";

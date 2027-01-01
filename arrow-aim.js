@@ -1,6 +1,6 @@
-import {weaponTargetAllowed} from "./weapon-profile.js?v=84f7dc37ac05";
+import {weaponTargetAllowed} from "./weapon-profile.js?v=e6a6f87313fd";
 import * as THREE from "./vendor/three.module.js";
-import {planVolley,playerWindup} from "./arrow-volley.js?v=9946c6eb3a83";
+import {planVolley,playerWindup} from "./arrow-volley.js?v=8ebd24cdac44";
 import {arrowPoint} from "./arrow-projectile.js?v=506bbadb0b68";
 import {circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
 import {circleGridGLSL} from "./circle-grid.js?v=29b303399f89";

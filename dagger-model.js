@@ -23,6 +23,15 @@ export function makeDagger(){
   block("Dagger_End",-.320,.126,.026,.085,4);
   return g;
 }
+// Both the authored GLB and the fallback share these part names. Recolour
+// every alternating band, not just the first mesh/reference material.
+export function styleDaggerGripColours(mesh,b){
+  const grip=mesh.getObjectByName("Dagger_Grip");
+  for(let i=0;i<7;i++){
+    const band=grip?.getObjectByName("Dagger_Band_"+i);
+    if(band)band.material.color.setHex(i%2?(b.ribbonTint??0xd08428):b.shaftTint);
+  }
+}
 export function styleDagger(mesh,b){
   const blade=mesh.getObjectByName("Dagger_Blade"),grip=mesh.getObjectByName("Dagger_Grip");
   blade.scale.set(b.arrowHeadWidth,b.arrowHeadLength,b.arrowHeadThickness).multiplyScalar(b.arrowHeadSize);
@@ -35,7 +44,7 @@ export function styleDagger(mesh,b){
   const pommel=grip.getObjectByName("Dagger_Pommel");
   if(pommel.material===grip.getObjectByName("Dagger_Guard").material)pommel.material=pommel.material.clone();
   pommel.material.color.setHex(b.rearBandTint);
-  grip.getObjectByName("Dagger_Band_0").material.color.setHex(b.shaftTint);
+  styleDaggerGripColours(mesh,b);
   for(const [name,key] of [["Dagger_Guard","arrowFrontBand"],["Dagger_Pommel","arrowRearBand"]]){
     const part=grip.getObjectByName(name);
     part.scale.set(.19*b[key+"Thickness"],(name==="Dagger_Guard"?.041:.036)*b[key+"Width"],.11*b[key+"Thickness"]);part.material.metalness=b[key+"Metalness"];

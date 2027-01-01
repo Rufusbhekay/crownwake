@@ -1,4 +1,4 @@
-import {weaponLibrary} from "./weapon-profile.js?v=84f7dc37ac05";
+import {weaponLibrary} from "./weapon-profile.js?v=e6a6f87313fd";
 const panel=document.querySelector(".editor-groups");
 const summaries=scope=>[...scope.children].filter(el=>el.tagName==="DETAILS");
 const name=el=>el.querySelector(":scope > summary")?.textContent.trim();
@@ -151,6 +151,19 @@ if(arrows&&bp){
     const range=document.createElement("div");range.id="editor-dagger-range-row";range.hidden=true;
     range.innerHTML='<label class="editor-control" for="editor-dagger-range"><span>Throw range (0 = arrow range)</span><output id="editor-dagger-range-value"></output></label><input id="editor-dagger-range" type="range" min="0" max="12" step=".5">';
     content(find(arrows,"Flight")).append(range);
+    const shaft=find(content(find(arrows,"Appearance")),"Shaft");
+    if(shaft){
+      const shaftLength=shaft.querySelector('label[for="editor-arrow-shaft-length"] > span:first-child');
+      if(shaftLength)shaftLength.textContent="Shaft length";
+      const arrowPalette=shaft.querySelector('[data-feather-key="shaftTint"]');
+      if(arrowPalette){
+        const holder=document.createElement("div");holder.dataset.arrowOnly="true";
+        const header=arrowPalette.previousElementSibling;header.before(holder);holder.append(header,arrowPalette);
+      }
+      const colours=document.createElement("div");colours.dataset.daggerOnly="true";colours.hidden=true;
+      colours.innerHTML='<label class="editor-control" for="editor-dagger-shaft-colour"><span>Shaft colour</span><input type="color" id="editor-dagger-shaft-colour"></label><label class="editor-control" for="editor-dagger-ribbon-colour"><span>Ribbon colour</span><input type="color" id="editor-dagger-ribbon-colour"></label>';
+      content(shaft).append(colours);
+    }
     for(const note of arrows.querySelectorAll("p.editor-help"))if(note.textContent.includes("Each pickup restores volleys"))note.textContent="A pickup replenishes this weapon up to its starting supply.";
     for(const node of arrows.querySelectorAll("summary,label > span:first-child,p.editor-help")){
       if(/arrow|shaft|head binding|tail binding/i.test(node.textContent))node.dataset.arrowLabel=node.textContent;

@@ -156,3 +156,20 @@ test("beam supports doubled additive intensity, seamless irregular fade and a tr
  assert.equal(m.uniforms.flare.value,0);assert.equal(m.uniforms.fadeRandomness.value,0);assert.equal(m.uniforms.opacity.value,1);
  assert.equal(beam.mesh.geometry,geo);assert.equal(root.children.length,1);beam.dispose();
 });
+
+test("shaft throws coast into impact with constant gravity and a varied peak",()=>{
+ const g={id:9,born:30,fromShaft:true,fromX:10,fromZ:-10,x:80,z:30};
+ const ticks=gemFlightTicks(gemDefaults);
+ const at=f=>gemPose(g,g.born+ticks*f,gemDefaults);
+ const points=[.4,.5,.6,.7,.8,.9,1].map(at);
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+ for(let i=2;i<points.length;i++){
+   const [a,b,c]=points.slice(i-2,i+1);
+   for(const axis of ["x","z"])close(c[axis]-b[axis],b[axis]-a[axis]);
+   close(c.y-2*b.y+a.y,points[2].y-2*points[1].y+points[0].y);
+ }
+ assert.ok(at(.9).y>0&&at(.9).y*2>at(.8).y);
+ assert.notEqual(at(.5).y,gemPose({...g,id:10},g.born+ticks*.5,gemDefaults).y);
+ assert.deepEqual(at(.5),at(.5));
+ close(at(0).x,1);close(at(0).z,-1);close(at(1).y,0);
+});

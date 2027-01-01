@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=73d692a50563";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=e5b54c03c14e";
 import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=359be0467158";
-import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=b61f03adbbb9";
-import {fixedGrateFootprint} from "./crossroads.js?v=ac36106ae7e5";
+import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=d35a3bd9fe2e";
+import {fixedGrateFootprint} from "./crossroads.js?v=618dd22bcd55";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
@@ -48,6 +48,19 @@ export function gemArenaLayout(records=[],settings={}){
 }
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 
+// Sample in relay units. Check the rounded point too, so even edge throws
+// stay inside the displayed ring. The match supplies its replayable RNG.
+export function gemLanding(origin,radius,random,allowed){
+  const limit=radius*10;
+  for(let attempt=0;attempt<96;attempt++){
+    const angle=random()*2*Math.PI,distance=limit*Math.sqrt(random());
+    const p={x:origin.x+Math.round(Math.cos(angle)*distance),z:origin.z+Math.round(Math.sin(angle)*distance)};
+    const d2=dist(p,origin);
+    if(d2>0&&d2<=limit*limit&&allowed(p))return p;
+  }
+  return null;
+}
+
 // Relay coordinates are tenths of a world unit. Spawn positions derive from
 // the same opening grate layout on every peer; the level file stays untouched.
 export function createGemControl(game,seed,grates=[]){
@@ -63,14 +76,8 @@ export function createGemControl(game,seed,grates=[]){
   const unsafeGrates=grates.map(g=>g.gemShaftHalf?{...g,hx:g.gemShaftHalf,hz:g.gemShaftHalf}:g);
   const safe=p=>inBounds(p)&&!onGrate(unsafeGrates,{x:p.x/10,z:p.z/10},.45);
   const drop=(p,from=origin)=>game.drops.push({fromShaft:from===origin,id:++serial,x:Math.round(p.x),z:Math.round(p.z),fromX:Math.round(from.x),fromZ:Math.round(from.z),born:game.tick,alive:true});
-  const spawnPoint=()=>{
-    for(let k=0;k<96;k++){
-      const angle=random()*Math.PI*2,rad=(.25+.75*Math.sqrt(random()))*rules.spawnRadius*10;
-      const p={x:Math.round(origin.x+Math.cos(angle)*rad),z:Math.round(origin.z+Math.sin(angle)*rad)};
-      if(safe(p)&&game.drops.every(g=>dist(g,p)>7**2)&&!game.items.some(b=>b.alive&&b.box&&dist(b,p)<20**2))return p;
-    }
-    return null;
-  };
+  const spawnPoint=()=>gemLanding(origin,rules.spawnRadius,random,p=>
+    safe(p)&&game.drops.every(g=>dist(g,p)>7**2)&&!game.items.some(b=>b.alive&&b.box&&dist(b,p)<20**2));
   function spill(u){
     for(let j=0;j<u.gems;j++){
       let p={x:u.x,z:u.z};

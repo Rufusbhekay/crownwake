@@ -61,13 +61,28 @@ export function gemPose(g,tick,settings){
     gemBounceRate=gemDefaults.gemBounceRate,gemLandingBounce=gemDefaults.gemLandingBounce,gemHoverHeight=gemDefaults.gemHoverHeight,
     gemHoverAmount=gemDefaults.gemHoverAmount,gemSlamStrength=gemDefaults.gemSlamStrength,gemSpinSpeed=gemDefaults.gemSpinSpeed}=settings??{};
   const age=Math.max(0,(tick-g.born)/10),duration=gemFlightTicks(settings??gemDefaults)/10;
-  const f=Math.min(1,age/duration),travel=Math.max(0,(f-.18)/.82),eased=1-(1-travel)**2;
-  const x=(g.fromX+(g.x-g.fromX)*eased)/10,z=(g.fromZ+(g.z-g.fromZ)*eased)/10;
-  const bottom=g.fromShaft===false?0:-Math.max(gemSize*1.15,Math.min(gemShaftDepth*.9,2));
-  let y,squash=1;
+  const f=Math.min(1,age/duration);
+  let x=g.x/10,z=g.z/10,y,squash=1;
   if(f<1){
-    // Emerge vertically from below the grate before scattering outwards.
-    y=f<.18?bottom*(1-f/.18):gemSpawnHeight*(g.fromShaft===false?.43:1)*Math.sin(Math.PI*travel);
+    const shaft=g.fromShaft!==false;
+    const depth=shaft?Math.max(gemSize*1.15,Math.min(gemShaftDepth*.9,2)):0;
+    // Vary the impulse per throw without drawing random numbers during rendering.
+    const dx=g.x-g.fromX,dz=g.z-g.fromZ;
+    const hash=Math.imul((g.id^Math.imul(Math.round(dx),73856093)^Math.imul(Math.round(dz),19349663)),0x9e3779b1)>>>0;
+    const height=gemSpawnHeight*(shaft ? .82+.36*hash/4294967296 : .43);
+    // Constant downward acceleration. Solve for the apex and the time at
+    // which the bottom clears the lip, keeping pickup time tick-exact.
+    const up=Math.sqrt(height+depth),down=Math.sqrt(height);
+    y=(1-f)*((up+down)**2*f-depth);
+    const lip=(up-down)/(up+down);
+    // Ease into the sideways impulse inside the opening, then coast at
+    // constant horizontal velocity all the way to impact.
+    const ramp=Math.min(.09,lip*.65,4*(1-lip)/Math.max(1,Math.hypot(dx,dz)));
+    const t=f-lip;
+    const travel=t>=0?t+ramp/2:Math.max(0,t+ramp)**2/(2*ramp);
+    const fraction=travel/(1-lip+ramp/2);
+    x=(g.fromX+dx*fraction)/10;
+    z=(g.fromZ+dz*fraction)/10;
   }else{
     // Bottom height reaches exactly zero on each impact. The first bounce
     // is taller, then the gem keeps hopping with a sharp, squashy floor slam.

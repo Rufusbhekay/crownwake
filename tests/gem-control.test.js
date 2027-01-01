@@ -15,7 +15,7 @@ test("gems spawn from the centre within the radius and never in an opening grate
  const {game,advance}=fixture(3000,[{x:0,z:0,hx:2,hz:2,c:1,s:0}]);
  advance(1720);assert.equal(game.drops.length,GEM_RULES.maxLoose);
  for(const g of game.drops){
-   assert.ok(Math.hypot(g.x,g.z)<=GEM_RULES.spawnRadius*10+1);
+   assert.ok(Math.hypot(g.x,g.z)<=GEM_RULES.spawnRadius*10);
    assert.ok(Math.abs(g.x)>24||Math.abs(g.z)>24);
    assert.equal(g.fromX,0);assert.equal(g.fromZ,0);
  }

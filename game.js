@@ -1,10 +1,10 @@
-import {gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=b61f03adbbb9";
-import {gemArenaLayout,withCentralGemShaft} from "./gem-control.js?v=e67aa69b421a";
+import {gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=d35a3bd9fe2e";
+import {gemLanding,gemArenaLayout,withCentralGemShaft} from "./gem-control.js?v=e9b033507fd3";
 import {grateJoints,snapPlacement} from "./grate-joints.js?v=b2d1104a4aaf";
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=ac36106ae7e5";
-import {campaignSpawn} from "./campaign-spawn.js?v=46d243652206";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=64a21f7683e0";
+import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=618dd22bcd55";
+import {campaignSpawn} from "./campaign-spawn.js?v=0a44a5c9e3a1";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=21ff3c3c3361";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -14,7 +14,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=73d692a50563";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=e5b54c03c14e";
 import {hingedGrate} from "./hinged-grate.js?v=302ffe5568fe";
 import {savedColourLibrary,saveGrateSwatches} from "./saved-colours.js?v=6dd1d6670905";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -31,8 +31,8 @@ import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDef
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=6437f3703743";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=4606cb3a0452";
+import {campaignMatch} from "./campaign-match.js?v=4f2cb01d9897";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=e9f9778265b5";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -53,7 +53,7 @@ import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFo
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=44a04c585178";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=5ca81048a632";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=6375d576c096";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=d552816c419e";
 import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=359be0467158";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
@@ -1149,6 +1149,7 @@ const gemShaftBeams=new Set();
 function loadGemGeometry(){
   return gemGeometryPromise??=gltfLoader.loadAsync(GEM_MODEL_URL).then(gltf=>gemGeometry(gltf.scene)).catch(error=>{gemGeometryPromise=null;throw error});
 }
+let previewThrow=null;
 function updateGemEditorPreview(now){
   const detail=$("gem-pickup-bp");
   const visible=mode==="editor"&&!editingHome&&detail.open&&detail.offsetParent!==null;
@@ -1183,18 +1184,25 @@ function updateGemEditorPreview(now){
   }else if(gemEditorBeam){gemEditorBeam.dispose();gemEditorBeam=null}
   let sample={id:0,born:gemEditorBorn,x,z,fromX:x,fromZ:z};
   if(flight){
-    const dx=blueprints.gemSpawnRadius*.6*10;
-    sample={...sample,born:clock-age+chargeTicks,x:x+dx,z:z+dx*.27,fromShaft:true};
+    const cycle=Math.floor(Math.max(0,clock-gemEditorBorn)/interval);
+    const radius=blueprints.gemSpawnRadius,half=shaft?.userData.gemShaftHalf??.5;
+    if(!previewThrow||previewThrow.start!==gemEditorBorn||previewThrow.cycle!==cycle||
+       previewThrow.radius!==radius||previewThrow.half!==half){
+      const offset=gemLanding({x:0,z:0},radius,Math.random,p=>Math.max(Math.abs(p.x),Math.abs(p.z))>(half+.45)*10);
+      previewThrow={start:gemEditorBorn,cycle,radius,half,offset};
+    }
+    const offset=previewThrow.offset;
+    sample=offset?{...sample,id:cycle+1,born:clock-age+chargeTicks,x:x+offset.x,z:z+offset.z,fromShaft:true}:null;
     if(!gemEditorRanges)gemEditorRanges=Array.from({length:2},()=>{
       const m=new THREE.Mesh(new THREE.RingGeometry(.984,1,72),new THREE.MeshBasicMaterial({color:blueprints.gemColor,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}));
       m.rotation.x=-Math.PI/2;battle.add(m);return m;
     });
     const [spawn,pickup]=gemEditorRanges;
     spawn.position.set(x/10,GROUND_Y+.035,z/10);spawn.scale.setScalar(blueprints.gemSpawnRadius);
-    pickup.position.set(sample.x/10,GROUND_Y+.035,sample.z/10);pickup.scale.setScalar(blueprints.gemPickupRadius);
-    for(const m of gemEditorRanges){m.visible=true;m.material.color.setHex(blueprints.gemColor)}
+    if(sample)pickup.position.set(sample.x/10,GROUND_Y+.035,sample.z/10);pickup.scale.setScalar(blueprints.gemPickupRadius);
+    for(const m of gemEditorRanges){m.visible=m===spawn||!!sample;m.material.color.setHex(blueprints.gemColor)}
   }else if(gemEditorRanges)for(const m of gemEditorRanges)m.visible=false;
-  gemEditorView.update(flight&&age<chargeTicks?[]:[sample],clock,blueprints,camera,GROUND_Y);
+  gemEditorView.update(!sample||flight&&age<chargeTicks?[]:[sample],clock,blueprints,camera,GROUND_Y);
 }
 
 let woodShaftMaterial, paintedShaftMaterial;

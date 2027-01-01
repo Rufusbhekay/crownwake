@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=420215879525";
-import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=71b69467e710";
+import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
 import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=3650ad7feb42";
-import {fixedGrateFootprint} from "./crossroads.js?v=e8991edd5db4";
+import {fixedGrateFootprint} from "./crossroads.js?v=3e63a4338ca0";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
@@ -11,11 +11,29 @@ export function centerGemPanel(records){
   return records.filter(m=>m.key===DROP_GRATE_KEY&&Math.hypot(m.x,m.z)<12)
     .sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
 }
+// The central shaft is the only gap in its panel. Give one of the outer
+// side crossbars a single functional trapdoor instead, without moving any
+// panel or changing its snapped footprint. Reusing the same side is idempotent.
+function configureGemPanels(records,source,settings){
+  for(const m of records)if(m!==source&&m.adjustment?.gemShaft)delete m.adjustment.gemShaft;
+  source.adjustment={...source.adjustment,gemShaft:true,openings:0};
+  const eligible=records.filter(m=>m!==source&&m.adjustment?.boxSnap&&
+    (m.key===FIXED_GRATE_KEY||m.key===DROP_GRATE_KEY)&&
+    Math.hypot(m.x-source.x,m.z-source.z)>=12&&
+    (m.adjustment.scale??[1,1,1]).every(n=>Math.abs(n-1)<1e-6)&&
+    Math.max(...(m.adjustment.cells??[0]))>=2*grateBoxUnits(settings));
+  // Prefer the long outer crossbar over the small detached islands.
+  const side=eligible.find(m=>m.key===DROP_GRATE_KEY&&m.adjustment.openings===1)
+    ??eligible.sort((a,b)=>Math.max(...b.adjustment.cells)-Math.max(...a.adjustment.cells))[0];
+  if(side){
+    side.key=DROP_GRATE_KEY;
+    side.adjustment={...side.adjustment,openings:1,openingSeed:1202,cellReferenceSize:settings.grateSize??1};
+  }
+}
 export function withCentralGemShaft(level){
   if(!level)return level;
   const copy=structuredClone(level),panel=centerGemPanel(copy.models);
-  for(const m of copy.models)if(m!==panel&&m.adjustment?.gemShaft)delete m.adjustment.gemShaft;
-  if(panel)panel.adjustment={...panel.adjustment,gemShaft:true};
+  if(panel)configureGemPanels(copy.models,panel,copy.settings);
   return copy;
 }
 export function gemArenaLayout(records=[],settings={}){
@@ -42,8 +60,7 @@ export function gemArenaLayout(records=[],settings={}){
   }
   // Preserve the full central panel and connected approaches. Only the
   // square shaft is open; the surrounding lattice remains walkable.
-  for(const m of placements)if(m!==source&&m.adjustment?.gemShaft)delete m.adjustment.gemShaft;
-  source.adjustment={...source.adjustment,gemShaft:true};
+  configureGemPanels(placements,source,settings);
   return {placements,source,grates:pickupGrates(placements,settings)};
 }
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;

@@ -307,7 +307,7 @@ export function straightGrate(settings,drop=false){
       const candidates=[];
       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
         if(cols>2&&Math.abs(i-cx)<1)continue;
-        if(shaftHalf&&Math.abs((i-cx)*span)<shaftOuter+span/2&&Math.abs((j-cz)*span)<shaftOuter+span/2)continue;
+        if(gemShaft)continue; // the central panel has no moving doors
         let hash=Math.imul(i+1,73856093)^Math.imul(j+1,19349663)^seed;
         hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
         hash=Math.imul(hash^(hash>>>16),0x45d9f3b)>>>0;

@@ -62,7 +62,7 @@ test("Gem Rush inserts the true central hatch in a copy of a normal published ma
  const records=[{key:"builtin:coin-v3",x:5,z:2}],original=structuredClone(records);
  const a=gemArenaLayout(records,{grateSize:.65,grateBoxSize:8}),b=gemArenaLayout(records,{grateSize:.65,grateBoxSize:8});
  assert.deepEqual(records,original);assert.deepEqual(a,b);assert.equal(a.source.key,"builtin:drop-grate");
- assert.equal(a.source.adjustment.openings,1);assert.equal(a.grates.length,1);
+ assert.equal(a.source.adjustment.openings,0);assert.equal(a.grates.length,1);
  assert.equal(a.grates[0].x,0);assert.equal(a.grates[0].z,0);
  const reused=gemArenaLayout(a.placements,{grateSize:.65,grateBoxSize:8});
  assert.equal(reused.placements.length,a.placements.length);
@@ -80,7 +80,18 @@ test("Crossroads retains its complete central grid and dedicated square opening 
  const copy=withCentralGemShaft(legacy),settings={grateSize:1,grateDepth:1,...squareGrateDefaults,...copy.settings};
  const layout=gemArenaLayout(copy.models,settings);
  assert.equal(layout.placements.length,legacy.models.length);
- assert.deepEqual(layout.placements.map(m=>[m.key,m.x,m.z]),legacy.models.map(m=>[m.key,m.x,m.z]));
+ assert.deepEqual(layout.placements.map(m=>[m.x,m.z]),legacy.models.map(m=>[m.x,m.z]));
+ assert.deepEqual(withCentralGemShaft(copy),copy,"migration must be idempotent");
+ assert.equal(layout.source.adjustment.openings,0);
+ const side=layout.placements.filter(m=>m.key==="builtin:drop-grate"&&!m.adjustment?.gemShaft);
+ assert.equal(side.length,1);
+ assert.equal(side[0].adjustment.openings,1);
+ assert.ok(Math.hypot(side[0].x,side[0].z)>=12);
+ const originalSide=legacy.models.find(m=>m.x===side[0].x&&m.z===side[0].z);
+ assert.deepEqual(side[0].adjustment.cells,originalSide.adjustment.cells);
+ const sideGeometry=straightGrate(settings,true);
+ assert.equal(sideGeometry.updateGrate(settings,dropCellCounts(settings,side[0].adjustment),1,1202,[1,1,1],true).openingCount,1);
+ assert.equal(sideGeometry.scene.dropLeaves.length,1);
  assert.equal(layout.placements.filter(m=>m.adjustment?.gemShaft).length,1);
  assert.equal(legacy.models.some(m=>m.adjustment?.gemShaft),false);
  assert.equal(readAdjustment(layout.source.adjustment).gemShaft,true);
@@ -89,6 +100,9 @@ test("Crossroads retains its complete central grid and dedicated square opening 
  const cells=dropCellCounts(settings,layout.source.adjustment),grate=straightGrate(settings,true);
  const size=grate.updateGrate(settings,cells,6,1202,[1,1,1],true,true);
  assert.ok(size.gemShaftHalf>0&&size.gemShaftHalf<=size.grateBoxSpan/2);
+ assert.equal(size.openingCount,0,"legacy opening count cannot create doors around shaft");
+ assert.equal(grate.scene.dropLeaves.length,0);
+ assert.equal(size.maxOpenings,0);
  assert.equal(layout.grates.find(g=>g.gemShaftHalf).gemShaftHalf,size.gemShaftHalf);
  const assertVoid=()=>{
    grate.scene.updateMatrixWorld(true);
@@ -172,4 +186,13 @@ test("multiplayer rejects a destination inside the gem opening and routes moving
    }
  }
  assert.ok(travelled,"the squad can traverse the map around the shaft");
+});
+
+test("gem HUD uses the same compact row as coins and no duplicate score",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const stats=html.match(/<div id="game-stats"[\s\S]*?<\/div>/)[0];
+ assert.match(stats,/data-stat="coin"[\s\S]*?coin-count[\s\S]*?<span data-stat="gem" id="gem-stat" hidden>[\s\S]*?<strong id="gem-rush-count">/);
+ assert.equal((html.match(/id="gem-rush-count"/g)||[]).length,1);
+ const icons=readFileSync(new URL("../editor-icons.js",import.meta.url),"utf8");
+ assert.match(icons,/gem:'<path/);
 });

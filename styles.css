@@ -26,6 +26,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
   filter:drop-shadow(0 1px 1px rgb(20 32 37 / .65));
 }
 .horde-stats>span{display:grid;grid-template-columns:var(--stat-icon) auto;align-items:center;column-gap:6px}
+.horde-stats>span[hidden]{display:none}
 .horde-stats svg{width:var(--stat-icon);height:var(--stat-icon);stroke-width:2}
 .horde-stats strong{font-weight:650;border-left:1px solid rgb(255 255 255 / .65);padding-left:6px}
 .stat-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
@@ -1584,9 +1585,6 @@ body.defeat-fade :is(#game,#hud,#vignette){
 #title-screen .match-card[data-match="campaign-gem"]{margin-top:10px;background:linear-gradient(130deg,#15383f,#27595e);box-shadow:0 3px 0 #182e32}
 #gem-rush-hud{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 14px;background:#122c33db;border:1px solid #87d9de65;border-radius:8px;color:#eaffff;font-size:clamp(10px,1.3vw,14px);letter-spacing:.04em;white-space:nowrap;pointer-events:none}
 #gem-rush-hud[hidden]{display:none}
-#gem-rush-hud strong{font-size:clamp(14px,1.8vw,21px)}
-#gem-rush-hud strong span{color:var(--gem-tint,#70dfe4)}
-#gem-rush-hud small{opacity:.6;font-size:.65em}
 #gem-rush-hud.leading{border-color:#c2f2f0;background:#244d54e8}
 #gem-rush-countdown{color:#b8eeee;font-size:1.2em}
 @media (orientation:portrait) and (max-width:1030px){#gem-rush-hud{top:calc(env(safe-area-inset-top,0px) + 92px)}}

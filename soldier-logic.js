@@ -2,7 +2,7 @@ import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=cc747
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
 import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=95216a0e1b21";
 import * as THREE from "./vendor/three.module.js";
-import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
+import { expandedObstacle, findObstaclePath, pointInsideObstacle, stopAtGemShaft } from "./navigation.js?v=4902dfeade5f";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
 import { isAssignedLootAttacker, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage } from "./loot-interaction.js?v=3c3c3815cb86";
 import { hitKnockback, DUEL_PHASE, advanceDuelState, advancePathFailure, arrivalSpeed, canApplyAttackDamage, chooseLocalDetour, duelAttackHits, limitPointToRadius, nextDuelTurn, resolveBoxOverlap, separationVector, smoothAngle, soldierSpacingProfile } from "./sim-runtime-20260724g.js?v=464e77181478";
@@ -213,8 +213,18 @@ export function soldierLogic(ctx){
     const difference=Math.atan2(Math.sin(smoothed-current),Math.cos(smoothed-current));
     unit.rotation.y=current+THREE.MathUtils.clamp(difference,-4*dt,4*dt);
   }
+  function permanentShafts(){
+    return ctx.navigationObstacles??ctx.placedModels.map(model=>model.userData.gemShaftObstacle).filter(Boolean);
+  }
+  function beginShaftStep(){
+    const shafts=permanentShafts();
+    if(!shafts.length)return;
+    for(const unit of [...ctx.followers,...ctx.enemyUnits])if(unit.visible&&unit.userData.alive){
+      (unit.userData.shaftStepStart??=new THREE.Vector3()).copy(unit.position);
+    }
+  }
   function solidModels(){
-    const solids=[];
+    const solids=permanentShafts().slice();
     for(const model of ctx.placedModels){
       if(model.userData.obstacle)solids.push(model);
       if(model.userData.barriers)solids.push(...model.userData.barriers);
@@ -264,6 +274,7 @@ export function soldierLogic(ctx){
   }
   function resolvePlacedModelCollisions(){
     for(const model of solidModels()){
+      if(model.userData.gemShaftNavigation)continue; // handled by swept guard
       const o=model.userData.obstacle;
       for(const unit of [...ctx.followers,...ctx.enemyUnits]){
         if(!unit.visible||!unit.userData.alive)continue;
@@ -658,6 +669,17 @@ export function soldierLogic(ctx){
       soldier.position.x=point.x;soldier.position.z=point.z;
     }
     resolvePlacedModelCollisions();
+    const shafts=permanentShafts();
+    if(shafts.length)for(const unit of [...ctx.followers,...ctx.enemyUnits]){
+      if(!unit.visible||!unit.userData.alive)continue;
+      const start=unit.userData.shaftStepStart??unit.position;
+      for(const shaft of shafts){
+        const stop=stopAtGemShaft(start,unit.position,shaft,unit.userData.collisionHalf);
+        if(!stop)continue;
+        unit.position.x=stop.x;unit.position.z=stop.z;
+        unit.userData.velocity?.set(0,0,0);
+      }
+    }
   }
-  return {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide};
+  return {beginShaftStep,pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide};
 }

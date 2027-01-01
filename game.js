@@ -30,8 +30,8 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=88c5ca2f5827";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=764bd2338856";
+import {campaignMatch} from "./campaign-match.js?v=3817aed94b6a";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=549aaf529e14";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -62,7 +62,7 @@ import {syncCrateCoins} from "./crate-coins.js?v=d45c1d535be2";
 import * as THREE from "./vendor/three.module.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js?v=relative1";
 import { STR } from "./strings.js?v=d28e1faa22be";
-import { expandedObstacle, findObstaclePath, pointInsideObstacle } from "./navigation.js?v=07f07eec3ee2";
+import { expandedObstacle, findObstaclePath, pointInsideObstacle, gemShaftNavigation, gemShaftBlocks } from "./navigation.js?v=4902dfeade5f";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
 import { BOX_MAX_HEALTH, isAssignedLootAttacker, clearLootAssignment, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage, rollLootOutcome, advanceIndicatorPulse, lootSpawnSpacing } from "./loot-interaction.js?v=3c3c3815cb86";
 import { DUEL_PHASE, FACTION, actorCollisionProfile, advanceDuelState, advanceGroundFragment, advanceLaggingHealthBar, advancePathFailure, arrivalSpeed, canApplyAttackDamage, canDivideCompany, chooseLocalDetour, combatVisualPose, defeatRosterPlan, duelAttackHits, environmentGrade, floorTileKeys, hitKnockback, limitPointToRadius, makeCampaign, nextDuelTurn, particleBudgetAllows, resolveBoxOverlap, separationVector, smoothAngle, snapTacticalCell, soldierFragmentCount, soldierSpacingProfile, tacticalCellAction, tacticalCellBlocked, tacticalCommandScale, tacticalInputEnabled } from "./sim-runtime-20260724g.js?v=464e77181478";
@@ -503,7 +503,7 @@ savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
 
 applyEditorSettings(savedEditorSettings);
 initHordeMenu(savedEditorSettings,startMultiplayer,()=>primaryLevel?.settings.multiplayerHordeCount??10,release.version,()=>modelTemplates.playerServant,{primary:primaryLevel,copy:careerCopy,launch:launchCareerLevel});
-const {pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
+const {beginShaftStep,pointOnCircle,hordeCenter,mainBodyCenter,resetDuel,opposingSoldiers,assignEngagements,assignEnemyEngagements,turnSoldier,placedObstacleBounds,attackSpeedMultiplier,roamDestination,moveSoldier,attackLootBox,hitLootWithArrow,updatePlayerCharges,orderCompany,orderLoot,prepareCompanies,reserveLoot,idleMotion,moveCompanies,collide}=soldierLogic({
   get GROUND_Y(){return GROUND_Y},
   get CH_ATTACK_RADIUS(){return CH_ATTACK_RADIUS},
   get CH_ROAM_RADIUS(){return CH_ROAM_RADIUS},
@@ -1518,12 +1518,18 @@ function applyBlueprintSettings(model){
     data.grateCornerMesh.rotation.y=data.visual.rotation.y;
     data.grateCornerMesh.visible=blueprints.grateCornerMarks!==false;
     if(data.gemShaftHalf>0){
+      const yaw=data.visual.rotation.y;
+      if(changed||!data.gemShaftObstacle){
+        data.gemShaftObstacle=gemShaftNavigation(model.position,data.gemShaftHalf,Math.cos(yaw),Math.sin(yaw));
+        obstacleRevision++;
+      }
       data.gemShaftBeam??=createGemBeam(model);
       data.gemShaftBeam.mesh.rotation.y=data.visual.rotation.y;
       data.gemShaftBeam.update(blueprints,data.gemShaftHalf,performance.now()/1000);
       gemShaftBeams.add(model);
     }else if(data.gemShaftBeam){
       data.gemShaftBeam.dispose();delete data.gemShaftBeam;gemShaftBeams.delete(model);
+      delete data.gemShaftObstacle;obstacleRevision++;
     }
   }
   if(changed&&data.hinge){data.hinge.align();obstacleRevision++}
@@ -1912,6 +1918,7 @@ function updateTileHover(){
     drawAimGuide(target);
   }
   if(!arrowMode){
+    if(isGemShaftDestination(point)||isGemShaftDestination(tileHover.position))return;
     for(const marker of destinationMarkers.values()){
       if(marker.position.equals(tileHover.position))return;
     }
@@ -1977,8 +1984,11 @@ function tacticalActors(){
     id:actor.id,x:actor.position.x,z:actor.position.z,alive:actor.visible&&actor.userData.alive
   }));
 }
+function isGemShaftDestination(point){
+  return gemShaftBlocks(point,[...gemShaftBeams].map(model=>model.userData.gemShaftObstacle).filter(Boolean));
+}
 function isTacticalCellBlocked(cell,actors=tacticalActors(),excludedIds=livingSelectionMembers().map(actor=>actor.id)){
-  return tacticalCellBlocked({cell,actors,excludedIds,cellSize:COMMAND_CELL,offset:COMMAND_GRID_OFFSET});
+  return isGemShaftDestination(cell)||tacticalCellBlocked({cell,actors,excludedIds,cellSize:COMMAND_CELL,offset:COMMAND_GRID_OFFSET});
 }
 function tacticalCellInRange(cell){
   const center=snapTacticalCell(tacticalSelectionCenter(),COMMAND_CELL,COMMAND_GRID_OFFSET);
@@ -2018,6 +2028,7 @@ function issueCompanyOrder(point,pickup=false,direct=false){
   if(selectedCompanyId===null)return false;
   const lootOrder=!!companyAnchors.get(selectedCompanyId)?.lootTarget?.userData.alive;
   const cell=lootOrder||pickup||direct?{x:point.x,z:point.z}:snapTacticalCell(point,COMMAND_CELL,COMMAND_GRID_OFFSET);
+  if(isGemShaftDestination(point)||isGemShaftDestination(cell)){synthTone(220,.1,"sine",.014);return false}
   const action=lootOrder||pickup||direct?"move":tacticalCellAction({inRange:tacticalCellInRange(cell),occupied:isTacticalCellBlocked(cell)});
   if(action==="reject"){commandHoverCell=cell;refreshCommandGrid();return true}
   if(action==="cancel"){
@@ -2627,6 +2638,7 @@ function updateEnemyCharges(dt,allies,enemies){
   }
 }
 function updateBattle(dt){
+  beginShaftStep();
   const approaching=homePreview?.approachLeft>0;
   if(approaching)homePreview.approachLeft-=dt;
   updateArrows(dt);
@@ -3331,6 +3343,7 @@ function directAttack(horde,chosen){
 function moveToGround(point){
   clearDestinationMarker("aim");
   const destination=clampBattlefield(point.clone(),coop?coop.game.bounds:campaignBounds());
+  if(isGemShaftDestination(destination)){synthTone(220,.1,"sine",.014);return}
   const chosen=selectedCompanyId;
   if(coop){
     showDestinationMarker(0,destination);

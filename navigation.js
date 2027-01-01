@@ -47,3 +47,30 @@ export function findObstaclePath(start,goal,obstacles,clearance=.3){
   if(!Number.isFinite(distance[1]))return [];
   const route=[];for(let i=1;i>0;i=previous[i])route.unshift(nodes[i]);return route;
 }
+
+// The permanent gem opening is a navigation-only obstacle, never a loot box.
+// Rotated openings use their conservative world-space rectangular envelope.
+export function gemShaftNavigation(position,half,c=1,s=0){
+  if(!(half>0))return null;
+  const extent=half*(Math.abs(c)+Math.abs(s));
+  return {position,userData:{gemShaftNavigation:true,obstacle:{halfX:extent,halfZ:extent}}};
+}
+export function gemShaftBlocks(point,obstacles){
+  return obstacles.some(({position,userData:{obstacle:o}})=>
+    Math.abs(point.x-position.x)<=o.halfX&&Math.abs(point.z-position.z)<=o.halfZ);
+}
+// Protect against crossing a narrow hole in one simulation step (dash,
+// lunge, crowd collision). Use the soldier's actual collision half extents.
+export function stopAtGemShaft(start,end,shaft,half){
+  const {position,userData:{obstacle:o}}=shaft;
+  const box={minX:position.x-o.halfX-half.x-.015,maxX:position.x+o.halfX+half.x+.015,
+    minZ:position.z-o.halfZ-half.z-.015,maxZ:position.z+o.halfZ+half.z+.015};
+  if(pointInsideObstacle(start,box))return pointInsideObstacle(end,box)?nearestOutside(end,box,.015):null;
+  if(!segmentHitsObstacle(start,end,box))return null;
+  let entry=0;
+  const dx=end.x-start.x,dz=end.z-start.z;
+  if(Math.abs(dx)>1e-9)entry=Math.max(entry,Math.min((box.minX-start.x)/dx,(box.maxX-start.x)/dx));
+  if(Math.abs(dz)>1e-9)entry=Math.max(entry,Math.min((box.minZ-start.z)/dz,(box.maxZ-start.z)/dz));
+  const t=Math.max(0,entry-.015/Math.max(.015,Math.hypot(dx,dz)));
+  return {x:start.x+dx*t,z:start.z+dz*t};
+}

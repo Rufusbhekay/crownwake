@@ -2,14 +2,14 @@ import {equippedWeapon,weaponSettings,weaponStock} from "./weapon-profile.js?v=b
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=764bd2338856";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
 // Keep network coordinates (tenths) and the relay clock (10 Hz) at the boundary.
 // Stable actors retain path, turn, velocity and attack state between commands.
 import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=5e53faee3176";
-export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
+export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin,shaftObstacles=[]){
   const bounds=game.bounds??multiplayerBounds;
   const cfg=game.campaign,weapon=equippedWeapon(cfg),stock=weaponStock(weapon),weaponCfg=cfg&&weaponSettings(cfg,weapon),anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
   const point=p=>new Vector3(p.x/10,0,p.z/10);
@@ -18,7 +18,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
     GROUND_Y:0,CH_ROAM_RADIUS:cfg.chRoam??2.6,CH_ATTACK_RADIUS:cfg.attack??4,
     chChargeSpeed:cfg.chChargeSpeed??16,chChargeDelay:cfg.chChargeDelay??0,chChargeDistance:cfg.chChargeDistance??5,
     soldierSettings:{chRoamSpeed:cfg.chRoamSpeed??1},blueprints:cfg,
-    companyAnchors:anchors,ensureCompanyAnchor:i=>anchors.get(i),rand,
+    navigationObstacles:shaftObstacles,companyAnchors:anchors,ensureCompanyAnchor:i=>anchors.get(i),rand,
     showActorHealth:noop,spawnBoxHitDebris:(box,attacker)=>{box.item.attacker=attacker.id;if(box.item.kind==='coinCrate')dropCoin(box.item,attacker.owner)},savePlacedModels:noop,updateHordeRings:noop,
     destroyLootBox:(box,actor)=>{box.userData.alive=false;breakBox(actor.owner,box.item)},
     opposing:(a,b)=>a.owner!==b.owner,
@@ -150,6 +150,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
     }
     for(let frame=0;frame<6;frame++){
       ctx.totalTime=(game.tick-1)/10+frame*dt;
+      sim.beginShaftStep();
       const idle=new Map(),moveIdle=sim.idleMotion(dt,idle);
       sim.prepareCompanies(companies);
       sim.reserveLoot(companies);

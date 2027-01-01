@@ -152,3 +152,24 @@ test("multiplayer spawn timing settings are deterministic and used before the fi
  a.advance(175,[]);for(let t=5;t<=175;t+=5)b.advance(t,[]);
  assert.deepEqual(a.gemControl,b.gemControl);assert.deepEqual(a.drops,b.drops);assert.ok(a.drops.length<=2);
 });
+
+test("multiplayer rejects a destination inside the gem opening and routes moving soldiers around it",()=>{
+ const grates=[{x:0,z:0,hx:5,hz:5,gemShaftHalf:1.1,c:1,s:0}];
+ const cfg={chRoam:1.5,orderSpeed:5,chSoldierCount:3,roundSeconds:120};
+ const rejected=campaignMatch([1],791,cfg,0,grates,[],GEM_MODE);
+ const idle=campaignMatch([1],791,cfg,0,grates,[],GEM_MODE);
+ rejected.advance(20,[[1,0,0,0,4]]);idle.advance(20,[]);
+ assert.deepEqual(rejected.units,idle.units);
+ const moving=campaignMatch([1],791,cfg,0,grates,[],GEM_MODE);
+ const command=[[1,0,120,0,4]];
+ let travelled=false;
+ for(let tick=1;tick<=150;tick++){
+   moving.advance(tick,command);
+   for(const s of moving.units[0].members){
+     const motion=s.motion;if(!motion)continue;
+     for(let k=0;k<motion.length;k+=4)assert.ok(Math.abs(motion[k])>1.1||Math.abs(motion[k+1])>1.1,"soldier must stay out of the shaft");
+     if(s.x>60)travelled=true;
+   }
+ }
+ assert.ok(travelled,"the squad can traverse the map around the shaft");
+});

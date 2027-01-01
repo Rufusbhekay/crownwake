@@ -1,3 +1,4 @@
+import {gemShaftNavigation,gemShaftBlocks} from "./navigation.js?v=4902dfeade5f";
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=420215879525";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -6,7 +7,7 @@ import {weaponSettings,weaponTargetAllowed,equippedWeapon,weaponStock} from "./w
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9d5b948e3e1b";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=31670b4f6d9a";
+import {matchSoldiers} from "./match-soldiers.js?v=3a8b70988d71";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";
@@ -34,6 +35,8 @@ const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
 export function setupField(game,gems,matchSeed,grates=[],placements=[]){
   const {units}=game;
+  const shaftObstacles=grates.map(g=>gemShaftNavigation({x:g.x,z:g.z},g.gemShaftHalf,g.c,g.s)).filter(Boolean);
+  const shaftBlocked=(x,z)=>gemShaftBlocks({x:x/10,z:z/10},shaftObstacles);
   const cfg=game.campaign,weaponChoice=equippedWeapon(cfg),stockKey=weaponStock(weaponChoice),weaponCfg=cfg&&weaponSettings(cfg,weaponChoice);
   // Match the collision footprint and reserve extra room for enlarged box models.
   function grateMargin(kind){
@@ -204,7 +207,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
       game.coins.push(coin);
     }
   }
-  const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst,(b,u)=>spill(b,u,true)):null;
+  const campaignStep=cfg?matchSoldiers(game,random,breakBox,remove,burst,(b,u)=>spill(b,u,true),shaftObstacles):null;
   const volleyQueue=createVolleyQueue(),perfectArrowWaves=new WeakMap();
   game.collectPendingPredictions=volleyQueue.collectPending;
   function step(moves){
@@ -272,6 +275,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
         continue;
       }
       if(game.campaign&&kind===4){
+        if(shaftBlocked(x,z)){cancelled.add(command);continue}
         if(!u.bot&&u.hp)u.target={x,z};
         continue;
       }
@@ -310,7 +314,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
       if(x==null&&game.campaign){
         Object.assign(u,{left:true,hp:0,target:null,members:[],respawn:0});
       }else if(x==null)u.bot=true;
-      else if(!u.bot&&u.hp){u.target=choose(u,{x,z});if(u.target?.box)u.target.clicked=t}
+      else if(!u.bot&&u.hp){if(shaftBlocked(x,z)){cancelled.add(command);continue}u.target=choose(u,{x,z});if(u.target?.box)u.target.clicked=t}
     }
     const living=units.filter(u=>u.hp);
     const boxes=game.items.filter(b=>b.box&&b.alive);

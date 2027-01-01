@@ -50,7 +50,7 @@ test("all counter direction styles change motion only, never colour or glow",()=
   assert.match(css,/\.counter-down\{animation:hud-counter-bob \.14s[^}]*reverse/);
 });
 
-test("reference inventory has five numbered slots, white outline icons and live counts",()=>{
+test("reference inventory has five compact slots, white outline icons and live counts",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
@@ -61,7 +61,7 @@ test("reference inventory has five numbered slots, white outline icons and live 
   slots.forEach(([,attrs,body],i)=>{
     assert.ok(attrs.includes(expected[i]));
     assert.ok(attrs.includes('data-slot="'+(i+1)+'"'));
-    assert.match(body,new RegExp('class="inventory-index"[^>]*>'+ (i+1) +'<'));
+    assert.doesNotMatch(body,/inventory-index/);
     assert.match(body,/<b(?: id="volley-count")?>0<\/b>/);
   });
   assert.match(slots[0][1],/data-selected="true"/);
@@ -110,5 +110,18 @@ test("inventory pane border, appearance and sizing controls are independently sa
   assert.match(source,/rgba\(b.inventoryPaneBorderColour,b.inventoryPaneBorderOpacity\)/);
   assert.match(source,/for\(const row of \[\$\("attack-choice"\),\$\("inventory-preview"\)\]\)/);
   assert.match(css,/border:var\(--pane-border-width,1px\) solid var\(--pane-border,#ffffffcc\)/);
-  for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","index-size","marker-width"])assert.ok(css.includes("var(--"+key),key);
+  for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","slot-height-ratio","marker-width"])assert.ok(css.includes("var(--"+key),key);
+});
+
+test("compact unlabeled slots are centered vertically without losing stock counts or selection",()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const game=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  assert.doesNotMatch(html,/inventory-index|editor-inventoryIndex(?:Size|Colour)/);
+  const rule=css.match(/\.inventory-row button\{([^}]+)\}/)[1];
+  assert.match(rule,/align-items:center/);
+  assert.match(rule,/padding:0;/);
+  assert.match(rule,/height:calc\(var\(--slot\)\*var\(--slot-height-ratio,\.82\)\)/);
+  assert.match(game,/inventorySlotHeightRatio:\.82/);
+  assert.match(game,/"slot-height-ratio":b.inventorySlotHeightRatio/);
 });

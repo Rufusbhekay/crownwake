@@ -18,8 +18,8 @@ function settingsHistory($state) {
     }
     return $history;
 }
-function hordeRelease($dir) {
-    $file = $dir.'/release.json';
+function hordeRelease($dir,$levelId=1) {
+    $file = $dir.($levelId===2?'/release-2.json':'/release.json');
     if (!file_exists($file)) return ['version'=>0, 'level'=>null, 'updated'=>null];
     $data = json_decode((string)@file_get_contents($file), true);
     if (!is_int($data['version'] ?? null) || !array_key_exists('level',$data)) return null;
@@ -127,11 +127,15 @@ $lock=@fopen($dir.'/settings.lock','c');
 if (!$lock || !flock($lock,LOCK_EX)) settingsError(503,'Could not lock settings.');
 $keyFile=$dir.'/admin-key.txt';
 if (!file_exists($keyFile)) saveReleaseFile($dir,'admin-key.txt',bin2hex(random_bytes(24))."\n");
-$state=hordeRelease($dir);
+$scope=$_GET['level']??'1';
+if (!in_array($scope,['1','2'],true)) settingsError(400,'Unknown level.');
+$levelId=(int)$scope;
+$tag=$levelId===2?['levelId'=>2]:[];
+$state=hordeRelease($dir,$levelId);
 if (!$state) settingsError(503,'Cannot read the saved release.');
 if ($method==='GET') {
     if (isset($_GET['version'])) settingsReply(200,['version'=>$state['version']]);
-    settingsReply(200,settingsPublic($state));
+    settingsReply(200,$tag+settingsPublic($state));
 }
 $key=trim((string)@file_get_contents($keyFile));
 if (strlen($key)<32 || !hash_equals($key,$_SERVER['HTTP_X_HORDE_KEY']??'')) {
@@ -149,6 +153,7 @@ if (($data['action']??null)==='revokeSessions') {
     hordeAudit($dir,'revokeSessions',$state['version']);
     settingsReply(200,['revoked'=>true]);
 }
+if (($data['levelId']??1)!==$levelId) settingsError(409,'Level mismatch. Reopen the editor.');
 if (($data['version']??null)!==$state['version']) settingsError(409,'Another release is live. Save your draft and load published settings first.');
 $action=$data['action']??'';
 if ($action==='restore') {
@@ -159,6 +164,9 @@ if ($action==='restore') {
 } elseif ($action==='publish') {
     $base=json_decode((string)@file_get_contents(__DIR__.'/levels/current-level.json'),true);
     if (!is_array($base['settings']??null)) settingsError(503,'Default level is unavailable.');
+    // Crossroads is generated in the client. Never initialise it with Level 1 placements.
+    if ($levelId===2 && !$state['level'] && !isset($data['layout']))
+        settingsError(422,'Missing initial Level 2 layout.');
     $level=$state['level']??$base;
     $level['settings']=$data['settings']??null;
     if (isset($data['layout'])) {
@@ -175,6 +183,6 @@ foreach (settingsHistory($state) as $version=>$slot) {
 }
 $json=json_encode($next,JSON_UNESCAPED_SLASHES);
 if (!$json) settingsError(422,'Invalid release.');
-saveReleaseFile($dir,'release.json',$json);
+saveReleaseFile($dir,$levelId===2?'release-2.json':'release.json',$json);
 hordeAudit($dir,$action,$next['version']);
-settingsReply(200,settingsPublic($next));
+settingsReply(200,$tag+settingsPublic($next));

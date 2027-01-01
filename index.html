@@ -239,7 +239,7 @@
     <button type="button" id="settings-draft">Load local draft</button>
     <small role="status" id="settings-local-status"></small>
     <div class="settings-release">
-      <strong class="settings-caption">All players</strong>
+      <strong class="settings-caption" id="settings-target">All players</strong>
       <strong id="settings-version"></strong>
       <small id="settings-date"></small>
     </div>
@@ -753,7 +753,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=4981868bce90").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=be57654ad1fa").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

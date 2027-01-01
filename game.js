@@ -23,7 +23,7 @@ import {createAimPreview,previewVolley} from "./arrow-aim.js?v=30a9c987ad30";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9946c6eb3a83";
 import {updateFuse} from "./bomb-fuse.js?v=103e5345fca2";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=35a8701ae4fb";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=a6726e8cb261";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=6b7742c144be";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -415,7 +415,8 @@ async function startupAsset(load){
   finally{clearTimeout(timer)}
 }
 const source=editorSource();
-const [release,originalLevel,bundledCopy]=await Promise.all([
+const [secondRelease,release,originalLevel,bundledCopy]=await Promise.all([
+  startupAsset(signal=>loadRelease(checkLevel,signal,2)),
   startupAsset(signal=>loadRelease(checkLevel,signal)),
   startupAsset(signal=>defaultLevel(checkLevel,signal)).catch(error=>{console.warn("Could not open level",error);return null}),
   startupAsset(async signal=>{
@@ -455,19 +456,26 @@ if(needsCrossroads&&careerCopy&&primaryLevel){
   try{installLevelCopyDesign(localStorage,primaryLevel,careerCopy,CROSSROADS_VERSION)}
   catch(error){console.warn("Could not save Crossroads on this device",error)}
 }
+// Keep the editable browser copy independent of the public Crossroads release.
+const originalTwo=primaryLevel?checkLevel(makeCrossroads(primaryLevel)):bundledCopy;
 if(primaryLevel){
+  Object.assign(originalTwo.settings,sharedGrateGridSettings(primaryLevel.settings));
   try{saveGrateSwatches(localStorage,primaryLevel.settings)}
   catch(error){console.warn("Could not save grate swatches",error)}
-  try{if(careerCopy)syncGrateGridSettings(localStorage,primaryLevel,careerCopy)}
+  try{if(careerCopy&&!secondRelease.version)syncGrateGridSettings(localStorage,primaryLevel,careerCopy)}
   catch(error){console.warn("Could not save Level 2 grate/grid settings",error)}
 }
 const requestedCareer=careerLevelFromURL(location.href);
+if(!(requestedCareer===2&&source==="draft")){
+  if(secondRelease.level)careerCopy=secondRelease.level;
+  else if(!secondRelease.repair&&(secondRelease.version||requestedCareer===2&&source==="published"))careerCopy=originalTwo;
+}
 const careerTwo=requestedCareer===2&&!!careerCopy,careerOne=requestedCareer===1&&!!primaryLevel;
 const careerRun=careerOne||careerTwo;
 if(requestedCareer&&!careerRun)history.replaceState(null,"",careerLevelURL(location.href,0));
 const bundledLevel=careerTwo?careerCopy:careerOne?primaryLevel:release.level??originalLevel;
 let localLevel={},levelScene=null;
-if(!careerRun&&useLocalLevel(release,source)){
+if(!careerTwo&&(!careerOne||source==="draft")&&useLocalLevel(release,source)){
   try{localLevel=readLocalLevel(localStorage)}catch{console.warn("Browser storage unavailable")}
 }
 if(localLevel.scene){
@@ -5010,10 +5018,12 @@ wireLevelFiles({
   snapshot:editorSnapshot,onImported:()=>reopenSettings("draft")
 });
 wireSettings({
-  release,source,ready:levelReady,validate:checkLevel,
+  levelId:careerTwo?2:1,release:careerTwo?secondRelease:release,source,ready:levelReady,validate:checkLevel,
+  hasDraft:careerTwo?()=>!!readLevelCopies(localStorage)?.copy:undefined,
   onPublished:()=>{if(editingHome)homePublished=true},
-  originalLevel,snapshot:(layout,grates)=>checkLevel(editorSnapshot(layout,grates)),
+  originalLevel:careerTwo?originalTwo:originalLevel,snapshot:(layout,grates)=>checkLevel(editorSnapshot(layout,grates)),
   save:()=>{
+    if(careerTwo)return saveCareerCopy();
     leaveBackdropEditor();
     const settings=loadEditorSettings(currentEditorSettings());
     if(!settings)throw Error("Check the editor values before saving.");
@@ -5022,10 +5032,16 @@ wireSettings({
     savePlacedModels();
   }
 });
+// Opening a copy must also change the publishing target, without replacing the main draft.
+$("level-copy-open").onclick=async()=>{
+  try{
+    await levelReady;
+    if(!confirm("Open the Level 2 draft? Save any current edits first."))return;
+    sessionStorage.setItem("crownwake.openSettings","draft");
+    location.assign(careerLevelURL(location.href,2));
+  }catch(error){$("level-copy-status").textContent=error.message}
+};
 if(careerTwo){
-  // The published settings manager addresses Level 1. Never send Level 2
-  // through it or replace the shared Level 1 draft with a career session.
-  $("settings-management").hidden=true;
   for(const id of ["level-import","level-backup","level-duplicate","level-copy-open","level-original-open"])$(id).hidden=true;
   $("level-copy-save").onclick=async()=>{
     try{await levelReady;saveCareerCopy();$("level-copy-status").textContent="Level 2 saved independently."}

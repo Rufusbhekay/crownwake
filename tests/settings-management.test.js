@@ -35,7 +35,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const site=join(dir,"public_html");
   await mkdir(join(site,"levels"),{recursive:true});
   for(const name of ["published-settings.php","quick-match.php","api-guard.php","player-wallet.php"])await copyFile(new URL("../"+name,import.meta.url),join(site,name));
-  const settings={arrowSpeed:18,arrowDamage:10,arrowArc:5,arrowStrength:80,multiplayerHordeCount:5};
+  const settings={grateSize:1,arrowSpeed:18,arrowDamage:10,arrowArc:5,arrowStrength:80,multiplayerHordeCount:5};
   const scene={player:{x:0,z:0},enemies:[],sun:1,sky:2};
   const initial={format:"crownwake-level",version:1,settings,scene,models:[]};
   await writeFile(join(site,"levels/current-level.json"),JSON.stringify(initial));
@@ -259,4 +259,49 @@ test("history sends the chosen revision separately from the live revision",async
   await el("settings-form").onsubmit({preventDefault(){}});
   assert.deepEqual(requests,[{action:"restore",version:48,restoreVersion:46}]);
   assert.equal(el("settings-version").textContent,"Version 49");
+});
+
+test("Crossroads publishes, caches and restores separately from Level 1",
+  {skip:spawnSync("php",["-v"]).status!==0},async t=>{
+  const dir=await mkdtemp(join(tmpdir(),"horde-two-"));
+  const site=join(dir,"public_html");
+  await mkdir(join(site,"levels"),{recursive:true});
+  for(const name of ["published-settings.php","api-guard.php"])
+    await copyFile(new URL("../"+name,import.meta.url),join(site,name));
+  const settings={grateSize:2,arrowSpeed:18,arrowDamage:10,arrowArc:5,arrowStrength:80,multiplayerHordeCount:5};
+  const scene={player:{x:0,z:0},enemies:[],sun:1,sky:2};
+  await writeFile(join(site,"levels/current-level.json"),JSON.stringify({format:"crownwake-level",version:1,settings,scene,models:[]}));
+  const server=spawn("php",["-S","127.0.0.1:0","-t",site],{stdio:["ignore","ignore","pipe"]});
+  t.after(async()=>{server.kill();await rm(dir,{recursive:true,force:true})});
+  const [status]=await once(server.stderr,"data");
+  const url=status.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]+"/published-settings.php";
+  const initial=await (await fetch(url)).json();
+  const key=(await readFile(join(dir,"horde-private/admin-key.txt"),"utf8")).trim();
+  const post=body=>fetch(url+"?level=2",{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":key},body:JSON.stringify(body)});
+  const layout={scene:{...scene,sun:3},models:[{key:"builtin:drop-grate",x:4,z:6,adjustment:{openings:3}}]};
+  const payload={levelId:2,version:0,action:"publish",settings};
+  assert.equal((await post({...payload,levelId:1,layout})).status,409);
+  assert.equal((await post(payload)).status,422);
+  assert.equal((await post({...payload,layout})).status,200);
+  assert.equal((await post({...payload,layout})).status,409);
+  const update=await (await post({...payload,version:1,settings:{...settings,grateSize:4}})).json();
+  assert.equal(update.level.settings.grateSize,4);
+  assert.deepEqual(update.level.models,layout.models);
+  assert.deepEqual(update.level.scene,layout.scene);
+  const rollback=await (await post({levelId:2,action:"restore",version:2,restoreVersion:1})).json();
+  assert.equal(rollback.level.settings.grateSize,2);
+  assert.deepEqual(rollback.history,[2,1,0]);
+  assert.deepEqual(await (await fetch(url)).json(),initial);
+  const nativeFetch=globalThis.fetch,cache=new Map();
+  const oldStorage=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)}});
+  t.after(()=>{if(oldStorage)Object.defineProperty(globalThis,"localStorage",oldStorage);else delete globalThis.localStorage});
+  let offline=false;
+  t.mock.method(globalThis,"fetch",(path,opts)=>offline?Promise.reject(new TypeError()):nativeFetch(new URL(path,url),opts));
+  assert.equal((await loadRelease(x=>x,undefined,2)).version,3);
+  assert.equal((await loadRelease(x=>x)).version,0);
+  offline=true;
+  assert.equal((await loadRelease(x=>x,undefined,2)).version,3);
+  assert.equal((await loadRelease(x=>x)).version,0);
 });

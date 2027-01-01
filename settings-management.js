@@ -1,9 +1,9 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
 import {isGrate} from "./blueprint-transforms.js?v=4f2c86910c06";
 
-const endpoint="./published-settings.php";
+const endpoint=id=>id===2?"./published-settings.php?level=2":"./published-settings.php";
 const editorKey="crownwake.openSettings";
-const cacheKey="crownwake.publishedLevel";
+const cacheKey=id=>"crownwake.publishedLevel"+(id===2?".2":"");
 
 export function reopenSettings(source){
   sessionStorage.setItem(editorKey,source);
@@ -33,18 +33,19 @@ async function request(url,options={}){
   if(!res.ok)throw Error(data.error||"Could not reach the settings server.");
   return data;
 }
-function remember(release){
+function remember(release,levelId){
   try{
-    if(release.version)localStorage.setItem(cacheKey,JSON.stringify(release));
-    else localStorage.removeItem(cacheKey);
+    if(release.version)localStorage.setItem(cacheKey(levelId),JSON.stringify(release));
+    else localStorage.removeItem(cacheKey(levelId));
   }catch{}
   return release;
 }
-export async function loadRelease(validate,signal){
+export async function loadRelease(validate,signal,levelId=1){
   let data;
   try{
-    data=await request(endpoint,{signal});
-    return remember(readRelease(data,validate));
+    data=await request(endpoint(levelId),{signal});
+    if((data.levelId??1)!==levelId)throw Error("This server does not support this level yet.");
+    return remember(readRelease(data,validate),levelId);
   }
   catch(error){
     // A reachable release with obsolete values still has a valid revision.
@@ -55,7 +56,7 @@ export async function loadRelease(validate,signal){
       error instanceof TypeError?"Could not connect to the settings server.":
       error instanceof SyntaxError?"The settings server sent an unreadable response.":error.message;
     let cached;
-    try{cached=readRelease(JSON.parse(localStorage.getItem(cacheKey)),validate)}catch{}
+    try{cached=readRelease(JSON.parse(localStorage.getItem(cacheKey(levelId))),validate)}catch{}
     return {...(cached??{version:0,level:null}),offline:true,reason};
   }
 }
@@ -63,7 +64,7 @@ export async function loadRelease(validate,signal){
 // Recheck a menu left open across a publish, without touching a running round.
 export async function newReleaseAvailable(version){
   try{
-    const data=await request(endpoint+"?version",{signal:AbortSignal.timeout(2500)});
+    const data=await request(endpoint(1)+"?version",{signal:AbortSignal.timeout(2500)});
     return Number.isSafeInteger(data.version)&&data.version!==version;
   }catch{return false}
 }
@@ -85,9 +86,10 @@ export function grateLayout(base,models){
   return {models:merged.concat(incoming.slice(i)),scene:base.scene};
 }
 
-export function wireSettings({release,originalLevel,source,save,snapshot,validate,ready,onPublished}){
+export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crownwake.editorSettings"),release,originalLevel,source,save,snapshot,validate,ready,onPublished}){
   const el=id=>document.getElementById(id);
   const panel=el("settings-management"),status=el("settings-status");
+  el("settings-target").textContent="Level "+levelId+" · All players";
   const dialog=el("settings-confirm"),key=el("settings-admin-key"),submit=el("settings-submit");
   const layout=el("settings-layout"),restore=el("settings-restore");
   const grates=el("settings-grates");
@@ -141,7 +143,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
     const controller=new AbortController();
     const limit=setTimeout(()=>controller.abort(),15000);
     try{
-      const fresh=await loadRelease(validate,controller.signal);
+      const fresh=await loadRelease(validate,controller.signal,levelId);
       if(fresh.offline)release.reason=fresh.reason;
       else{
         // Only the publishing controls adopt the server state. Keep the editor draft intact.
@@ -192,7 +194,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
   };
   function load(which){
     try{
-      if(which==="draft"&&!localStorage.getItem("crownwake.editorSettings"))throw Error("No draft saved on this device.");
+      if(which==="draft"&&!hasDraft())throw Error("No draft saved on this device.");
       if(confirm("Reopen the editor with "+(which==="draft"?"your local draft":"published settings")+"? Unsaved edits will be lost."))reopenSettings(which);
     }catch(error){report(error.message,true)}
   }
@@ -202,6 +204,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
   async function review(action){
     try{
       const payload={action,version:release.version};
+      if(levelId===2)payload.levelId=2;
       let gratesOnly=false;
       if(action==="publish"){
         const full=layout.checked,includeGrates=grates.checked;
@@ -213,6 +216,11 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
         else if(includeGrates){
           payload.layout=grateLayout(base,level.models);
           gratesOnly=!!payload.layout;
+        }
+        if(levelId===2&&!release.level&&!release.repair&&!payload.layout){
+          if(!base)throw Error("The original Crossroads layout is unavailable.");
+          payload.layout={models:base.models,scene:base.scene};
+          gratesOnly=includeGrates;
         }
       }
       if(action==="restore"){
@@ -230,6 +238,7 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
         "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
       if(release.repair&&action==="publish")
         el("settings-question").textContent="Replace incompatible settings with this draft?";
+      el("settings-question").textContent="Level "+levelId+" · "+el("settings-question").textContent;
       submit.textContent=restoring?"Restore":"Publish";
       if(action==="revokeSessions"){
         el("settings-question").textContent="Revoke all sessions?";
@@ -255,14 +264,14 @@ export function wireSettings({release,originalLevel,source,save,snapshot,validat
     const secret=key.value.trim();
     key.value="";
     try{
-      const data=await request(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},
+      const data=await request(endpoint(levelId),{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},
         body:JSON.stringify(pending),signal:AbortSignal.timeout(15000)});
       if(action==="revokeSessions"){
         if(!data.revoked)throw Error("Revocation was not confirmed.");
         location.replace("/");
         return;
       }
-      release=remember(readRelease(data,validate));
+      release=remember(readRelease(data,validate),levelId);
       onPublished?.();
       dialog.close();
       layout.checked=false;

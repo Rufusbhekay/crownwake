@@ -2,7 +2,7 @@ import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=cc747
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
 import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=95216a0e1b21";
 import * as THREE from "./vendor/three.module.js";
-import { expandedObstacle, findObstaclePath, pointInsideObstacle, stopAtGemShaft } from "./navigation.js?v=4902dfeade5f";
+import { expandedObstacle, findObstaclePath, pointInsideObstacle, segmentHitsObstacle, projectDestination, stopAtGemShaft } from "./navigation.js?v=d0c646026086";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";
 import { isAssignedLootAttacker, boxApproach, advanceLootSlam, lootAttackSlots, assignLootSlots, applyBoxDamage } from "./loot-interaction.js?v=3c3c3815cb86";
 import { hitKnockback, DUEL_PHASE, advanceDuelState, advancePathFailure, arrivalSpeed, canApplyAttackDamage, chooseLocalDetour, duelAttackHits, limitPointToRadius, nextDuelTurn, resolveBoxOverlap, separationVector, smoothAngle, soldierSpacingProfile } from "./sim-runtime-20260724g.js?v=464e77181478";
@@ -231,22 +231,42 @@ export function soldierLogic(ctx){
     }
     return solids;
   }
-  function placedObstacleBounds(){
+  function placedObstacleBounds(half){
     return solidModels().map(model=>{
-      const o=model.userData.obstacle;return {minX:model.position.x-o.halfX,maxX:model.position.x+o.halfX,minZ:model.position.z-o.halfZ,maxZ:model.position.z+o.halfZ};
+      const o=model.userData.obstacle;
+      const guard=half&&model.userData.gemShaftNavigation ? .015 : 0;
+      const x=o.halfX+(half?.x??0)+guard,z=o.halfZ+(half?.z??0)+guard;
+      return {minX:model.position.x-x,maxX:model.position.x+x,minZ:model.position.z-z,maxZ:model.position.z+z};
     });
   }
   function routeAroundPlacedModels(unit,goal){
-    const boxes=placedObstacleBounds();if(!boxes.length){unit.userData.obstacleRoute=null;return goal}
-    let cache=unit.userData.obstacleRoute;
-    const changed=!cache||cache.revision!==ctx.obstacleRevision||ctx.totalTime>=cache.until||Math.hypot(goal.x-cache.goal.x,goal.z-cache.goal.z)>.8;
-    if(changed){
-      const clearance=Math.max(unit.userData.collisionHalf.x,unit.userData.collisionHalf.z)+.1;
-      cache={revision:ctx.obstacleRevision,until:ctx.totalTime+.5,goal:{x:goal.x,z:goal.z},path:findObstaclePath(unit.position,goal,boxes,clearance)};
-      unit.userData.obstacleRoute=cache;
+    const d=unit.userData,start=unit.position;
+    let cache=d.obstacleRoute;
+    // Reuse a route only while the next leg is still clear. Crowd separation
+    // and knockback can put a soldier on the wrong side of a corner.
+    if(!cache||cache.revision!==ctx.obstacleRevision||ctx.totalTime>=cache.until||
+       Math.hypot(goal.x-cache.goal.x,goal.z-cache.goal.z)>.8||
+       (cache.path.length&&cache.solids.some(box=>segmentHitsObstacle(start,cache.path[0],box)))){
+      const solids=placedObstacleBounds(d.collisionHalf);
+      if(!solids.length){d.obstacleRoute=null;return goal}
+      // The extra turning margin is optional. At contact start the route
+      // tangent to the touched face instead of issuing a tiny retreat order.
+      const padded=solids.map(box=>{
+        const pad=expandedObstacle(box,.12);
+        if(pointInsideObstacle(start,pad)){
+          const gaps=[box.minX-start.x,start.x-box.maxX,box.minZ-start.z,start.z-box.maxZ];
+          const gap=Math.max(...gaps),face=gaps.indexOf(gap);
+          if(gap>=-1e-8)pad[["minX","maxX","minZ","maxZ"][face]]=face<2?start.x:start.z;
+        }
+        return pad;
+      });
+      const path=findObstaclePath(start,goal,padded,0);
+      cache=d.obstacleRoute={revision:ctx.obstacleRevision,until:ctx.totalTime+.5,goal:{x:goal.x,z:goal.z},path,solids};
     }
-    while(cache.path.length>1&&Math.hypot(unit.position.x-cache.path[0].x,unit.position.z-cache.path[0].z)<.16)cache.path.shift();
-    const next=cache.path[0];return next?new THREE.Vector3(next.x,goal.y,next.z):unit.position.clone();
+    while(cache.path.length>1&&
+      !cache.solids.some(box=>segmentHitsObstacle(start,cache.path[1],box)))cache.path.shift();
+    const next=cache.path[0];
+    return next?new THREE.Vector3(next.x,goal.y,next.z):start.clone();
   }
   function steerTowards(unit,desired,maxSpeed,acceleration,dt){
     const delta=desired.clone().sub(unit.position);delta.y=0;
@@ -647,7 +667,7 @@ export function soldierLogic(ctx){
           if(soldier.userData.orderPending){
             const boxes=placedObstacleBounds(),clearance=Math.max(soldier.userData.collisionHalf.x,soldier.userData.collisionHalf.z)+.1;
             if(boxes.some(box=>pointInsideObstacle(destination,expandedObstacle(box,clearance)))){
-              const route=findObstaclePath(soldier.position,destination,boxes,clearance),endpoint=route[route.length-1];
+              const endpoint=projectDestination(destination,boxes.map(box=>expandedObstacle(box,clearance)));
               if(endpoint)destination=new THREE.Vector3(endpoint.x,ctx.GROUND_Y,endpoint.z);
             }
           }
@@ -677,7 +697,8 @@ export function soldierLogic(ctx){
         const stop=stopAtGemShaft(start,unit.position,shaft,unit.userData.collisionHalf);
         if(!stop)continue;
         unit.position.x=stop.x;unit.position.z=stop.z;
-        unit.userData.velocity?.set(0,0,0);
+        const velocity=unit.userData.velocity;
+        if(velocity)velocity.set(stop.slide==="x"?velocity.x:0,0,stop.slide==="z"?velocity.z:0);
       }
     }
   }

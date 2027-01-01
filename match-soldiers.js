@@ -2,7 +2,7 @@ import {equippedWeapon,weaponSettings,weaponStock} from "./weapon-profile.js?v=b
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=764bd2338856";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=b5ff0e745a2c";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 

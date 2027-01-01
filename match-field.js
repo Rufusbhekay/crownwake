@@ -1,4 +1,4 @@
-import {gemShaftNavigation,gemShaftBlocks} from "./navigation.js?v=4902dfeade5f";
+import {gemShaftNavigation,gemShaftBlocks} from "./navigation.js?v=d0c646026086";
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=b1c90a249320";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -7,7 +7,7 @@ import {weaponSettings,weaponTargetAllowed,equippedWeapon,weaponStock} from "./w
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9d5b948e3e1b";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=3a8b70988d71";
+import {matchSoldiers} from "./match-soldiers.js?v=67740a5f4535";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";

@@ -19,13 +19,26 @@ function nearestOutside(point,box,pad=.05){
   const options=[{x:box.minX-pad,z:point.z},{x:box.maxX+pad,z:point.z},{x:point.x,z:box.minZ-pad},{x:point.x,z:box.maxZ+pad}];
   return options.reduce((best,p)=>Math.hypot(p.x-point.x,p.z-point.z)<Math.hypot(best.x-point.x,best.z-point.z)?p:best);
 }
+// Project a blocked formation slot independently of the soldier's start.
+// An escape waypoint is never the final destination of a move order.
+export function projectDestination(goal,boxes){
+  const inside=p=>boxes.some(box=>pointInsideObstacle(p,box));
+  if(!inside(goal))return {x:goal.x,z:goal.z};
+  let best=null,distance=Infinity;
+  for(const b of boxes){
+    for(const x of [goal.x,b.minX-.05,b.maxX+.05])for(const z of [goal.z,b.minZ-.05,b.maxZ+.05]){
+      const d=(x-goal.x)**2+(z-goal.z)**2;
+      if(d>0&&d<distance&&!inside({x,z})){best={x,z};distance=d}
+    }
+  }
+  return best;
+}
 export function findObstaclePath(start,goal,obstacles,clearance=.3){
   const boxes=obstacles.map(box=>expandedObstacle(box,clearance));
   const startBox=boxes.find(box=>pointInsideObstacle(start,box));
-  if(startBox)return [nearestOutside(start,startBox)];
-  let destination={x:goal.x,z:goal.z};
-  for(const box of boxes)if(pointInsideObstacle(destination,box))destination=nearestOutside(destination,box);
-  if(boxes.some(box=>pointInsideObstacle(destination,box)))return [];
+  if(startBox)return [projectDestination(start,boxes)];
+  const destination=projectDestination(goal,boxes);
+  if(!destination)return [];
   const clear=(a,b)=>!boxes.some(box=>segmentHitsObstacle(a,b,box));
   if(clear(start,destination))return [destination];
   const nodes=[{x:start.x,z:start.z},destination];
@@ -72,5 +85,9 @@ export function stopAtGemShaft(start,end,shaft,half){
   if(Math.abs(dx)>1e-9)entry=Math.max(entry,Math.min((box.minX-start.x)/dx,(box.maxX-start.x)/dx));
   if(Math.abs(dz)>1e-9)entry=Math.max(entry,Math.min((box.minZ-start.z)/dz,(box.maxZ-start.z)/dz));
   const t=Math.max(0,entry-.015/Math.max(.015,Math.hypot(dx,dz)));
-  return {x:start.x+dx*t,z:start.z+dz*t};
+  // Keep the tangential part of the movement when the crowd pushes
+  // against a face. Never project through the opening on a diagonal.
+  const contact={x:start.x+dx*t,z:start.z+dz*t};
+  if(contact.x<=box.minX||contact.x>=box.maxX)return {x:contact.x,z:end.z,slide:"z"};
+  return {x:end.x,z:contact.z,slide:"x"};
 }

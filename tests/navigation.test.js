@@ -48,3 +48,30 @@ test("the shared soldier simulator routes around and clamps an actual permanent 
  sim.beginShaftStep();unit.position.x=4;sim.collide(new Map());
  assert.ok(unit.position.x<-1.3);assert.equal(unit.userData.velocity.length(),0);
 });
+
+import {soldierLogic} from "../soldier-logic.js";
+
+import {Vector3} from "../vendor/three.module.js";
+function walk(kind,side,n,dt){
+ const shaft={userData:{gemShaftObstacle:gemShaftNavigation({x:0,z:0},1.4)}};
+ const box={position:{x:kind==="pair"?2.85:0,z:0},userData:{obstacle:{halfX:1,halfZ:1}}};
+ const units=Array.from({length:n},(_,i)=>({id:i,visible:true,position:new Vector3(side*((kind==="box"?1.3:1.73)+.64*Math.floor(i/3)+(kind==="pair"&&side>0?2.45:0)),0,(i%3-1)*.45),rotation:{y:0},userData:{faction:side<0?"player":"enemy",orderPending:true,alive:true,collisionHalf:{x:.3,z:.2},velocity:new Vector3()}}));
+ const ctx={followers:side<0?units:[],enemyUnits:side>0?units:[],GROUND_Y:0,placedModels:kind==="pair"?[shaft,box]:kind==="box"?[box]:[shaft],soldierSettings:{chSeekSpeed:1,enSeekSpeed:1},totalTime:0};
+ const sim=soldierLogic(ctx);
+ for(;ctx.totalTime<10;ctx.totalTime+=dt){
+ sim.beginShaftStep();
+ for(const [i,u] of units.entries())sim.moveSoldier(u,units,new Vector3(-side*(6+Math.floor(i/3)),0,(i%3-1)*.75),2.65,dt);
+ sim.collide(new Map());
+ for(const u of units){
+   const {x,z}=u.position;
+   if(kind!=="box")assert.ok(Math.abs(x)>=1.7||Math.abs(z)>=1.6,"entered shaft");
+   if(kind!=="shaft")assert.ok(Math.abs(x-box.position.x)>=1.29999||Math.abs(z)>=1.19999,"entered box");
+ }
+ }
+ return units.filter(u=>-side*u.position.x<5).length;
+}
+for(const kind of ["shaft","box","pair"])test("crowded soldiers reroute at contact around "+kind,()=>{
+  for(const side of [-1,1])for(const count of [1,9]){
+    assert.equal(walk(kind,side,count,1/60),0);
+  }
+});

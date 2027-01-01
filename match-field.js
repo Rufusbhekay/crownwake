@@ -2,11 +2,11 @@ import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=c85d93e08e1c";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
-import {weaponSettings,weaponTargetAllowed} from "./weapon-profile.js?v=a8db4b576a9b";
-import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=2a7f43af2952";
+import {weaponSettings,weaponTargetAllowed,equippedWeapon,weaponStock} from "./weapon-profile.js?v=a9fd2fe38cf2";
+import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=0bcc70caf52f";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=67dad2a64ceb";
+import {matchSoldiers} from "./match-soldiers.js?v=a36dc3f6eff5";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";
@@ -34,7 +34,7 @@ const grant={pickupRadius:13,healAmount:76,shieldAmount:100};
 // Every peer runs the same fixed-step field. Keep render clocks and local editor values out.
 export function setupField(game,gems,matchSeed,grates=[],placements=[]){
   const {units}=game;
-  const cfg=game.campaign;
+  const cfg=game.campaign,weaponChoice=equippedWeapon(cfg),stockKey=weaponStock(weaponChoice),weaponCfg=cfg&&weaponSettings(cfg,weaponChoice);
   // Match the collision footprint and reserve extra room for enlarged box models.
   function grateMargin(kind){
     const type=kind==="tall"?"tall":kind==="bomb"?"bomb":"square";
@@ -68,7 +68,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     ["invincible",34,0],["invincible",-34,0],["bomb",0,36],["bomb",0,-36]
   ];
   if(game.campaign){
-    const cfg=game.campaign;
+    const cfg=game.campaign,weaponChoice=equippedWeapon(cfg),stockKey=weaponStock(weaponChoice),weaponCfg=cfg&&weaponSettings(cfg,weaponChoice);
     for(const record of placements)if(record.key===COIN_CRATE_KEY&&record.hp!==0){
       spawn('coinCrate',record.x*10,record.z*10);
       const b=game.items.at(-1);
@@ -169,7 +169,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
       if(leader)return leader;
     }
     if(u.target?.box&&u.target.alive&&available(u.target)&&safe(u.target))return u.target;
-    if(cfg&&cfg.enStartingArrows>0&&u.volleys===0){
+    if(cfg&&weaponCfg.enStartingArrows>0&&u[stockKey]===0){
       const range2=((cfg.detection??12)*10)**2;
       const nearby=b=>dist(u,b)<=range2;
       if(pickup&&nearby(pickup))return pickup;
@@ -238,13 +238,14 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     const botShots=new Map();
     if(campaignStep)for(const u of units)if(!u.bot&&u.hp)for(const s of u.members)observeMovement(s,world(s),t/10);
     if(campaignStep&&t%2===0)for(const u of units){
-      if(!u.bot||!u.hp||(!u.volleys&&!u.daggers))continue;
+      if(!u.bot||!u.hp||!u[stockKey])continue;
       const busy=u.members.some(s=>s.locked!=null&&units.some(v=>v!==u&&v.members.some(q=>q.id===s.locked&&dist(s,q)<400)));
       const origin={x:u.x/10,z:u.z/10};
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
         .flatMap(v=>v.members.map(s=>({unit:s,enemyHorde:v.bot,group:v.i,x:s.x/10,z:s.z/10})));
-      const d=weaponSettings(cfg,"dagger"),close=u.daggers&&t/10>=(u.nextDagger??0)?foes.filter(f=>weaponTargetAllowed(origin,f,d,1.8)).sort((a,b)=>dist(a,origin)-dist(b,origin))[0]:null;
+      const d=weaponCfg,close=weaponChoice==="dagger"&&u.daggers&&t/10>=(u.nextDagger??0)?foes.filter(f=>weaponTargetAllowed(origin,f,d,1.8)).sort((a,b)=>dist(a,origin)-dist(b,origin))[0]:null;
       if(close){const shot=[t,u.i,Math.round(close.x*10),Math.round(close.z*10),2,1];botShots.set(shot,close);moves.push(shot);continue}
+      if(weaponChoice==="dagger")continue;
       const currentAim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg.enArrowRangeBonus);
       const aim=leadVolley(currentAim,foes,origin,cfg,1.8,cfg.detection??12,bounds,.45);
       if(aim){
@@ -268,7 +269,9 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
         continue;
       }
       if((kind===1||kind===2)&&game.campaign){
-        const weapon=kind===2&&targetId===1?"dagger":"arrow",b=weaponSettings(cfg,weapon),stock=weapon==="dagger"?"daggers":"volleys";
+        const weapon=kind===2&&targetId===1?"dagger":"arrow";
+        if(weapon!==weaponChoice)continue;
+        const b=weaponCfg,stock=stockKey;
         const target=kind===2?null:units[targetId];
         if((!u.bot||botShots.has(command))&&u.hp&&u[stock]>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
           const original=u.members.slice();

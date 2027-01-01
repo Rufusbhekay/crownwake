@@ -80,7 +80,10 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({chVisionLength:0})'),null);
  const crate=run("loadEditorSettings({coinCrateSize:150,coinCrateDrops:4,coinCrateMultiplier:20,coinCrateSpread:55})");
  assert.deepEqual([crate.coinCrateSize,crate.coinCrateDrops,crate.coinCrateMultiplier,crate.coinCrateSpread],[150,4,20,55]);
- const weapon=run('loadEditorSettings({daggerArrowArc:.8,daggerArrowAimGridSize:2,daggerWeaponRange:3,daggerArrowAimRing:false})');
+ const weapon=run('loadEditorSettings({weaponSelection:1,daggerArrowArc:.8,daggerArrowAimGridSize:2,daggerWeaponRange:3,daggerArrowAimRing:false})');
+ assert.equal(weapon.weaponSelection,1);
+ assert.equal(run('loadEditorSettings({})').weaponSelection,0);
+ assert.equal(run('loadEditorSettings({weaponSelection:2})'),null);
  assert.equal(weapon.daggerArrowArc,.8);
  assert.equal(weapon.daggerWeaponRange,3);
  assert.equal(weapon.daggerArrowAimRing,false);

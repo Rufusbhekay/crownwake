@@ -1,3 +1,4 @@
+import {equippedWeapon,weaponSettings,weaponStock} from "./weapon-profile.js?v=a9fd2fe38cf2";
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {Vector3} from "./vendor/three.module.js";
@@ -10,7 +11,7 @@ import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?
 import {clampBattlefield,multiplayerBounds} from "./map-window.js?v=c201727e7606";
 export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
   const bounds=game.bounds??multiplayerBounds;
-  const cfg=game.campaign,anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
+  const cfg=game.campaign,weapon=equippedWeapon(cfg),stock=weaponStock(weapon),weaponCfg=cfg&&weaponSettings(cfg,weapon),anchors=new Map(),actors=new WeakMap(),models=new WeakMap();
   const point=p=>new Vector3(p.x/10,0,p.z/10);
   const noop=()=>{};
   const ctx={
@@ -81,10 +82,9 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
           else if(!triggerBomb(model,soldiers,cfg,damage,SOLDIER_STEP))continue;
           burst(b,"bomb");
         }else if(kind==="refill"){
-          const collector=soldiers.find(s=>s.userData.alive&&(s.owner.volleys<(s.owner.bot?cfg.enStartingArrows:cfg.startingArrows)||(s.owner.daggers??0)<(s.owner.bot?cfg.daggerEnStartingArrows:cfg.daggerStartingArrows))&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
+          const collector=soldiers.find(s=>s.userData.alive&&(s.owner[stock]??0)<(s.owner.bot?weaponCfg.enStartingArrows:weaponCfg.startingArrows)&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
           if(!collector)continue;
-          collector.owner.volleys=Math.min(collector.owner.bot?cfg.enStartingArrows:cfg.startingArrows,collector.owner.volleys+cfg.arrowsPerPickup);
-          collector.owner.daggers=Math.min(collector.owner.bot?cfg.daggerEnStartingArrows:cfg.daggerStartingArrows,(collector.owner.daggers??0)+cfg.daggerArrowsPerPickup);
+          collector.owner[stock]=Math.min(collector.owner.bot?weaponCfg.enStartingArrows:weaponCfg.startingArrows,(collector.owner[stock]??0)+weaponCfg.arrowsPerPickup);
         }else if(kind==="health"||kind==="shield"){
           const collect=kind==="health"?collectHealth:collectShield;
           if(!collect(model,soldiers,cfg,a=>{a.record[kind+"At"]=tick}))continue;

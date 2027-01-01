@@ -1,10 +1,13 @@
 import {arrowDefaults,arrowBounds,blockedArrowTile} from "./arrow-projectile.js?v=506bbadb0b68";
 
-// The existing arrow settings are the secondary slot; the primary slot has
-// its own saved scalar properties. All values are fictional game units.
+// Independent saved profiles, with exactly one equipped for the level.
+// All values are fictional game units.
 export const weaponLibrary=Object.freeze({
-  dagger:{name:"Dagger",slot:"Primary"},arrow:{name:"Arrow",slot:"Secondary"}
+  arrow:{name:"Arrow"},dagger:{name:"Dagger"}
 });
+export const weaponSelectionDefaults={weaponSelection:0};
+export const equippedWeapon=settings=>settings?.weaponSelection===1?"dagger":"arrow";
+export const weaponStock=weapon=>weapon==="dagger"?"daggers":"volleys";
 export const projectileTargetDefaults={arrowAimTrail:true,arrowAimRing:true,arrowAimColor:0xfff5da,arrowAimOpacity:85,
   arrowAimSize:100,arrowAimWidth:.12,arrowAimRingOpacity:95,arrowAimRingWidth:.15,arrowAimRingFade:65,arrowNoFireFade:65,arrowTargetFade:65,arrowGridSize:1,arrowTargetGridSize:1,arrowAimGridVisible:true,arrowAimGridSize:1,arrowAimGridWidth:.5,arrowTargetVisible:true,arrowTargetOpacity:100,arrowTargetSize:100,
   arrowTargetGridVisible:true,arrowTargetGridWidth:1,arrowTargetRingVisible:true,arrowTargetRingWidth:1,arrowTargetColor:0xff423a};

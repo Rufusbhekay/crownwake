@@ -8,7 +8,7 @@ export const arenaOrigin={x:0,z:0};
 export const multiplayerBounds=mapBounds(arenaOrigin,5);
 // Older square levels keep their original multiplayer arena.
 export function matchBounds(size,depth=size){
-  if(size!==depth)return mapBounds(arenaOrigin,size,0,depth);
+  if(size!==depth||size%1===.5)return mapBounds(arenaOrigin,size,0,depth);
   return size===3||size===4?mapBounds(arenaOrigin,size):multiplayerBounds;
 }
 export function itemDistance(bounds){

@@ -1,4 +1,4 @@
-import {battlefieldCorners} from "./map-window.js?v=c201727e7606";
+import {battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {onGrate} from "./grate-pickups.js?v=fe4d9cdfee45";
 
 // Sample in the same axes as the playable border, including rotated square maps.

@@ -1,4 +1,4 @@
-import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=c201727e7606";
+import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
 import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells} from "./blueprint-transforms.js?v=4f2c86910c06";
 import {panelSize,squareGrateDefaults} from "./square-grate.js?v=5bdc0f03b698";
 import {onGrate,pickupGrates} from "./grate-pickups.js?v=fe4d9cdfee45";

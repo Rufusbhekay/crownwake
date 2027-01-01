@@ -36,6 +36,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(retired.gridVariation,78);
  assert.equal('pavingCurve' in retired,false);
  assert.equal(run('loadEditorSettings({mapSize:5})').mapDepth,5);
+ for(const axis of ['size','depth'])assert.ok(html.includes('id="editor-map-'+axis+'" type="range" min="3" max="21" step="0.5"'));
+ for(const [width,depth] of [[3.5,3.5],[5.5,8],[20.5,4.5]]){
+   const saved=run('loadEditorSettings('+JSON.stringify({mapSize:width,mapDepth:depth})+')');
+   assert.deepEqual([saved.mapSize,saved.mapDepth],[width,depth]);
+ }
  const rectangle=run('loadEditorSettings({mapSize:6,mapDepth:3})');
  assert.equal(rectangle.mapSize,6);
  assert.equal(run('loadEditorSettings('+JSON.stringify(rectangle)+')').mapDepth,3);
@@ -189,4 +194,13 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(saved.chTrailBoost,true);
  assert.equal(saved.enTrailBoost,false);
  assert.equal(run('loadEditorSettings({enTrailLength:0})'),null);
+});
+
+test('half-step squares and rectangles use their selected match bounds',async()=>{
+ const {matchBounds,mapBounds,arenaOrigin,multiplayerBounds}=await import('../map-window.js');
+ for(let size=3.5;size<21;size++){
+   assert.deepEqual(matchBounds(size),mapBounds(arenaOrigin,size));
+   assert.deepEqual(matchBounds(size,4),mapBounds(arenaOrigin,size,0,4));
+ }
+ assert.deepEqual(matchBounds(9),multiplayerBounds);
 });

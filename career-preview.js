@@ -1,8 +1,8 @@
 import {grateJoints} from "./grate-joints.js?v=18508bc268a6";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=339ba1c86bcb";
-import {fixedGrateFootprint} from "./crossroads.js?v=8c0a301057b7";
+import {fixedGrateFootprint} from "./crossroads.js?v=f6225676ba09";
 import * as THREE from "./vendor/three.module.js";
-import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=c201727e7606";
+import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=4f2c86910c06";
 import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=5bdc0f03b698";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";

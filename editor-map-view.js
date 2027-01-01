@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {battlefieldCorners} from "./map-window.js?v=c201727e7606";
+import {battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 
 // Overview distance is independent of the authored gameplay zoom.
 export function editorOverviewDistance(bounds,camera){

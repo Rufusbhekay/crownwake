@@ -216,13 +216,13 @@ const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeAr
 const targetSwitches=[["aim-trail","arrowAimTrail"],["aim-ring","arrowAimRing"],["aim-grid","arrowAimGridVisible"],["visible","arrowTargetVisible"],["grid-visible","arrowTargetGridVisible"],["ring-visible","arrowTargetRingVisible"]];
 const coinCrateDefaults={cartonWidth:100,cartonLength:100,cartonHeight:100,cartonEdge:100,cartonDiameter:100,cartonThickness:100,cartonFill:100,cartonLeaning:1,cartonClickEnabled:1,cartonClickColor:16768901,cartonClickIntensity:1,cartonClickGlow:0.45,cartonClickDuration:0.65,cartonDamageEnabled:1,cartonDamageColor:16729122,cartonDamageIntensity:1,cartonDamageGlow:0.45,cartonDamageDuration:0.24,coinCrateDrops:1,coinCrateSize:100,coinCrateMultiplier:12,coinCrateSpread:100};
 const inventoryDefaults={inventorySize:64,inventorySpacing:4,inventoryIcon:36,inventoryShadow:3,inventoryOffset:14,inventoryColour:0x15171d,inventoryShade:0xff8b32,
-  inventoryPaneColour:0x0c0d0e,inventoryPaneOpacity:92,inventoryPaneBorderColour:0xffffff,inventoryPaneBorderOpacity:80,inventoryPaneBorderWidth:1,inventoryPaneRadius:10,inventoryPanePadding:7,
+  inventoryPaneColour:0x0c0d0e,inventoryPaneOpacity:48,inventoryPaneBlur:8,inventoryOverheadSize:65,inventoryOverheadOffset:8,inventoryPaneBorderColour:0xffffff,inventoryPaneBorderOpacity:80,inventoryPaneBorderWidth:1,inventoryPaneRadius:10,inventoryPanePadding:7,
   inventorySlotRatio:1.2,inventorySlotHeightRatio:.82,inventorySlotRadius:7,inventorySlotBorderWidth:1,inventoryIconGap:15,inventoryIconStroke:1.9,inventoryIconColour:0xf1f2f4,inventoryCountSize:18,inventoryCountColour:0xffffff,inventoryMarkerWidth:14};
 const inventoryBounds={inventoryStyleVersion:[2,2],inventorySize:[32,100],inventorySpacing:[0,32],inventoryIcon:[25,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff],
-  inventoryPaneColour:[0,0xffffff],inventoryPaneOpacity:[0,100],inventoryPaneBorderColour:[0,0xffffff],inventoryPaneBorderOpacity:[0,100],inventoryPaneBorderWidth:[0,6],inventoryPaneRadius:[0,32],inventoryPanePadding:[0,24],
+  inventoryPaneColour:[0,0xffffff],inventoryPaneOpacity:[0,100],inventoryPaneBlur:[0,24],inventoryOverheadSize:[40,100],inventoryOverheadOffset:[0,48],inventoryPaneBorderColour:[0,0xffffff],inventoryPaneBorderOpacity:[0,100],inventoryPaneBorderWidth:[0,6],inventoryPaneRadius:[0,32],inventoryPanePadding:[0,24],
   inventorySlotRatio:[.9,1.6],inventorySlotHeightRatio:[.6,1.25],inventorySlotRadius:[0,24],inventorySlotBorderWidth:[0,5],inventoryIconGap:[0,30],inventoryIconStroke:[.5,4],inventoryIconColour:[0,0xffffff],inventoryCountSize:[10,32],inventoryCountColour:[0,0xffffff],inventoryMarkerWidth:[0,40]};
 const inventoryColourKeys=new Set(Object.keys(inventoryDefaults).filter(k=>/(Colour|Shade)$/.test(k)));
-const inventoryPercentKeys=new Set(["inventoryIcon","inventoryPaneOpacity","inventoryPaneBorderOpacity","inventoryIconGap","inventoryCountSize","inventoryMarkerWidth"]);
+const inventoryPercentKeys=new Set(["inventoryIcon","inventoryOverheadSize","inventoryPaneOpacity","inventoryPaneBorderOpacity","inventoryIconGap","inventoryCountSize","inventoryMarkerWidth"]);
 const blueprintDefaults={...inventoryDefaults,inventoryStyleVersion:2,...weaponSelectionDefaults,...daggerDefaults,...coinCrateDefaults,...targetDefaults,...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,bombDynamite:false,...coinDefaults,...gemDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const activeWeapon=()=>equippedWeapon(blueprints);
@@ -311,6 +311,7 @@ function upgradeBoard(settings,source){
     const offset=settings.inventoryOffset;
     Object.assign(settings,inventoryDefaults,{inventoryStyleVersion:2,inventoryOffset:offset??inventoryDefaults.inventoryOffset});
   }
+  if(source?.inventoryPaneBlur===undefined&&source?.inventoryPaneOpacity===92)settings.inventoryPaneOpacity=48;
   if(source?.gemStumbleRate==null&&source?.gemSpawnHeight===1.9&&(source.gemSpawnHeightVariation??.18)===.18){
     settings.gemSpawnHeight=gemDefaults.gemSpawnHeight;
     settings.gemSpawnHeightVariation=gemDefaults.gemSpawnHeightVariation;
@@ -3210,22 +3211,26 @@ function canUseArrowMode(){
   return (mode==="playing"||mode==="editor"&&editorSimulation)&&
     (!coop||coop.game.units[coop.session.me]?.hp)&&followers.some(s=>s.userData.alive&&s.visible);
 }
-const inventory=$("attack-choice");
-const inventoryPreview=$("inventory-preview");
+const inventory=$("attack-choice"),chInventory=$("ch-attack-choice");
+const inventorySlots=[...chInventory.children,...inventory.children];
 const inventorySampleCounts=[24,3,2,5,8];
-for(const [index,source] of [...inventory.children].entries()){
-  const sample=source.cloneNode(true);
-  sample.removeAttribute("id");
-  const count=sample.querySelector("b");count.removeAttribute("id");count.textContent=inventorySampleCounts[index];
-  sample.disabled=false;
-  sample.setAttribute("tabindex","-1");
-  inventoryPreview.append(sample);
+for(const [row,preview] of [[inventory,$("inventory-preview")],[chInventory,$("inventory-overhead-preview")]]){
+  for(const source of row.children){
+    const sample=source.cloneNode(true);
+    sample.removeAttribute("id");
+    const count=sample.querySelector("b");count.removeAttribute("id");count.textContent=inventorySampleCounts[Number(source.dataset.slot)-1];
+    sample.disabled=false;
+    sample.setAttribute("tabindex","-1");
+    preview.append(sample);
+  }
 }
+let inventoryVisible=false,inventoryEditorSpace=null;
+const chInventoryPoint=new THREE.Vector3();
 function paintInventory(){
   const b=blueprints;
   const colour=n=>"#"+Math.round(n).toString(16).padStart(6,"0");
   const rgba=(n,opacity)=>"rgba("+[n>>16&255,n>>8&255,n&255,opacity/100].join(",")+")";
-  for(const row of [$("attack-choice"),$("inventory-preview")]){
+  for(const row of [$("attack-choice"),$("ch-attack-choice"),$("inventory-preview"),$("inventory-overhead-preview")]){
     for(const [key,value] of Object.entries({diameter:b.inventorySize,spacing:b.inventorySpacing,offset:b.inventoryOffset,depth:b.inventoryShadow,
       "pane-border-width":b.inventoryPaneBorderWidth,"pane-radius":b.inventoryPaneRadius,"pane-padding":b.inventoryPanePadding,"slot-radius":b.inventorySlotRadius,"slot-border-width":b.inventorySlotBorderWidth}))
       row.style.setProperty("--"+key,value+"px");
@@ -3233,6 +3238,8 @@ function paintInventory(){
     row.style.setProperty("--face",colour(b.inventoryColour));
     row.style.setProperty("--shade",colour(b.inventoryShade));
     row.style.setProperty("--pane-bg",rgba(b.inventoryPaneColour,b.inventoryPaneOpacity));
+    row.style.setProperty("--pane-blur",b.inventoryPaneBlur+"px");
+    row.style.setProperty("--overhead-scale",b.inventoryOverheadSize/100);
     row.style.setProperty("--pane-border",rgba(b.inventoryPaneBorderColour,b.inventoryPaneBorderOpacity));
     for(const [key,value] of Object.entries({"slot-ratio":b.inventorySlotRatio,"slot-height-ratio":b.inventorySlotHeightRatio,"icon-gap":b.inventoryIconGap/100,"icon-stroke":b.inventoryIconStroke,
       "count-size":b.inventoryCountSize/100,"marker-width":b.inventoryMarkerWidth+"%","icon-colour":colour(b.inventoryIconColour),
@@ -3262,14 +3269,14 @@ for(const key of Object.keys(inventoryDefaults)){
   };
 }
 paintInventory();
-const supplies=new Map([...inventory.querySelectorAll("[data-item]")].map(button=>{
+const supplies=new Map(inventorySlots.filter(button=>button.dataset.item).map(button=>{
   const key=button.dataset.item;
   button.onclick=()=>useSupply(key);
   return [key,{button,count:0}];
 }));
 function selectInventorySlot(button){
   if(button.dataset.selected==="true")return;
-  for(const slot of inventory.children)slot.dataset.selected=String(slot===button);
+  for(const slot of inventorySlots)slot.dataset.selected=String(slot===button);
 }
 function setStock(key,count){
   const slot=supplies.get(key),button=slot.button;
@@ -3323,13 +3330,16 @@ arrowButton.addEventListener("pointerdown",event=>{
   if(event.isPrimary&&event.button===0)arrowButton.setPointerCapture(event.pointerId);
 });
 function updateAttackChoice(){
-  const el=$("attack-choice"),weapon=activeWeapon(),b=activeWeaponSettings(),dagger=weapon==="dagger";
+  const weapon=activeWeapon(),b=activeWeaponSettings(),dagger=weapon==="dagger";
   const editing=mode==="editor"&&!editingHome,usable=canUseArrowMode()&&!editingHome;
-  el.hidden=!editing&&!usable;
-  el.inert=editing&&!usable;
-  el.classList.toggle("editor-inventory",editing);
-  if(el.hidden)return;
-  el.classList.toggle("weapon-only",Boolean(coop));
+  inventoryVisible=editing||usable;
+  inventory.hidden=!inventoryVisible||Boolean(coop);
+  for(const row of [inventory,chInventory]){
+    row.inert=editing&&!usable;
+    row.classList.toggle("editor-inventory",editing);
+  }
+  chInventory.classList.toggle("weapon-only",Boolean(coop));
+  if(!inventoryVisible){chInventory.hidden=true;return}
   if(arrowButton.dataset.weapon!==weapon){
     arrowButton.dataset.weapon=weapon;
     arrowButton.querySelector("small").textContent=dagger?"Daggers":"Arrows";
@@ -3337,7 +3347,7 @@ function updateAttackChoice(){
   const size=String(THREE.MathUtils.clamp(blueprints.inventoryIcon*b.arrowHudSize,25,85)/100);
   const glyph=arrowButton.querySelector("span");
   if(glyph.style.getPropertyValue("--glyph")!==size)glyph.style.setProperty("--glyph",size);
-  if(arrowMode||el.classList.contains("weapon-only"))selectInventorySlot(arrowButton);
+  if(arrowMode||coop)selectInventorySlot(arrowButton);
   const left=volleysLeft(weapon);
   if(!left)arrowMode=false;
   const refunds=coop?(dagger?coop.game.units[coop.session.me]?.daggerRefundTotal:coop.game.units[coop.session.me]?.perfectRefundTotal)??0:(dagger?daggerRefundTotal:perfectRefundTotal);
@@ -3354,6 +3364,38 @@ function updateAttackChoice(){
   if(arrowButton.title!==action)arrowButton.title=action;
   const pressed=String(arrowMode);
   if(arrowButton.getAttribute("aria-pressed")!==pressed)arrowButton.setAttribute("aria-pressed",pressed);
+}
+// One shared attack inventory follows the selected CH company (or the
+// main company). It has real stock/action buttons, not duplicated counters.
+function updateCHInventoryPosition(){
+  if(!inventoryVisible){chInventory.hidden=true;return}
+  const company=selectedCompanyId??0,area=inventoryEditorSpace;
+  const right=area?.width??viewWidth,bottom=area?.height??viewHeight;
+  let visible=0,x=0,top=Infinity;
+  function sample(onlyCompany){
+    for(const soldier of followers){
+      const stats=soldier.userData;
+      if(!stats.alive||!soldier.visible||onlyCompany&&stats.companyId!==company)continue;
+      chInventoryPoint.copy(soldier.position);
+      chInventoryPoint.y+=1.75*soldierSettings.chSize;
+      chInventoryPoint.project(camera);
+      if(Math.abs(chInventoryPoint.x)>1||Math.abs(chInventoryPoint.y)>1||Math.abs(chInventoryPoint.z)>1)continue;
+      const px=(chInventoryPoint.x+1)*viewWidth/2,py=(1-chInventoryPoint.y)*viewHeight/2;
+      if(px>right||py>bottom)continue;
+      x+=px;top=Math.min(top,py);visible++;
+    }
+  }
+  sample(true);
+  if(!visible&&selectedCompanyId===null)sample(false);
+  chInventory.hidden=!visible;
+  if(!visible)return;
+  const scale=blueprints.inventoryOverheadSize/100,slot=blueprints.inventorySize*scale;
+  const n=coop?1:2,half=Math.min(right/2,(slot*blueprints.inventorySlotRatio*n+(n-1)*blueprints.inventorySpacing+2*(blueprints.inventoryPanePadding*scale+blueprints.inventoryPaneBorderWidth))/2+4);
+  const height=slot*blueprints.inventorySlotHeightRatio+2*(blueprints.inventoryPanePadding*scale+blueprints.inventoryPaneBorderWidth);
+  const px=Math.max(half,Math.min(right-half,x/visible));
+  const py=Math.max(height+4,top-blueprints.inventoryOverheadOffset);
+  const transform="translate("+Math.round(px)+"px,"+Math.round(py)+"px) translate(-50%,-100%)";
+  if(chInventory.style.transform!==transform)chInventory.style.transform=transform;
 }
 function sendNetworkOrder(point,kind,index=0){
   const move=[point.x,point.z].map(n=>Math.max(-1890,Math.min(1890,Math.round(n*10))));
@@ -5260,12 +5302,14 @@ function syncInventoryEditorPlacement(){
   const row=$("attack-choice"),panel=$("editor-panel");
   if(mode!=="editor"||editingHome||panel.classList.contains("hidden")){
     for(const key of ["--inventory-available","--inventory-editor-left","--inventory-editor-bottom"])row.style.removeProperty(key);
+    inventoryEditorSpace=null;
     return;
   }
   const view=$("hud").getBoundingClientRect(),pane=panel.getBoundingClientRect();
   const side=pane.left>view.left+view.width*.3&&pane.height>view.height*.5;
   const exposedWidth=side?pane.left-view.left:view.width;
   const space=Math.max(0,exposedWidth-16);
+  inventoryEditorSpace={width:exposedWidth,height:side?view.height:Math.max(0,pane.top-view.top)};
   row.style.setProperty("--inventory-available",space+"px");
   row.style.setProperty("--inventory-editor-left",exposedWidth/2+"px");
   row.style.setProperty("--inventory-editor-bottom",(side?0:Math.max(0,view.bottom-pane.top))+"px");
@@ -7761,6 +7805,7 @@ function loop(now){
     model.userData.gemShaftBeam?.update(blueprints,model.userData.gemShaftHalf,performance.now()/1000,strength);
   }
   camera.updateMatrixWorld();
+  updateCHInventoryPosition();
   const chTrail=trailOptions("ch"),enTrail=trailOptions("en");
   const trailSample=updateTrailPreview(frame);
   chVision(followers,blueprints);

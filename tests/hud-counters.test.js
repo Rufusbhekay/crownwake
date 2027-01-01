@@ -54,8 +54,14 @@ test("reference inventory has five compact slots, white outline icons and live c
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
-  const row=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0];
-  const slots=[...row.matchAll(/<button([^>]+)>([\s\S]*?)<\/button>/g)];
+  const bottom=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0];
+  const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
+  assert.equal((bottom.match(/<button/g)||[]).length,3);
+  assert.equal((above.match(/<button/g)||[]).length,2);
+  assert.match(above,/data-weapon="arrow"/);
+  assert.match(above,/data-item="invincible"/);
+  assert.doesNotMatch(bottom,/data-weapon="arrow"|data-item="invincible"/);
+  const slots=[...(bottom+above).matchAll(/<button([^>]+)>([\s\S]*?)<\/button>/g)].sort((a,b)=>Number(a[1].match(/data-slot="(\d+)"/)[1])-Number(b[1].match(/data-slot="(\d+)"/)[1]));
   assert.equal(slots.length,5);
   const expected=["data-weapon=\"arrow\"","data-item=\"health\"","data-item=\"shield\"","data-item=\"invincible\"","data-item=\"speed\""];
   slots.forEach(([,attrs,body],i)=>{
@@ -108,7 +114,7 @@ test("inventory pane border, appearance and sizing controls are independently sa
     }
   }
   assert.match(source,/rgba\(b.inventoryPaneBorderColour,b.inventoryPaneBorderOpacity\)/);
-  assert.match(source,/for\(const row of \[\$\("attack-choice"\),\$\("inventory-preview"\)\]\)/);
+  assert.match(source,/for\(const row of \[\$\("attack-choice"\),\$\("ch-attack-choice"\),\$\("inventory-preview"\),\$\("inventory-overhead-preview"\)\]\)/);
   assert.match(css,/border:var\(--pane-border-width,1px\) solid var\(--pane-border,#ffffffcc\)/);
   for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","slot-height-ratio","marker-width"])assert.ok(css.includes("var(--"+key),key);
 });
@@ -129,7 +135,7 @@ test("compact unlabeled slots are centered vertically without losing stock count
 test("inventory glyphs have explicit equal sides and counts use regular sans-serif proportions",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
-  const row=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0];
+  const row=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0]+html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
   assert.equal((row.match(/preserveAspectRatio="xMidYMid meet"/g)||[]).length,6);
   const rule=css.match(/\.inventory-row button>span\{([^}]+)\}/)[1];
   assert.match(rule,/width:var\(--glyph-side\);height:var\(--glyph-side\)/);
@@ -145,12 +151,45 @@ test("editor shows the full live inventory without allowing actions when simulat
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const update=source.slice(source.indexOf("function updateAttackChoice()"),source.indexOf("function sendNetworkOrder"));
   assert.match(update,/const editing=mode==="editor"&&!editingHome,usable=canUseArrowMode\(\)&&!editingHome/);
-  assert.match(update,/el.hidden=!editing&&!usable/);
-  assert.match(update,/el.inert=editing&&!usable/);
+  assert.match(update,/inventoryVisible=editing\|\|usable/);
+  assert.match(update,/inventory.hidden=!inventoryVisible\|\|Boolean\(coop\)/);
+  assert.match(update,/row.inert=editing&&!usable/);
   assert.match(update,/classList.toggle\("weapon-only",Boolean\(coop\)\)/);
   assert.match(update,/const disabled=!left\|\|!usable/);
   assert.match(source,/ResizeObserver\(syncInventoryEditorPlacement\)/);
   assert.match(css,/left:var\(--inventory-editor-left,50%\)/);
   assert.match(css,/var\(--inventory-editor-bottom,0px\)/);
-  assert.match(css,/#attack-choice\[inert\] button\{pointer-events:none\}/);
+  assert.match(css,/\.inventory-row\[inert\] button\{pointer-events:none\}/);
+});
+
+
+test("frosted bottom pane exposes independent blur and tint opacity without blurring moving CH buttons",()=>{
+  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  assert.match(source,/inventoryPaneOpacity:48,inventoryPaneBlur:8/);
+  assert.match(source,/rgba\(b.inventoryPaneColour,b.inventoryPaneOpacity\)/);
+  assert.match(source,/setProperty\("--pane-blur",b.inventoryPaneBlur\+"px"\)/);
+  assert.match(css,/#attack-choice,#inventory-preview\{[^}]*backdrop-filter:blur\(var\(--pane-blur,8px\)\)/);
+  assert.doesNotMatch(css,/\.inventory-row\{[^}]*backdrop-filter:/);
+  assert.match(source,/inventorySlots=\[\.\.\.chInventory.children,\.\.\.inventory.children\]/);
+  assert.match(source,/inventorySlots.filter\(button=>button.dataset.item\)/);
+});
+
+test("CH attack pane follows selected soldiers, hides offscreen, and keeps action stocks shared",()=>{
+  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  const fn=source.slice(source.indexOf("function updateCHInventoryPosition()"),source.indexOf("function sendNetworkOrder"));
+  const point={x:0,y:0,z:0,copy(p){Object.assign(this,p);return this},project(){return this}};
+  const chInventory={hidden:false,style:{transform:""}};
+  const soldiers=[
+    {position:{x:-.4,y:-.5,z:0},visible:true,userData:{alive:true,companyId:0}},
+    {position:{x:.6,y:-.5,z:0},visible:true,userData:{alive:true,companyId:1}}
+  ];
+  const blueprints={inventoryOverheadSize:65,inventorySize:64,inventorySlotRatio:1.2,inventorySpacing:4,inventoryPanePadding:7,inventoryPaneBorderWidth:1,inventorySlotHeightRatio:.82,inventoryOverheadOffset:8};
+  const run=new Function("inventoryVisible","selectedCompanyId","inventoryEditorSpace","viewWidth","viewHeight","followers","soldierSettings","chInventoryPoint","camera","chInventory","blueprints","coop",fn+";updateCHInventoryPosition();");
+  const apply=(company,area=null)=>run(true,company,area,1000,600,soldiers,{chSize:0},point,{},chInventory,blueprints,null);
+  apply(0);assert.equal(chInventory.hidden,false);assert.match(chInventory.style.transform,/translate\(300px,/);
+  apply(1);assert.match(chInventory.style.transform,/translate\(800px,/);
+  apply(1,{width:500,height:600});assert.equal(chInventory.hidden,true);
+  soldiers[1].visible=false;apply(1);assert.equal(chInventory.hidden,true);
+  assert.match(source,/camera.updateMatrixWorld\(\);\s*updateCHInventoryPosition\(\)/);
 });

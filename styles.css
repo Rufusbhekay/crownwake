@@ -174,20 +174,28 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 
 .inventory-row{
   --gap:min(var(--spacing,4px),3vw);
-  --slot:min(var(--diameter,64px),calc((var(--inventory-available,96vw) - 4 * var(--gap) - 2 * (var(--pane-padding,7px) + var(--pane-border-width,1px))) / (5 * var(--slot-ratio,1.2))));
+  --slot-count:3;
+  --slot:min(var(--diameter,64px),calc((var(--inventory-available,96vw) - (var(--slot-count) - 1) * var(--gap) - 2 * (var(--pane-padding,7px) + var(--pane-border-width,1px))) / (var(--slot-count) * var(--slot-ratio,1.2))));
   --glyph:.36;
   display:flex;align-items:center;justify-content:center;gap:var(--gap);
-  padding:var(--pane-padding,7px);background:var(--pane-bg,#0c0d0eeb);border:var(--pane-border-width,1px) solid var(--pane-border,#ffffffcc);border-radius:var(--pane-radius,10px);
+  padding:var(--pane-padding,7px);background:var(--pane-bg,#0c0d0e7a);border:var(--pane-border-width,1px) solid var(--pane-border,#ffffffcc);border-radius:var(--pane-radius,10px);
   color:#f1f2f4;box-sizing:border-box;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 #attack-choice{
   position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + var(--offset,14px) + var(--inventory-editor-bottom,0px));
   left:var(--inventory-editor-left,50%);transform:translateX(-50%);z-index:45;
 }
-#attack-choice[hidden],#attack-choice.weapon-only [data-item]{display:none}
-#attack-choice.editor-inventory [data-item],#attack-choice[inert] button{pointer-events:none}
-#inventory-preview{overflow:hidden;container-type:inline-size;margin-bottom:8px}
-#inventory-preview button{--slot:min(var(--diameter),calc((100cqw - 4 * var(--gap))/(5 * var(--slot-ratio,1.2))))}
+#attack-choice,#inventory-preview{-webkit-backdrop-filter:blur(var(--pane-blur,8px));backdrop-filter:blur(var(--pane-blur,8px))}
+.inventory-row[hidden],#ch-attack-choice.weapon-only [data-item]{display:none}
+.inventory-row.editor-inventory [data-item],.inventory-row[inert] button{pointer-events:none}
+.inventory-overhead{
+  --slot-count:2;--slot:min(calc(var(--diameter) * var(--overhead-scale,.65)),calc((96vw - var(--gap))/(2 * var(--slot-ratio,1.2))));
+  padding:calc(var(--pane-padding,7px)*var(--overhead-scale,.65));
+}
+#ch-attack-choice{position:absolute;top:0;left:0;z-index:44;transform:translate(-50%,-100%);will-change:transform}
+#inventory-preview,#inventory-overhead-preview{overflow:hidden;container-type:inline-size;margin-bottom:8px}
+#inventory-preview button{--slot:min(var(--diameter),calc((100cqw - 2 * var(--gap))/(3 * var(--slot-ratio,1.2))))}
+#inventory-overhead-preview button{--slot:min(calc(var(--diameter)*var(--overhead-scale,.65)),calc((100cqw - var(--gap))/(2 * var(--slot-ratio,1.2))))}
 .inventory-row button{
   position:relative;display:flex;align-items:center;justify-content:center;gap:calc(var(--slot)*var(--icon-gap,.15));flex:none;
   width:calc(var(--slot)*var(--slot-ratio,1.2));height:calc(var(--slot)*var(--slot-height-ratio,.82));border:var(--slot-border-width,1px) solid transparent;border-radius:var(--slot-radius,7px);

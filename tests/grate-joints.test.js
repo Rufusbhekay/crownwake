@@ -81,3 +81,44 @@ test("a joined walkway continues the trap grid and restores its rim on detach",(
     assert.equal(positions(walk,'SquareFrame').count,frameCount);
   }
 });
+
+test("zero inner gap keeps all Crossroads junctions seamless through slider changes and legacy reload",async()=>{
+  const {reflowLevelGrates}=await import("../crossroads.js");
+  const {withCentralGemShaft}=await import("../gem-control.js");
+  const {readFileSync}=await import("node:fs");
+  const raw=JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url)));
+  const level=withCentralGemShaft({...raw,settings:{...squareGrateDefaults,...raw.settings,grateSize:1,grateGap:.09}});
+  const panels=()=>levelGrateFootprints(level.models,level.settings).map(p=>({...p,rotation:Math.atan2(p.s,p.c)}));
+  const count=()=>grateJoints(panels()).flatMap(j=>j.sides).filter(Boolean).length;
+  const original=level.models.map(m=>[m.x,m.z]);
+  const shaft=level.models.find(m=>m.adjustment?.gemShaft);
+  assert.equal(count(),16);
+  for(const grateGap of [0,.5,.09,0]){
+    const before={...level.settings};
+    level.settings.grateGap=grateGap;
+    reflowLevelGrates(level,before);
+    assert.equal(count(),16, "all eight connections remain touching");
+    assert.deepEqual([shaft.x,shaft.z],[0,0]);
+    if(grateGap===.09)level.models.forEach((m,i)=>assert.ok(Math.hypot(m.x-original[i][0],m.z-original[i][1])<1e-7));
+  }
+  const saved=structuredClone(level.models);
+  closeWalkwayGaps(level);assert.equal(count(),16);
+  level.models.forEach((m,i)=>assert.ok(Math.hypot(m.x-saved[i].x,m.z-saved[i].z)<1e-7));
+  // A legacy save contains the original .09 positions with the zero setting.
+  level.models.forEach((m,i)=>{[m.x,m.z]=original[i]});
+  assert.equal(count(),0);
+  closeWalkwayGaps(level);assert.equal(count(),16);
+  const parts=panels(),joints=grateJoints(parts);
+  const center=parts.findIndex(p=>p.gemShaftHalf);
+  const geometry=straightGrate({...level.settings,grateDepth:1},true);
+  geometry.updateGrate({...level.settings,grateDepth:1},shaft.adjustment.cells,0,1202,[1,1,1],true,true);
+  geometry.updateGrate.setJoint(joints[center]);
+  const frame=geometry.scene.getObjectByName("SquareFrame").geometry.attributes.position;
+  const {hx,hz}=parts[center];
+  // No frame face is allowed across the middle of a joined side at zero.
+  for(let i=0;i<frame.count;i+=36){
+    let x=0,z=0;for(let k=i;k<i+36;k++){x+=frame.getX(k)/36;z+=frame.getZ(k)/36}
+    if(Math.abs(Math.abs(x)-hx)<.1)assert.ok(Math.abs(z)>.1);
+    if(Math.abs(Math.abs(z)-hz)<.1)assert.ok(Math.abs(x)>.1);
+  }
+});

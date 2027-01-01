@@ -110,3 +110,52 @@ export function joinedLattice({contacts,origin},hx,hz,spacing,bar,inset,emit,cor
     }
   }
 }
+
+// Preserve the actual contact graph when a gap/frame/size control changes
+// panel dimensions. All coordinates are computed from the old layout, so
+// changing a slider back to its previous value cannot accumulate drift.
+export function reflowGrateContacts(before,after,{reference=null,repair=false}={}){
+  const links=after.map(()=>[]);
+  function contact(a,b,tolerance,centered=false){
+    const r=relative(a,b);if(!r)return;
+    for(const i of [0,1]){
+      const j=1-i,side=Math.sign(r[i]),h=[a.hx,a.hz];
+      if(!side||Math.abs(Math.abs(r[i])-h[i]-r[i+2])>tolerance)continue;
+      if(Math.abs(r[j])>=h[j]+r[j+2]-1e-4||centered&&Math.abs(r[j])>.01)continue;
+      return {i,side,tangent:r[j]};
+    }
+  }
+  for(let i=0;i<before.length;i++)for(let j=i+1;j<before.length;j++){
+    const a=before[i],b=before[j];
+    if(!a||!b||!after[i]||!after[j])continue;
+    let pair=contact(a,b,1e-4),priority=0;
+    // Old saves may carry positions from the default gap but a newer
+    // appearance setting. Recognise those exact former joins.
+    if(!pair&&reference?.[i]&&reference?.[j]){pair=contact(reference[i],reference[j],1e-4);priority=1}
+    if(!pair&&repair&&!a.edited&&!b.edited){pair=contact(a,b,.65,true);priority=2}
+    if(!pair)continue;
+    const r=relative(after[i],after[j]);if(!r)continue;
+    const c=Math.cos(a.rotation),s=Math.sin(a.rotation),axis=pair.i;
+    const extent=axis?(after[i].hz+r[3]):(after[i].hx+r[2]);
+    // Retain the centre offset along the joined edge; normal contact is exact.
+    const u=axis?pair.tangent:pair.side*extent,v=axis?pair.side*extent:pair.tangent;
+    const dx=u*c+v*s,dz=-u*s+v*c;
+    links[i].push({j,dx,dz,priority});links[j].push({j:i,dx:-dx,dz:-dz,priority});
+  }
+  const result=after.map(p=>p&&{x:p.x,z:p.z}),seen=new Set();
+  const order=after.map((p,i)=>i).filter(i=>after[i]).sort((i,j)=>
+    Number(!!after[j].shaft)-Number(!!after[i].shaft)||Number(!!after[j].drop)-Number(!!after[i].drop)||
+    Math.hypot(after[i].x,after[i].z)-Math.hypot(after[j].x,after[j].z));
+  for(const root of order){
+    if(seen.has(root))continue;
+    const queue=[root];seen.add(root);
+    for(let k=0;k<queue.length;k++){
+      const i=queue[k],p=result[i];
+      for(const {j,dx,dz} of links[i].sort((a,b)=>a.priority-b.priority)){
+        if(seen.has(j))continue;
+        seen.add(j);queue.push(j);result[j]={x:p.x+dx,z:p.z+dz};
+      }
+    }
+  }
+  return result;
+}

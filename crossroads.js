@@ -1,7 +1,8 @@
+import {reflowGrateContacts} from "./grate-joints.js?v=39063f86325d";
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
 import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells} from "./blueprint-transforms.js?v=08f81803892d";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=79ca8824f7d3";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=71b69467e710";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=23d36f9666ad";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=b1c90a249320";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
@@ -189,26 +190,28 @@ export function refineCrossroads(level){
   return copy;
 }
 
-// Older Crossroads saves can have narrow gaps after inheriting another
-// frame width. Follow centred arms outwards, leaving the four islands alone.
+// Reflow only connected grates; isolated and deliberately detached panels
+// keep their authored position. A shaft anchors its network at the centre.
+function contactPanels(records,settings){
+  return records.map(record=>{
+    const p=fixedGrateFootprint(record,settings)??pickupGrates([record],settings)[0];
+    if(!p)return null;
+    return {...p,rotation:Math.atan2(p.s,p.c),drop:record.key===DROP_GRATE_KEY,
+      shaft:record.adjustment?.gemShaft,edited:record.jointEdited};
+  });
+}
+export function reflowLevelGrates(level,previousSettings){
+  if(!level?.models||!previousSettings)return;
+  const before=contactPanels(level.models,previousSettings),after=contactPanels(level.models,level.settings);
+  const positions=reflowGrateContacts(before,after);
+  positions.forEach((p,i)=>{if(p)Object.assign(level.models[i],p)});
+}
 export function closeWalkwayGaps(level){
-  if(!level)return;
-  const fixed=level.models.filter(m=>m.key===FIXED_GRATE_KEY&&m.adjustment?.boxSnap&&!m.jointEdited);
-  if(!fixed.length)return;
-  const queue=pickupGrates(level.models,level.settings).map(p=>({...p,dx:0,dz:0}));
-  const pending=new Map(fixed.map(m=>[m,fixedGrateFootprint(m,level.settings)]));
-  for(const a of queue){
-    for(const [record,b] of pending){
-      if(Math.abs(a.c-b.c)+Math.abs(a.s-b.s)>1e-5)continue;
-      const x=b.x-a.x,z=b.z-a.z,u=x*a.c-z*a.s,v=x*a.s+z*a.c;
-      const alongX=Math.abs(v)<.01;
-      if(!alongX&&Math.abs(u)>=.01)continue;
-      const d=alongX?u:v,gap=Math.abs(d)-(alongX?a.hx+b.hx:a.hz+b.hz);
-      if(Math.abs(gap)>.65)continue;
-      const shift=-Math.sign(d)*gap;
-      const dx=a.dx+shift*(alongX?a.c:a.s),dz=a.dz+shift*(alongX?-a.s:a.c);
-      record.x+=dx;record.z+=dz;
-      queue.push({...b,dx,dz});pending.delete(record);
-    }
-  }
+  if(!level?.models)return;
+  const current=contactPanels(level.models,level.settings);
+  // Recover the exact old joins of a map saved with the zero-gap slider
+  // before contact-aware resizing existed.
+  const reference=contactPanels(level.models,{...level.settings,grateGap:squareGrateDefaults.grateGap});
+  const positions=reflowGrateContacts(current,current,{reference,repair:true});
+  positions.forEach((p,i)=>{if(p)Object.assign(level.models[i],p)});
 }

@@ -1,3 +1,4 @@
+import {reflowLevelGrates} from "./crossroads.js?v=7fcd2fd67f24";
 import {readAdjustment} from "./blueprint-transforms.js?v=08f81803892d";
 
 export const retiredGrate="builtin:octagonal-grate";
@@ -72,9 +73,13 @@ export function syncGrateGridSettings(storage,primary,copy,{force=false}={}){
   let saved=null;
   try{saved=readLevelCopies(storage)}catch{}
   if(!force&&saved?.grateGridSource===signature)return false;
+  const previous={...copy.settings};
   Object.assign(copy.settings,shared);
+  reflowLevelGrates(copy,previous);
   if(saved){
+    const previousSaved={...saved.copy.settings};
     Object.assign(saved.copy.settings,shared);
+    reflowLevelGrates(saved.copy,previousSaved);
     saved.grateGridSource=signature;
     storage.setItem(levelCopiesKey,JSON.stringify(saved));
   }

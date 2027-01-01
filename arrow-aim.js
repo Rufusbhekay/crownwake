@@ -1,22 +1,23 @@
+import {weaponTargetAllowed} from "./weapon-profile.js?v=a8db4b576a9b";
 import * as THREE from "./vendor/three.module.js";
-import {planVolley,playerWindup} from "./arrow-volley.js?v=3420023a5d61";
-import {arrowPoint,blockedArrowTile} from "./arrow-projectile.js?v=506bbadb0b68";
+import {planVolley,playerWindup} from "./arrow-volley.js?v=2a7f43af2952";
+import {arrowPoint} from "./arrow-projectile.js?v=506bbadb0b68";
 import {circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
 import {circleGridGLSL} from "./circle-grid.js?v=29b303399f89";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 
 // Pick one representative shooter, without advancing gameplay randomness.
 export function previewVolley(shooters,center,target,settings,cell){
-  const diameter=2*Math.round(settings.arrowNoFireSize/2);
   let best=Infinity,origin=null;
   for(const s of shooters){
     const p=s.position;
-    if(!s.userData.alive||blockedArrowTile(target,p,cell,diameter))continue;
+    if(!s.userData.alive||!weaponTargetAllowed(p,target,settings,cell))continue;
     const distance=(p.x-center.x)**2+(p.z-center.z)**2;
     if(distance<best){best=distance;origin={x:p.x,y:p.y+.7,z:p.z}}
   }
   if(!origin)return null;
-  const [{shot}]=planVolley([origin],[target],settings,()=>0,cell);
+  const [{shot}={}]=planVolley([origin],[target],settings,()=>0,cell);
+  if(!shot)return null;
   return {shot,disk:landingDisk([target],settings.arrowSpread,cell)};
 }
 

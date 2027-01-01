@@ -13,9 +13,10 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
    return elements.get(id);
  }
  const state={$,ENVIRONMENT:(await import("../src/sim.js")).environmentGrade()};
- for(const module of ['grate-appearance','square-grate','arrow-projectile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
+ for(const module of ['grate-appearance','square-grate','arrow-projectile','weapon-profile','blueprint-animations','blueprint-transforms','pickup-blueprints','bomb-blueprint','coin-blueprint','loot-interaction','horde-roster','soldier-logic']){
    Object.assign(state,await import('../'+module+'.js'));
  }
+ state.targetDefaults=state.projectileTargetDefaults;
  const block=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b,code.indexOf(a)));
  const run=s=>vm.runInContext(s,state);
  vm.createContext(state);
@@ -79,6 +80,12 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({chVisionLength:0})'),null);
  const crate=run("loadEditorSettings({coinCrateSize:150,coinCrateDrops:4,coinCrateMultiplier:20,coinCrateSpread:55})");
  assert.deepEqual([crate.coinCrateSize,crate.coinCrateDrops,crate.coinCrateMultiplier,crate.coinCrateSpread],[150,4,20,55]);
+ const weapon=run('loadEditorSettings({daggerArrowArc:.8,daggerArrowAimGridSize:2,daggerWeaponRange:3,daggerArrowAimRing:false})');
+ assert.equal(weapon.daggerArrowArc,.8);
+ assert.equal(weapon.daggerWeaponRange,3);
+ assert.equal(weapon.daggerArrowAimRing,false);
+ assert.equal(run('loadEditorSettings('+JSON.stringify(weapon)+')').daggerArrowAimGridSize,2);
+ assert.equal(run('loadEditorSettings({daggerWeaponRange:99})'),null);
  const old=run('loadEditorSettings({})');
  assert.equal(old.chVisionGap,0);
  assert.equal(old.chVisionEnabled,true);

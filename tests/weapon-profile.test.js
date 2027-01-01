@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {weaponSettings,daggerDefaults,weaponTargetAllowed} from "../weapon-profile.js";
+import {arrowDefaults,arrowPoint} from "../arrow-projectile.js";
+import {planVolley} from "../arrow-volley.js";
+import {previewVolley} from "../arrow-aim.js";
+import {campaignMatch} from "../campaign-match.js";
+import {makeDagger,styleDagger} from "../dagger-model.js";
+const origin={x:0,y:.7,z:0},close={x:3,y:.45,z:0},far={x:15,y:.45,z:0};
+test("primary and secondary have independent settings and compatible defaults",()=>{
+ const settings={...arrowDefaults,...daggerDefaults,arrowArc:7,daggerArrowArc:.3,daggerArrowAimRingFade:230};
+ const primary=weaponSettings(settings,"dagger");
+ assert.equal(primary.arrowArc,.3);assert.equal(primary.arrowAimRingFade,230);
+ assert.equal(weaponSettings(settings,"arrow").arrowArc,7);
+ assert.equal(weaponTargetAllowed(origin,close,primary,1.8),true);
+ assert.equal(weaponTargetAllowed(origin,close,settings,1.8),false);
+ assert.equal(weaponTargetAllowed(origin,far,primary,1.8),false);
+});
+test("dagger preview matches close shot, rejects long shots and has editable flatter arc",()=>{
+ const b=weaponSettings({...arrowDefaults,daggerArrowSpread:0,daggerArrowArc:.35},"dagger");
+ const shots=planVolley([origin],[close],b,()=>0,1.8);
+ assert.equal(shots.length,1);assert.equal(shots[0].shot.weapon,"dagger");assert.equal(shots[0].shot.arc,.35);
+ assert.equal(planVolley([origin],[far],b,()=>0,1.8).length,0);
+ const p=previewVolley([{position:{...origin,y:0},userData:{alive:true}}],origin,close,b,1.8);
+ assert.equal(p.shot.arc,.35);
+ assert.deepEqual(arrowPoint(shots[0].shot,Infinity).done,true);
+});
+test("deterministic campaign dagger command uses only primary stock",()=>{
+ const game=campaignMatch([1,2],123,{chSoldierCount:2,daggerStartingArrows:15,daggerArrowSpread:0});
+ const u=game.units[0],arrows=u.volleys;
+ game.advance(1,[[1,0,-90,0,2,1]]);
+ assert.equal(u.volleys,arrows);assert.equal(u.daggers,13);
+ assert.equal(game.arrows.length,2);assert.ok(game.arrows.every(s=>s.weapon==="dagger"));
+});
+test("dagger visual has independent faceted blade and grip",()=>{
+ const d=makeDagger();styleDagger(d,weaponSettings({},"dagger"));
+ assert.ok(d.getObjectByName("Dagger_Blade"));assert.ok(d.getObjectByName("Dagger_Guard"));
+ assert.equal(d.userData.weapon,"dagger");
+});

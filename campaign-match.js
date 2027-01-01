@@ -1,14 +1,15 @@
 import {matchBounds} from "./map-window.js?v=c201727e7606";
+import {daggerDefaults} from "./weapon-profile.js?v=a8db4b576a9b";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 import {bombDefaults} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {coinDefaults} from "./coin-blueprint.js?v=5ec18207f318";
 import {behaviourDefaults} from "./soldier-logic.js?v=1e458eaf78de";
-import {setupField} from "./match-field.js?v=48d9298f9669";
+import {setupField} from "./match-field.js?v=20f8f5eb3269";
 import {heroDefaults,heroValues} from "./horde-roster.js?v=fd6753a0843f";
 
 // The server sequences commands. Each browser advances the same fixed-step field.
 export function campaignMatch(players,seed,settings={},ai=0,grates=[],placements=[]){
-  const roster={...arrowDefaults,...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
+  const roster={...daggerDefaults,...arrowDefaults,...behaviourDefaults,...heroDefaults,...coinDefaults,...bombDefaults,
     healAmount:76,shieldAmount:100,pickupRadius:1.5,energyRadius:1.5,invincibleRadius:1.5,
     energyDuration:25,invincibleDuration:20,energyBoost:1.7,invincibleSpeed:1.5,lootChargeSpeed:20,
     chHealth:64,chDamage:11,chSoldierCount:9,chSeekSpeed:1.7,chAttackRate:1,...settings};
@@ -21,7 +22,7 @@ export function campaignMatch(players,seed,settings={},ai=0,grates=[],placements
     const stats=heroValues(roster,id);
     const angle=i*2*Math.PI/seats.length;
     const x=seats.length>2?Math.round(radiusX*Math.cos(angle)):i?120:-120,z=seats.length>2?Math.round(radiusZ*Math.sin(angle)):0,count=Math.max(1,stats.chSoldierCount);
-    return {id,i,volleys:i>=players.length?roster.enStartingArrows:roster.startingArrows,stats,x,z,home:{x,z},bot:i>=players.length,max:stats.chHealth*count,count,
+    return {id,i,daggers:i>=players.length?roster.daggerEnStartingArrows:roster.daggerStartingArrows,volleys:i>=players.length?roster.enStartingArrows:roster.startingArrows,stats,x,z,home:{x,z},bot:i>=players.length,max:stats.chHealth*count,count,
       speed:2.65*stats.chSeekSpeed,damage:stats.chDamage,rate:Math.round(10/stats.chAttackRate),
       color:stats.chHorde1Color,respawn:0,kills:0};
   });

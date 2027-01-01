@@ -36,6 +36,7 @@ function screenProgress(t,x,y,liftX,liftY,depth,travel,h,k,peak){
 export function visibleArrowPoint(shot,elapsed,camera,offset=0){
   const p=arrowPoint(shot,elapsed);
   p.y+=offset;
+  if(shot.weapon==="dagger")return p;
   const {from,to,arc}=shot;
   if(!(p.dx||p.dz))return p;
   up.set(0,1,0).applyQuaternion(camera.quaternion);
@@ -132,6 +133,6 @@ export function arrowSizeFactor(position,focus,camera){
 // The head pivot is where the metal meets the shaft. Hide the buried
 // metal so its wide corners cannot poke through during a shallow wobble.
 export function setArrowBuried(mesh,buried){
-  const head=mesh.getObjectByName("Arrow_Head_Pivot");
+  const head=mesh.getObjectByName("Arrow_Head_Pivot")??mesh.getObjectByName("Dagger_Blade");
   if(head)head.visible=!buried;
 }

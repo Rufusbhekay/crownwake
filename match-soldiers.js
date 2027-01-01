@@ -81,9 +81,10 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin){
           else if(!triggerBomb(model,soldiers,cfg,damage,SOLDIER_STEP))continue;
           burst(b,"bomb");
         }else if(kind==="refill"){
-          const collector=soldiers.find(s=>s.userData.alive&&s.owner.volleys<(s.owner.bot?cfg.enStartingArrows:cfg.startingArrows)&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
+          const collector=soldiers.find(s=>s.userData.alive&&(s.owner.volleys<(s.owner.bot?cfg.enStartingArrows:cfg.startingArrows)||(s.owner.daggers??0)<(s.owner.bot?cfg.daggerEnStartingArrows:cfg.daggerStartingArrows))&&s.position.distanceToSquared(model.position)<=cfg.refillRadius**2);
           if(!collector)continue;
           collector.owner.volleys=Math.min(collector.owner.bot?cfg.enStartingArrows:cfg.startingArrows,collector.owner.volleys+cfg.arrowsPerPickup);
+          collector.owner.daggers=Math.min(collector.owner.bot?cfg.daggerEnStartingArrows:cfg.daggerStartingArrows,(collector.owner.daggers??0)+cfg.daggerArrowsPerPickup);
         }else if(kind==="health"||kind==="shield"){
           const collect=kind==="health"?collectHealth:collectShield;
           if(!collect(model,soldiers,cfg,a=>{a.record[kind+"At"]=tick}))continue;

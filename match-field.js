@@ -2,10 +2,11 @@ import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=c85d93e08e1c";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
-import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=3420023a5d61";
+import {weaponSettings,weaponTargetAllowed} from "./weapon-profile.js?v=a8db4b576a9b";
+import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=2a7f43af2952";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=b7b66ff484c8";
+import {matchSoldiers} from "./match-soldiers.js?v=67dad2a64ceb";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";
@@ -121,7 +122,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
       // Give ambushers their own simulation seat, never a human player's roster.
       const rival={i:units.length,id:u.id,bot:true,lootRival:u.i,nextDecision:game.tick+1,
         home:{x:b.x,z:b.z},count:result.count,stats:u.stats,life:u.life,speed:u.speed,
-        damage:u.damage,rate:u.rate,color:u.color,kills:0,earned:0,volleys:0};
+        damage:u.damage,rate:u.rate,color:u.color,kills:0,earned:0,volleys:0,daggers:cfg?.daggerEnStartingArrows??0};
       reset(rival);
       units.push(rival);
     }else{
@@ -237,11 +238,13 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     const botShots=new Map();
     if(campaignStep)for(const u of units)if(!u.bot&&u.hp)for(const s of u.members)observeMovement(s,world(s),t/10);
     if(campaignStep&&t%2===0)for(const u of units){
-      if(!u.bot||!u.hp||!u.volleys)continue;
+      if(!u.bot||!u.hp||(!u.volleys&&!u.daggers))continue;
       const busy=u.members.some(s=>s.locked!=null&&units.some(v=>v!==u&&v.members.some(q=>q.id===s.locked&&dist(s,q)<400)));
       const origin={x:u.x/10,z:u.z/10};
       const foes=busy?[]:units.filter(v=>v!==u&&v.hp&&t>=v.invincibleUntil)
         .flatMap(v=>v.members.map(s=>({unit:s,enemyHorde:v.bot,group:v.i,x:s.x/10,z:s.z/10})));
+      const d=weaponSettings(cfg,"dagger"),close=u.daggers&&t/10>=(u.nextDagger??0)?foes.filter(f=>weaponTargetAllowed(origin,f,d,1.8)).sort((a,b)=>dist(a,origin)-dist(b,origin))[0]:null;
+      if(close){const shot=[t,u.i,Math.round(close.x*10),Math.round(close.z*10),2,1];botShots.set(shot,close);moves.push(shot);continue}
       const currentAim=planEnemyVolley(u,t/10,origin,foes,cfg.detection??12,1.8,cfg.arrowNoFireSize,cfg.enArrowRangeBonus);
       const aim=leadVolley(currentAim,foes,origin,cfg,1.8,cfg.detection??12,bounds,.45);
       if(aim){
@@ -265,19 +268,20 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
         continue;
       }
       if((kind===1||kind===2)&&game.campaign){
+        const weapon=kind===2&&targetId===1?"dagger":"arrow",b=weaponSettings(cfg,weapon),stock=weapon==="dagger"?"daggers":"volleys";
         const target=kind===2?null:units[targetId];
-        if((!u.bot||botShots.has(command))&&u.hp&&u.volleys>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
+        if((!u.bot||botShots.has(command))&&u.hp&&u[stock]>0&&u.members.length&&(kind===2||target&&target!==u&&target.hp)){
           const original=u.members.slice();
           const aims=(kind===2?[{x,z}]:target.members).map(s=>({...world(s),y:.45}));
-          const prediction=landingDisk(aims,cfg.arrowSpread);
-          const fired=volleyQueue.fire(cfg,u.bot,damage=>{
+          const prediction=Object.assign(landingDisk(aims,b.arrowSpread),{weapon});
+          const fired=volleyQueue.fire(b,u.bot,damage=>{
             if(!u.hp||u.left)return false;
             const shooters=original.filter(s=>s.hp>0&&u.members.includes(s));
             const origins=shooters.map(s=>({...world(s),y:.7}));
-            const volley=planVolley(origins,aims,cfg,random,1.8,!!u.bot);
-            u.volleys=spendArrows(volley,u.volleys);
+            const volley=planVolley(origins,aims,b,random,1.8,!!u.bot);
+            u[stock]=spendArrows(volley,u[stock]);
             const reward=!u.bot&&volley.length?{
-              owner:u,generation:u.generation,
+              owner:u,generation:u.generation,weapon,
               tracker:createPerfectVolley(volley.length,units.filter(v=>v!==u&&v.hp).map(v=>v.members.filter(s=>s.hp>0)))
             }:null;
             for(const {shot,index} of volley){
@@ -287,7 +291,7 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
             return volley.length>0;
           },prediction);
           if(!fired){cancelled.add(command);continue}
-          if(u.bot)recordEnemyVolley(u,botShots.get(command),t/10);
+          if(u.bot){if(weapon==="dagger")u.nextDagger=t/10+3.5;else recordEnemyVolley(u,botShots.get(command),t/10)}
           if(!u.bot)u.target=null;
 
         }
@@ -461,9 +465,10 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
         const amount=reward.tracker.recordKill(member,!u.members.length);
         const owner=reward.owner;
         if(amount&&owner.generation===reward.generation&&!owner.left&&owner.hp){
-          const before=owner.volleys;
-          owner.volleys=Math.max(before,Math.min(cfg.startingArrows,before+amount));
-          owner.perfectRefundTotal=(owner.perfectRefundTotal??0)+owner.volleys-before;
+          const stock=reward.weapon==="dagger"?"daggers":"volleys",refund=reward.weapon==="dagger"?"daggerRefundTotal":"perfectRefundTotal";
+          const before=owner[stock];
+          owner[stock]=Math.max(before,Math.min(weaponSettings(cfg,reward.weapon).startingArrows,before+amount));
+          owner[refund]=(owner[refund]??0)+owner[stock]-before;
         }
       }
       u.max=Math.max(1,u.peak*u.life);

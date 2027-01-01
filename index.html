@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=367284f1e9d1">
+  <link rel="stylesheet" href="./styles.css?v=84e67c05e2a4">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -171,7 +171,7 @@
   </section>
   <section id="hud" class="hidden">
     <time id="round-clock" role="timer" aria-label="Time remaining"></time>
-    <div id="attack-choice" role="group" aria-label="Horde command" hidden><button id="attack-choice-arrow" aria-pressed="false" aria-label="Shoot arrows" title="Toggle arrow mode"><span aria-hidden="true"></span><b id="volley-count"></b></button></div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
+    <div id="attack-choice" role="group" aria-label="Horde command" hidden><button id="attack-choice-dagger" aria-pressed="false" aria-label="Throw dagger" title="Primary weapon: Dagger"><span aria-hidden="true"></span><b id="dagger-count"></b></button><button id="attack-choice-arrow" aria-pressed="false" aria-label="Shoot arrows" title="Toggle arrow mode"><span aria-hidden="true"></span><b id="volley-count"></b></button></div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
   <div><strong>Horde eliminated</strong><small id="spectator-label" role="status"></small></div>
   <dl><div><dt>Kills</dt><dd id="spectator-kills"></dd></div><div><dt>Coins</dt><dd id="spectator-coins"></dd></div><div><dt>Survived</dt><dd id="spectator-time"></dd></div></dl>
   <button id="spectator-home" type="button">Return to menu</button>
@@ -747,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=5d57e0fd7435").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=6510c606bae1").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

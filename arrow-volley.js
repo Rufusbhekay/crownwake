@@ -1,3 +1,4 @@
+import {weaponTargetAllowed} from "./weapon-profile.js?v=a8db4b576a9b";
 import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 
 
@@ -53,8 +54,7 @@ export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
   const warning=enemy ? .5 : playerWindup;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   // Match the visible ring, centred on each shooter for this eligibility check.
-  const diameter=2*Math.round((cfg.arrowNoFireSize??arrowDefaults.arrowNoFireSize)/2);
-  const inRange=(from,to)=>!blockedArrowTile(to,from,cell,diameter);
+  const inRange=(from,to)=>weaponTargetAllowed(from,to,cfg,cell);
   const eligible=origins.map((from,i)=>({from,i,aims:targets.filter(to=>inRange(from,to))}))
     .filter(s=>s.aims.length);
   if(!eligible.length)return [];
@@ -69,11 +69,11 @@ export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
     const t=Math.min(1,Math.max(0,(tiles-4)/3));
     const blend=t*t*(3-2*t);
     const low=Math.min(cfg.arrowArc,.14*range);
-    const arc=low+(cfg.arrowArc-low)*blend;
+    const arc=cfg.weapon==="dagger"?cfg.arrowArc:low+(cfg.arrowArc-low)*blend;
     const repeat=n>=eligible.length;
     const delay=repeat?shots[n-eligible.length].shot.delay+.08:warning+random()*cfg.arrowStagger;
     const shot=timeArrow({from,to,arc,delay,arrowCurve:cfg.arrowCurve,
-      arrowStrength:cfg.arrowStrength,damage:cfg.arrowDamage},cfg.arrowSpeed);
+      arrowStrength:cfg.arrowStrength,damage:cfg.arrowDamage,...(cfg.weapon==="dagger"?{weapon:"dagger"}:{})},cfg.arrowSpeed);
     // Soften only the short-flight discount. Fast starts cover more ground
     // in the first frames, so retain more of the normal 600 ms minimum.
     const fastStart=shot.arrowCurve===2?(shot.arrowStrength??arrowDefaults.arrowStrength)/100:0;

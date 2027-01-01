@@ -1,3 +1,4 @@
+import {weaponLibrary} from "./weapon-profile.js?v=a8db4b576a9b";
 const panel=document.querySelector(".editor-groups");
 const summaries=scope=>[...scope.children].filter(el=>el.tagName==="DETAILS");
 const name=el=>el.querySelector(":scope > summary")?.textContent.trim();
@@ -135,12 +136,32 @@ if(arrows&&bp){
   const ch=find(bp,"CH horde"),en=find(bp,"EN horde");
   const combat=en&&find(content(en),"Combat");
   if(ch&&combat){
-    const chSection=arrows.parentElement,enSection=group("Arrows");
+    const chSection=arrows.parentElement,enSection=group("Weapon management");
+    chSection.querySelector("summary").textContent="Weapon management";
     content(combat).prepend(enSection);
     const note=document.createElement("p");
     note.className="editor-help";
-    note.textContent="Damage, waves and interval are specific to each horde type. Other arrow settings are shared.";
+    note.textContent="Damage, waves and interval are specific to each horde type. Each weapon has its own properties.";
     arrows.prepend(note);
+    const selector=document.createElement("div");
+    selector.innerHTML='<label class="editor-control" for="editor-weapon-library">Weapon library</label><select id="editor-weapon-library"></select>';
+    const menu=selector.querySelector("select");
+    for(const slot of ["Primary","Secondary"]){
+      const optgroup=document.createElement("optgroup");optgroup.label=slot+" weapons";
+      for(const [key,weapon] of Object.entries(weaponLibrary))if(weapon.slot===slot)optgroup.append(new Option(weapon.name,key));
+      menu.append(optgroup);
+    }
+    arrows.prepend(selector);
+    const range=document.createElement("div");range.id="editor-dagger-range-row";range.hidden=true;
+    range.innerHTML='<label class="editor-control" for="editor-dagger-range"><span>Maximum throw range</span><output id="editor-dagger-range-value"></output></label><input id="editor-dagger-range" type="range" min="1" max="12" step=".5">';
+    content(find(arrows,"Flight")).append(range);
+    for(const note of arrows.querySelectorAll("p.editor-help"))if(note.textContent.includes("Each pickup restores volleys"))note.textContent="A pickup replenishes this weapon up to its starting supply.";
+    for(const node of arrows.querySelectorAll("summary,label > span:first-child,p.editor-help")){
+      if(/arrow|shaft|head binding|tail binding/i.test(node.textContent))node.dataset.arrowLabel=node.textContent;
+    }
+    const feathers=find(content(find(arrows,"Appearance")),"Feathers");
+    if(feathers)feathers.dataset.arrowOnly="true";
+
     for(const [side,section] of [[ch,chSection],[en,enSection]]){
       const activate=()=>{
         for(const controls of arrows.querySelectorAll("[data-volley-side]")){

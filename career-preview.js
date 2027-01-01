@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {fixedGrateFootprint} from "./crossroads.js?v=2b99a74eb015";
+import {fixedGrateFootprint} from "./crossroads.js?v=e8991edd5db4";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=ab3e00c75524";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=a8c852dd119f";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,

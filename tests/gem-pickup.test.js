@@ -43,7 +43,7 @@ test("source opens before gem release, then closes down and stays shut between e
 
 test("settled gems touch the floor on every slam, squash at contact and repeat the hop",()=>{
  const g={id:1,born:0,fromShaft:true,fromX:0,fromZ:0,x:40,z:20};
- const settings={...gemDefaults,gemBounceRate:2,gemHoverHeight:.4,gemHoverAmount:0,gemLandingBounce:.3,gemSlamStrength:.25};
+ const settings={...gemDefaults,gemStumbleRate:0,gemBounceRate:2,gemHoverHeight:.4,gemHoverAmount:0,gemLandingBounce:.3,gemSlamStrength:.25};
  const land=gemFlightTicks(settings);
  for(const tick of [land,land+5,land+10,land+15]){
    const p=gemPose(g,tick,settings);assert.ok(Math.abs(p.y)<1e-8);assert.ok(Math.abs(p.squash-.75)<1e-8);assert.equal(p.x,4);assert.equal(p.z,2);
@@ -184,4 +184,29 @@ test("opening size and rim controls rebuild the shaft geometry without changing 
  assert.equal(second.gemShaftHalf,gemShaftHalf(b,[32,32],true));
  assert.ok(second.gemShaftOuter-second.gemShaftHalf>first.gemShaftOuter-first.gemShaftHalf);
  assert.deepEqual(second.grateExtension,first.grateExtension);
+});
+
+test("shaft gems rock through two diminishing skips before idle, independently of pickup time",()=>{
+ const g={id:1,born:0,fromShaft:true,fromX:0,fromZ:0,x:40,z:20};
+ const land=gemFlightTicks(gemDefaults);
+ const sample=(t,rate=1)=>gemPose(g,land+4.8*t,{...gemDefaults,gemStumbleRate:rate});
+ assert.ok(sample(.15).rock>.5&&sample(.47).rock<0);
+ assert.ok(sample(.32).y>sample(.82).y&&sample(.82).y>0);
+ assert.ok(Math.abs(sample(.64).y)<1e-8);
+ assert.equal(sample(.15).landed,true);
+ assert.equal(sample(.15).x,4);
+ assert.equal(sample(.6,2).rock,0);
+ assert.equal(sample(.2,0).rock,0);
+ assert.ok(sample(1.4).y>0);
+ const geo=new THREE.BoxGeometry(1,1,1);
+ geo.setAttribute("color",new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));
+ const view=createGemPickupView(new THREE.Group(),geo,1),matrix=new THREE.Matrix4(),v=new THREE.Vector3();
+ for(const t of [.12,.32,.64,.82,1]){
+   view.update([g],land+4.8*t,gemDefaults,new THREE.PerspectiveCamera());
+   view.gems.getMatrixAt(0,matrix);
+   let bottom=Infinity;
+   for(let i=0;i<geo.attributes.position.count;i++)bottom=Math.min(bottom,v.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(matrix).y);
+   assert.ok(Math.abs(bottom-sample(t).y)<1e-6);
+ }
+ view.dispose();
 });

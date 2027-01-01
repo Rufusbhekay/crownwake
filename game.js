@@ -3324,9 +3324,12 @@ arrowButton.addEventListener("pointerdown",event=>{
 });
 function updateAttackChoice(){
   const el=$("attack-choice"),weapon=activeWeapon(),b=activeWeaponSettings(),dagger=weapon==="dagger";
-  el.hidden=!canUseArrowMode();
+  const editing=mode==="editor"&&!editingHome,usable=canUseArrowMode()&&!editingHome;
+  el.hidden=!editing&&!usable;
+  el.inert=editing&&!usable;
+  el.classList.toggle("editor-inventory",editing);
   if(el.hidden)return;
-  el.classList.toggle("weapon-only",Boolean(coop)||mode!=="playing");
+  el.classList.toggle("weapon-only",Boolean(coop));
   if(arrowButton.dataset.weapon!==weapon){
     arrowButton.dataset.weapon=weapon;
     arrowButton.querySelector("small").textContent=dagger?"Daggers":"Arrows";
@@ -3343,7 +3346,8 @@ function updateAttackChoice(){
   $("volley-count").classList.toggle("perfect-refund",counter.refunding);
   paintCounterFeedback($("volley-count"),counter.direction);
   if($("volley-count").textContent!==String(shown))$("volley-count").textContent=String(shown);
-  if(arrowButton.disabled!==!left)arrowButton.disabled=!left;
+  const disabled=!left||!usable;
+  if(arrowButton.disabled!==disabled)arrowButton.disabled=disabled;
   const action=dagger?"Throw dagger":"Shoot arrows";
   const label=action+", "+left+(dagger?" daggers left":" arrows left");
   if(arrowButton.getAttribute("aria-label")!==label)arrowButton.setAttribute("aria-label",label);
@@ -5250,9 +5254,28 @@ $("home-editor").onclick=()=>{
   $("editor-backdrop").open=true;
   syncBackdropEditor();
 };
+// Keep the real inventory in the exposed part of the level while the
+// editor is open. Recompute only on layout changes, never each frame.
+function syncInventoryEditorPlacement(){
+  const row=$("attack-choice"),panel=$("editor-panel");
+  if(mode!=="editor"||editingHome||panel.classList.contains("hidden")){
+    for(const key of ["--inventory-available","--inventory-editor-left","--inventory-editor-bottom"])row.style.removeProperty(key);
+    return;
+  }
+  const view=$("hud").getBoundingClientRect(),pane=panel.getBoundingClientRect();
+  const side=pane.left>view.left+view.width*.3&&pane.height>view.height*.5;
+  const exposedWidth=side?pane.left-view.left:view.width;
+  const space=Math.max(0,exposedWidth-16);
+  row.style.setProperty("--inventory-available",space+"px");
+  row.style.setProperty("--inventory-editor-left",exposedWidth/2+"px");
+  row.style.setProperty("--inventory-editor-bottom",(side?0:Math.max(0,view.bottom-pane.top))+"px");
+}
+if(typeof ResizeObserver==="function")new ResizeObserver(syncInventoryEditorPlacement).observe($("editor-panel"));
+addEventListener("resize",syncInventoryEditorPlacement);
 function showEditorPane(visible){
   if(!visible)closeShadePopup();
   $("editor-panel").classList.toggle("hidden",!visible);
+  syncInventoryEditorPlacement();
   $("editor-pane-toggle").setAttribute("aria-expanded",String(visible));
   setActionIcon("editor-pane-toggle",visible?"hideHud":"showHud",visible?"Hide editor pane":"Show editor pane");
 }
@@ -5291,7 +5314,7 @@ function closeEditor(keepSettings=false){
   editorCamera=null;
   mode=editorPreviousMode;
   if(gridGroundMaterial.map.image.dataset.palette!==gridPalette()){paintGrid(gridGroundMaterial.map.image);gridGroundMaterial.map.needsUpdate=true}
-  updateStats();syncPauseStatus();updateFloorTiles();$("editor-panel").classList.add("hidden");$("hud").classList.remove("editing");
+  updateStats();syncPauseStatus();updateFloorTiles();$("editor-panel").classList.add("hidden");$("hud").classList.remove("editing");syncInventoryEditorPlacement();
   if(editingHome){
     editingHome=false;
     $("hud").classList.remove("home-editing");

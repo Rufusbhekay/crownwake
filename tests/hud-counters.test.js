@@ -125,3 +125,32 @@ test("compact unlabeled slots are centered vertically without losing stock count
   assert.match(game,/inventorySlotHeightRatio:\.82/);
   assert.match(game,/"slot-height-ratio":b.inventorySlotHeightRatio/);
 });
+
+test("inventory glyphs have explicit equal sides and counts use regular sans-serif proportions",()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const row=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0];
+  assert.equal((row.match(/preserveAspectRatio="xMidYMid meet"/g)||[]).length,6);
+  const rule=css.match(/\.inventory-row button>span\{([^}]+)\}/)[1];
+  assert.match(rule,/width:var\(--glyph-side\);height:var\(--glyph-side\)/);
+  assert.match(rule,/flex:0 0 var\(--glyph-side\)/);
+  const counts=css.match(/\.inventory-row b\{([^}]+)\}/)[1];
+  assert.match(counts,/Arial,"Segoe UI",system-ui,sans-serif/);
+  assert.match(counts,/font-stretch:normal/);
+  assert.match(counts,/flex:0 0 auto/);
+});
+
+test("editor shows the full live inventory without allowing actions when simulation is paused",()=>{
+  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const update=source.slice(source.indexOf("function updateAttackChoice()"),source.indexOf("function sendNetworkOrder"));
+  assert.match(update,/const editing=mode==="editor"&&!editingHome,usable=canUseArrowMode\(\)&&!editingHome/);
+  assert.match(update,/el.hidden=!editing&&!usable/);
+  assert.match(update,/el.inert=editing&&!usable/);
+  assert.match(update,/classList.toggle\("weapon-only",Boolean\(coop\)\)/);
+  assert.match(update,/const disabled=!left\|\|!usable/);
+  assert.match(source,/ResizeObserver\(syncInventoryEditorPlacement\)/);
+  assert.match(css,/left:var\(--inventory-editor-left,50%\)/);
+  assert.match(css,/var\(--inventory-editor-bottom,0px\)/);
+  assert.match(css,/#attack-choice\[inert\] button\{pointer-events:none\}/);
+});

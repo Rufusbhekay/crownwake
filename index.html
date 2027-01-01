@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=2b34cfc11d62">
+  <link rel="stylesheet" href="./styles.css?v=9507aac61576">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -182,11 +182,11 @@
     <time id="round-clock" role="timer" aria-label="Time remaining"></time>
     <section id="gem-rush-hud" hidden aria-label="Gem Rush score"><span id="gem-rush-leader"></span><b id="gem-rush-countdown"></b></section>
     <div id="attack-choice" class="inventory-row" role="group" aria-label="Battle inventory" hidden>
-      <button type="button" id="attack-choice-arrow" data-weapon="arrow" data-slot="1" data-selected="true" aria-pressed="false"><span><svg class="glyph-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M13 4h7v7M4 9l6-6M4 3h6v6M2 16l6 6M5 13l6 6"/></svg><svg class="glyph-dagger" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 20 4M6 14l4 4M13 4l8-1-1 8-8 8-5-5Z"/></svg></span><b id="volley-count">0</b><small>Arrows</small></button>
-      <button type="button" data-item="health" data-slot="2" disabled><span><svg class="glyph-health" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21l7.78-7.55 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg></span><b>0</b><small>Heal</small></button>
-      <button type="button" data-item="shield" data-slot="3" disabled><span><svg class="glyph-shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-4-.5L12 2 8 4.5 4 5v6c0 7 8 11 8 11Z"/></svg></span><b>0</b><small>Shield</small></button>
-      <button type="button" data-item="invincible" data-slot="4" disabled><span><svg class="glyph-invincible" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="13" r="8.5"/><path d="m16 6 3-3 3 3-3 3M20 4l2-2"/></svg></span><b>0</b><small>Immune</small></button>
-      <button type="button" data-item="speed" data-slot="5" disabled><span><svg class="glyph-speed" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 13h8l-1 9 11-12h-9l1-8Z"/></svg></span><b>0</b><small>Speed</small></button>
+      <button type="button" id="attack-choice-arrow" data-weapon="arrow" data-slot="1" data-selected="true" aria-pressed="false"><span><svg class="glyph-arrow" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M4 20 20 4M13 4h7v7M4 9l6-6M4 3h6v6M2 16l6 6M5 13l6 6"/></svg><svg class="glyph-dagger" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M3 21 20 4M6 14l4 4M13 4l8-1-1 8-8 8-5-5Z"/></svg></span><b id="volley-count">0</b><small>Arrows</small></button>
+      <button type="button" data-item="health" data-slot="2" disabled><span><svg class="glyph-health" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21l7.78-7.55 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg></span><b>0</b><small>Heal</small></button>
+      <button type="button" data-item="shield" data-slot="3" disabled><span><svg class="glyph-shield" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-4-.5L12 2 8 4.5 4 5v6c0 7 8 11 8 11Z"/></svg></span><b>0</b><small>Shield</small></button>
+      <button type="button" data-item="invincible" data-slot="4" disabled><span><svg class="glyph-invincible" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="10.5" cy="13" r="8.5"/><path d="m16 6 3-3 3 3-3 3M20 4l2-2"/></svg></span><b>0</b><small>Immune</small></button>
+      <button type="button" data-item="speed" data-slot="5" disabled><span><svg class="glyph-speed" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M13 2 3 13h8l-1 9 11-12h-9l1-8Z"/></svg></span><b>0</b><small>Speed</small></button>
     </div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
   <div><strong>Horde eliminated</strong><small id="spectator-label" role="status"></small></div>
   <dl><div><dt>Kills</dt><dd id="spectator-kills"></dd></div><div><dt>Coins</dt><dd id="spectator-coins"></dd></div><div><dt>Survived</dt><dd id="spectator-time"></dd></div></dl>
@@ -814,7 +814,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f1e19a8876a4").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=4bca45f1148b").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=b1c90a249320";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=34cb98e87b7a";
 import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
 import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=3650ad7feb42";
-import {fixedGrateFootprint} from "./crossroads.js?v=7fcd2fd67f24";
+import {fixedGrateFootprint} from "./crossroads.js?v=2b4d57c6d2fc";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
@@ -23,8 +23,8 @@ function configureGemPanels(records,source,settings){
     (m.adjustment.scale??[1,1,1]).every(n=>Math.abs(n-1)<1e-6)&&
     Math.max(...(m.adjustment.cells??[0]))>=2*grateBoxUnits(settings));
   // Prefer the long outer crossbar over the small detached islands.
-  const side=eligible.find(m=>m.key===DROP_GRATE_KEY&&m.adjustment.openings===1)
-    ??eligible.sort((a,b)=>Math.max(...b.adjustment.cells)-Math.max(...a.adjustment.cells))[0];
+  if(eligible.some(m=>m.key===DROP_GRATE_KEY||m.adjustment.openings!==undefined))return;
+  const side=eligible.sort((a,b)=>Math.max(...b.adjustment.cells)-Math.max(...a.adjustment.cells))[0];
   if(side){
     side.key=DROP_GRATE_KEY;
     side.adjustment={...side.adjustment,openings:1,openingSeed:1202,cellReferenceSize:settings.grateSize??1};

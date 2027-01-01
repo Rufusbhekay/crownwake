@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=5d17ba7eafeb">
+  <link rel="stylesheet" href="./styles.css?v=cd72b298a651">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -20,11 +20,16 @@
     <form method="dialog">
       <strong id="grate-heading">Square drop grate</strong>
       <small id="grate-inherited"></small>
-      <label><input type="checkbox" id="grate-auto"> Automatic opening count</label>
+      <label for="grate-columns">Columns <output id="grate-columns-value"></output></label>
+      <input type="range" id="grate-columns" step="1">
+      <label for="grate-rows">Rows <output id="grate-rows-value"></output></label>
+      <input type="range" id="grate-rows" step="1">
+      <small id="grate-protected" hidden>The floor around the gem opening stays solid.</small>
+      <label id="grate-auto-row"><input type="checkbox" id="grate-auto"> Automatic opening count</label>
       <label for="grate-count">Number of openings <output id="grate-number"></output></label>
-      <input type="range" id="grate-count" min="1" step="1">
+      <input type="range" id="grate-count" min="0" step="1">
       <button type="button" id="grate-randomise">Randomise openings</button>
-      <small>Only this grate changes. Size, frame and colour follow the square grate blueprint.</small>
+      <small>Only this grate changes. Box size, frame and colour follow the square grate blueprint.</small>
       <button value="done">Done</button>
     </form>
   </dialog>
@@ -779,7 +784,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=d2bf9c1044d5").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=b6c91fb73d26").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

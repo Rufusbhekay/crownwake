@@ -122,3 +122,21 @@ test("zero inner gap keeps all Crossroads junctions seamless through slider chan
     if(Math.abs(Math.abs(z)-hz)<.1)assert.ok(Math.abs(x)>.1);
   }
 });
+
+test("a walkway can gain and remove trapdoors without changing its snapped footprint",async()=>{
+  const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,false,true);
+  const set=count=>updateGrate(settings,[40,8],count,42,[1,1,1],true);
+  const closed=set(undefined);
+  const grid=scene.getObjectByName("SquareGrid");
+  const original=grid.geometry.attributes.position.array.slice();
+  assert.equal(closed.openingCount,0);
+  const active=set(2);
+  assert.equal(active.openingCount,2);
+  assert.equal(scene.dropLeaves.length,2);
+  assert.deepEqual(active.grateExtension,closed.grateExtension);
+  assert.equal(set(0).openingCount,0);
+  assert.equal(scene.dropLeaves.length,0);
+  assert.deepEqual(grid.geometry.attributes.position.array,original);
+});

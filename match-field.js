@@ -1,6 +1,6 @@
 import {gemShaftNavigation,gemShaftBlocks} from "./navigation.js?v=d0c646026086";
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=b1c90a249320";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=34cb98e87b7a";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=5e53faee3176";
 import {weaponSettings,weaponTargetAllowed,equippedWeapon,weaponStock} from "./weapon-profile.js?v=b90f027ab484";

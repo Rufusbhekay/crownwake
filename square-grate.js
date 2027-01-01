@@ -156,14 +156,14 @@ export function squareCellLayout(width,depth,pitch,barWidth){
 
 // One batched mesh for the square frame and one for the open lattice.
 // Both use the same finish and the same pitch as the bevelled V3 panel.
-export function straightGrate(settings,drop=false){
+export function straightGrate(settings,drop=false,walkway=false){
   const scene=new THREE.Group(),material=softenGrateDetail(new THREE.MeshStandardMaterial({roughness:GRATE_ROUGHNESS,metalness:GRATE_METALNESS}));
   const frame=new THREE.Mesh(new THREE.BufferGeometry(),material);
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
   scene.add(frame,grid);
   const leaves=[];
-  if(drop)scene.dropLeaves=leaves;
+  if(drop||walkway)scene.dropLeaves=leaves;
   // Only the perimeter frame uses the edge swatch.
   material.vertexColors=true;
   function paint(mesh,values){
@@ -203,6 +203,8 @@ export function straightGrate(settings,drop=false){
     updateGrate(...lastArgs);
   };
   function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false,gemShaft=false){
+    // Keep the fixed panel finish until the user adds a working door.
+    if(walkway)drop=openings>0;
     const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
     const gap=width>0?values.grateGap:0;
     lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft];
@@ -301,7 +303,7 @@ export function straightGrate(settings,drop=false){
     flush(frame);
     const centres=[];
     let maxOpenings=0,autoOpenings=0;
-    if(drop){
+    if(drop||walkway){
       const cx=(cols-1)/2,cz=(rows-1)/2;
       const add=(i,j)=>centres.push([(i-cx)*span,(j-cz)*span]);
       const candidates=[];
@@ -316,7 +318,7 @@ export function straightGrate(settings,drop=false){
       candidates.sort((a,b)=>a.hash-b.hash);
       maxOpenings=candidates.length;
       autoOpenings=Math.min(maxOpenings,Math.max(2,Math.round(cols*rows*.25)));
-      const count=Math.min(maxOpenings,openings??autoOpenings);
+      const count=Math.min(maxOpenings,openings??(walkway?0:autoOpenings));
       // Seeded farthest-point sampling. Prefer unused rows and columns,
       // then maximise distance from the nearest previously selected square.
       const usedX=new Set(),usedZ=new Set(),chosen=[];

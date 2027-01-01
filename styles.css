@@ -1004,12 +1004,19 @@ body.defeat-fade :is(#game,#hud,#vignette){
 #grate-properties{padding:0 9px;line-height:0}
 #grate-instance{width:min(330px,90vw);max-height:90dvh;padding:20px;background:#f7f4e8;border:1px solid white;border-radius:15px;color:#253d37}
 #grate-instance::backdrop{background:#10282455}
-#grate-instance form{display:grid;gap:14px}
+#grate-instance form{display:grid;gap:10px}
+#grate-instance [hidden]{display:none}
+#grate-instance button:disabled{opacity:.5}
+@media(max-height:510px){
+  #grate-instance form{grid-template-columns:1fr 1fr;align-items:center;gap:6px 12px}
+  #grate-instance :is(strong,small,#grate-auto-row){grid-column:1/-1}
+  #grate-instance{width:min(450px,90vw);padding:12px}
+}
 #grate-instance strong{font-size:18px}
 #grate-instance small{color:#53655e;line-height:1.4}
 #grate-instance input{accent-color:#355b4d;touch-action:auto}
-#grate-count{width:100%;height:32px}
-#grate-number{float:right;font-weight:bold}
+#grate-instance input[type=range]{width:100%;height:32px}
+#grate-instance output{float:right;font-weight:bold}
 #grate-instance button{background:#355b4d;color:white;border:0;border-radius:8px;min-height:42px;font-weight:bold}
 
 .editor-subgroup-content select:not([multiple]){box-sizing:border-box;width:100%;min-width:0;padding:9px 10px;border:1px solid #becfc6;border-radius:7px;background-color:#fff;color:#25463f;font:inherit}

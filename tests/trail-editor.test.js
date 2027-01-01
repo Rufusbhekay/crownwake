@@ -24,6 +24,22 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
      block('const rotationLockDefaults=','let mapSize=')+
      block('function upgradeBoard','const levelKeys=')+
      block('const trailControls=','function bodyEffectsFor'));
+ // Exercise the real release validator, not just the editor parser. Older
+ // published and bundled snapshots predate new pickup properties.
+ Object.assign(state,await import("../level-json.js"),await import("../floor-decals.js"));
+ state.document={querySelectorAll:()=>Array.from(html.matchAll(/data-model-key="([^"]+)"/g),m=>({dataset:{modelKey:m[1]}}))};
+ run(block('const levelKeys=','// Level and soldier files'));
+ for(const file of ["current-level.json","level-2.json"]){
+   state.legacyLevel=JSON.parse(fs.readFileSync(new URL("../levels/"+file,import.meta.url),"utf8"));
+   const restored=run("checkLevel(legacyLevel)");
+   assert.equal(restored.settings.gemColor,state.gemDefaults.gemColor);
+   assert.equal(restored.settings.gemSpawnInterval,state.gemDefaults.gemSpawnInterval);
+   assert.equal(restored.models.length,state.legacyLevel.models.filter(m=>m.key!==state.retiredGrate).length);
+   state.legacyLevel.settings.gemColor=0xa868ed;
+   assert.equal(run("checkLevel(legacyLevel)").settings.gemColor,0xa868ed);
+   state.legacyLevel.settings.gemColor=-1;
+   assert.throws(()=>run("checkLevel(legacyLevel)"),/Invalid or incomplete editor settings/);
+ }
  assert.equal(run('loadEditorSettings({enHorde8IconColor:0})').enHorde8IconColor,0);
  assert.equal(run('loadEditorSettings({chHorde2IconColor:123})').chHorde2IconColor,123);
  assert.equal(run('loadEditorSettings({pavingStyle:6})').pavingStyle,6);

@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=8a69ac4b14f9">
+  <link rel="stylesheet" href="./styles.css?v=2bcd84d70a6b">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -176,7 +176,13 @@
   <section id="hud" class="hidden">
     <time id="round-clock" role="timer" aria-label="Time remaining"></time>
     <section id="gem-rush-hud" hidden aria-label="Gem Rush score"><strong><span aria-hidden="true">◆</span> <b id="gem-rush-count">0</b><small> / 10</small></strong><span id="gem-rush-leader"></span><b id="gem-rush-countdown"></b></section>
-    <div id="attack-choice" role="group" aria-label="Horde command" hidden><button id="attack-choice-arrow" data-weapon="arrow" aria-pressed="false" aria-label="Shoot arrows" title="Toggle arrow mode"><span aria-hidden="true"></span><b id="volley-count"></b></button></div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
+    <div id="attack-choice" role="group" aria-label="Battle inventory" hidden>
+      <button type="button" data-item="health" disabled><span><svg class="glyph-health" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8Z"/></svg></span><b >0</b><small>Heal</small></button>
+      <button type="button" data-item="shield" disabled><span><svg class="glyph-shield" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M16 2L29 7C29 19 25 25 16 30 7 25 3 19 3 7ZM16 7v18q8-5 8-15Z"/></svg></span><b >0</b><small>Shield</small></button>
+      <button type="button" id="attack-choice-arrow" data-weapon="arrow" aria-pressed="false"><span><svg class="glyph-arrow" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M16 1 24 14 20 19H12L8 14ZM11 21h10v3H11ZM13 26h6v5h-6Z"/></svg><svg class="glyph-dagger" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M16 1 21 10V19H11V10ZM6 20H26V23H18V28H20V31H12V28H14V23H6Z"/></svg></span><b id="volley-count">0</b><small>Arrows</small></button>
+      <button type="button" data-item="speed" disabled><span><svg class="glyph-speed" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M17 2H27L19 13H27L9 31 13 19H5Z"/></svg></span><b >0</b><small>Speed</small></button>
+      <button type="button" data-item="invincible" disabled><span><svg class="glyph-invincible" viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M16 1 20 11 31 12 22 19 25 30 16 24 7 30 10 19 1 12 12 11Z"/></svg></span><b >0</b><small>Immune</small></button>
+    </div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
   <div><strong>Horde eliminated</strong><small id="spectator-label" role="status"></small></div>
   <dl><div><dt>Kills</dt><dd id="spectator-kills"></dd></div><div><dt>Coins</dt><dd id="spectator-coins"></dd></div><div><dt>Survived</dt><dd id="spectator-time"></dd></div></dl>
   <button id="spectator-home" type="button">Return to menu</button>
@@ -762,7 +768,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=7209b6a26de8").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=ecdd5f98ccb3").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

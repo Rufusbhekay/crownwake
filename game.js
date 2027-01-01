@@ -3102,20 +3102,74 @@ function canUseArrowMode(){
   return (mode==="playing"||mode==="editor"&&editorSimulation)&&
     (!coop||coop.game.units[coop.session.me]?.hp)&&followers.some(s=>s.userData.alive&&s.visible);
 }
-const arrowFollow={x:0,y:0,time:0};
+const inventory=$("attack-choice");
+const supplies=new Map([...inventory.querySelectorAll("[data-item]")].map(button=>{
+  const key=button.dataset.item;
+  button.onclick=()=>useSupply(key);
+  return [key,{button,count:0}];
+}));
+function setStock(key,count){
+  const slot=supplies.get(key),button=slot.button;
+  slot.count=count;
+  button.querySelector("b").textContent=count;
+  button.disabled=!count;
+  button.classList.toggle("ready",count>0);
+}
+function storeSupply(key,unit){
+  if(mode!=="playing"||coop||unit?.userData.faction!=="player")return false;
+  setStock(key,supplies.get(key).count+1);
+  return true;
+}
+function useSupply(key){
+  const slot=supplies.get(key);
+  if(!slot.count||mode!=="playing"||coop||!canUseArrowMode())return;
+  const leader=followers.find(s=>s.visible&&s.userData.alive&&s.userData.hp>0);
+  if(!leader)return;
+  // Reuse the same group caps and feedback as a pickup at the horde's feet.
+  const item={position:leader.position,userData:{alive:true}};
+  if(key==="health"){
+    if(!collectHealth(item,followers,blueprints,onHealthRestored))return;
+  }else if(key==="shield"){
+    if(!collectShield(item,followers,blueprints,onShieldRestored))return;
+  }else if(key==="speed"){
+    if(totalTime<playerPickupEffects.energyUntil||!applySpeedPickup(leader,playerPickupEffects,totalTime,blueprints.energyDuration))return;
+  }else{
+    if(totalTime<playerPickupEffects.invincibleUntil)return;
+    playerPickupEffects.invincibleUntil=totalTime+blueprints.invincibleDuration;
+  }
+  setStock(key,slot.count-1);
+}
+function onHealthRestored(soldier,previousHp){
+  markHealed(soldier,totalTime,previousHp,blueprints);
+  soldier.userData.bodyHealAt=totalTime;
+}
+function onShieldRestored(soldier){soldier.userData.shieldPickupAt=totalTime}
+function bankNearby(model,key,units){
+  if(mode!=="playing"||coop||!model.userData.alive)return false;
+  let closest=null,best=blueprints.pickupRadius**2;
+  for(const unit of units){
+    if(!unit.visible||!unit.userData.alive||unit.userData.hp<=0)continue;
+    const d=(unit.position.x-model.position.x)**2+(unit.position.z-model.position.z)**2;
+    if(d<=best){closest=unit;best=d}
+  }
+  return storeSupply(key,closest);
+}
 const arrowButton=$("attack-choice-arrow");
 arrowButton.addEventListener("pointerdown",event=>{
   if(event.isPrimary&&event.button===0)arrowButton.setPointerCapture(event.pointerId);
 });
 function updateAttackChoice(){
   const el=$("attack-choice"),weapon=activeWeapon(),b=activeWeaponSettings(),dagger=weapon==="dagger";
-  arrowButton.dataset.weapon=weapon;
-  arrowButton.querySelector("span").style.width=arrowButton.querySelector("span").style.height=(16*b.arrowHudSize)+"px";
-  if(!canUseArrowMode()){el.hidden=true;arrowFollow.time=0;return}
-  const point=playerCenter().clone();
-  point.y+=2.2;point.project(camera);
-  el.hidden=point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1;
-  if(el.hidden){arrowFollow.time=0;return}
+  el.hidden=!canUseArrowMode();
+  if(el.hidden)return;
+  el.classList.toggle("weapon-only",Boolean(coop)||mode!=="playing");
+  if(arrowButton.dataset.weapon!==weapon){
+    arrowButton.dataset.weapon=weapon;
+    arrowButton.querySelector("small").textContent=dagger?"Daggers":"Arrows";
+  }
+  const size=THREE.MathUtils.clamp(62*b.arrowHudSize,35,94)+"%";
+  const glyph=arrowButton.querySelector("span");
+  if(glyph.style.width!==size)glyph.style.width=glyph.style.height=size;
   const left=volleysLeft(weapon);
   if(!left)arrowMode=false;
   const refunds=coop?(dagger?coop.game.units[coop.session.me]?.daggerRefundTotal:coop.game.units[coop.session.me]?.perfectRefundTotal)??0:(dagger?daggerRefundTotal:perfectRefundTotal);
@@ -3131,15 +3185,6 @@ function updateAttackChoice(){
   if(arrowButton.title!==action)arrowButton.title=action;
   const pressed=String(arrowMode);
   if(arrowButton.getAttribute("aria-pressed")!==pressed)arrowButton.setAttribute("aria-pressed",pressed);
-  const x=THREE.MathUtils.clamp((point.x+1)*viewWidth/2,32,viewWidth-32);
-  const y=THREE.MathUtils.clamp((1-point.y)*viewHeight/2-32,32,viewHeight-32);
-  const now=performance.now(),dt=now-arrowFollow.time;
-  const snap=!arrowFollow.time||dt>300||Math.hypot(x-arrowFollow.x,y-arrowFollow.y)>180;
-  const blend=snap?1:1-Math.exp(-dt/105);
-  arrowFollow.time=now;
-  arrowFollow.x+=(x-arrowFollow.x)*blend;
-  arrowFollow.y+=(y-arrowFollow.y)*blend;
-  el.style.transform="translate3d("+(arrowFollow.x-32)+"px,"+(arrowFollow.y-32)+"px,0)";
 }
 function sendNetworkOrder(point,kind,index=0){
   const move=[point.x,point.z].map(n=>Math.max(-1890,Math.min(1890,Math.round(n*10))));
@@ -3656,8 +3701,7 @@ function updateHealthPickups(allies,enemies){
     const model=placedModels[i];
     if(!model.userData.healthPickup||totalTime<(model.userData.collectAt??0))continue;
     candidates??=allies.concat(enemies);
-    const recipient=collectHealth(model,candidates,blueprints,(soldier,previousHp)=>{markHealed(soldier,totalTime,previousHp,blueprints);soldier.userData.bodyHealAt=totalTime});
-    if(!recipient)continue;
+    if(!bankNearby(model,"health",candidates)&&!collectHealth(model,candidates,blueprints,onHealthRestored))continue;
     if(!model.userData.automaticLoot)save=true;
     removePickup(model);
   }
@@ -3667,7 +3711,7 @@ function updateShieldPickups(soldiers){
  let save=false;
  for(const model of [...placedModels]){
    if(!model.userData.shieldPickup||totalTime<(model.userData.collectAt??0))continue;
-   if(!collectShield(model,soldiers,{shieldAmount:blueprints.shieldAmount,pickupRadius:blueprints.pickupRadius},soldier=>{soldier.userData.shieldPickupAt=totalTime}))continue;
+   if(!bankNearby(model,"shield",soldiers)&&!collectShield(model,soldiers,blueprints,onShieldRestored))continue;
    if(!model.userData.automaticLoot)save=true;removePickup(model);
  }
  if(save)savePlacedModels();
@@ -3679,7 +3723,7 @@ function updateInvincibilityPickups(soldiers){
   const collector=soldiers.find(s=>s.userData.alive&&s.visible&&s.position.distanceToSquared(model.position)<=blueprints.invincibleRadius**2);
   if(!collector)continue;
   const owner=pickupEffectOwner(collector,playerPickupEffects);if(!owner)continue;
-  owner.invincibleUntil=totalTime+blueprints.invincibleDuration;
+  if(!storeSupply("invincible",collector))owner.invincibleUntil=totalTime+blueprints.invincibleDuration;
   if(!model.userData.automaticLoot)save=true;removePickup(model);
  }
  if(save)savePlacedModels();
@@ -3690,7 +3734,7 @@ function updateEnergyPickups(allies){
     if(!model.userData.energyPickup||!model.userData.alive||totalTime<(model.userData.collectAt??0))continue;
     const collector=allies.find(soldier=>soldier.userData.alive&&soldier.visible&&soldier.position.distanceToSquared(model.position)<=blueprints.energyRadius**2);
     if(!collector)continue;
-    if(!applySpeedPickup(collector,playerPickupEffects,totalTime,blueprints.energyDuration))continue;
+    if(!storeSupply("speed",collector)&&!applySpeedPickup(collector,playerPickupEffects,totalTime,blueprints.energyDuration))continue;
     if(!model.userData.automaticLoot)save=true;
     removePickup(model);
   }
@@ -6923,6 +6967,7 @@ function randomizeCampaignStart(){
   return true;
 }
 function start(multiplayer=false,editor=false){
+  for(const key of supplies.keys())setStock(key,0);
   countArrows=arrowCounter();perfectRefundTotal=0;countDaggers=arrowCounter();daggerRefundTotal=0;$("volley-count").classList.remove("perfect-refund");paintCounterFeedback($("volley-count"),0);
   countDaggers=arrowCounter();daggerRefundTotal=0;
   if(!multiplayer){campaignVolleys=blueprints.startingArrows;campaignDaggers=blueprints.daggerStartingArrows}

@@ -1,10 +1,10 @@
-import {gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=aeaf8e55f499";
-import {gemArenaLayout,withCentralGemShaft} from "./gem-control.js?v=8c2237bad7d4";
+import {gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=b61f03adbbb9";
+import {gemArenaLayout,withCentralGemShaft} from "./gem-control.js?v=e67aa69b421a";
 import {grateJoints,snapPlacement} from "./grate-joints.js?v=b2d1104a4aaf";
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=f9f6360b1ccd";
-import {campaignSpawn} from "./campaign-spawn.js?v=34e18b85c95a";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=6216774bab59";
+import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=ac36106ae7e5";
+import {campaignSpawn} from "./campaign-spawn.js?v=46d243652206";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=64a21f7683e0";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -14,7 +14,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=dc7b2cc099e2";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=73d692a50563";
 import {hingedGrate} from "./hinged-grate.js?v=302ffe5568fe";
 import {savedColourLibrary,saveGrateSwatches} from "./saved-colours.js?v=6dd1d6670905";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -31,8 +31,8 @@ import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDef
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=abc252848429";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=8093644d2b4b";
+import {campaignMatch} from "./campaign-match.js?v=6437f3703743";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=4606cb3a0452";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -53,7 +53,7 @@ import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFo
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=44a04c585178";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=890d9e9d33d4";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=5ca81048a632";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=d552816c419e";
 import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=359be0467158";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
@@ -6237,7 +6237,7 @@ const blueprintFields=[
   ["bomb-smoke-count","bombSmokeCount",""],["bomb-smoke-duration","bombSmokeDuration"," s"],
   ["bomb-bob-height","bombBobHeight",""],["bomb-bob-period","bombBobPeriod"," s"],["bomb-spin-speed","bombSpinSpeed","°/s"],
   ["health-bob-height","healthBobHeight",""],["health-bob-period","healthBobPeriod"," s"],
-  ["health-spin-speed","healthSpinSpeed","°/s"],["gem-size","gemSize","×"],["gem-shading","gemShading","%"],["gem-glow","gemGlow",""],["gem-spin-speed","gemSpinSpeed","°/s"],["gem-hover-height","gemHoverHeight",""],["gem-hover-amount","gemHoverAmount",""],["gem-sparkle-strength","gemSparkleStrength","×"],["gem-sparkle-size","gemSparkleSize",""],["gem-sparkle-rate","gemSparkleRate","Hz"],["gem-spawn-radius","gemSpawnRadius",""],["gem-spawn-interval","gemSpawnInterval","s"],["gem-spawn-height","gemSpawnHeight",""],["gem-flight-time","gemFlightTime","s"],["gem-pickup-radius","gemPickupRadius",""],["gem-bounce-rate","gemBounceRate","Hz"],["gem-landing-bounce","gemLandingBounce",""],["gem-slam-strength","gemSlamStrength","×"],["gem-shaft-depth","gemShaftDepth",""],["gem-beam-height","gemBeamHeight",""],["gem-beam-width","gemBeamWidth","×"],["gem-beam-opacity","gemBeamOpacity",""],["gem-beam-fade","gemBeamFade","×"],["gem-beam-pulse","gemBeamPulse",""],["gem-beam-pulse-rate","gemBeamPulseRate","Hz"],["gem-beam-charge-time","gemBeamChargeTime","s"],["gem-beam-release-time","gemBeamReleaseTime","s"],["gem-beam-start-glow","gemBeamStartGlow","×"],["gem-beam-peak-glow","gemBeamPeakGlow","×"],["coin-shading","coinShading","%"],["coin-thickness","coinThickness","×"],["coin-bounce-height","coinBounceHeight",""],["coin-bounce-rate","coinBounceRate","×"],["coin-bounce-count","coinBounceCount",""],["coin-magnet-range","coinMagnetRange",""],["coin-pickup-range","coinPickupRange",""],["coin-magnet-speed","coinMagnetSpeed",""],["coin-spin-speed","coinSpinSpeed","°/s"],["coin-lifetime","coinLifetime"," s"],["coin-value","coinValue",""],["coin-drop-spacing","coinDropSpacing","×"],["square-bounce-delay","squareBounceDelay"," s"],["tall-bounce-delay","tallBounceDelay"," s"],
+  ["health-spin-speed","healthSpinSpeed","°/s"],["gem-size","gemSize","×"],["gem-shading","gemShading","%"],["gem-glow","gemGlow",""],["gem-spin-speed","gemSpinSpeed","°/s"],["gem-hover-height","gemHoverHeight",""],["gem-hover-amount","gemHoverAmount",""],["gem-sparkle-strength","gemSparkleStrength","×"],["gem-sparkle-size","gemSparkleSize",""],["gem-sparkle-rate","gemSparkleRate","Hz"],["gem-spawn-radius","gemSpawnRadius",""],["gem-spawn-interval","gemSpawnInterval","s"],["gem-spawn-height","gemSpawnHeight",""],["gem-flight-time","gemFlightTime","s"],["gem-pickup-radius","gemPickupRadius",""],["gem-bounce-rate","gemBounceRate","Hz"],["gem-landing-bounce","gemLandingBounce",""],["gem-slam-strength","gemSlamStrength","×"],["gem-shaft-depth","gemShaftDepth",""],["gem-beam-height","gemBeamHeight",""],["gem-beam-width","gemBeamWidth","×"],["gem-beam-opacity","gemBeamOpacity",""],["gem-beam-fade","gemBeamFade","×"],["gem-beam-fade-randomness","gemBeamFadeRandomness","×"],["gem-beam-angle","gemBeamAngle","°"],["gem-beam-pulse","gemBeamPulse",""],["gem-beam-pulse-rate","gemBeamPulseRate","Hz"],["gem-beam-charge-time","gemBeamChargeTime","s"],["gem-beam-release-time","gemBeamReleaseTime","s"],["gem-beam-start-glow","gemBeamStartGlow","×"],["gem-beam-peak-glow","gemBeamPeakGlow","×"],["coin-shading","coinShading","%"],["coin-thickness","coinThickness","×"],["coin-bounce-height","coinBounceHeight",""],["coin-bounce-rate","coinBounceRate","×"],["coin-bounce-count","coinBounceCount",""],["coin-magnet-range","coinMagnetRange",""],["coin-pickup-range","coinPickupRange",""],["coin-magnet-speed","coinMagnetSpeed",""],["coin-spin-speed","coinSpinSpeed","°/s"],["coin-lifetime","coinLifetime"," s"],["coin-value","coinValue",""],["coin-drop-spacing","coinDropSpacing","×"],["square-bounce-delay","squareBounceDelay"," s"],["tall-bounce-delay","tallBounceDelay"," s"],
   ["tall-health","tallHealth",""],["square-count","squareCount",""],["tall-count","tallCount",""],["crate-count","crateCount",""],
   ["heal-fill-delay","healFillDelay"," s"],["heal-fill-time","healFillTime"," s"],["ch-bar-size","chHealthBarSize","×"],["en-bar-size","enHealthBarSize","×"],["ch-bar-offset","chHealthBarOffset",""],["en-bar-offset","enHealthBarOffset",""],["square-bar-size","squareHealthBarSize","×"],["tall-bar-size","tallHealthBarSize","×"],
   ["health-aura-intensity","healthAuraIntensity","×"],["health-aura-size","healthAuraSize","×"],["shield-aura-intensity","shieldAuraIntensity","×"],["shield-aura-size","shieldAuraSize","×"],["invincible-aura-intensity","invincibleAuraIntensity","×"],["invincible-aura-size","invincibleAuraSize","×"],["invincible-liquid-glow","invincibleLiquidGlow","×"],["health-liquid-glow","healthLiquidGlow","×"],["shield-liquid-glow","shieldLiquidGlow","×"],["invincible-duration","invincibleDuration"," s"],["invincible-speed","invincibleSpeed","×"],["invincible-radius","invincibleRadius",""],["invincible-count","invincibleCount",""],["shield-amount","shieldAmount"," HP"],["shield-count","shieldCount",""],["heal-amount","healAmount"," HP"],["pickup-radius","pickupRadius",""],["health-count","healthCount",""],

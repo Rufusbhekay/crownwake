@@ -7,7 +7,7 @@ export const gemDefaults={
   gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnHeight:1.9,gemFlightTime:.75,gemPickupRadius:1.4,
   gemBounceRate:1.4,gemLandingBounce:.30,gemSlamStrength:.20,
   gemShaftEdgeColor:0x334754,gemShaftDepth:1.4,
-  gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:1,gemBeamOpacity:.65,gemBeamFade:1.6,
+  gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:1,gemBeamOpacity:.65,gemBeamFade:1.6,gemBeamFadeRandomness:.45,gemBeamAngle:0,
   gemBeamPulse:.12,gemBeamPulseRate:.85,gemBeamChargeTime:5,gemBeamReleaseTime:.6,gemBeamStartGlow:.12,gemBeamPeakGlow:1.5
 };
 export const gemBounds={
@@ -17,7 +17,7 @@ export const gemBounds={
   gemSpawnRadius:[3,18],gemSpawnInterval:[1,10],gemSpawnHeight:[.3,5],gemFlightTime:[.35,1.5],gemPickupRadius:[.3,4],
   gemBounceRate:[.2,4],gemLandingBounce:[0,2],gemSlamStrength:[0,.6],
   gemShaftEdgeColor:[0,0xffffff],gemShaftDepth:[.2,5],
-  gemBeamColor:[0,0xffffff],gemBeamHeight:[.2,15],gemBeamWidth:[.1,2],gemBeamOpacity:[0,1],gemBeamFade:[.25,5],
+  gemBeamColor:[0,0xffffff],gemBeamHeight:[.2,15],gemBeamWidth:[.1,2],gemBeamOpacity:[0,2],gemBeamFade:[.25,5],gemBeamFadeRandomness:[0,1],gemBeamAngle:[0,45],
   gemBeamPulse:[0,1],gemBeamPulseRate:[.1,5],gemBeamChargeTime:[.5,15],gemBeamReleaseTime:[.1,3],gemBeamStartGlow:[0,1],gemBeamPeakGlow:[.1,3]
 };
 export const gemFlightTicks=values=>Math.max(4,Math.ceil((values.gemFlightTime??gemDefaults.gemFlightTime)*10-1e-9));
@@ -103,39 +103,63 @@ export function gemBeamProgress(state,tick,settings=gemDefaults,looseCount=0){
   return Math.max(approach,fade);
 }
 export function createGemBeam(parent){
-  const vertices=[],uv=[];
+  const vertices=[],uv=[],perimeter=[];
   const corners=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
   for(let i=0;i<4;i++){
     const a=corners[i],b=corners[(i+1)%4];
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-      vertices.push(a[0]+(b[0]-a[0])*u,v,a[1]+(b[1]-a[1])*u);uv.push(u,v);
+      vertices.push(a[0]+(b[0]-a[0])*u,v,a[1]+(b[1]-a[1])*u);uv.push(u,v);perimeter.push(i+u);
     }
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  geometry.setAttribute("perimeter",new THREE.Float32BufferAttribute(perimeter,1));
   const material=new THREE.ShaderMaterial({
-    uniforms:{tint:{value:new THREE.Color(gemDefaults.gemBeamColor)},opacity:{value:0},fade:{value:gemDefaults.gemBeamFade},glow:{value:1}},
-    vertexShader:"varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:`uniform vec3 tint;uniform float opacity;uniform float fade;uniform float glow;varying vec2 vUv;
-      void main(){
-        float height=pow(max(0.,1.-vUv.y),fade);
-        gl_FragColor=vec4(tint*glow,opacity*height);
-        #include <colorspace_fragment>
+    uniforms:{tint:{value:new THREE.Color(gemDefaults.gemBeamColor)},opacity:{value:0},fade:{value:gemDefaults.gemBeamFade},glow:{value:1},
+      fadeRandomness:{value:gemDefaults.gemBeamFadeRandomness},flare:{value:0}},
+    vertexShader:`attribute float perimeter;uniform float flare;varying vec2 vUv;varying float vPerimeter;
+      void main(){vUv=uv;vPerimeter=perimeter;
+        vec3 p=position;p.xz*=1.+flare*position.y;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
-    transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false
+    fragmentShader:`uniform vec3 tint;uniform float opacity;uniform float fade;uniform float glow;uniform float fadeRandomness;
+      varying vec2 vUv;varying float vPerimeter;
+      // Stable, smooth random variation along all four walls, wrapping the
+      // final corner to the first. No frame-to-frame noise or texture fetch.
+      float hash(float n){return fract(sin(n*127.1+19.7)*43758.5453);}
+      float edgeNoise(float x){
+        float i=floor(x),f=fract(x);
+        return mix(hash(mod(i,20.)),hash(mod(i+1.,20.)),f*f*(3.-2.*f));
+      }
+      void main(){
+        float cutoff=mix(1.,.38+.62*edgeNoise(vPerimeter*5.),fadeRandomness);
+        float height=pow(max(0.,1.-vUv.y/cutoff),fade);
+        gl_FragColor=vec4(tint*glow,1.);
+        #include <colorspace_fragment>
+        // Premultiplied additive intensity, not an alpha value clamped at 1.
+        gl_FragColor.rgb*=opacity*height;
+        gl_FragColor.a=min(1.,opacity*height);
+      }`,
+    transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,premultipliedAlpha:true,toneMapped:false
   });
-  const mesh=new THREE.Mesh(geometry,material);mesh.name="GemShaftBeam";mesh.position.y=.02;mesh.raycast=()=>{};mesh.renderOrder=5;mesh.visible=false;
+  const mesh=new THREE.Mesh(geometry,material);mesh.name="GemShaftBeam";mesh.position.y=.02;mesh.raycast=()=>{};mesh.renderOrder=5;mesh.visible=false;mesh.frustumCulled=false;
   parent.add(mesh);
   function update(settings,half,time=0,charge=0){
     const {gemBeamPulse=gemDefaults.gemBeamPulse,gemBeamPulseRate=gemDefaults.gemBeamPulseRate,
       gemBeamOpacity=gemDefaults.gemBeamOpacity,gemBeamWidth=gemDefaults.gemBeamWidth,
       gemBeamHeight=gemDefaults.gemBeamHeight,gemBeamColor=gemDefaults.gemBeamColor,gemBeamFade=gemDefaults.gemBeamFade,
-      gemBeamPeakGlow=gemDefaults.gemBeamPeakGlow}=settings??{};
+      gemBeamPeakGlow=gemDefaults.gemBeamPeakGlow,gemBeamFadeRandomness=gemDefaults.gemBeamFadeRandomness,
+      gemBeamAngle=gemDefaults.gemBeamAngle}=settings??{};
     const pulse=1-gemBeamPulse*.5*(1-Math.sin(time*gemBeamPulseRate*Math.PI*2));
     const level=Math.max(0,Math.min(1,charge));
     mesh.visible=half>0&&gemBeamOpacity>0&&level>0;
-    mesh.scale.set(2*half*gemBeamWidth,gemBeamHeight,2*half*gemBeamWidth);
+    const width=2*half*gemBeamWidth;
+    mesh.scale.set(width,gemBeamHeight,width);
+    // Angle is measured from vertical in world units. The bottom is pinned
+    // to the shaft, and only the upper perimeter expands.
+    material.uniforms.flare.value=width>0?2*gemBeamHeight*Math.tan(gemBeamAngle*Math.PI/180)/width:0;
+    material.uniforms.fadeRandomness.value=gemBeamFadeRandomness;
     material.uniforms.tint.value.setHex(gemBeamColor);
     material.uniforms.opacity.value=gemBeamOpacity*pulse*level;
     material.uniforms.fade.value=gemBeamFade;

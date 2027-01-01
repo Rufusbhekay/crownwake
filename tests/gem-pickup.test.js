@@ -69,7 +69,7 @@ test("gem shaft beam is one reusable upward-fading mesh with independent control
  assert.equal(beam.mesh.material.uniforms.tint.value.getHex(),0xf0ab66);
  assert.equal(beam.mesh.material.uniforms.opacity.value,.4);
  assert.equal(beam.mesh.material.uniforms.fade.value,3);
- assert.match(beam.mesh.material.fragmentShader,/pow\(max\(0\.,1\.-vUv.y\),fade\)/);
+ assert.match(beam.mesh.material.fragmentShader,/pow\(max\(0\.,1\.-vUv.y\/cutoff\),fade\)/);
  beam.update({...gemDefaults,gemBeamOpacity:0},2,4);
  assert.equal(beam.mesh.visible,false);assert.equal(beam.mesh.geometry,geo);
  beam.dispose();assert.equal(root.children.length,0);
@@ -136,4 +136,23 @@ test("billboard glints stay in front of the actual gem during spin, hop, squash 
  }
  assert.ok(visible>50);assert.equal(view.sparkles.material.depthTest,true);
  assert.equal(root.children.length,2);view.dispose();
+});
+
+test("beam supports doubled additive intensity, seamless irregular fade and a true world-space flare angle",()=>{
+ const root=new THREE.Group(),beam=createGemBeam(root),m=beam.mesh.material,geo=beam.mesh.geometry;
+ const settings={...gemDefaults,gemBeamOpacity:2,gemBeamPulse:0,gemBeamWidth:1,gemBeamHeight:6,gemBeamAngle:30,gemBeamFadeRandomness:1};
+ beam.update(settings,2,0,1);
+ assert.equal(m.uniforms.opacity.value,2);assert.equal(m.premultipliedAlpha,true);
+ assert.match(m.fragmentShader,/gl_FragColor.rgb\*=opacity\*height/);
+ assert.equal(m.uniforms.fadeRandomness.value,1);
+ assert.match(m.fragmentShader,/mod\(i\+1\.,20\.\)/);
+ assert.match(m.vertexShader,/p.xz\*=1.\+flare\*position.y/);
+ const width=beam.mesh.scale.x,height=beam.mesh.scale.y,flare=m.uniforms.flare.value;
+ assert.ok(Math.abs(width*.5*flare-height*Math.tan(Math.PI/6))<1e-9);
+ assert.equal(width,4,"bottom matches the existing shaft");
+ const per=geo.getAttribute("perimeter");
+ assert.equal(Math.min(...per.array),0);assert.equal(Math.max(...per.array),4);
+ beam.update({...settings,gemBeamAngle:0,gemBeamFadeRandomness:0,gemBeamOpacity:1},2,0,1);
+ assert.equal(m.uniforms.flare.value,0);assert.equal(m.uniforms.fadeRandomness.value,0);assert.equal(m.uniforms.opacity.value,1);
+ assert.equal(beam.mesh.geometry,geo);assert.equal(root.children.length,1);beam.dispose();
 });

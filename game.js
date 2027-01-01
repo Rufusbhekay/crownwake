@@ -19,23 +19,23 @@ import {circleGridOffsets,circleGridGLSL} from "./circle-grid.js?v=29b303399f89"
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {openingPositions,homeWaypoint,homeHordeColour} from "./home-battle.js?v=eded022bdb28";
 import {createArrowTrails} from "./arrow-trail.js?v=e6962a157589";
-import {createAimPreview,previewVolley} from "./arrow-aim.js?v=d8d254e9b1c5";
+import {createAimPreview,previewVolley} from "./arrow-aim.js?v=30a9c987ad30";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
-import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=0bcc70caf52f";
+import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9946c6eb3a83";
 import {updateFuse} from "./bomb-fuse.js?v=0e10705ef824";
 import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=35a8701ae4fb";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?v=6b7742c144be";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=88ebf25c0047";
+import {campaignMatch} from "./campaign-match.js?v=b83708b74555";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=691c2ee24c9b";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
-import {projectileTargetDefaults as targetDefaults,daggerDefaults,daggerBoundsFrom,daggerFlagsFrom,daggerKey,daggerKeys,weaponSettings,weaponTargetAllowed,weaponSelectionDefaults,equippedWeapon,weaponStock} from "./weapon-profile.js?v=a9fd2fe38cf2";
+import {projectileTargetDefaults as targetDefaults,daggerDefaults,seedDagger,daggerBoundsFrom,daggerFlagsFrom,daggerKey,daggerKeys,weaponSettings,weaponTargetAllowed,weaponSelectionDefaults,equippedWeapon,weaponStock} from "./weapon-profile.js?v=84f7dc37ac05";
 import {makeDagger,styleDagger} from "./dagger-model.js?v=07bb5db89164";
-import "./editor-layout.js?v=a071218cbdec";
+import "./editor-layout.js?v=55701f202e53";
 import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960f";
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
@@ -312,7 +312,7 @@ function migrateRetiredFloor(settings){
 }
 function loadEditorSettings(saved){
   try{
-    const stored=saved&&{...defaultEditorSettings,...saved};
+    const stored=saved&&{...defaultEditorSettings,...saved,...seedDagger(saved)};
     if(stored){
       if(saved.mapDepth===undefined)stored.mapDepth=stored.mapSize;
       upgradeBoard(stored,saved);
@@ -396,7 +396,7 @@ const checkLevel=data=>{
   // Legacy releases predate independent camera offsets and HUD controls.
   const {arrowHudSize,enDisengagePercent}=defaultEditorSettings;
   const {zoom:portraitZoom,cameraVerticalOffset:portraitCameraVerticalOffset}=data.settings??{};
-  const settings={...weaponSelectionDefaults,...daggerDefaults,arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...coinCrateDefaults,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,coinShading:coinDefaults.coinShading,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings};
+  const settings={...weaponSelectionDefaults,...daggerDefaults,arrowHudSize,enDisengagePercent,portraitZoom,portraitCameraVerticalOffset,...coinCrateDefaults,...targetDefaults,showNoFireRing:true,...backdropDefaults,...bombDefaults,...arrowDefaults,consistentArrowSize:true,multiplayerHordeCount:10,coinThickness:coinDefaults.coinThickness,coinShading:coinDefaults.coinShading,...behaviourDefaults,...heroDefaults,...floorDefaults,lootChargeSpeed:7,enHealthColorVersion:0,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,...data.settings,...seedDagger(data.settings)};
   for(let i=1;i<=3;i++)if(settings["chHorde"+i+"SecondaryColor"]===undefined)settings["chHorde"+i+"SecondaryColor"]=settings["chHorde"+i+"Color"];
   settings.mapDepth??=settings.mapSize;
   upgradeBoard(settings,data.settings);
@@ -1717,7 +1717,7 @@ function updateTileHover(){
   if(aimPreview.holdFlash(totalTime,!arrowMode&&canUseArrowMode()))return;
   const b=activeWeaponSettings();
   const sizeInTiles=2*Math.round(b.arrowNoFireSize/2);
-  if(arrowMode&&activeWeapon()==="dagger"&&canUseArrowMode()&&volleysLeft("dagger")){const center=playerCenter();daggerRangeRing.position.set(center.x,.049,center.z);daggerRangeRing.scale.setScalar(b.weaponRange*floorCellSize);daggerRangeRing.visible=true}
+  if(arrowMode&&activeWeapon()==="dagger"&&canUseArrowMode()&&b.weaponRange>0&&volleysLeft("dagger")){const center=playerCenter();daggerRangeRing.position.set(center.x,.049,center.z);daggerRangeRing.scale.setScalar(b.weaponRange*floorCellSize);daggerRangeRing.visible=true}
   // CH companies share the firing centre. Draw one decal even when aiming
   // and the editor's no-fire preview are both active.
   const preview=showRings&&ringVisibility.showNoFireRing&&mode!=="title"&&

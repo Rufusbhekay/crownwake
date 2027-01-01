@@ -1,4 +1,4 @@
-import {weaponTargetAllowed} from "./weapon-profile.js?v=a9fd2fe38cf2";
+import {weaponTargetAllowed} from "./weapon-profile.js?v=84f7dc37ac05";
 import {timeArrow,blockedArrowTile,arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";
 
 
@@ -69,7 +69,7 @@ export function planVolley(origins,targets,cfg,random,cell=1.8,enemy=false){
     const t=Math.min(1,Math.max(0,(tiles-4)/3));
     const blend=t*t*(3-2*t);
     const low=Math.min(cfg.arrowArc,.14*range);
-    const arc=cfg.weapon==="dagger"?cfg.arrowArc:low+(cfg.arrowArc-low)*blend;
+    const arc=low+(cfg.arrowArc-low)*blend;
     const repeat=n>=eligible.length;
     const delay=repeat?shots[n-eligible.length].shot.delay+.08:warning+random()*cfg.arrowStagger;
     const shot=timeArrow({from,to,arc,delay,arrowCurve:cfg.arrowCurve,

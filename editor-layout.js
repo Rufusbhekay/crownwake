@@ -1,4 +1,4 @@
-import {weaponLibrary} from "./weapon-profile.js?v=a9fd2fe38cf2";
+import {weaponLibrary} from "./weapon-profile.js?v=84f7dc37ac05";
 const panel=document.querySelector(".editor-groups");
 const summaries=scope=>[...scope.children].filter(el=>el.tagName==="DETAILS");
 const name=el=>el.querySelector(":scope > summary")?.textContent.trim();
@@ -149,7 +149,7 @@ if(arrows&&bp){
     for(const [key,weapon] of Object.entries(weaponLibrary))menu.append(new Option(weapon.name,key));
     arrows.prepend(selector);
     const range=document.createElement("div");range.id="editor-dagger-range-row";range.hidden=true;
-    range.innerHTML='<label class="editor-control" for="editor-dagger-range"><span>Maximum throw range</span><output id="editor-dagger-range-value"></output></label><input id="editor-dagger-range" type="range" min="1" max="12" step=".5">';
+    range.innerHTML='<label class="editor-control" for="editor-dagger-range"><span>Throw range (0 = arrow range)</span><output id="editor-dagger-range-value"></output></label><input id="editor-dagger-range" type="range" min="0" max="12" step=".5">';
     content(find(arrows,"Flight")).append(range);
     for(const note of arrows.querySelectorAll("p.editor-help"))if(note.textContent.includes("Each pickup restores volleys"))note.textContent="A pickup replenishes this weapon up to its starting supply.";
     for(const node of arrows.querySelectorAll("summary,label > span:first-child,p.editor-help")){

@@ -14,22 +14,34 @@ export const projectileTargetDefaults={arrowAimTrail:true,arrowAimRing:true,arro
 const excluded=new Set(["refillCount","refillRadius","refillSize","refillFloat","refillGlow","refillDelayMin","refillDelayMax","featherRows","featherWidth","featherHeight","featherSpacing","featherPrimary","featherSecondary"]);
 const base={...arrowDefaults,...projectileTargetDefaults,arrowHudSize:1,consistentArrowSize:true};
 const primary={...Object.fromEntries(Object.entries(base).filter(([key])=>!excluded.has(key))),
-  arrowArc:.65,arrowCurve:0,arrowStrength:0,arrowScale:1.5,arrowNoFireSize:0,arrowSpread:.35,
-  startingArrows:120,enStartingArrows:0,arrowsPerPickup:60,headTint:0xcbd0d5,shaftTint:0xa95b1b,
-  frontBandTint:0xe79b27,rearBandTint:0xe79b27,arrowTrailColor:0xffe3bd,weaponRange:4};
+  weaponRange:0};
 export const daggerKey=key=>"dagger"+key[0].toUpperCase()+key.slice(1);
 export const daggerKeys=new Set(Object.keys(primary));
 export const daggerDefaults=Object.fromEntries(Object.entries(primary).map(([key,value])=>[daggerKey(key),value]));
-export const daggerBoundsFrom=bounds=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="number").map(k=>[daggerKey(k),k==="weaponRange"?[1,12]:k==="arrowNoFireSize"?[0,12]:bounds[k]??arrowBounds[k]]));
+export const daggerBoundsFrom=bounds=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="number").map(k=>[daggerKey(k),k==="weaponRange"?[0,12]:k==="arrowNoFireSize"?[0,12]:bounds[k]??arrowBounds[k]]));
 export const daggerFlagsFrom=stored=>Object.fromEntries([...daggerKeys].filter(k=>typeof primary[k]==="boolean").map(k=>[daggerKey(k),typeof stored[daggerKey(k)]==="boolean"?stored[daggerKey(k)]:primary[k]]));
+const oldDefaults={...primary,arrowArc:.65,arrowCurve:0,arrowStrength:0,arrowScale:1.5,arrowNoFireSize:0,arrowSpread:.35,
+  startingArrows:120,enStartingArrows:0,arrowsPerPickup:60,headTint:0xcbd0d5,shaftTint:0xa95b1b,
+  frontBandTint:0xe79b27,rearBandTint:0xe79b27,arrowTrailColor:0xffe3bd,weaponRange:4};
+// Seed missing fields and replace the original factory profile on older levels.
+export function seedDagger(settings={}){
+  const legacy=settings.daggerWeaponRange===4&&settings.daggerArrowArc===.65&&
+    settings.daggerArrowStrength===0&&settings.daggerArrowNoFireSize===0&&settings.daggerArrowCurve===0;
+  const profile={};
+  for(const key of daggerKeys){
+    const name=daggerKey(key);
+    profile[name]=(legacy&&settings[name]===oldDefaults[key]?undefined:settings[name])??settings[key]??primary[key];
+  }
+  return profile;
+}
 export function weaponSettings(settings,weapon="arrow"){
   if(weapon!=="dagger")return settings;
   const result={weapon:"dagger"};
-  for(const key of daggerKeys)result[key]=settings[daggerKey(key)]??primary[key];
+  for(const key of daggerKeys)result[key]=settings[daggerKey(key)]??settings[key]??primary[key];
   return result;
 }
 export function weaponTargetAllowed(from,to,settings,cell){
   const diameter=2*Math.round((settings.arrowNoFireSize??arrowDefaults.arrowNoFireSize)/2);
   return !blockedArrowTile(to,from,cell,diameter)&&
-    (settings.weapon!=="dagger"||Math.hypot(to.x-from.x,to.z-from.z)<=settings.weaponRange*cell);
+    (settings.weapon!=="dagger"||!settings.weaponRange||Math.hypot(to.x-from.x,to.z-from.z)<=settings.weaponRange*cell);
 }

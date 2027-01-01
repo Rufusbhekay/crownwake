@@ -215,8 +215,14 @@ const backdropDefaults={enHordeMin:2,enHordeMax:3,homeFog:.013,homeArrowScale:2,
 const backdropBounds={enHordeMin:[1,12],enHordeMax:[1,12],homeFog:[0,.05],homeArrowScale:[.25,5],"homeZoom":[65,120],"homeBombShake":[0,10],"homeWaveSize":[2,3],homeWaveDelay:[0,15],"homeSurvivors":[0,10],"homeWait":[0,15],"homeBoxes":[0,3],"homePickups":[0,3],"homeRadius":[5,14],"homeDelayMin":[0,30],"homeDelayMax":[0,30],"homeHeader":[0,100],"homeSide":[0,100]};
 const targetSwitches=[["aim-trail","arrowAimTrail"],["aim-ring","arrowAimRing"],["aim-grid","arrowAimGridVisible"],["visible","arrowTargetVisible"],["grid-visible","arrowTargetGridVisible"],["ring-visible","arrowTargetRingVisible"]];
 const coinCrateDefaults={cartonWidth:100,cartonLength:100,cartonHeight:100,cartonEdge:100,cartonDiameter:100,cartonThickness:100,cartonFill:100,cartonLeaning:1,cartonClickEnabled:1,cartonClickColor:16768901,cartonClickIntensity:1,cartonClickGlow:0.45,cartonClickDuration:0.65,cartonDamageEnabled:1,cartonDamageColor:16729122,cartonDamageIntensity:1,cartonDamageGlow:0.45,cartonDamageDuration:0.24,coinCrateDrops:1,coinCrateSize:100,coinCrateMultiplier:12,coinCrateSpread:100};
-const inventoryDefaults={inventorySize:64,inventorySpacing:4,inventoryIcon:36,inventoryShadow:3,inventoryOffset:14,inventoryColour:0x15171d,inventoryShade:0xff8b32};
-const inventoryBounds={inventoryStyleVersion:[2,2],inventorySize:[32,100],inventorySpacing:[4,32],inventoryIcon:[25,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff]};
+const inventoryDefaults={inventorySize:64,inventorySpacing:4,inventoryIcon:36,inventoryShadow:3,inventoryOffset:14,inventoryColour:0x15171d,inventoryShade:0xff8b32,
+  inventoryPaneColour:0x0c0d0e,inventoryPaneOpacity:92,inventoryPaneBorderColour:0xffffff,inventoryPaneBorderOpacity:80,inventoryPaneBorderWidth:1,inventoryPaneRadius:10,inventoryPanePadding:7,
+  inventorySlotRatio:1.2,inventorySlotRadius:7,inventorySlotBorderWidth:1,inventoryIconGap:15,inventoryIconStroke:1.9,inventoryIconColour:0xf1f2f4,inventoryCountSize:18,inventoryCountColour:0xffffff,inventoryIndexSize:10.5,inventoryIndexColour:0x68707a,inventoryMarkerWidth:14};
+const inventoryBounds={inventoryStyleVersion:[2,2],inventorySize:[32,100],inventorySpacing:[0,32],inventoryIcon:[25,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff],
+  inventoryPaneColour:[0,0xffffff],inventoryPaneOpacity:[0,100],inventoryPaneBorderColour:[0,0xffffff],inventoryPaneBorderOpacity:[0,100],inventoryPaneBorderWidth:[0,6],inventoryPaneRadius:[0,32],inventoryPanePadding:[0,24],
+  inventorySlotRatio:[.9,1.6],inventorySlotRadius:[0,24],inventorySlotBorderWidth:[0,5],inventoryIconGap:[0,30],inventoryIconStroke:[.5,4],inventoryIconColour:[0,0xffffff],inventoryCountSize:[10,32],inventoryCountColour:[0,0xffffff],inventoryIndexSize:[7,24],inventoryIndexColour:[0,0xffffff],inventoryMarkerWidth:[0,40]};
+const inventoryColourKeys=new Set(Object.keys(inventoryDefaults).filter(k=>/(Colour|Shade)$/.test(k)));
+const inventoryPercentKeys=new Set(["inventoryIcon","inventoryPaneOpacity","inventoryPaneBorderOpacity","inventoryIconGap","inventoryCountSize","inventoryIndexSize","inventoryMarkerWidth"]);
 const blueprintDefaults={...inventoryDefaults,inventoryStyleVersion:2,...weaponSelectionDefaults,...daggerDefaults,...coinCrateDefaults,...targetDefaults,...backdropDefaults,...arrowDefaults,arrowHudSize:1,consistentArrowSize:true,...behaviourDefaults,...heroDefaults,...floorDefaults,...trailDefaults,...visionDefaults,...chExtraColourDefaults,...enColourDefaults,chPermanentOutline:false,enPermanentOutline:false,chHorde1SecondaryColor:0xffffff,chHorde2SecondaryColor:0xffffff,chHorde3SecondaryColor:0xffffff,chHorde1Color:0xffffff,chHorde2Color:0xffffff,chHorde3Color:0xffffff,chBodyGradient:0,enBodyGradient:0,squareBodyGradient:0,tallBodyGradient:0,originalBodyGradient:0,crateBodyGradient:0,...bodyEffectDefaults,...rotationLockDefaults,...bombDefaults,bombDynamite:false,...coinDefaults,...gemDefaults,energyLocked:false,energyBoost:1.5,energyDuration:10,energyRadius:1.5,energyCount:0,energyDelayMin:5,energyDelayMax:10,healthLocked:false,squareLocked:false,tallLocked:false,coinLocked:false,...transformDefaults,...animationDefaults,lootChargeSpeed:7,coinSizeX:1,coinSizeY:1,coinSizeZ:1,tallHealth:BOX_MAX_HEALTH,squareCount:1,tallCount:1,crateCount:0,shieldAmount:15,shieldCount:0,invincibleDuration:20,invincibleSpeed:1.5,invincibleCount:0,invincibleRadius:1.5,invincibleLiquidColor:0xff3030,invincibleLiquidGlow:1,healthAuraIntensity:.3,healthAuraSize:1,shieldAuraIntensity:.3,shieldAuraSize:1,invincibleAuraIntensity:.3,invincibleAuraSize:1,healthLiquidGlow:1,shieldLiquidGlow:1,healthLiquidColor:16777215,shieldLiquidColor:16777215,chHealthColor:0x35c9c2,enHealthColor:0xe53935,enHealthColorVersion:1,chShieldColor:0x9b7bff,enShieldColor:0x9b7bff,healAmount:15,healFillDelay:.3,healFillTime:4.5,healthDelayColor:0xffe0aa,chHealthBarSize:1,enHealthBarSize:1,chHealthBarOffset:0,enHealthBarOffset:0,squareHealthBarSize:1,tallHealthBarSize:1,pickupRadius:1.5,healthCount:2,healthDelayMin:5,healthDelayMax:10};
 const blueprints={...blueprintDefaults};
 const activeWeapon=()=>equippedWeapon(blueprints);
@@ -3218,12 +3224,19 @@ for(const [index,source] of [...inventory.children].entries()){
 function paintInventory(){
   const b=blueprints;
   const colour=n=>"#"+Math.round(n).toString(16).padStart(6,"0");
+  const rgba=(n,opacity)=>"rgba("+[n>>16&255,n>>8&255,n&255,opacity/100].join(",")+")";
   for(const row of [$("attack-choice"),$("inventory-preview")]){
-    for(const [key,value] of Object.entries({diameter:b.inventorySize,spacing:b.inventorySpacing,offset:b.inventoryOffset,depth:b.inventoryShadow}))
+    for(const [key,value] of Object.entries({diameter:b.inventorySize,spacing:b.inventorySpacing,offset:b.inventoryOffset,depth:b.inventoryShadow,
+      "pane-border-width":b.inventoryPaneBorderWidth,"pane-radius":b.inventoryPaneRadius,"pane-padding":b.inventoryPanePadding,"slot-radius":b.inventorySlotRadius,"slot-border-width":b.inventorySlotBorderWidth}))
       row.style.setProperty("--"+key,value+"px");
     row.style.setProperty("--glyph",b.inventoryIcon/100);
     row.style.setProperty("--face",colour(b.inventoryColour));
     row.style.setProperty("--shade",colour(b.inventoryShade));
+    row.style.setProperty("--pane-bg",rgba(b.inventoryPaneColour,b.inventoryPaneOpacity));
+    row.style.setProperty("--pane-border",rgba(b.inventoryPaneBorderColour,b.inventoryPaneBorderOpacity));
+    for(const [key,value] of Object.entries({"slot-ratio":b.inventorySlotRatio,"icon-gap":b.inventoryIconGap/100,"icon-stroke":b.inventoryIconStroke,
+      "count-size":b.inventoryCountSize/100,"index-size":b.inventoryIndexSize/100,"marker-width":b.inventoryMarkerWidth+"%","icon-colour":colour(b.inventoryIconColour),
+      "count-colour":colour(b.inventoryCountColour),"index-colour":colour(b.inventoryIndexColour)}))row.style.setProperty("--"+key,value);
     const weapon=row.querySelector("[data-weapon]");
     if(weapon){
       weapon.dataset.weapon=activeWeapon();
@@ -3233,15 +3246,18 @@ function paintInventory(){
     }
   }
   for(const key of Object.keys(inventoryDefaults)){
-    const input=$("editor-"+key),isColour=input.type==="color";
-    input.value=isColour?colour(b[key]):b[key];
-    $(input.id+"-value").textContent=input.value+(isColour?"":key==="inventoryIcon"?"%":" px");
+    const isColour=inventoryColourKeys.has(key),output=$("editor-"+key+"-value");
+    if(isColour){output.textContent=colour(b[key]);continue}
+    const input=$("editor-"+key);
+    input.value=b[key];
+    output.textContent=input.value+(inventoryPercentKeys.has(key)?"%":key==="inventorySlotRatio"?"×":key==="inventoryIconStroke"?"":" px");
   }
 }
 for(const key of Object.keys(inventoryDefaults)){
+  if(inventoryColourKeys.has(key))continue;
   const input=$("editor-"+key);
   input.oninput=()=>{
-    blueprints[key]=input.type==="color"?parseInt(input.value.slice(1),16):input.valueAsNumber;
+    blueprints[key]=input.valueAsNumber;
     paintInventory();
   };
 }
@@ -5704,7 +5720,9 @@ const skinColours=[...bodyColors,
 // Choose a specific shade before applying a palette colour.
 for(const group of document.querySelectorAll("[data-floor-key]")){
   const key=group.dataset.floorKey;
-  const palette=key in gemDefaults?[
+  const palette=inventoryColourKeys.has(key)?[
+    ["Reference",inventoryDefaults[key]],["Pure white",0xffffff],["Charcoal",0x0c0d0e],["Steel",0x8a929e],["Orange highlight",0xff8b32],...bodyColors
+  ]:key in gemDefaults?[
     ["Default",gemDefaults[key]],["Turquoise",0x48c7cf],["Aqua",0x77e6ed],["Ice blue",0xa6efff],["Amethyst",0xa868ed],["Violet",0x7d57db],["Rose",0xf795df],["Gold",0xf3cf5c],["White",0xffffff],["Mint",0x6ee7aa],...bodyColors
   ]:key in lightDefaults?[
     ["Preset",lightDefaults[key]],["Daylight",0xfffaf1],["Cream",0xffedca],["Amber",0xffcd8f],

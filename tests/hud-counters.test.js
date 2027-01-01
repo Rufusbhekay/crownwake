@@ -89,3 +89,26 @@ test("inventory style migration applies approved palette without changing old bo
   const custom={...upgraded,inventoryColour:0x333333,inventorySize:92};
   assert.deepEqual(apply({...custom},custom),custom);
 });
+
+test("inventory pane border, appearance and sizing controls are independently saved and bound to the live preview",()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const defaults=new Function("return "+source.match(/const inventoryDefaults=(\{[^;]+\});/)[1])();
+  const bounds=new Function("return "+source.match(/const inventoryBounds=(\{[^;]+\});/)[1])();
+  assert.equal(defaults.inventoryPaneBorderColour,0xffffff);
+  assert.ok(defaults.inventoryPaneBorderOpacity>=70);
+  for(const [key,value] of Object.entries(defaults)){
+    assert.ok(bounds[key]&&value>=bounds[key][0]&&value<=bounds[key][1],key);
+    assert.ok(html.includes('id="editor-'+key+'-value"'),key);
+    if(/(Colour|Shade)$/.test(key))assert.ok(html.includes('data-floor-key="'+key+'"'),key);
+    else {
+      const input=html.match(new RegExp('<input id="editor-'+key+'" type="range" min="([^"]+)" max="([^"]+)"'));
+      assert.ok(input,key);assert.deepEqual(input.slice(1).map(Number),bounds[key]);
+    }
+  }
+  assert.match(source,/rgba\(b.inventoryPaneBorderColour,b.inventoryPaneBorderOpacity\)/);
+  assert.match(source,/for\(const row of \[\$\("attack-choice"\),\$\("inventory-preview"\)\]\)/);
+  assert.match(css,/border:var\(--pane-border-width,1px\) solid var\(--pane-border,#ffffffcc\)/);
+  for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","index-size","marker-width"])assert.ok(css.includes("var(--"+key),key);
+});

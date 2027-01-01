@@ -1,4 +1,4 @@
-import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=ef9df7eb1b0d";
+import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3f70542262e5";
 import {GRATE_HALF} from "./grate-floor.js?v=455bc4e6dae9";
 
 import * as THREE from "./vendor/three.module.js";
@@ -65,8 +65,8 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateCornerMarks:true,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateGapColor:GRATE_GAP,grateCornerMarks:true,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateGapColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");
@@ -149,6 +149,8 @@ export function straightGrate(settings,drop=false){
     const gridColor=values.grateColor??GRATE_STEEL;
     const c=new THREE.Color(mesh===frame?(values.grateEdgeColor??gridColor):gridColor);
     const normals=mesh.geometry.attributes.normal;
+    const gapFaces=mesh.geometry.getAttribute("gapSurface");
+    const gapColour=new THREE.Color(values.grateGapColor??defaultGrateGapColour(values.grateEdgeColor??gridColor));
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
       // Only the flush outer lip catches the silver highlight. Even a shallow
@@ -157,7 +159,9 @@ export function straightGrate(settings,drop=false){
       const y=mesh.geometry.attributes.position.getY(i);
       const recessed=top&&((mesh===frame&&y<0)||(!drop&&frame.visible&&mesh===grid&&y===0));
       const finish=recessed ? .32 : silver ? (top?1.75:.42) : 1;
-      colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
+      if(gapFaces?.getX(i)){
+        colors.setXYZ(i,gapColour.r,gapColour.g,gapColour.b);
+      }else colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
     }
     colors.needsUpdate=true;
   }
@@ -175,15 +179,17 @@ export function straightGrate(settings,drop=false){
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
-    const vertices=[];
-    function box(x,z,w,d,top,bottom){
-      for(let i=0;i<cube.count;i++)vertices.push(x+w*cube.getX(i),
-        (top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
+    const vertices=[],gapFaces=[];
+    function box(x,z,w,d,top,bottom,isGap=false){
+      for(let i=0;i<cube.count;i++){
+        vertices.push(x+w*cube.getX(i),(top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
+        gapFaces.push(Number(isGap));
+      }
     }
-    function rim(x,z,w,h,top=0){
+    function rim(x,z,w,h,top=0,isGap=false){
       for(const sign of [-1,1]){
-        box(0,sign*(z-w/2),2*x,w,top,-h);
-        box(sign*(x-w/2),0,w,2*(z-w),top,-h);
+        box(0,sign*(z-w/2),2*x,w,top,-h,isGap);
+        box(sign*(x-w/2),0,w,2*(z-w),top,-h,isGap);
       }
     }
     function flush(mesh){
@@ -192,8 +198,10 @@ export function straightGrate(settings,drop=false){
       mesh.geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
       mesh.geometry.computeVertexNormals();
       mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
+      // Only the recessed seam has this tag; keep the outer lip and the lattice independent.
+      mesh.geometry.setAttribute("gapSurface",new THREE.Uint8BufferAttribute(Array.from({length:vertices.length/3},(_,i)=>gapFaces[i]??0),1));
       paint(mesh,values);
-      vertices.length=0;
+      vertices.length=0;gapFaces.length=0;
     }
     frame.visible=width>0;
     // Keep the authored footprint, using the former heavy surround for open cells.
@@ -207,7 +215,7 @@ export function straightGrate(settings,drop=false){
     if(frame.visible){
       rim(hx,hz,outer,depth);
       const seat=inset+.2*grateDepth;
-      if(!drop)rim(hx-outer,hz-outer,seam+border,seat+.035,-seat);
+      if(!drop)rim(hx-outer,hz-outer,seam+border,seat+.035,-seat,seam>0);
     }
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
@@ -228,8 +236,8 @@ export function straightGrate(settings,drop=false){
         box(0,sign*(hz-outer+az)/2,2*(hx-outer),hz-outer-az,-inset/2,-seat);
         box(sign*(hx-outer+ax)/2,0,hx-outer-ax,2*az,-inset/2,-seat);
         if(!seam)continue;
-        box(0,sign*(az-seam/2),2*ax,seam,-seat,-seat-.035);
-        box(sign*(ax-seam/2),0,seam,2*(az-seam),-seat,-seat-.035);
+        box(0,sign*(az-seam/2),2*ax,seam,-seat,-seat-.035,true);
+        box(sign*(ax-seam/2),0,seam,2*(az-seam),-seat,-seat-.035,true);
       }
     }
     flush(frame);
@@ -353,7 +361,7 @@ export function straightGrate(settings,drop=false){
       leaf.userData.halfZ=halfZ;
       const start=vertices.length;
       surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);
-      panels[i].push(...vertices.splice(start));
+      panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
     });
     function rib(cx,cz,w,d,top,bottom){
       if(!drop)return box(cx,cz,w,d,top,bottom);
@@ -384,7 +392,7 @@ export function straightGrate(settings,drop=false){
         box(vertical?local:0,(vertical?0:local)-doorZ,
           vertical?w:2*(doorX-rail),vertical?2*(doorZ-rail):d,
           panelDepth+top*scale,panelDepth+bottom*scale);
-        panels[i].push(...vertices.splice(start));
+        panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
       }
       fixed(cursor,end);
     }

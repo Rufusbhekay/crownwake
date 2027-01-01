@@ -453,6 +453,8 @@
 <input id="editor-grate-frame-width" type="range" min="0" max="0.95" step=".01">
 <label class="editor-control" for="editor-grate-gap"><span>Inner gap</span><output id="editor-grate-gap-value"></output></label>
 <input id="editor-grate-gap" type="range" min="0" max="0.5" step=".01">
+<div class="editor-control"><span>Inner gap colour</span><output></output></div>
+<div class="body-color-slots" data-floor-key="grateGapColor" role="group" aria-label="Inner gap colour"></div>
 <label class="editor-control" for="editor-grate-frame-depth"><span>Frame depth</span><output id="editor-grate-frame-depth-value"></output></label>
 <input id="editor-grate-frame-depth" type="range" min="0.1" max="2" step=".01">
 <div class="editor-control"><span>Outer edge colour</span><output></output></div>
@@ -747,7 +749,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f94dcb21b542").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=c40080f130ab").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

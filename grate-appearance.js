@@ -4,6 +4,8 @@ import * as THREE from "./vendor/three.module.js";
 // approved reference. Marks are cosmetic, never part of the floor cutout.
 export const GRATE_STEEL=0xf3f5f7;
 export const GRATE_RIM=0xfcfcff;
+export const defaultGrateGapColour=(rim=GRATE_RIM)=>new THREE.Color(rim).multiplyScalar(.32).getHex();
+export const GRATE_GAP=defaultGrateGapColour();
 export const GRATE_CORNER_COLOUR=0xfafafa;
 export const GRATE_METALNESS=.34;
 export const GRATE_ROUGHNESS=.43;
@@ -14,6 +16,7 @@ export function upgradeGrateFinish(settings,source=settings){
     if(!source?.grateFinishVersion||[0x748692,0x417da4].includes(source.grateEdgeColor))settings.grateEdgeColor=GRATE_RIM;
     settings.grateFinishVersion=GRATE_FINISH_VERSION;
   }
+  if(source?.grateGapColor===undefined)settings.grateGapColor=defaultGrateGapColour(settings.grateEdgeColor);
   if(typeof source?.grateCornerMarks!=="boolean")settings.grateCornerMarks=true;
   return settings;
 }

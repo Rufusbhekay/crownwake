@@ -425,7 +425,7 @@ test("shared grate seams have two panel edges and no centre divider on either ax
 });
 
 test("only the outer grate frame changes colour before and after stretching",()=>{
-  const values={...squareGrateDefaults,grateDepth:1,grateColor:0x0000ff,grateEdgeColor:0xff0000};
+  const values={...squareGrateDefaults,grateDepth:1,grateColor:0x0000ff,grateEdgeColor:0xff0000,grateGapColor:0};
   const {scene,updateGrate,tintGrate}=straightGrate(values,true);
   for(const cells of [[24,24],[48,40]]){
     updateGrate(values,cells);
@@ -439,7 +439,8 @@ test("only the outer grate frame changes colour before and after stretching",()=
       const colors=mesh.geometry.attributes.color;
       const outer=mesh.name==="SquareFrame";
       for(let i=0;i<colors.count;i++){
-        const {position,normal}=mesh.geometry.attributes;
+        const {position,normal,gapSurface}=mesh.geometry.attributes;
+        if(gapSurface.getX(i)){assert.deepEqual([colors.getX(i),colors.getY(i),colors.getZ(i)],[0,0,0]);continue}
         const shoulder=outer&&normal.getY(i)>.9&&position.getY(i)<0;
         assert.equal(colors.getY(i),shoulder?Math.fround(.32):Number(outer));
         assert.equal(colors.getZ(i),Number(!outer));
@@ -524,5 +525,38 @@ test("only the thin flush rim is bright above the recessed seat",()=>{
     }
     assert.equal(bright,24);
     assert.ok(shadow>0);
+  }
+});
+
+test("inner gap tint changes only the recessed seam of fixed and drop grates",()=>{
+  for(const drop of [false,true]){
+    const values={...squareGrateDefaults,grateDepth:1,grateGap:.35,grateColor:0x0000ff,grateEdgeColor:0xff0000,grateGapColor:0};
+    const {scene,updateGrate,tintGrate}=straightGrate(values,drop);
+    for(const cells of [[24,24],[48,32]]){
+      updateGrate(values,cells);tintGrate(values);
+      const before=scene.children.map(m=>({geo:m.geometry,colour:m.geometry.attributes.color.array.slice()}));
+      tintGrate({...values,grateGapColor:0x00ff00});
+      let gapCount=0;
+      scene.children.forEach((m,j)=>{
+        assert.equal(m.geometry,before[j].geo);
+        const {color,gapSurface}=m.geometry.attributes;
+        for(let i=0;i<color.count;i++){
+          const rgb=[color.getX(i),color.getY(i),color.getZ(i)];
+          if(gapSurface.getX(i)){
+            assert.equal(m.name,"SquareFrame");
+            assert.deepEqual(rgb,[0,1,0]);gapCount++;
+          }else assert.deepEqual(rgb,Array.from(before[j].colour.slice(i*3,i*3+3)));
+        }
+      });
+      assert.ok(gapCount>0);
+    }
+    for(const opts of [{grateGap:0},{grateFrameWidth:0}]){
+      updateGrate({...values,...opts},[48,32]);
+      assert.ok(scene.children.every(m=>!m.geometry.attributes.gapSurface.array.some(Boolean)));
+    }
+    updateGrate({...values,grateGapColor:0x00ff00},[48,32]);
+    const {color,gapSurface}=scene.getObjectByName("SquareFrame").geometry.attributes;
+    assert.ok(gapSurface.array.some(Boolean));
+    for(let i=0;i<color.count;i++)if(gapSurface.getX(i))assert.equal(color.getY(i),1);
   }
 });

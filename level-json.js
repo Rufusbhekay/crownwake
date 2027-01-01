@@ -49,8 +49,8 @@ export function installLevelCopyDesign(storage,original,copy,design){
 export function matchGrateColours(storage,primary,copy){
   const saved=readLevelCopies(storage);
   if(!saved||saved.matchedGrateColours)return;
-  const {grateColor,grateEdgeColor,grateFinishVersion}=primary.settings;
-  const finish={grateColor,grateEdgeColor,grateFinishVersion};
+  const {grateColor,grateEdgeColor,grateGapColor,grateFinishVersion}=primary.settings;
+  const finish={grateColor,grateEdgeColor,grateFinishVersion,...(grateGapColor===undefined?{}:{grateGapColor})};
   Object.assign(copy.settings,finish);
   Object.assign(saved.copy.settings,finish);
   saved.matchedGrateColours=true;

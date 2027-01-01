@@ -128,6 +128,17 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(old.grateFrameDepth,.48);
  assert.equal(old.grateGap,.09);
  assert.equal(run('loadEditorSettings({grateGap:0})').grateGap,0);
+ assert.ok(html.includes('data-floor-key="grateGapColor"'));
+ assert.equal(run('loadEditorSettings({})').grateGapColor,state.GRATE_GAP);
+ assert.equal(run('loadEditorSettings({grateFinishVersion:3,grateEdgeColor:0x123456})').grateGapColor,state.defaultGrateGapColour(0x123456));
+ for(const colour of [0,0x123456,0xffffff]){
+   const settings=run('loadEditorSettings({grateGapColor:'+colour+'})');
+   assert.equal(settings.grateGapColor,colour);
+   assert.equal(run('loadEditorSettings('+JSON.stringify(settings)+')').grateGapColor,colour);
+ }
+ assert.equal(run('loadEditorSettings({grateGapColor:-1})'),null);
+ assert.equal(run('loadEditorSettings({grateGapColor:0x1000000})'),null);
+
  assert.equal(run('loadEditorSettings({grateFrameDepth:2.1})'),null);
  assert.equal(old.orderSpeed,2.65);
  assert.equal(old.homeWaveSize,3);

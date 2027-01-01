@@ -1,4 +1,4 @@
-import {GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3cc8d0a50f0b";
+import {GRATE_FINISH_VERSION,grateTrimGeometry,GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=399347c04b3b";
 import {GRATE_HALF} from "./grate-floor.js?v=455bc4e6dae9";
 
 import * as THREE from "./vendor/three.module.js";
@@ -65,7 +65,7 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateCornerMarks:true,grateFinishVersion:1,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateCornerMarks:true,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
 export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
@@ -140,6 +140,11 @@ export function straightGrate(settings,drop=false){
   const grid=new THREE.Mesh(new THREE.BufferGeometry(),material);
   frame.name="SquareFrame";grid.name="SquareGrid";
   scene.add(frame,grid);
+  // Keep the trim independent of the adjustable steel colours.
+  const trim=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+  trim.name="FrameTrim";
+  trim.raycast=()=>{};
+  frame.add(trim);
   const leaves=[];
   if(drop)scene.dropLeaves=leaves;
   // Only the perimeter frame uses the edge swatch.
@@ -181,6 +186,15 @@ export function straightGrate(settings,drop=false){
       mesh.geometry=new THREE.BufferGeometry();
       mesh.geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
       mesh.geometry.computeVertexNormals();
+      // Roll the light across each narrow rail without adding bevel polygons.
+      const normals=mesh.geometry.attributes.normal;
+      for(let i=0;i<cube.count;i++){
+        if(cube.getY(i)<0)continue;
+        const nx=cube.getX(i)*.42,nz=cube.getZ(i)*.42;
+        for(let j=i;j<normals.count;j+=cube.count){
+          if(normals.getY(j)>.99)normals.setXYZ(j,nx,Math.sqrt(1-nx*nx-nz*nz),nz);
+        }
+      }
       mesh.geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(vertices.length),3));
       paint(mesh,values);
       vertices.length=0;
@@ -188,6 +202,8 @@ export function straightGrate(settings,drop=false){
     frame.visible=width>0;
     if(frame.visible)rim(hx,hz,width,depth);
     flush(frame);
+    trim.geometry.dispose();
+    trim.geometry=grateTrimGeometry(hx,hz,width,scale[0],scale[2]);
     const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
@@ -249,9 +265,9 @@ export function straightGrate(settings,drop=false){
       }
     }
     // Grow each panel border inward, preserving hinge clearance and trigger bounds.
-    const seam=rimWidth*.25,rail=rimWidth*(values.grateBoxEdgeThickness??1);
-    // Each bay supplies one edge. Leave only hinge clearance between neighbours.
-    const doorX=span/2-seam,doorZ=doorX;
+    const rail=rimWidth*(values.grateBoxEdgeThickness??1);
+    // Neighbouring rails meet at the shared division.
+    const doorX=span/2,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
     let fine;
@@ -300,6 +316,9 @@ export function straightGrate(settings,drop=false){
       leaf.userData.openFraction=leaf.userData.trapTime=0;
       leaf.rotation.x=0;
 
+      leaf.scale.z=1;
+      leaf.userData.span=span;
+      leaf.userData.railHeight=panelDepth*.97;
       leaf.position.set(cx,-panelDepth,cz+doorZ);
       leaf.userData.centerZ=cz;
       leaf.userData.halfX=halfX;

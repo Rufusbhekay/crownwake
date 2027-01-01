@@ -1,6 +1,6 @@
-import {grateCornerPreference} from "./grate-appearance.js?v=3cc8d0a50f0b";
-import {createCareerPreview} from "./career-preview.js?v=86c6c79bc117";
-import {careerEntries,careerMap} from "./career-levels.js?v=63e782378967";
+import {grateCornerPreference} from "./grate-appearance.js?v=399347c04b3b";
+import {createCareerPreview} from "./career-preview.js?v=89ffd7947149";
+import {careerEntries,careerMap} from "./career-levels.js?v=b37a0a255b1f";
 import {heroes as hordeProfiles,progress,heroValues,buyOrChoose} from "./horde-roster.js?v=fd6753a0843f";
 import {createHordeInspection} from "./horde-inspection.js?v=741a15c04af0";
 import {arrowDefaults} from "./arrow-projectile.js?v=506bbadb0b68";

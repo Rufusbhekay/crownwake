@@ -27,3 +27,21 @@ test("One preference toggles all level views and survives reload",()=>{
  assert.equal(grateCornerPreference(storage,true),false);saveGrateCornerPreference(storage,true);
  assert.equal(grateCornerPreference(storage,false),true);
 });
+
+test("blue steel upgrade retains custom paint and trim follows the frame",()=>{
+ const settings={...squareGrateDefaults,grateFinishVersion:1,grateDepth:1,grateColor:0x91a3af,grateEdgeColor:0x334455};
+ upgradeGrateFinish(settings);
+ assert.equal(settings.grateColor,GRATE_STEEL);
+ assert.equal(settings.grateEdgeColor,0x334455);
+ const {scene,updateGrate}=straightGrate(settings,true);
+ const trim=scene.getObjectByName("FrameTrim");
+ for(const cells of [[32,16],[48,40]]){
+   const dims=updateGrate(settings,cells);
+   trim.geometry.computeBoundingBox();
+   const max=trim.geometry.boundingBox.max;
+   assert.ok(Math.abs(max.x-3.6-dims.grateExtension[0])<1e-5);
+   assert.ok(Math.abs(max.z-3.6-dims.grateExtension[1])<1e-5);
+ }
+ updateGrate({...settings,grateFrameWidth:0});
+ assert.equal(trim.geometry.attributes.position.count,0);
+});

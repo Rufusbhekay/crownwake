@@ -235,8 +235,8 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
         hinge.pose(i/10);
         scene.updateMatrixWorld(true);
         const bounds=new THREE.Box3().setFromObject(leaf,true);
-        assert.ok(bounds.min.x>cx-boundary&&bounds.max.x<cx+boundary);
-        assert.ok(bounds.min.z>centerZ-boundary&&bounds.max.z<centerZ+boundary);
+        assert.ok(bounds.min.x>=cx-boundary-1e-6&&bounds.max.x<=cx+boundary+1e-6);
+        assert.ok(bounds.min.z>=centerZ-boundary-1e-6&&bounds.max.z<=centerZ+boundary+1e-6);
       }
       const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,centerZ+halfZ+.01),new THREE.Vector3(0,-1,0));
       hinge.pose(0);
@@ -418,7 +418,7 @@ test("shared grate seams have two panel edges and no centre divider on either ax
         new THREE.Vector3(0,-1,0)).intersectObject(scene,true).some(hit=>hit.point.y>-.015);
       for(const seam of [-span,0,span]){
         assert.ok(hit(seam-.06)&&hit(seam+.06));
-        assert.equal(hit(seam),false);
+        for(const offset of [-.01,-.001,.001,.01])assert.ok(hit(seam+offset));
       }
     }
   }

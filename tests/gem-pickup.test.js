@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {readFileSync} from 'node:fs';
-import {gemGeometry,gemDefaults,gemPose,gemFlightTicks,gemHatchProgress,createGemPickupView} from '../gem-pickup.js';
+import {gemGeometry,gemDefaults,gemPose,gemFlightTicks,gemHatchProgress,createGemPickupView,createGemBeam} from '../gem-pickup.js';
 test("actual Blender gem GLB merges into a single faceted pickup geometry",async()=>{
  const buffer=readFileSync(new URL('../Models/Horde_Gem_V3.glb',import.meta.url));
  const bytes=buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength);
@@ -39,4 +39,49 @@ test("source opens before gem release, then closes down and stays shut between e
  assert.equal(gemHatchProgress(state,12),1);
  assert.equal(gemHatchProgress(state,17),0);
  assert.equal(gemHatchProgress(state,29,24),0);
+});
+
+test("settled gems touch the floor on every slam, squash at contact and repeat the hop",()=>{
+ const g={id:1,born:0,fromShaft:true,fromX:0,fromZ:0,x:40,z:20};
+ const settings={...gemDefaults,gemBounceRate:2,gemHoverHeight:.4,gemHoverAmount:0,gemLandingBounce:.3,gemSlamStrength:.25};
+ const land=gemFlightTicks(settings);
+ for(const tick of [land,land+5,land+10,land+15]){
+   const p=gemPose(g,tick,settings);assert.ok(Math.abs(p.y)<1e-8);assert.ok(Math.abs(p.squash-.75)<1e-8);assert.equal(p.x,4);assert.equal(p.z,2);
+ }
+ assert.ok(gemPose(g,land+2.5,settings).y>.4);
+ assert.ok(Math.abs(gemPose(g,land+12.5,settings).y-.4)<1e-9);
+ const geo=new THREE.BoxGeometry(1,1,1);geo.setAttribute("color",new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));
+ const root=new THREE.Group(),view=createGemPickupView(root,geo,1),matrix=new THREE.Matrix4(),pos=new THREE.Vector3();
+ view.update([g],land+5,settings,new THREE.PerspectiveCamera());
+ view.gems.getMatrixAt(0,matrix);
+ let min=Infinity;for(let i=0;i<geo.attributes.position.count;i++)min=Math.min(min,pos.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(matrix).y);
+ assert.ok(Math.abs(min)<1e-6,"tilted squash must touch the actual floor");
+ view.dispose();
+});
+test("gem shaft beam is one reusable upward-fading mesh with independent controls",()=>{
+ const root=new THREE.Group(),beam=createGemBeam(root),geo=beam.mesh.geometry;
+ beam.update({...gemDefaults,gemBeamHeight:9,gemBeamWidth:1.5,gemBeamColor:0xf0ab66,gemBeamOpacity:.4,gemBeamPulse:0,gemBeamFade:3},2,3);
+ assert.equal(root.children.length,1);assert.equal(geo.attributes.position.count,12);
+ assert.deepEqual(beam.mesh.scale.toArray(),[6,9,6]);
+ assert.equal(beam.mesh.material.uniforms.tint.value.getHex(),0xf0ab66);
+ assert.equal(beam.mesh.material.uniforms.opacity.value,.4);
+ assert.equal(beam.mesh.material.uniforms.fade.value,3);
+ assert.match(beam.mesh.material.fragmentShader,/pow\(max\(0\.,1\.-vUv.y\),fade\)/);
+ beam.update({...gemDefaults,gemBeamOpacity:0},2,4);
+ assert.equal(beam.mesh.visible,false);assert.equal(beam.mesh.geometry,geo);
+ beam.dispose();assert.equal(root.children.length,0);
+});
+test("shaft inner edge colour and world depth are independent of the grate height",async()=>{
+ const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
+ const settings={...gemDefaults,...squareGrateDefaults,grateDepth:1,grateSize:1,gemShaftEdgeColor:0x902200,gemShaftDepth:3};
+ const grate=straightGrate(settings,true);
+ grate.updateGrate(settings,[32,32],5,21,[1,2,1],true,true);
+ const mesh=grate.scene.getObjectByName("SquareGrid"),tags=mesh.geometry.attributes.gapSurface,pos=mesh.geometry.attributes.position,colors=mesh.geometry.attributes.color,norm=mesh.geometry.attributes.normal;
+ let min=Infinity,max=-Infinity,topIndex=-1;
+ for(let i=0;i<tags.count;i++)if(tags.getX(i)===2){min=Math.min(min,pos.getY(i));max=Math.max(max,pos.getY(i));if(norm.getY(i)>.9)topIndex=i}
+ assert.ok(topIndex>=0);assert.ok(Math.abs((max-min)*2-3)<1e-6);
+ const c=new THREE.Color(settings.gemShaftEdgeColor);
+ assert.ok(Math.abs(colors.getX(topIndex)-c.r)<1e-6);
+ grate.tintGrate({...settings,gemShaftEdgeColor:0x00ff00});
+ assert.ok(Math.abs(colors.getY(topIndex)-1)<1e-6);
 });

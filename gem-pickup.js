@@ -4,13 +4,21 @@ export const GEM_MODEL_URL="./Models/Horde_Gem_V3.glb";
 export const gemDefaults={
   gemColor:0x48c7cf,gemSparkleColor:0xe8ffff,gemSize:.85,gemShading:100,gemGlow:.08,
   gemSpinSpeed:95,gemHoverHeight:.30,gemHoverAmount:.08,gemSparkleStrength:1,gemSparkleSize:.15,gemSparkleRate:1.8,
-  gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnHeight:1.9,gemFlightTime:.75,gemPickupRadius:1.4
+  gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnHeight:1.9,gemFlightTime:.75,gemPickupRadius:1.4,
+  gemBounceRate:1.4,gemLandingBounce:.30,gemSlamStrength:.20,
+  gemShaftEdgeColor:0x334754,gemShaftDepth:1.4,
+  gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:.9,gemBeamOpacity:.65,gemBeamFade:1.6,
+  gemBeamPulse:.12,gemBeamPulseRate:.85
 };
 export const gemBounds={
   gemColor:[0,0xffffff],gemSparkleColor:[0,0xffffff],gemSize:[.2,2],gemShading:[0,100],gemGlow:[0,2],
   gemSpinSpeed:[0,720],gemHoverHeight:[0,1.5],gemHoverAmount:[0,.5],
   gemSparkleStrength:[0,2],gemSparkleSize:[.03,.5],gemSparkleRate:[.2,5],
-  gemSpawnRadius:[3,18],gemSpawnInterval:[1,10],gemSpawnHeight:[.3,5],gemFlightTime:[.35,1.5],gemPickupRadius:[.3,4]
+  gemSpawnRadius:[3,18],gemSpawnInterval:[1,10],gemSpawnHeight:[.3,5],gemFlightTime:[.35,1.5],gemPickupRadius:[.3,4],
+  gemBounceRate:[.2,4],gemLandingBounce:[0,2],gemSlamStrength:[0,.6],
+  gemShaftEdgeColor:[0,0xffffff],gemShaftDepth:[.2,5],
+  gemBeamColor:[0,0xffffff],gemBeamHeight:[.2,15],gemBeamWidth:[.1,2],gemBeamOpacity:[0,1],gemBeamFade:[.25,5],
+  gemBeamPulse:[0,1],gemBeamPulseRate:[.1,5]
 };
 export const gemFlightTicks=values=>Math.max(4,Math.ceil((values.gemFlightTime??gemDefaults.gemFlightTime)*10-1e-9));
 
@@ -49,16 +57,68 @@ export function gemGeometry(scene){
 }
 
 export function gemPose(g,tick,settings){
-  const {gemHoverHeight=gemDefaults.gemHoverHeight,gemHoverAmount=gemDefaults.gemHoverAmount,gemSpawnHeight=gemDefaults.gemSpawnHeight,gemSpinSpeed=gemDefaults.gemSpinSpeed}=settings??{};
+  const {gemSize=gemDefaults.gemSize,gemShaftDepth=gemDefaults.gemShaftDepth,gemSpawnHeight=gemDefaults.gemSpawnHeight,
+    gemBounceRate=gemDefaults.gemBounceRate,gemLandingBounce=gemDefaults.gemLandingBounce,gemHoverHeight=gemDefaults.gemHoverHeight,
+    gemHoverAmount=gemDefaults.gemHoverAmount,gemSlamStrength=gemDefaults.gemSlamStrength,gemSpinSpeed=gemDefaults.gemSpinSpeed}=settings??{};
   const age=Math.max(0,(tick-g.born)/10),duration=gemFlightTicks(settings??gemDefaults)/10;
-  const f=Math.min(1,age/duration),travel=Math.max(0,(f-.18)/.82);
-  const eased=1-(1-travel)**2;
+  const f=Math.min(1,age/duration),travel=Math.max(0,(f-.18)/.82),eased=1-(1-travel)**2;
   const x=(g.fromX+(g.x-g.fromX)*eased)/10,z=(g.fromZ+(g.z-g.fromZ)*eased)/10;
-  // First rise from the shaft, then a low arc, then a small settling bounce.
-  const bottom=g.fromShaft===false?0:-.65;
-  const y=f<1?(f<.18?bottom+(gemHoverHeight-bottom)*f/.18:gemHoverHeight+gemSpawnHeight*(g.fromShaft===false?.43:1)*Math.sin(Math.PI*travel)):
-    gemHoverHeight+gemHoverAmount*Math.sin((age-duration)*4.5+g.id)+.16*Math.abs(Math.sin((age-duration)*13))*Math.max(0,1-(age-duration)/.35);
-  return {x,y,z,angle:age*gemSpinSpeed*Math.PI/180+g.id*.63,landed:f===1};
+  const bottom=g.fromShaft===false?0:-Math.max(gemSize*1.15,Math.min(gemShaftDepth*.9,2));
+  let y,squash=1;
+  if(f<1){
+    // Emerge vertically from below the grate before scattering outwards.
+    y=f<.18?bottom*(1-f/.18):gemSpawnHeight*(g.fromShaft===false?.43:1)*Math.sin(Math.PI*travel);
+  }else{
+    // Bottom height reaches exactly zero on each impact. The first bounce
+    // is taller, then the gem keeps hopping with a sharp, squashy floor slam.
+    const elapsed=age-duration,raw=elapsed*gemBounceRate;
+    const cycles=Math.abs(raw-Math.round(raw))<1e-8?Math.round(raw):raw,phase=cycles-Math.floor(cycles);
+    const extra=gemLandingBounce*Math.max(0,1-cycles/2);
+    const hop=Math.max(0,gemHoverHeight+gemHoverAmount*Math.sin(Math.floor(cycles)*1.85+g.id)+extra);
+    y=4*phase*(1-phase)*hop;
+    if(hop>0)squash=1-gemSlamStrength*Math.max(0,1-phase/.16)**2;
+  }
+  return {x,y,z,squash,angle:age*gemSpinSpeed*Math.PI/180+g.id*.63,landed:f===1};
+}
+
+// A single mesh with two crossed soft light sheets, anchored at the shaft.
+// It has no light/shadow passes, postprocess, particles or per-frame geometry.
+export function createGemBeam(parent){
+  const vertices=[],uv=[];
+  for(const axis of [0,1]){
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+      vertices.push(axis?0:u-.5,v,axis?u-.5:0);uv.push(u,v);
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  const material=new THREE.ShaderMaterial({
+    uniforms:{tint:{value:new THREE.Color(gemDefaults.gemBeamColor)},opacity:{value:gemDefaults.gemBeamOpacity},fade:{value:gemDefaults.gemBeamFade}},
+    vertexShader:"varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`uniform vec3 tint;uniform float opacity;uniform float fade;varying vec2 vUv;
+      void main(){
+        float edge=smoothstep(0.,.23,vUv.x)*smoothstep(0.,.23,1.-vUv.x);
+        float height=pow(max(0.,1.-vUv.y),fade);
+        gl_FragColor=vec4(tint,opacity*edge*height);
+        #include <colorspace_fragment>
+      }`,
+    transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false
+  });
+  const mesh=new THREE.Mesh(geometry,material);mesh.name="GemShaftBeam";mesh.position.y=.02;mesh.raycast=()=>{};mesh.renderOrder=5;
+  parent.add(mesh);
+  function update(settings,half,time=0){
+    const {gemBeamPulse=gemDefaults.gemBeamPulse,gemBeamPulseRate=gemDefaults.gemBeamPulseRate,
+      gemBeamOpacity=gemDefaults.gemBeamOpacity,gemBeamWidth=gemDefaults.gemBeamWidth,
+      gemBeamHeight=gemDefaults.gemBeamHeight,gemBeamColor=gemDefaults.gemBeamColor,gemBeamFade=gemDefaults.gemBeamFade}=settings??{};
+    const pulse=1-gemBeamPulse*.5*(1-Math.sin(time*gemBeamPulseRate*Math.PI*2));
+    mesh.visible=half>0&&gemBeamOpacity>0;
+    mesh.scale.set(2*half*gemBeamWidth,gemBeamHeight,2*half*gemBeamWidth);
+    material.uniforms.tint.value.setHex(gemBeamColor);
+    material.uniforms.opacity.value=gemBeamOpacity*pulse;
+    material.uniforms.fade.value=gemBeamFade;
+  }
+  return {mesh,update,dispose(){mesh.removeFromParent();geometry.dispose();material.dispose()}};
 }
 
 export function gemHatchProgress(state,tick,looseCount=0){
@@ -80,6 +140,11 @@ export function createGemPickupView(parent,geometry,capacity=256){
   const sparkleMaterial=new THREE.MeshBasicMaterial({color:0xe8ffff,transparent:true,opacity:.92,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
   const sparkles=new THREE.InstancedMesh(star(),sparkleMaterial,capacity*2);sparkles.frustumCulled=false;sparkles.count=0;parent.add(sparkles);
   const matrix=new THREE.Matrix4(),rot=new THREE.Quaternion(),cameraFacing=new THREE.Quaternion(),scale=new THREE.Vector3(),point=new THREE.Vector3(),euler=new THREE.Euler();
+  const tilt=new THREE.Quaternion().setFromEuler(euler.set(.18,0,.23)),axisY=new THREE.Vector3(0,1,0);
+  // Compute exact bottom support once for the authored clipped cube. Yaw does
+  // not change it, so floor contact stays exact throughout every spin.
+  let support=0;const vertices=geometry.getAttribute("position");
+  for(let i=0;i<vertices.count;i++)support=Math.max(support,-point.fromBufferAttribute(vertices,i).applyQuaternion(tilt).y);
   const original=geometry.getAttribute("color").array.slice();let shading=-1;
   function update(drops,tick,settings,camera,ground=0){
     const s=Object.fromEntries(Object.entries(gemDefaults).map(([key,value])=>[key,settings?.[key]??value]));
@@ -93,8 +158,14 @@ export function createGemPickupView(parent,geometry,capacity=256){
     for(let i=0;i<gems.count;i++){
       const g=drops[i],p=gemPose(g,tick,s);
       // Tilted cube retains the camera-facing clipped-corner silhouette while rotating.
-      rot.setFromEuler(euler.set(.18,p.angle,.23));
-      matrix.compose(point.set(p.x,ground+p.y+s.gemSize*.30,p.z),rot,scale.setScalar(s.gemSize));
+      rot.setFromAxisAngle(axisY,p.angle).multiply(tilt);
+      const stretch=1+(1-p.squash)*.50;
+      // The squash is world-vertical, not along the tilted gem's local axes.
+      matrix.compose(point.set(p.x,ground+p.y+support*s.gemSize*p.squash,p.z),rot,scale.setScalar(s.gemSize));
+      const m=matrix.elements;
+      for(const i of [0,4,8])m[i]*=stretch;
+      for(const i of [1,5,9])m[i]*=p.squash;
+      for(const i of [2,6,10])m[i]*=stretch;
       gems.setMatrixAt(i,matrix);
       if(!p.landed||s.gemSparkleStrength<=0)continue;
       for(let j=0;j<2;j++){
@@ -102,7 +173,7 @@ export function createGemPickupView(parent,geometry,capacity=256){
         if(pulse<.045)continue;
         const a=g.id*2.399+j*Math.PI;
         cameraFacing.copy(camera.quaternion);
-        matrix.compose(point.set(p.x+Math.cos(a)*s.gemSize*.29,ground+p.y+s.gemSize*(.59+j*.19),p.z+Math.sin(a)*s.gemSize*.29),cameraFacing,scale.setScalar(s.gemSparkleSize*pulse*Math.min(1.5,s.gemSparkleStrength)));
+        matrix.compose(point.set(p.x+Math.cos(a)*s.gemSize*.29,ground+p.y+(support+.33+j*.19)*s.gemSize*p.squash,p.z+Math.sin(a)*s.gemSize*.29),cameraFacing,scale.setScalar(s.gemSparkleSize*pulse*Math.min(1.5,s.gemSparkleStrength)));
         sparkles.setMatrixAt(sparkles.count++,matrix);
       }
     }

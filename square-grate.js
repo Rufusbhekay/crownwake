@@ -1,9 +1,10 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {GRATE_HALF} from "./grate-floor.js?v=dc86eb380427";
+import {gemDefaults} from "./gem-pickup.js?v=f5fb76fea1b1";
+import {GRATE_HALF} from "./grate-floor.js?v=d552816c419e";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=10591a96d6eb";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=359be0467158";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -172,6 +173,7 @@ export function straightGrate(settings,drop=false){
     const normals=mesh.geometry.attributes.normal;
     const gapFaces=mesh.geometry.getAttribute("gapSurface");
     const gapColour=new THREE.Color(values.grateGapColor??defaultGrateGapColour(values.grateEdgeColor??gridColor));
+    const shaftColour=new THREE.Color(values.gemShaftEdgeColor??gemDefaults.gemShaftEdgeColor);
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
       // Only the flush outer lip catches the silver highlight. Even a shallow
@@ -180,7 +182,10 @@ export function straightGrate(settings,drop=false){
       const y=mesh.geometry.attributes.position.getY(i);
       const recessed=top&&((mesh===frame&&y<0)||(!drop&&frame.visible&&mesh===grid&&y===0));
       const finish=recessed ? .32 : silver ? (top?1.75:.42) : 1;
-      if(gapFaces?.getX(i)){
+      if(gapFaces?.getX(i)===2){
+        const light=top?1:.55;
+        colors.setXYZ(i,shaftColour.r*light,shaftColour.g*light,shaftColour.b*light);
+      }else if(gapFaces?.getX(i)){
         colors.setXYZ(i,gapColour.r,gapColour.g,gapColour.b);
       }else colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
     }
@@ -203,13 +208,14 @@ export function straightGrate(settings,drop=false){
     lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,jointKey].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,jointKey].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
     const vertices=[],gapFaces=[],detailWidths=[];
     const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole):0;
     const shaftRim=Math.min(.10,shaftHalf*.16),shaftOuter=shaftHalf+shaftRim;
+    const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
     let leafLocal=false;
     function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
       const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
@@ -502,8 +508,8 @@ export function straightGrate(settings,drop=false){
     // The four rim walls share the existing batched geometry. No plate or
     // bars cover the shaft; the existing grate floor cutout supplies the void.
     if(shaftHalf)for(const sign of [-1,1]){
-      rawBox(0,sign*(shaftHalf+shaftRim/2),2*shaftOuter,shaftRim,inset,-Math.max(1.1,depth));
-      rawBox(sign*(shaftHalf+shaftRim/2),0,shaftRim,2*shaftHalf,inset,-Math.max(1.1,depth));
+      rawBox(0,sign*(shaftHalf+shaftRim/2),2*shaftOuter,shaftRim,inset,inset-shaftDepth,2);
+      rawBox(sign*(shaftHalf+shaftRim/2),0,shaftRim,2*shaftHalf,inset,inset-shaftDepth,2);
     }
     flush(grid);
     leaves.forEach((leaf,i)=>{

@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {fixedGrateFootprint} from "./crossroads.js?v=618dd22bcd55";
+import {fixedGrateFootprint} from "./crossroads.js?v=2b99a74eb015";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
-import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=359be0467158";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=6375d576c096";
+import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=ab3e00c75524";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -50,7 +50,7 @@ export function careerPropLayout(level){
     const extent=axis=>Math.abs(axis.x*axisX.x+axis.z*axisX.z)*size.hx+Math.abs(axis.x*axisZ.x+axis.z*axisZ.z)*size.hz;
     const emphasis=network?networkScale:Math.max(0,Math.min(CAREER_GRATE_EMPHASIS,(Math.min(x,width-x)-.1)/extent(u),(Math.min(z,depth-z)-.1)/extent(v)));
     if(emphasis<.05)continue;
-    grates.push({...point(network?{x:m.x*networkScale,z:m.z*networkScale}:m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells,key:m.key,shaftHalf:adj?.gemShaft?gemShaftHalf(settings,cells,adj.boxSnap)*scale*emphasis:0});
+    grates.push({...point(network?{x:m.x*networkScale,z:m.z*networkScale}:m),hx:size.hx*scale*emphasis,hz:size.hz*scale*emphasis,rotation,cells,key:m.key,shaftHalf:adj?.gemShaft?gemShaftHalf(settings,cells,adj.boxSnap)*scale*emphasis:0,shaftRim:adj?.gemShaft?Math.min(settings.gemShaftRim??.1,gemShaftHalf(settings,cells,adj.boxSnap)*.25)*scale*emphasis:0});
   }
   // Expansion must not obscure neighbouring positions. Shrink only the
   // display footprints when amplified panels would overlap each other.
@@ -60,7 +60,7 @@ export function careerPropLayout(level){
     const extent=g=>Math.abs(dx*Math.cos(g.rotation)-dz*Math.sin(g.rotation))*g.hx/dist+
       Math.abs(dx*Math.sin(g.rotation)+dz*Math.cos(g.rotation))*g.hz/dist;
     const factor=Math.min(1,Math.max(.05,(dist-.025)/(extent(a)+extent(b))));
-    for(const g of [a,b]){g.hx*=factor;g.hz*=factor;g.shaftHalf*=factor}
+    for(const g of [a,b]){g.hx*=factor;g.hz*=factor;g.shaftHalf*=factor;g.shaftRim*=factor}
   }
   grateJoints(grates).forEach((joint,i)=>{
     grates[i].turns=joint.turns;
@@ -189,7 +189,7 @@ export function createCareerPreview(canvas){
         for(let i=1;i<grid.rows;i++)add("bars",g,0,.005,(i-grid.rows/2)*grid.step,iw,bar);
       }
       if(g.shaftHalf){
-        const h=g.shaftHalf,t=Math.min(.019,h*.17);
+        const h=g.shaftHalf,t=g.shaftRim??Math.min(.019,h*.17);
         emit("shaft",g,0,.008,0,2*h,2*h);
         for(const sign of [-1,1]){
           emit("shaftRim",g,0,.009,sign*(h+t/2),2*(h+t),t);

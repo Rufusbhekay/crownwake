@@ -173,3 +173,15 @@ test("shaft throws coast into impact with constant gravity and a varied peak",()
  assert.deepEqual(at(.5),at(.5));
  close(at(0).x,1);close(at(0).z,-1);close(at(1).y,0);
 });
+
+test("opening size and rim controls rebuild the shaft geometry without changing panel footprint",async()=>{
+ const {straightGrate,squareGrateDefaults,gemShaftHalf}=await import("../square-grate.js");
+ const a={...gemDefaults,...squareGrateDefaults,grateSize:1},b={...a,gemShaftSize:1.3,gemShaftRim:.25};
+ const grate=straightGrate(a,true);
+ const first=grate.updateGrate(a,[32,32],5,21,[1,1,1],true,true);
+ const second=grate.updateGrate(b,[32,32],5,21,[1,1,1],true,true);
+ assert.ok(second.gemShaftHalf>first.gemShaftHalf);
+ assert.equal(second.gemShaftHalf,gemShaftHalf(b,[32,32],true));
+ assert.ok(second.gemShaftOuter-second.gemShaftHalf>first.gemShaftOuter-first.gemShaftHalf);
+ assert.deepEqual(second.grateExtension,first.grateExtension);
+});

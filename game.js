@@ -1,10 +1,10 @@
-import {gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=d35a3bd9fe2e";
-import {gemLanding,gemArenaLayout,withCentralGemShaft} from "./gem-control.js?v=e9b033507fd3";
+import {gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=e303dd1255be";
+import {gemLanding,gemArenaLayout,withCentralGemShaft,createSoloGemControl} from "./gem-control.js?v=659dd0d84c83";
 import {grateJoints,snapPlacement} from "./grate-joints.js?v=b2d1104a4aaf";
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=618dd22bcd55";
-import {campaignSpawn} from "./campaign-spawn.js?v=0a44a5c9e3a1";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=21ff3c3c3361";
+import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=2b99a74eb015";
+import {campaignSpawn} from "./campaign-spawn.js?v=daf06a6f797d";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=ef1658a613e9";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -14,7 +14,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=e5b54c03c14e";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=627b02b2d208";
 import {hingedGrate} from "./hinged-grate.js?v=302ffe5568fe";
 import {savedColourLibrary,saveGrateSwatches} from "./saved-colours.js?v=6dd1d6670905";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -26,13 +26,13 @@ import {createAimPreview,previewVolley} from "./arrow-aim.js?v=8007315679e4";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9d5b948e3e1b";
 import {updateFuse} from "./bomb-fuse.js?v=103e5345fca2";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=ee774cdfcaa3";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=35032ee3dd9c";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
-import {campaignMatch} from "./campaign-match.js?v=4f2cb01d9897";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=e9f9778265b5";
+import {campaignMatch} from "./campaign-match.js?v=f836dde85946";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=12a30ffb89c0";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -43,7 +43,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {syncGrateGridSettings,sharedGrateGridSettings,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=df6fa7e57550";
+import {syncGrateGridSettings,sharedGrateGridSettings,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=64ab63ce5558";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -52,10 +52,10 @@ import { editorBoundary, editorSliderDistance, editorSliderValue, EDITOR_MIN_DIS
 import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFocus, TILE_SIZE, ITEM_MARGIN, mapBounds, insideMap, chooseHordeSpawn, chooseItemSpawn, bufferedFloorKeys, addVisibleFloor } from "./map-window.js?v=5e53faee3176";
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
-import { createPlacementGizmo } from "./placement-gizmo.js?v=44a04c585178";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=6375d576c096";
-import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=d552816c419e";
-import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=359be0467158";
+import { createPlacementGizmo } from "./placement-gizmo.js?v=61f0e5499f0c";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=ab3e00c75524";
+import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=5de926dbe675";
+import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=08f81803892d";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
 import {prepareCarton,repackCarton} from "./carton-layout.js?v=4a2d02e0eade";
 import {syncCrateCoins} from "./crate-coins.js?v=d45c1d535be2";
@@ -1146,6 +1146,46 @@ const modelTemplates = {};
 const gltfLoader = new GLTFLoader();
 let gemGeometryPromise=null,gemEditorView=null,gemEditorLoading=false,gemEditorBorn=0,gemEditorRanges=null,gemEditorRetryAt=0,gemEditorBeam=null,gemPreviewActive=false,gemPreviewCharge=0;
 const gemShaftBeams=new Set();
+let soloGems=null,soloGemView=null,soloGemSource=null,soloGemLoading=false,soloGemRetryAt=0;
+function clearSoloGems(){
+  soloGems=null;soloGemSource=null;
+  if(soloGemView){soloGemView.dispose();soloGemView=null}
+  if(!coop)$("gem-rush-hud").hidden=true;
+}
+function updateSoloGems(now,dt){
+  if(coop||editingHome||mode==="title"||mode==="end"){if(soloGems||soloGemView)clearSoloGems();return}
+  const source=placedModels.find(m=>m.userData.gemShaftHalf>0);
+  if(!source){if(soloGems||soloGemView)clearSoloGems();return}
+  if(source!==soloGemSource){clearSoloGems();soloGemSource=source;soloGems=createSoloGemControl(blueprints,rand)}
+  if(!soloGemView&&!soloGemLoading&&now>=soloGemRetryAt){
+    soloGemLoading=true;const owner=soloGems;
+    loadGemGeometry().then(geometry=>{
+      if(soloGems===owner)soloGemView=createGemPickupView(battle,geometry.clone(),64);
+    }).catch(error=>{console.warn("Solo gem view unavailable",error);soloGemRetryAt=performance.now()+3000}).finally(()=>soloGemLoading=false);
+  }
+  if(!soloGemView)return;
+  const editorPreview=mode==="editor"&&$("gem-pickup-bp").open&&$("gem-pickup-bp").offsetParent!==null;
+  const active=mode==="playing"||mode==="editor"&&editorSimulation&&!editorDrag&&!editorPreview;
+  if(active){
+    const origin={x:Math.round(source.position.x*10),z:Math.round(source.position.z*10)};
+    // Build obstacle data only when a throw is due, not for every frame.
+    let blocked=null,bounds=null;
+    const allowed=p=>{
+      if(!blocked){blocked=liveGrates().map(g=>g.gemShaftHalf?{...g,hx:g.gemShaftHalf,hz:g.gemShaftHalf}:g);bounds=campaignBounds(.5)}
+      const point={x:p.x/10,z:p.z/10};
+      return insideMap(point,bounds)&&!onGrate(blocked,point,.45)&&!placedModels.some(m=>m.userData.alive&&m.userData.interactable&&Math.hypot(m.position.x-point.x,m.position.z-point.z)<2);
+    };
+    const soldiers=followers.filter(m=>m.userData.alive&&m.visible).map(m=>({x:m.position.x*10,z:m.position.z*10}));
+    soloGems.update(dt,blueprints,origin,allowed,soldiers);
+  }
+  soloGemView.update(editorPreview?[]:soloGems.drops,soloGems.tick,blueprints,camera,GROUND_Y);
+  const hud=$("gem-rush-hud");hud.hidden=mode==="editor"||blueprints.gemMaxLoose===0;
+  hud.style.setProperty("--gem-tint",colourHex(blueprints.gemColor));
+  hud.querySelector("small").hidden=true;
+  $("gem-rush-count").textContent=soloGems.collected;
+  $("gem-rush-leader").textContent="GEMS";
+  $("gem-rush-countdown").textContent="";
+}
 function loadGemGeometry(){
   return gemGeometryPromise??=gltfLoader.loadAsync(GEM_MODEL_URL).then(gltf=>gemGeometry(gltf.scene)).catch(error=>{gemGeometryPromise=null;throw error});
 }
@@ -1172,10 +1212,10 @@ function updateGemEditorPreview(now){
   const focus=flight&&shaft?shaft.position:editorCamera?.focus??playerCenter();
   const x=focus.x*10,z=focus.z*10,clock=now/100;
   if(flight!==gemPreviewActive){gemPreviewActive=flight;gemEditorBorn=clock}
-  const chargeTicks=gemChargeTicks(blueprints);
-  const interval=Math.max(gemSpawnCycleTicks(blueprints),chargeTicks+(blueprints.gemFlightTime+1.6)*10);
+  const chargeTicks=gemChargeTicks(blueprints),first=gemFirstSpawnTicks(blueprints);
+  const interval=Math.max(gemSpawnCycleTicks(blueprints),first+(blueprints.gemFlightTime+1.6)*10);
   const age=Math.max(0,clock-gemEditorBorn)%interval;
-  const previewState={nextSpawn:age<chargeTicks?chargeTicks:interval+chargeTicks,lastSpawn:age>=chargeTicks?chargeTicks:null};
+  const previewState={nextSpawn:age<first?first:interval+first,lastSpawn:age>=first?first:null};
   gemPreviewCharge=flight?gemBeamProgress(previewState,age,blueprints):0;
   if(flight&&!shaft){
     gemEditorBeam??=createGemBeam(battle);
@@ -1192,7 +1232,7 @@ function updateGemEditorPreview(now){
       previewThrow={start:gemEditorBorn,cycle,radius,half,offset};
     }
     const offset=previewThrow.offset;
-    sample=offset?{...sample,id:cycle+1,born:clock-age+chargeTicks,x:x+offset.x,z:z+offset.z,fromShaft:true}:null;
+    sample=offset?{...sample,id:cycle+1,born:clock-age+first,x:x+offset.x,z:z+offset.z,fromShaft:true}:null;
     if(!gemEditorRanges)gemEditorRanges=Array.from({length:2},()=>{
       const m=new THREE.Mesh(new THREE.RingGeometry(.984,1,72),new THREE.MeshBasicMaterial({color:blueprints.gemColor,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}));
       m.rotation.x=-Math.PI/2;battle.add(m);return m;
@@ -1202,7 +1242,7 @@ function updateGemEditorPreview(now){
     if(sample)pickup.position.set(sample.x/10,GROUND_Y+.035,sample.z/10);pickup.scale.setScalar(blueprints.gemPickupRadius);
     for(const m of gemEditorRanges){m.visible=m===spawn||!!sample;m.material.color.setHex(blueprints.gemColor)}
   }else if(gemEditorRanges)for(const m of gemEditorRanges)m.visible=false;
-  gemEditorView.update(!sample||flight&&age<chargeTicks?[]:[sample],clock,blueprints,camera,GROUND_Y);
+  gemEditorView.update(!sample||flight&&age<first?[]:[sample],clock,blueprints,camera,GROUND_Y);
 }
 
 let woodShaftMaterial, paintedShaftMaterial;
@@ -6245,7 +6285,7 @@ const blueprintFields=[
   ["bomb-smoke-count","bombSmokeCount",""],["bomb-smoke-duration","bombSmokeDuration"," s"],
   ["bomb-bob-height","bombBobHeight",""],["bomb-bob-period","bombBobPeriod"," s"],["bomb-spin-speed","bombSpinSpeed","°/s"],
   ["health-bob-height","healthBobHeight",""],["health-bob-period","healthBobPeriod"," s"],
-  ["health-spin-speed","healthSpinSpeed","°/s"],["gem-size","gemSize","×"],["gem-shading","gemShading","%"],["gem-glow","gemGlow",""],["gem-spin-speed","gemSpinSpeed","°/s"],["gem-hover-height","gemHoverHeight",""],["gem-hover-amount","gemHoverAmount",""],["gem-sparkle-strength","gemSparkleStrength","×"],["gem-sparkle-size","gemSparkleSize",""],["gem-sparkle-rate","gemSparkleRate","Hz"],["gem-spawn-radius","gemSpawnRadius",""],["gem-spawn-interval","gemSpawnInterval","s"],["gem-spawn-height","gemSpawnHeight",""],["gem-flight-time","gemFlightTime","s"],["gem-pickup-radius","gemPickupRadius",""],["gem-bounce-rate","gemBounceRate","Hz"],["gem-landing-bounce","gemLandingBounce",""],["gem-slam-strength","gemSlamStrength","×"],["gem-shaft-depth","gemShaftDepth",""],["gem-beam-height","gemBeamHeight",""],["gem-beam-width","gemBeamWidth","×"],["gem-beam-opacity","gemBeamOpacity",""],["gem-beam-fade","gemBeamFade","×"],["gem-beam-fade-randomness","gemBeamFadeRandomness","×"],["gem-beam-angle","gemBeamAngle","°"],["gem-beam-pulse","gemBeamPulse",""],["gem-beam-pulse-rate","gemBeamPulseRate","Hz"],["gem-beam-charge-time","gemBeamChargeTime","s"],["gem-beam-release-time","gemBeamReleaseTime","s"],["gem-beam-start-glow","gemBeamStartGlow","×"],["gem-beam-peak-glow","gemBeamPeakGlow","×"],["coin-shading","coinShading","%"],["coin-thickness","coinThickness","×"],["coin-bounce-height","coinBounceHeight",""],["coin-bounce-rate","coinBounceRate","×"],["coin-bounce-count","coinBounceCount",""],["coin-magnet-range","coinMagnetRange",""],["coin-pickup-range","coinPickupRange",""],["coin-magnet-speed","coinMagnetSpeed",""],["coin-spin-speed","coinSpinSpeed","°/s"],["coin-lifetime","coinLifetime"," s"],["coin-value","coinValue",""],["coin-drop-spacing","coinDropSpacing","×"],["square-bounce-delay","squareBounceDelay"," s"],["tall-bounce-delay","tallBounceDelay"," s"],
+  ["health-spin-speed","healthSpinSpeed","°/s"],["gem-size","gemSize","×"],["gem-shading","gemShading","%"],["gem-glow","gemGlow",""],["gem-spin-speed","gemSpinSpeed","°/s"],["gem-hover-height","gemHoverHeight",""],["gem-hover-amount","gemHoverAmount",""],["gem-sparkle-strength","gemSparkleStrength","×"],["gem-sparkle-size","gemSparkleSize",""],["gem-sparkle-rate","gemSparkleRate","Hz"],["gem-spawn-radius","gemSpawnRadius",""],["gem-spawn-interval","gemSpawnInterval","s"],["gem-spawn-initial-delay","gemSpawnInitialDelay","s"],["gem-spawn-jitter","gemSpawnJitter","s"],["gem-max-loose","gemMaxLoose",""],["gem-spawn-height","gemSpawnHeight",""],["gem-spawn-height-variation","gemSpawnHeightVariation","×"],["gem-flight-time","gemFlightTime","s"],["gem-pickup-radius","gemPickupRadius",""],["gem-bounce-rate","gemBounceRate","Hz"],["gem-landing-bounce","gemLandingBounce",""],["gem-slam-strength","gemSlamStrength","×"],["gem-shaft-depth","gemShaftDepth",""],["gem-shaft-size","gemShaftSize","×"],["gem-shaft-rim","gemShaftRim",""],["gem-beam-height","gemBeamHeight",""],["gem-beam-width","gemBeamWidth","×"],["gem-beam-opacity","gemBeamOpacity",""],["gem-beam-fade","gemBeamFade","×"],["gem-beam-fade-randomness","gemBeamFadeRandomness","×"],["gem-beam-angle","gemBeamAngle","°"],["gem-beam-pulse","gemBeamPulse",""],["gem-beam-pulse-rate","gemBeamPulseRate","Hz"],["gem-beam-charge-time","gemBeamChargeTime","s"],["gem-beam-release-time","gemBeamReleaseTime","s"],["gem-beam-start-glow","gemBeamStartGlow","×"],["gem-beam-peak-glow","gemBeamPeakGlow","×"],["coin-shading","coinShading","%"],["coin-thickness","coinThickness","×"],["coin-bounce-height","coinBounceHeight",""],["coin-bounce-rate","coinBounceRate","×"],["coin-bounce-count","coinBounceCount",""],["coin-magnet-range","coinMagnetRange",""],["coin-pickup-range","coinPickupRange",""],["coin-magnet-speed","coinMagnetSpeed",""],["coin-spin-speed","coinSpinSpeed","°/s"],["coin-lifetime","coinLifetime"," s"],["coin-value","coinValue",""],["coin-drop-spacing","coinDropSpacing","×"],["square-bounce-delay","squareBounceDelay"," s"],["tall-bounce-delay","tallBounceDelay"," s"],
   ["tall-health","tallHealth",""],["square-count","squareCount",""],["tall-count","tallCount",""],["crate-count","crateCount",""],
   ["heal-fill-delay","healFillDelay"," s"],["heal-fill-time","healFillTime"," s"],["ch-bar-size","chHealthBarSize","×"],["en-bar-size","enHealthBarSize","×"],["ch-bar-offset","chHealthBarOffset",""],["en-bar-offset","enHealthBarOffset",""],["square-bar-size","squareHealthBarSize","×"],["tall-bar-size","tallHealthBarSize","×"],
   ["health-aura-intensity","healthAuraIntensity","×"],["health-aura-size","healthAuraSize","×"],["shield-aura-intensity","shieldAuraIntensity","×"],["shield-aura-size","shieldAuraSize","×"],["invincible-aura-intensity","invincibleAuraIntensity","×"],["invincible-aura-size","invincibleAuraSize","×"],["invincible-liquid-glow","invincibleLiquidGlow","×"],["health-liquid-glow","healthLiquidGlow","×"],["shield-liquid-glow","shieldLiquidGlow","×"],["invincible-duration","invincibleDuration"," s"],["invincible-speed","invincibleSpeed","×"],["invincible-radius","invincibleRadius",""],["invincible-count","invincibleCount",""],["shield-amount","shieldAmount"," HP"],["shield-count","shieldCount",""],["heal-amount","healAmount"," HP"],["pickup-radius","pickupRadius",""],["health-count","healthCount",""],
@@ -6583,8 +6623,9 @@ function updateClock(dt){
   clearTacticalSelection();
   const gemResult=coop?.game.gemControl;
   $("end-title").textContent=gemResult?gemResult.winner===-1?"Draw":gemResult.winner===coop.session.me?"Victory":"Defeat":"Time's up";
-  $("end-gem-stat").hidden=!gemResult;
+  $("end-gem-stat").hidden=!gemResult&&!soloGems;
   if(gemResult)$("end-gems").textContent=coop.game.units[coop.session.me].gems;
+  else if(soloGems)$("end-gems").textContent=soloGems.collected;
   $("end-hero").textContent=heroes[activeHeroId-1].name;
   $("end-screen").querySelector(".hq-squad").style.setProperty("--tint","#"+blueprints.chHorde1Color.toString(16).padStart(6,"0"));
   $("end-kills").textContent=chKills;
@@ -6819,6 +6860,7 @@ function setupGemRushView(state,source,geometry){
   radius.rotation.x=-Math.PI/2;radius.position.set(state.origin.x/10,GROUND_Y+.025,state.origin.z/10);battle.add(radius);
   coop.gemView={source,pickupView,radius};
   $("gem-rush-hud").style.setProperty("--gem-tint",colourHex(blueprints.gemColor));
+  $("gem-rush-hud").querySelector("small").hidden=false;
   $("gem-rush-hud").hidden=false;
 }
 function paintGemRush(game,clock){
@@ -7609,11 +7651,12 @@ function loop(now){
   updateEnemyIndicators();updateLootIndicators();updateDebugVisuals();updateCoinRangeRings();
   updateEditorCirclePreview();
   updateGemEditorPreview(performance.now());
+  updateSoloGems(now,frame);
   // One cheap uniform/transform update per shaft, no new geometry per frame.
   for(const model of gemShaftBeams){
     const live=coop?.gemView?.source===model&&coop.game.gemControl;
     const strength=live?gemBeamProgress(live,Math.min((performance.now()-coop.base)/100,coop.game.tick+1),blueprints,coop.game.drops.length):
-      mode==="editor"&&gemPreviewActive?gemPreviewCharge:0;
+      mode==="editor"&&gemPreviewActive?gemPreviewCharge:soloGemSource===model&&soloGems?gemBeamProgress(soloGems.state,soloGems.tick,blueprints,soloGems.drops.length):0;
     model.userData.gemShaftBeam?.update(blueprints,model.userData.gemShaftHalf,performance.now()/1000,strength);
   }
   camera.updateMatrixWorld();

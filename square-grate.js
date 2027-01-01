@@ -1,10 +1,10 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {gemDefaults} from "./gem-pickup.js?v=d35a3bd9fe2e";
-import {GRATE_HALF} from "./grate-floor.js?v=d552816c419e";
+import {gemDefaults} from "./gem-pickup.js?v=e303dd1255be";
+import {GRATE_HALF} from "./grate-floor.js?v=5de926dbe675";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=359be0467158";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=08f81803892d";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -23,7 +23,7 @@ export function gemShaftHalf(values,cells,whole=false){
   const [nx,nz]=whole?snappedGrateCells(values,cells):cells;
   const {step,hx,hz}=panelSize(values.grateFrameWidth,values.grateFrameWidth?values.grateGap:0,nx,nz,whole,requested);
   const span=(whole?requested:Math.min(requested,nx/(requested>8?2:3),nz))*step;
-  return Math.min(span/2,hx*.8,hz*.8);
+  return Math.min(span/2*(values.gemShaftSize??gemDefaults.gemShaftSize),hx*.8,hz*.8);
 }
 // Split a rectangular piece around a centred square cutout, with no overdraw.
 export function cutGemShaft(x,z,w,d,half){
@@ -208,13 +208,13 @@ export function straightGrate(settings,drop=false){
     lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,jointKey].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,gemShaft?(values.gemShaftSize??gemDefaults.gemShaftSize):0,gemShaft?(values.gemShaftRim??gemDefaults.gemShaftRim):0,jointKey].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
     const vertices=[],gapFaces=[],detailWidths=[];
     const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole):0;
-    const shaftRim=Math.min(.10,shaftHalf*.16),shaftOuter=shaftHalf+shaftRim;
+    const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
     const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
     let leafLocal=false;
     function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false){

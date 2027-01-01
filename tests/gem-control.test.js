@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createGemControl,GEM_MODE,GEM_RULES,gemArenaLayout} from "../gem-control.js";
+import {createGemControl,createSoloGemControl,GEM_MODE,GEM_RULES,gemArenaLayout} from "../gem-control.js";
 import {campaignMatch} from "../campaign-match.js";
 import {createQueue} from "../tools/lobby.mjs";
 
@@ -123,4 +123,32 @@ test("first gem releases only after five seconds, then waits for the next full c
  advance(50);assert.equal(game.drops.length,1);assert.equal(game.gemControl.lastSpawn,50);
  advance(119);assert.equal(game.drops.length,1);
  advance(120);assert.equal(game.drops.length,2);assert.equal(game.gemControl.lastSpawn,120);
+});
+
+test("solo emitter automatically spawns a real shaft gem, collects after landing and respects configurable timing/cap",async()=>{
+ const {gemDefaults,gemFlightTicks,gemBeamProgress}=await import("../gem-pickup.js");
+ const settings={...gemDefaults,gemSpawnInitialDelay:1,gemBeamChargeTime:2,gemSpawnInterval:3,gemSpawnJitter:2,gemMaxLoose:1};
+ const solo=createSoloGemControl(settings,()=>.5),origin={x:20,z:-30};
+ const allowed=p=>Math.hypot(p.x-origin.x,p.z-origin.z)>25;
+ assert.equal(gemBeamProgress(solo.state,0,settings),0);
+ solo.update(2.9,settings,origin,allowed);assert.equal(solo.drops.length,0);
+ solo.update(.1,settings,origin,allowed);assert.equal(solo.drops.length,1);
+ const drop=solo.drops[0];
+ assert.equal(drop.fromX,20);assert.equal(drop.fromZ,-30);assert.equal(drop.fromShaft,true);
+ assert.ok(Math.hypot(drop.x-origin.x,drop.z-origin.z)<=settings.gemSpawnRadius*10);
+ assert.equal(solo.state.nextSpawn,90);assert.equal(solo.state.lastSpawn,30);
+ solo.update(.1,settings,origin,allowed,[drop]);assert.equal(solo.collected,0);
+ solo.update(gemFlightTicks(settings)/10,settings,origin,allowed,[drop]);assert.equal(solo.collected,1);assert.equal(solo.drops.length,0);
+ solo.update((90-solo.tick)/10,settings,origin,allowed);assert.equal(solo.drops.length,1);
+ solo.update(10,settings,origin,allowed);assert.equal(solo.drops.length,1);
+ const off=createSoloGemControl({...settings,gemMaxLoose:0},()=>.5);
+ off.update(10,{...settings,gemMaxLoose:0},origin,allowed);assert.equal(off.drops.length,0);
+});
+test("multiplayer spawn timing settings are deterministic and used before the first charge",()=>{
+ const settings={gemSpawnInitialDelay:1,gemBeamChargeTime:2,gemSpawnInterval:3,gemSpawnJitter:2,gemMaxLoose:2};
+ const a=campaignMatch([1,2],321,settings,0,[],[],GEM_MODE),b=campaignMatch([1,2],321,settings,0,[],[],GEM_MODE);
+ a.advance(29,[]);assert.equal(a.drops.length,0);
+ a.advance(30,[]);assert.equal(a.drops.length,1);
+ a.advance(175,[]);for(let t=5;t<=175;t+=5)b.advance(t,[]);
+ assert.deepEqual(a.gemControl,b.gemControl);assert.deepEqual(a.drops,b.drops);assert.ok(a.drops.length<=2);
 });

@@ -4,9 +4,9 @@ export const GEM_MODEL_URL="./Models/Horde_Gem_V3.glb";
 export const gemDefaults={
   gemColor:0x48c7cf,gemSparkleColor:0xe8ffff,gemSize:.85,gemShading:100,gemGlow:.08,
   gemSpinSpeed:95,gemHoverHeight:.30,gemHoverAmount:.08,gemSparkleStrength:1,gemSparkleSize:.15,gemSparkleRate:1.8,
-  gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnHeight:1.9,gemFlightTime:.75,gemPickupRadius:1.4,
+  gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnInitialDelay:0,gemSpawnJitter:0,gemMaxLoose:24,gemSpawnHeight:1.9,gemSpawnHeightVariation:.18,gemFlightTime:.75,gemPickupRadius:1.4,
   gemBounceRate:1.4,gemLandingBounce:.30,gemSlamStrength:.20,
-  gemShaftEdgeColor:0x334754,gemShaftDepth:1.4,
+  gemShaftEdgeColor:0x334754,gemShaftDepth:1.4,gemShaftSize:1,gemShaftRim:.1,
   gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:1,gemBeamOpacity:.65,gemBeamFade:1.6,gemBeamFadeRandomness:.45,gemBeamAngle:0,
   gemBeamPulse:.12,gemBeamPulseRate:.85,gemBeamChargeTime:5,gemBeamReleaseTime:.6,gemBeamStartGlow:.12,gemBeamPeakGlow:1.5
 };
@@ -14,9 +14,9 @@ export const gemBounds={
   gemColor:[0,0xffffff],gemSparkleColor:[0,0xffffff],gemSize:[.2,2],gemShading:[0,100],gemGlow:[0,2],
   gemSpinSpeed:[0,720],gemHoverHeight:[0,1.5],gemHoverAmount:[0,.5],
   gemSparkleStrength:[0,2],gemSparkleSize:[.03,.5],gemSparkleRate:[.2,5],
-  gemSpawnRadius:[3,18],gemSpawnInterval:[1,10],gemSpawnHeight:[.3,5],gemFlightTime:[.35,1.5],gemPickupRadius:[.3,4],
+  gemSpawnRadius:[3,18],gemSpawnInterval:[0,30],gemSpawnInitialDelay:[0,30],gemSpawnJitter:[0,10],gemMaxLoose:[0,64],gemSpawnHeight:[.3,5],gemSpawnHeightVariation:[0,.8],gemFlightTime:[.35,1.5],gemPickupRadius:[.3,4],
   gemBounceRate:[.2,4],gemLandingBounce:[0,2],gemSlamStrength:[0,.6],
-  gemShaftEdgeColor:[0,0xffffff],gemShaftDepth:[.2,5],
+  gemShaftEdgeColor:[0,0xffffff],gemShaftDepth:[.2,5],gemShaftSize:[.5,1.5],gemShaftRim:[.02,.3],
   gemBeamColor:[0,0xffffff],gemBeamHeight:[.2,15],gemBeamWidth:[.1,2],gemBeamOpacity:[0,2],gemBeamFade:[.25,5],gemBeamFadeRandomness:[0,1],gemBeamAngle:[0,45],
   gemBeamPulse:[0,1],gemBeamPulseRate:[.1,5],gemBeamChargeTime:[.5,15],gemBeamReleaseTime:[.1,3],gemBeamStartGlow:[0,1],gemBeamPeakGlow:[.1,3]
 };
@@ -57,7 +57,7 @@ export function gemGeometry(scene){
 }
 
 export function gemPose(g,tick,settings){
-  const {gemSize=gemDefaults.gemSize,gemShaftDepth=gemDefaults.gemShaftDepth,gemSpawnHeight=gemDefaults.gemSpawnHeight,
+  const {gemSize=gemDefaults.gemSize,gemShaftDepth=gemDefaults.gemShaftDepth,gemSpawnHeight=gemDefaults.gemSpawnHeight,gemSpawnHeightVariation=gemDefaults.gemSpawnHeightVariation,
     gemBounceRate=gemDefaults.gemBounceRate,gemLandingBounce=gemDefaults.gemLandingBounce,gemHoverHeight=gemDefaults.gemHoverHeight,
     gemHoverAmount=gemDefaults.gemHoverAmount,gemSlamStrength=gemDefaults.gemSlamStrength,gemSpinSpeed=gemDefaults.gemSpinSpeed}=settings??{};
   const age=Math.max(0,(tick-g.born)/10),duration=gemFlightTicks(settings??gemDefaults)/10;
@@ -69,7 +69,7 @@ export function gemPose(g,tick,settings){
     // Vary the impulse per throw without drawing random numbers during rendering.
     const dx=g.x-g.fromX,dz=g.z-g.fromZ;
     const hash=Math.imul((g.id^Math.imul(Math.round(dx),73856093)^Math.imul(Math.round(dz),19349663)),0x9e3779b1)>>>0;
-    const height=gemSpawnHeight*(shaft ? .82+.36*hash/4294967296 : .43);
+    const height=gemSpawnHeight*(shaft ? 1+gemSpawnHeightVariation*(2*hash/4294967296-1) : .43);
     // Constant downward acceleration. Solve for the apex and the time at
     // which the bottom clears the lip, keeping pickup time tick-exact.
     const up=Math.sqrt(height+depth),down=Math.sqrt(height);
@@ -101,18 +101,20 @@ export function gemPose(g,tick,settings){
 export function gemChargeTicks(settings=gemDefaults){
   return Math.max(1,Math.round((settings.gemBeamChargeTime??gemDefaults.gemBeamChargeTime)*10));
 }
-export function gemSpawnCycleTicks(settings=gemDefaults){
+export function gemSpawnCycleTicks(settings=gemDefaults,random=()=>0){
   const release=Math.ceil((settings.gemBeamReleaseTime??gemDefaults.gemBeamReleaseTime)*10);
-  const idle=Math.round((settings.gemSpawnInterval??gemDefaults.gemSpawnInterval)*10);
+  const jitter=settings.gemSpawnJitter??gemDefaults.gemSpawnJitter;
+  const idle=Math.round(((settings.gemSpawnInterval??gemDefaults.gemSpawnInterval)+(jitter>0?random()*jitter:0))*10);
   return gemChargeTicks(settings)+Math.max(release,idle);
 }
+export function gemFirstSpawnTicks(settings=gemDefaults){return gemChargeTicks(settings)+Math.round((settings.gemSpawnInitialDelay??gemDefaults.gemSpawnInitialDelay)*10)}
 export function gemBeamProgress(state,tick,settings=gemDefaults,looseCount=0){
   if(!state)return 0;
   const charge=gemChargeTicks(settings),release=(settings.gemBeamReleaseTime??gemDefaults.gemBeamReleaseTime)*10;
   const start=settings.gemBeamStartGlow??gemDefaults.gemBeamStartGlow;
   const remaining=state.nextSpawn-tick;
   const t=Math.max(0,Math.min(1,1-remaining/charge));
-  const approach=looseCount<24&&remaining>=0&&remaining<=charge?start+(1-start)*t*t:0;
+  const approach=looseCount<Math.floor(settings.gemMaxLoose??gemDefaults.gemMaxLoose)&&remaining>=0&&remaining<=charge?start+(1-start)*t*t:0;
   const after=state.lastSpawn==null?Infinity:tick-state.lastSpawn;
   const fade=after>=0&&after<release?1-after/release:0;
   return Math.max(approach,fade);

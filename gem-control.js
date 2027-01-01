@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=e5b54c03c14e";
-import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=359be0467158";
-import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks} from "./gem-pickup.js?v=d35a3bd9fe2e";
-import {fixedGrateFootprint} from "./crossroads.js?v=618dd22bcd55";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=627b02b2d208";
+import {DROP_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
+import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=e303dd1255be";
+import {fixedGrateFootprint} from "./crossroads.js?v=2b99a74eb015";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
@@ -67,7 +67,7 @@ export function createGemControl(game,seed,grates=[]){
   const {units,bounds}=game,values={...gemDefaults,...game.campaign},rules={...GEM_RULES,spawnTicks:gemSpawnCycleTicks(values),spawnRadius:values.gemSpawnRadius,pickupRadius:values.gemPickupRadius*10};
   const central=grates.find(g=>g.gemShaftHalf)||grates.filter(g=>Math.hypot(g.x,g.z)<12).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];
   const origin={x:Math.round((central?.x??0)*10),z:Math.round((central?.z??0)*10)};
-  const state={origin,radius:rules.spawnRadius,leader:null,hold:0,winner:null,nextSpawn:gemChargeTicks(values),lastSpawn:null};
+  const state={origin,radius:rules.spawnRadius,leader:null,hold:0,winner:null,nextSpawn:gemFirstSpawnTicks(values),lastSpawn:null};
   game.gemControl=state;
   for(const u of units)u.gems=0;
   let serial=0,randomState=seed>>>0;
@@ -95,8 +95,8 @@ export function createGemControl(game,seed,grates=[]){
   function update(){
     for(const u of units)if((!u.hp||u.left)&&u.gems)spill(u);
     if(game.tick>=state.nextSpawn){
-      state.nextSpawn=game.tick+rules.spawnTicks;
-      if(game.drops.length<rules.maxLoose){const p=spawnPoint();if(p){drop(p);state.lastSpawn=game.tick}}
+      state.nextSpawn=game.tick+gemSpawnCycleTicks(values,random);
+      if(game.drops.length<Math.floor(values.gemMaxLoose)){const p=spawnPoint();if(p){drop(p);state.lastSpawn=game.tick}}
     }
     const alive=living();
     game.drops=game.drops.filter(g=>{
@@ -118,4 +118,28 @@ export function createGemControl(game,seed,grates=[]){
     else if(!alive.length||game.tick>=game.limit)state.winner=unique&&top.gems>0?top.i:-1;
   }
   return update;
+}
+
+// Solo and editor-simulation use the same throw geometry and charge clock,
+// without changing the normal campaign victory condition. Coordinates are
+// relay tenths, just as in multiplayer. A real marked shaft is required.
+export function createSoloGemControl(settings=gemDefaults,random=Math.random){
+  let tick=0,serial=0,collected=0,drops=[];
+  const state={nextSpawn:gemFirstSpawnTicks(settings),lastSpawn:null};
+  function update(dt,values,origin,allowed,soldiers=[]){
+    tick+=Math.max(0,dt)*10;
+    if(tick>=state.nextSpawn){
+      state.nextSpawn=tick+gemSpawnCycleTicks(values,random);
+      if(drops.length<Math.floor(values.gemMaxLoose??gemDefaults.gemMaxLoose)){
+        const p=gemLanding(origin,values.gemSpawnRadius??gemDefaults.gemSpawnRadius,random,q=>allowed(q)&&drops.every(g=>dist(g,q)>49));
+        if(p){drops.push({id:++serial,fromShaft:true,x:p.x,z:p.z,fromX:origin.x,fromZ:origin.z,born:tick,alive:true});state.lastSpawn=tick}
+      }
+    }
+    const range=(values.gemPickupRadius??gemDefaults.gemPickupRadius)*10;
+    drops=drops.filter(g=>{
+      if(tick-g.born<gemFlightTicks(values)||!soldiers.some(s=>dist(s,g)<=range*range))return true;
+      collected++;return false;
+    });
+  }
+  return {state,update,get tick(){return tick},get drops(){return drops},get collected(){return collected}};
 }

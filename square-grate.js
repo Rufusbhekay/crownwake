@@ -1,9 +1,9 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {GRATE_HALF} from "./grate-floor.js?v=e5d6b5c5db17";
+import {GRATE_HALF} from "./grate-floor.js?v=db36c827fcc2";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=4f2c86910c06";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=efa568686464";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -66,8 +66,8 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateGapColor:GRATE_GAP,grateCornerMarks:true,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
-export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateGapColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
+export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateGapColor:GRATE_GAP,grateCornerMarks:true,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48,grateHeight:1};
+export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateGapColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2],grateHeight:[.1,3]};
 
 export function squareGrateParts(content){
   const frame=content.getObjectByName("SquareFrame"),grid=content.getObjectByName("SquareGrid");

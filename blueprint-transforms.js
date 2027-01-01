@@ -113,6 +113,9 @@ export function applyModelTransform(model,settings){
       ?(settings.coinCrateSize??100)*(footprint??100)/10000:1;
     return base*crateScale*(adjustment?.scale?.[i]??1);
   });
+  // One master vertical scale for every grate. Keep its X/Z footprint and
+  // independently authored frame and bar depths unchanged.
+  if(grate)scale[1]*=settings.grateHeight??1;
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
   const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap].join(","):"";

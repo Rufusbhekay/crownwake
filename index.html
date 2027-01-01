@@ -448,6 +448,9 @@
 <p>Drag X or Z to add or remove whole grate boxes. The opposite edge stays anchored. Use the sliders icon beside Stretch to set openings for that grate.</p>
 <label class="editor-control" for="editor-grate-size"><span>Size</span><output id="editor-grate-size-value"></output></label>
 <input id="editor-grate-size" type="range" min=".1" max="8" step=".05">
+<label class="editor-control" for="editor-grate-height"><span>Grate height</span><output id="editor-grate-height-value"></output></label>
+<input id="editor-grate-height" type="range" min=".1" max="3" step=".05" value="1">
+<p class="editor-help">Scales the overall vertical thickness of every grate. The top stays flush with the floor.</p>
 
 <details class="editor-subgroup"><summary>Frame &amp; recess</summary><div class="editor-subgroup-content"><label class="editor-toggle" for="editor-grate-corner-marks"><span>Silver corner straps (all grates)</span><input id="editor-grate-corner-marks" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
 <label class="editor-control" for="editor-grate-frame-width"><span>Frame width</span><output id="editor-grate-frame-width-value"></output></label>
@@ -753,7 +756,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=139df1e14cda").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=eb9dad5764d9").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

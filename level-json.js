@@ -1,4 +1,4 @@
-import {readAdjustment} from "./blueprint-transforms.js?v=4f2c86910c06";
+import {readAdjustment} from "./blueprint-transforms.js?v=efa568686464";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
@@ -50,7 +50,7 @@ export function installLevelCopyDesign(storage,original,copy,design){
 // its own models, spawn points, map size and separately enlarged career prop.
 export const sharedGrateGridKeys=Object.freeze([
   "grateColor","grateEdgeColor","grateGapColor","grateCornerMarks","grateFinishVersion",
-  "grateSize","grateDepth","grateBoxSize","grateBoxEdgeThickness","grateCellSize",
+  "grateSize","grateHeight","grateDepth","grateBoxSize","grateBoxEdgeThickness","grateCellSize",
   "grateFrameWidth","grateGap","grateFrameDepth","grateTriggerDistance","grateOpeningSpeed",
   "grateSlamStrength","grateSlamAngle","grateSlamDuration","grateSlamCycles",
   "pavingStyle","pavingCut","pavingNoise","pavingGrey","pavingMix","pavingWide","pavingColor",

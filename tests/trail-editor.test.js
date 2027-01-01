@@ -133,6 +133,11 @@ test('Appearance controls restore legacy defaults and round-trip both sides',asy
  assert.equal(run('loadEditorSettings({grateFrameWidth:0})').grateFrameWidth,0);
  assert.equal(run('loadEditorSettings({grateFrameWidth:-.01})'),null);
  assert.equal(old.grateFrameDepth,.48);
+ assert.equal(old.grateHeight,1);
+ for(const h of [.1,1,3])assert.equal(run("loadEditorSettings({grateHeight:"+h+"})").grateHeight,h);
+ assert.equal(run("loadEditorSettings({grateHeight:0})"),null);
+ assert.equal(run("loadEditorSettings({grateHeight:3.1})"),null);
+ assert.match(html,/id="editor-grate-height" type="range" min="\.1" max="3"/);
  assert.equal(old.grateGap,.09);
  assert.equal(run('loadEditorSettings({grateGap:0})').grateGap,0);
  assert.ok(html.includes('data-floor-key="grateGapColor"'));

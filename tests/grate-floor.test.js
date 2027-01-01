@@ -591,3 +591,26 @@ test("shared walls disappear only across the contact and return on separation",a
     assert.equal(wall(.4),true);
   }
 });
+
+test("master grate height scales fixed and moving grate thickness without shifting the surface or changing the lattice",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1,grateSize:1,grateHeight:1};
+  for(const key of [DROP_GRATE_KEY,"builtin:fixed-grate",STRAIGHT_GRATE_KEY,GRATE_KEY]){
+    const model=grate(1,2,1,Math.PI/4,key),data=model.userData;
+    if(key!==GRATE_KEY){
+      const {scene,updateGrate,hinge}=straightGrate(settings,key===DROP_GRATE_KEY);
+      data.visual.clear().add(scene);data.updateGrate=updateGrate;
+      if(hinge)data.hinge=hinge;
+      data.adjustment.cells=[24,16];data.adjustment.boxSnap=true;
+    }
+    applyModelTransform(model,settings);
+    const size=data.visualSize.clone(),pitch=data.gratePitch;
+    for(const height of [.1,3,1]){
+      applyModelTransform(model,{...settings,grateHeight:height});
+      assert.ok(Math.abs(data.visualSize.y-size.y*height)<1e-5,key);
+      assert.ok(Math.abs(data.visualSize.x-size.x)<1e-5,key);
+      assert.ok(Math.abs(data.visualSize.z-size.z)<1e-5,key);
+      assert.equal(data.gratePitch,pitch);
+      assert.ok(Math.abs(new THREE.Box3().setFromObject(model,true).max.y-model.position.y)<1e-5,key);
+    }
+  }
+});

@@ -40,3 +40,44 @@ test("all eight Crossroads joins stay connected in play and preview, edited arms
   closeWalkwayGaps(level);
   assert.deepEqual(m,edited);
 });
+
+import {straightGrate,squareGrateDefaults} from "../square-grate.js";
+
+// Inspect the generated geometry, including the partial rim on the wider side.
+test("a joined walkway continues the trap grid and restores its rim on detach",()=>{
+  for(const cell of [1,1.5,3]){
+    const settings={...squareGrateDefaults,grateDepth:1,grateSize:1,grateCellSize:cell};
+    const parts=[true,false].map((drop,i)=>{
+      const {scene,updateGrate}=straightGrate(settings,drop);
+      const size=updateGrate(settings,i?[8,24]:[32,32],2,42,[1,1,1],true);
+      const [dx,dz]=size.grateExtension;
+      return {scene,updateGrate,drop,x:0,z:0,hx:3.6+dx,hz:3.6+dz,rotation:0};
+    });
+    const [main,walk]=parts;
+    walk.z=main.hz+walk.hz;
+    const doors=main.scene.dropLeaves.map(m=>m.position.toArray());
+    const joints=grateJoints(parts);
+    const positions=(p,name)=>p.scene.getObjectByName(name).geometry.attributes.position;
+    const frameCount=positions(walk,'SquareFrame').count;
+    parts.forEach((p,i)=>p.updateGrate.setJoint(joints[i]));
+    assert.deepEqual(main.scene.dropLeaves.map(m=>m.position.toArray()),doors);
+    function crossing(p,sign){
+      const frame=positions(p,'SquareFrame'),grid=positions(p,'SquareGrid');
+      for(let i=0;i<frame.count;i+=36){
+        let x=0,z=0;
+        for(let k=i;k<i+36;k++){x+=frame.getX(k)/36;z+=frame.getZ(k)/36}
+        assert.ok(sign*z<p.hz-.2||Math.abs(x)>walk.hx-.001);
+      }
+      const xs=new Set();
+      for(let i=0;i<grid.count;i++){
+        const x=grid.getX(i);
+        if(Math.abs(grid.getZ(i)-sign*p.hz)<1e-5&&Math.abs(x)<walk.hx-.2)xs.add(x.toFixed(5));
+      }
+      assert.ok(xs.size>=2);
+      return [...xs].sort();
+    }
+    assert.deepEqual(crossing(main,1),crossing(walk,-1));
+    walk.updateGrate.setJoint(null);
+    assert.equal(positions(walk,'SquareFrame').count,frameCount);
+  }
+});

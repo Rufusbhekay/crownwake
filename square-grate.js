@@ -1,3 +1,4 @@
+import {exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=339ba1c86bcb";
 import {GRATE_HALF} from "./grate-floor.js?v=f7c7e4ab650e";
 
@@ -169,13 +170,20 @@ export function straightGrate(settings,drop=false){
     for(const mesh of scene.children)paint(mesh,values);
   }
   const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
-  let signature,dimensions;
+  let signature,dimensions,lastArgs,joint=null,jointKey="";
+  updateGrate.setJoint=next=>{
+    const key=next?JSON.stringify(next):"";
+    if(key===jointKey)return;
+    joint=next;jointKey=key;
+    updateGrate(...lastArgs);
+  };
   function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false){
     const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
     const gap=width>0?values.grateGap:0;
+    lastArgs=[values,[nx,nz],openings,seed,scale,whole];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole].join(",");
+    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,jointKey].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
@@ -212,7 +220,20 @@ export function straightGrate(settings,drop=false){
     const outer=lip-Math.min(.022,lip*.4),seam=gap;
     const x=hx-outer-seam,z=hz-outer-seam,border=.014*ratio;
     grid.position.y=-inset;
-    if(frame.visible){
+    if(frame.visible&&joint){
+      exposedEdges(joint.contacts,hx,hz,(edge,a,b)=>{
+        const sign=edge%2?1:-1;
+        function strip(offset,t,top,bottom,gapFace){
+          if(t<=0)return;
+          const mid=(a+b)/2;
+          if(edge<2)box(sign*(hx-offset-t/2),mid,t,b-a,top,bottom,gapFace);
+          else box(mid,sign*(hz-offset-t/2),b-a,t,top,bottom,gapFace);
+        }
+        strip(0,outer,0,-depth,false);
+        const seat=inset+.2*grateDepth;
+        strip(outer,seam+border,-seat,-seat-.035,seam>0);
+      });
+    }else if(frame.visible){
       rim(hx,hz,outer,depth);
       const seat=inset+.2*grateDepth;
       if(!drop)rim(hx-outer,hz-outer,seam+border,seat+.035,-seat,seam>0);
@@ -229,7 +250,7 @@ export function straightGrate(settings,drop=false){
     const endX=cols*span/2,endZ=rows*span/2;
     const rail=.0115*ratio*(values.grateBoxEdgeThickness??1);
     const terminate=drop&&frame.visible;
-    if(terminate){
+    if(terminate&&!joint){
       const ax=endX+seam+rail,az=endZ+seam+rail;
       const seat=inset+.2*grateDepth;
       for(const sign of [-1,1]){
@@ -302,7 +323,14 @@ export function straightGrate(settings,drop=false){
     let fine;
 
     const sx=scale[0],sz=scale[2];
-    if(!drop){
+    if(joint){
+      const divisions=Math.max(2,2*Math.round((requested*step-2*rail+fineWidth)/(2*step*cell)));
+      const spacing=requested*step/divisions;
+      const edge=frame.visible?outer+seam+border:0;
+      joinedLattice(joint,hx,hz,spacing,fineWidth,edge,
+        (cx,cz,w,d)=>box(cx,cz,w,d,-.024*grateDepth,-.195*grateDepth),
+        drop?endX:0,drop?endZ:0);
+    }else if(!drop){
       // Compensate for non-uniform placement scale as well as arbitrary
       // rectangular footprints. Widen just the inner lip at the edges.
       const barWidth=fineWidth*Math.min(sx,sz);
@@ -396,7 +424,7 @@ export function straightGrate(settings,drop=false){
       }
       fixed(cursor,end);
     }
-    for(const vertical of [true,false]){
+    if(drop||!joint)for(const vertical of [true,false]){
       const thickness=drop?fineWidth:fine.barWidth/(vertical?sx:sz);
       const top=grateDepth*(vertical?-.024:-.023);
       const bottom=-grateDepth*.195;
@@ -408,14 +436,14 @@ export function straightGrate(settings,drop=false){
         const clear=2*(doorX-rail);
         // Even subdivisions retain the centre support rib in each door.
         const divisions=Math.max(2,2*Math.round((clear+fineWidth)/(2*step*cell)));
-        const layout={cols:divisions,step:(clear+fineWidth)/divisions};
+        const layout={cols:divisions,step:(joint?span:clear+fineWidth)/divisions};
         for(let bay=0;bay<count;bay++){
           const mid=(bay-(count-1)/2)*span;
           for(let i=1;i<layout.cols;i++)offsets.push(mid+(i-layout.cols/2)*layout.step);
         }
         // Remainder strips are clipped at the frame; keep the same pitch.
         const margin=limit-count*span/2;
-        const extra=terminate?1:Math.max(1,Math.round(margin/layout.step));
+        const extra=terminate||joint?1:Math.max(1,Math.round(margin/layout.step));
         for(let i=1;i<extra;i++){
           const off=count*span/2+i*margin/extra;
           offsets.push(-off,off);
@@ -425,11 +453,11 @@ export function straightGrate(settings,drop=false){
         for(let i=1;i<count;i++)offsets.push((i-count/2)*spacing);
       }
       for(const off of offsets){
-        if(vertical)rib(off,0,thickness,2*(terminate?endZ:drop?z-border:fine.iz),top,bottom);
-        else rib(0,off,2*(terminate?endX:drop?x-border:fine.ix),thickness,top,bottom);
+        if(vertical)rib(off,0,thickness,2*(terminate||joint?endZ:drop?z-border:fine.iz),top,bottom);
+        else rib(0,off,2*(terminate||joint?endX:drop?x-border:fine.ix),thickness,top,bottom);
       }
     }
-    if(drop&&!terminate){
+    if(drop&&!terminate&&!joint){
       // Frameless grids continue to the floor cutout.
       for(const side of [-1,1]){
         for(let i=1;i<cols;i++)box(i*span-endX,side*(z+endZ)/2,2*rail,z-endZ,-.006,-panelDepth);

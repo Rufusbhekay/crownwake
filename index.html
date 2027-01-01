@@ -753,7 +753,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f6dc2e6e7cd6").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=0df6028ddcba").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

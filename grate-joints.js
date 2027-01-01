@@ -27,7 +27,10 @@ export function snapPlacement(a,others,reach=.55){
 // Each exposed corner owns two arms. A T junction turns the transverse
 // arm out along the adjoining rim. A straight continuation has no corner.
 export function grateJoints(panels){
-  return panels.map(a=>{
+  const links=new Map();
+  const result=panels.map(a=>{
+    const contacts=[[],[],[],[]],neighbors=[];
+    links.set(a,neighbors);
     const turns=[0,0,0,0],sides=[false,false,false,false];
     const h=[a.hx,a.hz],eps=1e-4;
     for(const b of panels){
@@ -36,7 +39,10 @@ export function grateJoints(panels){
       for(const i of [0,1]){
         const j=1-i,side=Math.sign(r[i]);
         if(Math.abs(Math.abs(r[i])-h[i]-r[i+2])>eps||Math.abs(r[j])>=h[j]+r[j+2]-eps)continue;
-        sides[2*i+Number(side>0)]=true;
+        const edge=2*i+Number(side>0);
+        sides[edge]=true;
+        contacts[edge].push([Math.max(-h[j],r[j]-r[j+2]),Math.min(h[j],r[j]+r[j+2])]);
+        neighbors.push(b);
         for(const end of [-1,1]){
           const far=end*r[j]+r[j+2],near=far-2*r[j+2];
           if(near>=h[j]-eps||far<h[j]-eps)continue;
@@ -45,6 +51,62 @@ export function grateJoints(panels){
         }
       }
     }
-    return {turns,sides};
+    return {turns,sides,contacts};
   });
+  // Anchor pitch to the trap panel so its moving leaves remain on their hinges.
+  const offsets=new Map();
+  for(const root of [...panels.filter(g=>g.drop),...panels]){
+    if(offsets.has(root))continue;
+    const queue=[root];
+    offsets.set(root,[0,0]);
+    for(const a of queue)for(const b of links.get(a)){
+      if(offsets.has(b))continue;
+      offsets.set(b,relative(b,root).slice(0,2));
+      queue.push(b);
+    }
+  }
+  return result.map((j,i)=>({...j,origin:offsets.get(panels[i])}));
+}
+
+// Work only on the portions of each side which remain on the exterior.
+export function exposedEdges(contacts,hx,hz,emit){
+  contacts.forEach((ranges,i)=>{
+    const limit=i<2?hz:hx;
+    let lo=-limit;
+    for(const [a,b] of ranges.slice().sort((a,b)=>a[0]-b[0])){
+      if(a>lo+1e-5)emit(i,lo,a);
+      lo=Math.max(lo,b);
+    }
+    if(limit>lo+1e-5)emit(i,lo,limit);
+  });
+}
+
+// Emit common grid lines, clipped at exterior edges. Leave the centre of
+// a trap panel to the original split-rib and moving-door generator.
+export function joinedLattice({contacts,origin},hx,hz,spacing,bar,inset,emit,coreX=0,coreZ=0){
+  const h=[hx,hz],core=[coreX,coreZ];
+  for(const axis of [0,1]){
+    const j=1-axis;
+    const phase=origin[axis]-Math.round(origin[axis]/spacing)*spacing;
+    for(let n=Math.ceil((-h[axis]-phase-bar/2)/spacing);;n++){
+      const at=phase+n*spacing;
+      if(at>=h[axis]+bar/2)break;
+      const open=(side,q)=>contacts[side].some(([lo,hi])=>q>=lo-1e-6&&q<=hi+1e-6);
+      const lo=-h[j]+(open(j*2,at)?0:inset),hi=h[j]-(open(j*2+1,at)?0:inset);
+      const edge=axis*2+Number(at>0);
+      function line(a,b){
+        if(b-a<1e-6)return;
+        const left=Math.max(-h[axis],at-bar/2),right=Math.min(h[axis],at+bar/2);
+        if(right-left<1e-6)return;
+        const mid=(right+left)/2,w=right-left;
+        if(axis===0)emit(mid,(a+b)/2,w,b-a);
+        else emit((a+b)/2,mid,b-a,w);
+      }
+      if(Math.abs(at)>h[axis]-inset){
+        for(const [a,b] of contacts[edge])line(Math.max(lo,a),Math.min(hi,b));
+      }else if(core[j]&&Math.abs(at)<=core[axis]+1e-6){
+        line(lo,-core[j]);line(core[j],hi);
+      }else line(lo,hi);
+    }
+  }
 }

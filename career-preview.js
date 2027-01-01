@@ -1,10 +1,10 @@
-import {grateJoints} from "./grate-joints.js?v=18508bc268a6";
+import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=b2d1104a4aaf";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=339ba1c86bcb";
-import {fixedGrateFootprint} from "./crossroads.js?v=f6225676ba09";
+import {fixedGrateFootprint} from "./crossroads.js?v=05ad309d2224";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=4f2c86910c06";
-import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=5bdc0f03b698";
+import {panelSize,squareGrateDefaults,squareCellLayout} from "./square-grate.js?v=002140e0778d";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -62,7 +62,10 @@ export function careerPropLayout(level){
     const factor=Math.min(1,Math.max(.05,(dist-.025)/(extent(a)+extent(b))));
     for(const g of [a,b]){g.hx*=factor;g.hz*=factor}
   }
-  grateJoints(grates).forEach(({turns},i)=>grates[i].turns=turns);
+  grateJoints(grates).forEach((joint,i)=>{
+    grates[i].turns=joint.turns;
+    if(joint.sides.some(Boolean))grates[i].joint=joint;
+  });
   return {corners:corners.map(point),scale,width:width*scale,depth:depth*scale,grates};
 }
 // Use the game's existing interlocking stone painter. A slightly coarser
@@ -158,18 +161,28 @@ export function createCareerPreview(canvas){
       // Miniature also uses one physical pitch, not independent X/Z counts.
       const pitch=network?.12:Math.min(w,d)/Math.max(4,Math.min(12,Math.round(Math.min(...g.cells)/3)));
       const gap=(level.settings.grateFrameWidth??squareGrateDefaults.grateFrameWidth)>0?Math.min(b*1.5,b*.65*(level.settings.grateGap??squareGrateDefaults.grateGap)/.09):0;
-      const bar=b*.60,grid=squareCellLayout(w-2*(b+gap),d-2*(b+gap),pitch,bar);
-      const iw=grid.clearWidth,idepth=grid.clearDepth;
-      for(const sign of [-1,1]){
-        add(frame,g,sign*(w+iw+2*gap)/4,.004,0,(w-iw-2*gap)/2,d);
-        add(frame,g,0,.004,sign*(d+idepth+2*gap)/4,iw+2*gap,(d-idepth-2*gap)/2);
-        if(gap>0){
-          add("gap",g,sign*(iw+gap)/2,.003,0,gap,idepth+2*gap);
-          add("gap",g,0,.003,sign*(idepth+gap)/2,iw,gap);
+      if(g.joint){
+        const edge=.013;
+        exposedEdges(g.joint.contacts,g.hx,g.hz,(side,lo,hi)=>{
+          const sign=side%2?1:-1,mid=(lo+hi)/2;
+          if(side<2)add(frame,g,sign*(g.hx-edge/2),.004,mid,edge,hi-lo);
+          else add(frame,g,mid,.004,sign*(g.hz-edge/2),hi-lo,edge);
+        });
+        joinedLattice(g.joint,g.hx,g.hz,.12,.009,edge,(x,z,w,d)=>add("bars",g,x,.004,z,w,d));
+      }else{
+        const bar=b*.60,grid=squareCellLayout(w-2*(b+gap),d-2*(b+gap),pitch,bar);
+        const iw=grid.clearWidth,idepth=grid.clearDepth;
+        for(const sign of [-1,1]){
+          add(frame,g,sign*(w+iw+2*gap)/4,.004,0,(w-iw-2*gap)/2,d);
+          add(frame,g,0,.004,sign*(d+idepth+2*gap)/4,iw+2*gap,(d-idepth-2*gap)/2);
+          if(gap>0){
+            add("gap",g,sign*(iw+gap)/2,.003,0,gap,idepth+2*gap);
+            add("gap",g,0,.003,sign*(idepth+gap)/2,iw,gap);
+          }
         }
+        for(let i=1;i<grid.cols;i++)add("bars",g,(i-grid.cols/2)*grid.step,.004,0,bar,idepth);
+        for(let i=1;i<grid.rows;i++)add("bars",g,0,.005,(i-grid.rows/2)*grid.step,iw,bar);
       }
-      for(let i=1;i<grid.cols;i++)add("bars",g,(i-grid.cols/2)*grid.step,.004,0,bar,idepth);
-      for(let i=1;i<grid.rows;i++)add("bars",g,0,.005,(i-grid.rows/2)*grid.step,iw,bar);
       if(level.settings.grateCornerMarks!==false){
         for(const [x,z,cw,cd] of grateCornerSegments(g.hx,g.hz,g.turns))add("accent",g,x,.012,z,cw,cd);
       }

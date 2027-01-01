@@ -9,7 +9,7 @@ function relative(a,b){
 
 // Only a new placement moves. Existing panels have no parent or persistent constraint.
 export function snapPlacement(a,others,reach=.55){
-  const move=[0,0],best=[Infinity,Infinity];
+  const move=[0,0],best=[Infinity,Infinity],align=[0,0];
   for(const b of others){
     const r=relative(a,b);if(!r)continue;
     for(const i of [0,1]){
@@ -18,8 +18,11 @@ export function snapPlacement(a,others,reach=.55){
       if(Math.abs(gap)>reach||Math.abs(gap)>=best[i])continue;
       if(Math.abs(r[j])>=(j?a.hz:a.hx)+r[j+2]-reach)continue;
       move[i]=Math.sign(r[i])*gap;best[i]=Math.abs(gap);
+      // Recover a centred connector when the pointer lands just off-axis.
+      align[j]=Math.abs(r[j])<Math.min(.18,reach)?r[j]:0;
     }
   }
+  for(const i of [0,1])if(!Number.isFinite(best[i]))move[i]=align[i];
   const c=Math.cos(a.rotation),s=Math.sin(a.rotation);
   return {x:a.x+move[0]*c+move[1]*s,z:a.z-move[0]*s+move[1]*c};
 }
@@ -132,7 +135,11 @@ export function reflowGrateContacts(before,after,{reference=null,repair=false}={
     // Old saves may carry positions from the default gap but a newer
     // appearance setting. Recognise those exact former joins.
     if(!pair&&reference?.[i]&&reference?.[j]){pair=contact(reference[i],reference[j],1e-4);priority=1}
-    if(!pair&&repair&&!a.edited&&!b.edited){pair=contact(a,b,.65,true);priority=2}
+    if(!pair&&repair){
+      // Older saves flagged every walkway as edited, including generated
+      // connectors. Close only hairline gaps on those centred panels.
+      pair=contact(a,b,a.edited||b.edited ? .15 : .65,true);priority=2;
+    }
     if(!pair)continue;
     const r=relative(after[i],after[j]);if(!r)continue;
     const c=Math.cos(a.rotation),s=Math.sin(a.rotation),axis=pair.i;

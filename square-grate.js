@@ -1,7 +1,7 @@
-import {exposedEdges,joinedLattice} from "./grate-joints.js?v=39063f86325d";
+import {exposedEdges,joinedLattice} from "./grate-joints.js?v=445513705ec4";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
 import {gemDefaults} from "./gem-pickup.js?v=3650ad7feb42";
-import {GRATE_HALF} from "./grate-floor.js?v=e11337cfbc35";
+import {GRATE_HALF} from "./grate-floor.js?v=9dbe3d05ca0b";
 
 import * as THREE from "./vendor/three.module.js";
 import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=08f81803892d";

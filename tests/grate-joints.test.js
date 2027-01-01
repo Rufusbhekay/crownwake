@@ -140,3 +140,31 @@ test("a walkway can gain and remove trapdoors without changing its snapped footp
   assert.equal(scene.dropLeaves.length,0);
   assert.deepEqual(grid.geometry.attributes.position.array,original);
 });
+
+test("a resized connector keeps both L joints, then detaches and snaps back on release",async()=>{
+  const {reflowGrateContacts}=await import("../grate-joints.js");
+  const before=[{...main,shaft:true},arm,{...main,z:16,hz:2}];
+  const after=[before[0],{...arm,hz:6},before[2]];
+  const positions=reflowGrateContacts(before,after);
+  const panels=after.map((p,i)=>({...p,...positions[i]}));
+  assert.deepEqual(grateJoints(panels)[1].turns,[2,2,2,2]);
+  const walk=panels[1],others=[panels[0],panels[2]];
+  walk.x=18;
+  assert.deepEqual(grateJoints(panels)[1].turns,[0,0,0,0]);
+  walk.x=.09;walk.z+=.32;
+  Object.assign(walk,snapPlacement(walk,others));
+  assert.deepEqual(grateJoints(panels)[1].turns,[2,2,2,2]);
+  assert.equal(walk.x,0);
+});
+
+test("old generated walkways saved as edited recover a hairline seam",()=>{
+  const settings={...squareGrateDefaults,mapSize:5,mapDepth:5,grateSize:1};
+  const level={settings,models:wholeCrossroadsLayout(settings)};
+  const parts=()=>levelGrateFootprints(level.models,settings).map(p=>({...p,rotation:Math.atan2(p.s,p.c)}));
+  const count=()=>grateJoints(parts()).flatMap(j=>j.sides).filter(Boolean).length;
+  const p=parts()[2],m=level.models[1];
+  m.jointEdited=true;m.x+=.1*p.s;m.z+=.1*p.c;
+  assert.ok(count()<16);
+  closeWalkwayGaps(level);
+  assert.equal(count(),16);
+});

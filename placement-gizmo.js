@@ -86,7 +86,7 @@ export function scaleFromStart(start,index,distance,radius,locked=false){
 
 // The SVG is a visual layer. The canvas owns pointer capture for the entire
 // gesture, including when the pointer leaves a ring or crosses another axis.
-export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>false){
+export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>false,captureStretch=()=>null){
   const svg=root.querySelector(".axis-guides"),bar=root.querySelector(".placement-tools");
   const readout=root.querySelector("output"),remove=root.querySelector("#remove-placement");
   const buttons=[...bar.querySelectorAll("[data-tool]")];
@@ -183,6 +183,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
       const half=(3.6+(grateExtension?.[drag.index/2]??0))*visual.scale.getComponent(drag.index);
       drag.stretch={step,origin:model.position.clone(),pixels:Math.max(3,Math.abs(pixels)),units,cells,half};
       drag.lastCount=cells[drag.index/2];
+      drag.rejoin=captureStretch(model);
     }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
@@ -239,11 +240,11 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
   }
   function finish(cancel=false){
     if(!drag)return;
-    const {id,original,changed}=drag;
+    const {id,original,changed,rejoin}=drag;
     if(cancel&&drag.stretch)model.position.copy(drag.stretch.origin);
     drag=null;
     if(cancel){model.userData.adjustment=original;apply(model)}
-    else if(changed)save();
+    else if(changed){rejoin?.();save()}
     if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     readout.hidden=true;remove.hidden=false;
     highlight(null);

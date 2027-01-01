@@ -5582,9 +5582,10 @@ function wireFloorPresets(){
     if(!entries.every(valid))throw Error();
     return entries;
   }
-  let copies=[];
+  const builtin={name:"01 · Staggered stone"},hiddenKey=key+".removed-staggered";
+  let copies=[],hidden=false;
   function render(index){
-    list.replaceChildren(new Option("01 · Staggered stone","0"),...copies.map((p,i)=>new Option(p.name,String(i+1))));
+    list.replaceChildren(new Option(hidden?(copies.length?"Select a saved floor":"No saved floors"):builtin.name,"0"),...copies.map((p,i)=>new Option(p.name,String(i+1))));
     list.selectedIndex=index;
     list.onchange();
   }
@@ -5593,7 +5594,7 @@ function wireFloorPresets(){
     const title=name.value.trim();
     const matches=entry && title===entry.name;
     cancelDelete();
-    remove.disabled=!entry;
+    remove.disabled=$("floor-load").disabled=!entry&&hidden;
     update.disabled=!matches;
     $("floor-copy").disabled=!title||copies.some(p=>p.name.toLowerCase()===title.toLowerCase());
     status.textContent=matches
@@ -5608,7 +5609,7 @@ function wireFloorPresets(){
   name.oninput=syncActions;
   remove.onblur=()=>{if(pending)syncActions()};
   remove.onclick=()=>{
-    const index=list.selectedIndex-1,entry=copies[index];
+    const index=list.selectedIndex-1,entry=index===-1&&!hidden?builtin:copies[index];
     if(!entry)return;
     if(pending!==entry){
       pending=entry;
@@ -5625,14 +5626,20 @@ function wireFloorPresets(){
         status.textContent="Saved floors changed in another tab. Review your selection and try again.";
         return;
       }
-      latest.splice(index,1);
-      localStorage.setItem(key,JSON.stringify(latest));
+      if(entry===builtin){
+        localStorage.setItem(hiddenKey,"1");
+        hidden=true;
+      }else{
+        latest.splice(index,1);
+        localStorage.setItem(key,JSON.stringify(latest));
+      }
       copies=latest;
     }catch{status.textContent="Could not delete this preset from browser storage.";return}
     render(0);
     status.textContent="Deleted “"+entry.name+"”. The current floor is unchanged.";
   };
   $("floor-load").onclick=()=>{
+    if(hidden&&list.selectedIndex===0)return;
     cancelDelete();
     const entry=copies[list.selectedIndex-1];
     if(entry){
@@ -5675,7 +5682,7 @@ function wireFloorPresets(){
   $("floor-copy").onclick=()=>save(false);
   update.onclick=()=>save(true);
   render(0);
-  try{copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. Staggered stone is still available."}
+  try{hidden=localStorage.getItem(hiddenKey)==="1";copies=read();render(0)}catch{status.textContent="Local floor presets unavailable. Staggered stone is still available."}
 }
 wireFloorPresets();
 $("concrete-finish").onclick=()=>{

@@ -11,10 +11,10 @@ test("floor copies update from the current canvas without loading over edits",()
     assert.equal(html.split('id="'+id+'"').length,2,id);
     return controls[id]??={replaceChildren(...options){this.options=options}};
   };
-  let saved;
+  let saved,hidden;
   const context=vm.createContext({$,Option:class{constructor(text){this.text=text}},
     gridDefaults:{gridScale:.65},lightBounds:{gridScale:[.1,5]},blueprints:{},refreshEditor(){},
-    migrateRetiredFloor(){},localStorage:{getItem:()=>saved,setItem:(key,data)=>saved=data}});
+    migrateRetiredFloor(){},localStorage:{getItem:key=>key.endsWith("removed-staggered")?hidden:saved,setItem:(key,data)=>{if(key.endsWith("removed-staggered"))hidden=data;else saved=data}}});
   const start=source.indexOf("const staggeredPreset=");
   vm.runInContext(source.slice(start,source.indexOf('$("floor-style").onchange',start)),context);
   const floor=context.blueprints,list=$("floor-preset"),name=$("floor-name");
@@ -74,11 +74,23 @@ test("floor copies update from the current canvas without loading over edits",()
   remove.onclick();
   assert.deepEqual(JSON.parse(saved).map(p=>p.name),["Sand"]);
   assert.equal(floor.gridScale,1.45);
+  assert.equal(remove.disabled,false);
+  remove.onclick();
+  assert.equal(hidden,undefined);
+  remove.onclick();
+  assert.equal(hidden,"1");
+  assert.equal(floor.gridScale,1.45);
+  vm.runInContext("wireFloorPresets()",context);
   assert.equal(remove.disabled,true);
+  assert.equal(list.options[1].text,"Sand");
   select(1);
   remove.onclick();
   saved="[]";
   remove.onclick();
   assert.equal(saved,"[]");
   assert.match($("floor-status").textContent,/another tab/);
+  assert.equal(list.options[0].text,"No saved floors");
+  assert.equal($("floor-load").disabled,true);
+  copy("New floor");
+  assert.equal(remove.disabled,false);
 });

@@ -130,7 +130,7 @@ test("grid size changes the straight grate openings without moving the frame",()
       applyModelTransform(g,{...settings,grateCellSize});
       assert.equal(d.gratePitch,pitch);
       assert.deepEqual(frame.geometry.attributes.position.array,original);
-      assert.equal(grid.geometry.attributes.position.count,36*(4+cells[0]/grateCellSize+cells[1]/grateCellSize-2));
+      assert.equal(grid.geometry.attributes.position.count,36*(4+cells[0]/grateCellSize+cells[1]/grateCellSize-2+(grateCellSize===1?4:0)));
     }
   }
 });
@@ -223,7 +223,7 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
   const hinge=hingedGrate(scene,scene,true);
   for(const cells of [[24,24],[36,12],[6,6]]){
     const dims=updateGrate(settings,cells);
-    const boundary=cells[0]*dims.gratePitch/dims.boxColumns/2;
+    const boundary=dims.grateBoxSpan/2;
     for(const name of ["GateLeft","GateRight"]){
       const leaf=scene.getObjectByName(name),cx=leaf.position.x;
       const {halfX,halfZ,centerZ}=leaf.userData;
@@ -235,10 +235,10 @@ test("drain leaves clear the fixed rim and only the inner opening drops soldiers
         hinge.pose(i/10);
         scene.updateMatrixWorld(true);
         const bounds=new THREE.Box3().setFromObject(leaf,true);
-        assert.ok(bounds.min.x>cx-boundary&&bounds.max.x<cx+boundary);
-        assert.ok(bounds.min.z>centerZ-boundary&&bounds.max.z<centerZ+boundary);
+        assert.ok(bounds.min.x>=cx-boundary-1e-6&&bounds.max.x<=cx+boundary+1e-6);
+        assert.ok(bounds.min.z>=centerZ-boundary-1e-6&&bounds.max.z<=centerZ+boundary+1e-6);
       }
-      const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,centerZ+halfZ+.01),new THREE.Vector3(0,-1,0));
+      const ray=new THREE.Raycaster(new THREE.Vector3(cx,1,centerZ+boundary-.003),new THREE.Vector3(0,-1,0));
       hinge.pose(0);
       scene.updateMatrixWorld(true);
       assert.ok(ray.intersectObject(leaf).length);
@@ -293,14 +293,14 @@ test("drop openings span whole divisions with equal fixed and moving borders",()
       const values=Array.from({length:36},(_,i)=>pos[axis](i));
       return Math.max(...values)-Math.min(...values);
     };
-    const fixed=width(grid,"getX");
+    const fixed=width(grid,"getX"),settingsRatio=3.19/3.5;
     for(const leaf of scene.dropLeaves){
       const rail=width(leaf.geometry.attributes.position,"getZ");
       assert.ok(Math.abs(fixed-rail)<1e-6);
       for(const [i,centre] of [leaf.position.x,leaf.userData.centerZ].entries()){
         const line=centre/pitch+Math.floor(cells[i]/8)/2-.5;
         assert.ok(Math.abs(line-Math.round(line))<1e-6);
-        assert.ok(Math.abs(2*leaf.userData[i?"halfZ":"halfX"]+fixed-pitch)<1e-6);
+        assert.ok(Math.abs(2*leaf.userData[i?"halfZ":"halfX"]+.088*settingsRatio-pitch)<1e-6);
       }
     }
   }
@@ -359,7 +359,7 @@ test("box edge thickness scales fixed and hinged rails without moving the grid, 
     assert.equal(leaf.userData.halfX,bounds);
     assert.ok(Math.abs(width(leaf,0,"getZ")-rail*factor)<1e-6);
     assert.ok(Math.abs(width(scene.getObjectByName("SquareGrid"),4,"getZ")-rail*factor)<1e-6);
-    assert.ok(Math.abs(width(leaf,4,"getX")-.04*3.19/3.5)<1e-6);
+    assert.ok(Math.abs(width(leaf,4,"getX")-.023*3.19/3.5)<1e-6);
   }
 });
 
@@ -417,8 +417,8 @@ test("shared grate seams have two panel edges and no centre divider on either ax
       const hit=x=>new THREE.Raycaster(new THREE.Vector3(swap?span*.37:x,1,swap?x:span*.37),
         new THREE.Vector3(0,-1,0)).intersectObject(scene,true).some(hit=>hit.point.y>-.015);
       for(const seam of [-span,0,span]){
-        assert.ok(hit(seam-.06)&&hit(seam+.06));
-        assert.equal(hit(seam),false);
+        for(const delta of [-.008,-.001,.001,.008])assert.ok(hit(seam+delta));
+        assert.ok(!hit(seam-.02)&&!hit(seam+.02));
       }
     }
   }

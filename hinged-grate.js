@@ -23,9 +23,20 @@ export function hingedGrate(model,scene,downward=false){
   const data=model.userData;
   let time=0,blocked=false,cycled=false;
   const barriers=leaves.map(()=>({position:{x:0,z:0},userData:{obstacle:{}}}));
+  // Allow flush seams by retracting the projecting edge during a swing.
+  function fitLeaf(leaf){
+    const {span,railHeight,centerZ}=leaf.userData;
+    if(!span)return;
+    const angle=leaf.rotation.x,shift=railHeight*Math.sin(angle);
+    leaf.position.z=centerZ+span/2-Math.max(0,shift);
+    leaf.scale.z=Math.min(1,(span-Math.abs(shift))/(span*Math.cos(angle)));
+  }
   function pose(progress){
     const angle=easeOpen(progress)*swing;
-    for(const leaf of leaves)leaf.rotation.x=downward?-angle:angle;
+    for(const leaf of leaves){
+      leaf.rotation.x=downward?-angle:angle;
+      if(downward)fitLeaf(leaf);
+    }
   }
   function align(){
     if(downward)return;
@@ -121,6 +132,7 @@ export function hingedGrate(model,scene,downward=false){
           const fraction=1-easeOpen(1-p)/easeOpen(1-previous);
           leaf.rotation.x+=(-swing-leaf.rotation.x)*fraction;
         }
+        fitLeaf(leaf);
       }
       return false;
     }

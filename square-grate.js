@@ -1,4 +1,4 @@
-import {GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=3cc8d0a50f0b";
+import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_METALNESS,GRATE_ROUGHNESS} from "./grate-appearance.js?v=ef9df7eb1b0d";
 import {GRATE_HALF} from "./grate-floor.js?v=455bc4e6dae9";
 
 import * as THREE from "./vendor/three.module.js";
@@ -65,7 +65,7 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateCornerMarks:true,grateFinishVersion:1,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
+export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateCornerMarks:true,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48};
 export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2]};
 
 export function squareGrateParts(content){
@@ -148,7 +148,12 @@ export function straightGrate(settings,drop=false){
     const colors=mesh.geometry.getAttribute("color");
     const gridColor=values.grateColor??GRATE_STEEL;
     const c=new THREE.Color(mesh===frame?(values.grateEdgeColor??gridColor):gridColor);
-    for(let i=0;i<colors.count;i++)colors.setXYZ(i,c.r,c.g,c.b);
+    const normals=mesh.geometry.attributes.normal;
+    const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
+    for(let i=0;i<colors.count;i++){
+      const finish=silver?(normals.getY(i)>.9?1.75:.42):1;
+      colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
+    }
     colors.needsUpdate=true;
   }
   function tintGrate(values){
@@ -186,9 +191,12 @@ export function straightGrate(settings,drop=false){
       vertices.length=0;
     }
     frame.visible=width>0;
-    if(frame.visible)rim(hx,hz,width,depth);
+    // Keep the authored footprint, using the former heavy surround for open cells.
+    const lip=width*.16;
+    if(frame.visible)rim(hx,hz,lip,depth);
     flush(frame);
-    const x=hx-width-gap,z=hz-width-gap,border=.079*ratio;
+    // Scale the recess with the thinner frame and cap the cut ends of the ribs.
+    const x=hx-lip-gap*.16,z=hz-lip-gap*.16,border=.014*ratio;
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
     // Keep incomplete strips at the perimeter solid.
@@ -248,20 +256,27 @@ export function straightGrate(settings,drop=false){
         scene.add(leaf);
       }
     }
-    // Grow each panel border inward, preserving hinge clearance and trigger bounds.
-    const seam=rimWidth*.25,rail=rimWidth*(values.grateBoxEdgeThickness??1);
-    // Each bay supplies one edge. Leave only hinge clearance between neighbours.
-    const doorX=span/2-seam,doorZ=doorX;
+    // Two half-bars form one continuous rib between adjacent bays.
+    const fineWidth=.023*ratio,cell=values.grateCellSize??1;
+    const rail=fineWidth*.5*(values.grateBoxEdgeThickness??1);
+    const doorX=span/2,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
     let fine;
-    const fineWidth=.04*ratio,cell=values.grateCellSize??1;
+
     const sx=scale[0],sz=scale[2];
     if(!drop){
       // Compensate for non-uniform placement scale as well as arbitrary
       // rectangular footprints. Widen just the inner lip at the edges.
       const barWidth=fineWidth*Math.min(sx,sz);
       fine=squareCellLayout(2*inner*sx,2*innerZ*sz,step*cell*Math.min(sx,sz),barWidth);
+      // Add complete pairs at the perimeter so the original cell centres stay open.
+      if(sx===sz&&Number.isInteger(nx/cell)&&Number.isInteger(nz/cell)){
+        const cols=nx/cell+2*Math.max(0,Math.floor((inner+fineWidth/2-nx*step/2)/(step*cell)));
+        const rows=nz/cell+2*Math.max(0,Math.floor((innerZ+fineWidth/2-nz*step/2)/(step*cell)));
+        const spacing=Math.min(step*cell*sx,(2*inner*sx+barWidth)/cols,(2*innerZ*sz+barWidth)/rows);
+        fine={cols,rows,step:spacing,clearWidth:cols*spacing-barWidth,clearDepth:rows*spacing-barWidth};
+      }
       const ix=fine.clearWidth/(2*sx),iz=fine.clearDepth/(2*sz);
       for(const sign of [-1,1]){
         box(0,sign*(z+iz)/2,2*x,z-iz,0,-.12*grateDepth);
@@ -273,11 +288,11 @@ export function straightGrate(settings,drop=false){
       const bottom=-Math.max(.22,panelDepth+.04);
       for(const vertical of [true,false]){
         const count=vertical?cols:rows,limit=vertical?x:z;
-        const lines=[-count*span/2-rimWidth/2,count*span/2+rimWidth/2];
-        if(limit-count*span/2>rimWidth*1.5)lines.push(-limit+rimWidth/2,limit-rimWidth/2);
+        const lines=[-count*span/2-rail/2,count*span/2+rail/2];
+        if(!width&&limit-count*span/2>rail*1.5)lines.push(-limit+rail/2,limit-rail/2);
         for(const at of lines){
-          if(vertical)box(at,0,rimWidth,2*z,0,bottom);
-          else box(0,at,2*x,rimWidth,-.0005,bottom);
+          if(vertical)box(at,0,rail,2*z,0,bottom);
+          else box(0,at,2*x,rail,-.0005,bottom);
         }
       }
     }
@@ -300,6 +315,9 @@ export function straightGrate(settings,drop=false){
       leaf.userData.openFraction=leaf.userData.trapTime=0;
       leaf.rotation.x=0;
 
+      leaf.scale.z=1;
+      leaf.userData.span=2*doorZ;
+      leaf.userData.railHeight=panelDepth*.97;
       leaf.position.set(cx,-panelDepth,cz+doorZ);
       leaf.userData.centerZ=cz;
       leaf.userData.halfX=halfX;
@@ -343,8 +361,8 @@ export function straightGrate(settings,drop=false){
     }
     for(const vertical of [true,false]){
       const thickness=drop?fineWidth:fine.barWidth/(vertical?sx:sz);
-      const top=grateDepth*(vertical?-.024:-.020);
-      const bottom=-grateDepth*(vertical?.105:.115);
+      const top=grateDepth*(vertical?-.024:-.023);
+      const bottom=-grateDepth*.195;
       const offsets=[];
       if(drop){
         // Each fixed or moving square bay uses the same square openings,
@@ -359,8 +377,12 @@ export function straightGrate(settings,drop=false){
           for(let i=1;i<layout.cols;i++)offsets.push(mid+(i-layout.cols/2)*layout.step);
         }
         // Remainder strips are clipped at the frame; keep the same pitch.
-        for(let off=count*span/2+layout.step;off+fineWidth/2<limit-rimWidth;off+=layout.step)
+        const margin=limit-count*span/2;
+        const extra=Math.max(1,Math.round(margin/layout.step));
+        for(let i=1;i<extra;i++){
+          const off=count*span/2+i*margin/extra;
           offsets.push(-off,off);
+        }
       }else{
         const count=vertical?fine.cols:fine.rows,spacing=fine.step/(vertical?sx:sz);
         for(let i=1;i<count;i++)offsets.push((i-count/2)*spacing);
@@ -369,6 +391,15 @@ export function straightGrate(settings,drop=false){
         if(vertical)rib(off,0,thickness,2*(drop?z-border:fine.iz),top,bottom);
         else rib(0,off,2*(drop?x-border:fine.ix),thickness,top,bottom);
       }
+    }
+    if(drop){
+      // Carry the internal division bars across the fixed outer strips only.
+      const endX=cols*span/2,endZ=rows*span/2;
+      for(const side of [-1,1]){
+        for(let i=1;i<cols;i++)box(i*span-endX,side*(z+endZ)/2,2*rail,z-endZ,-.006,-panelDepth);
+        for(let j=1;j<rows;j++)box(side*(x+endX)/2,j*span-endZ,x-endX,2*rail,-.006,-panelDepth);
+      }
+      if(width)rim(x,z,border,.195*grateDepth);
     }
     flush(grid);
     leaves.forEach((leaf,i)=>{

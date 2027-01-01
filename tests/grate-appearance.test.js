@@ -27,3 +27,15 @@ test("One preference toggles all level views and survives reload",()=>{
  assert.equal(grateCornerPreference(storage,true),false);saveGrateCornerPreference(storage,true);
  assert.equal(grateCornerPreference(storage,false),true);
 });
+
+test("silver lattice migrates legacy steel while retaining custom edge paint",()=>{
+ const settings={grateFinishVersion:1,grateColor:0x91a3af,grateEdgeColor:0x354673,grateCornerMarks:false};
+ upgradeGrateFinish(settings);
+ assert.equal(settings.grateColor,GRATE_STEEL);
+ assert.equal(settings.grateEdgeColor,0x354673);
+ assert.equal(settings.grateCornerMarks,false);
+ const {scene}=straightGrate({...squareGrateDefaults,grateDepth:1,grateColor:GRATE_STEEL},true);
+ const {color,normal}=scene.getObjectByName("SquareGrid").geometry.attributes;
+ const up=Array.from({length:36},(_,i)=>i).find(i=>normal.getY(i)>.99);
+ assert.ok(color.getX(up)>color.getX(0));
+});

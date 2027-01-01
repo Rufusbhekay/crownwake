@@ -1,27 +1,27 @@
 import * as THREE from "./vendor/three.module.js";
 
-// Cool blue-grey steel, bright ribs and small yellow angle marks from the
+// Bright galvanized steel and matching corner straps from the
 // approved reference. Marks are cosmetic, never part of the floor cutout.
-export const GRATE_STEEL=0x91a3af;
-export const GRATE_RIM=0x748692;
-export const GRATE_CORNER_COLOUR=0xf4c445;
-export const GRATE_METALNESS=.48;
-export const GRATE_ROUGHNESS=.36;
-export const GRATE_FINISH_VERSION=1;
+export const GRATE_STEEL=0xf3f5f7;
+export const GRATE_RIM=0xfcfcff;
+export const GRATE_CORNER_COLOUR=0xfafafa;
+export const GRATE_METALNESS=.34;
+export const GRATE_ROUGHNESS=.43;
+export const GRATE_FINISH_VERSION=3;
 export function upgradeGrateFinish(settings,source=settings){
   if(source?.grateFinishVersion!==GRATE_FINISH_VERSION){
-    settings.grateColor=GRATE_STEEL;
-    settings.grateEdgeColor=GRATE_RIM;
+    if(!source?.grateFinishVersion||[0x91a3af,0x7999b8].includes(source.grateColor))settings.grateColor=GRATE_STEEL;
+    if(!source?.grateFinishVersion||[0x748692,0x417da4].includes(source.grateEdgeColor))settings.grateEdgeColor=GRATE_RIM;
     settings.grateFinishVersion=GRATE_FINISH_VERSION;
   }
   if(typeof source?.grateCornerMarks!=="boolean")settings.grateCornerMarks=true;
   return settings;
 }
-// Eight flush segments, meeting in four small L angles. No full yellow
+// Eight flush segments, meeting in four small L angles. No full painted
 // perimeter; clamp line width and length to the smaller panel dimension.
 export function grateCornerSegments(hx,hz){
-  const short=Math.min(hx,hz),width=Math.min(.13,short*.07);
-  const length=Math.min(short*.45,1.65),out=[];
+  const short=Math.min(hx,hz),width=Math.min(.065,short*.045);
+  const length=Math.min(short*.32,.58),out=[];
   for(const sx of [-1,1])for(const sz of [-1,1]){
     out.push([sx*(hx-length/2),sz*(hz-width/2),length,width]);
     out.push([sx*(hx-width/2),sz*(hz-length/2),width,length]);
@@ -33,6 +33,13 @@ export function grateCornerGeometry(hx,hz){
   for(const [x,z,w,d] of grateCornerSegments(hx,hz)){
     const a=[x-w/2,0,z-d/2],b=[x+w/2,0,z-d/2],c=[x+w/2,0,z+d/2],e=[x-w/2,0,z+d/2];
     for(const p of [a,e,c,a,c,b])positions.push(...p);
+    // Short turned-in fastening tabs at the ends of the silver straps.
+    const alongX=w>d,side=Math.min(w,d);
+    const tx=alongX?x*.98:x-Math.sign(x)*side;
+    const tz=alongX?z-Math.sign(z)*side:z*.98;
+    const u=side*(alongX ? .52:.65),v=side*(alongX ? .65:.52);
+    const tab=[[tx-u,.002,tz-v],[tx-u,.002,tz+v],[tx+u,.002,tz+v],[tx+u,.002,tz-v]];
+    for(const i of [0,1,2,0,2,3])positions.push(...tab[i]);
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.computeVertexNormals();return geo;

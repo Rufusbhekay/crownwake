@@ -5561,6 +5561,12 @@ const staggeredPreset={pavingStyle:2,pavingCut:25,pavingNoise:57,pavingGrey:0x84
 function wireFloorPresets(){
   const key="crownwake.floorPresets.v1";
   const list=$("floor-preset"),name=$("floor-name"),status=$("floor-status"),update=$("floor-update");
+  const remove=$("floor-delete");
+  let pending=null;
+  function cancelDelete(){
+    pending=null;
+    remove.textContent="Delete";
+  }
   const fields=Object.keys(staggeredPreset);
   const valid=p=>typeof p?.name==="string"&&fields.every(k=>{
     const value=p.settings?.[k];
@@ -5586,6 +5592,8 @@ function wireFloorPresets(){
     const entry=copies[list.selectedIndex-1];
     const title=name.value.trim();
     const matches=entry && title===entry.name;
+    cancelDelete();
+    remove.disabled=!entry;
     update.disabled=!matches;
     $("floor-copy").disabled=!title||copies.some(p=>p.name.toLowerCase()===title.toLowerCase());
     status.textContent=matches
@@ -5598,7 +5606,34 @@ function wireFloorPresets(){
     syncActions();
   };
   name.oninput=syncActions;
+  remove.onblur=()=>{if(pending)syncActions()};
+  remove.onclick=()=>{
+    const index=list.selectedIndex-1,entry=copies[index];
+    if(!entry)return;
+    if(pending!==entry){
+      pending=entry;
+      remove.textContent="Confirm delete";
+      status.textContent="Press again to delete “"+entry.name+"” from this device.";
+      return;
+    }
+    cancelDelete();
+    try{
+      const latest=read();
+      if(JSON.stringify(latest)!==JSON.stringify(copies)){
+        copies=latest;
+        render(latest.findIndex(p=>p.name===entry.name)+1);
+        status.textContent="Saved floors changed in another tab. Review your selection and try again.";
+        return;
+      }
+      latest.splice(index,1);
+      localStorage.setItem(key,JSON.stringify(latest));
+      copies=latest;
+    }catch{status.textContent="Could not delete this preset from browser storage.";return}
+    render(0);
+    status.textContent="Deleted “"+entry.name+"”. The current floor is unchanged.";
+  };
   $("floor-load").onclick=()=>{
+    cancelDelete();
     const entry=copies[list.selectedIndex-1];
     if(entry){
       try{
@@ -5614,6 +5649,7 @@ function wireFloorPresets(){
     status.textContent="Loaded “"+(selected?.name??"01 · Staggered stone")+"”.";
   };
   function save(replace){
+    cancelDelete();
     const title=name.value.trim(),index=replace?list.selectedIndex-1:copies.length;
     if(!title||(replace&&copies[index]?.name!==title)){syncActions();return}
     if(copies.some((p,i)=>i!==index&&p.name.toLowerCase()===title.toLowerCase())){

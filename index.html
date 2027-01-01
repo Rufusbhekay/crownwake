@@ -274,7 +274,7 @@
   <details class="editor-subgroup"><summary>Floor presets</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="floor-preset">Saved floors</label>
 <select id="floor-preset"></select>
-<div class="horde-colour-actions floor-actions"><button type="button" id="floor-load">Load floor</button><button type="button" id="floor-update" disabled>Update copy</button></div>
+<div class="horde-colour-actions floor-actions"><button type="button" id="floor-load">Load floor</button><button type="button" id="floor-update" disabled>Update copy</button><button type="button" id="floor-delete" disabled>Delete</button></div>
 <label class="editor-control" for="floor-name">Copy name</label>
 <input id="floor-name" type="text" maxlength="40" placeholder="Name your copy">
 <div class="horde-colour-actions"><button type="button" id="floor-copy" disabled>Save as new</button></div>
@@ -747,7 +747,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=6d9cf5a48a48").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=3e7d9927cdf9").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

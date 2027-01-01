@@ -100,3 +100,10 @@ test("Saved duplicate positions remain independent of subsequent primary edits; 
   resolved=resolveCareerLevels({bundledPrimary:original,draft:published});
   assert.equal(resolved.primary,published);assert.deepEqual(resolved.copy,published);
 });
+
+test("latest local Level 1 draft takes precedence over the archived original without a publish",()=>{
+ const draft={settings:{grateGapColor:0x112233,gridScale:.9}},savedOriginal={settings:{grateGapColor:0,gridScale:1}},savedCopy={settings:{grateGapColor:0,gridScale:1}};
+ const resolved=resolveCareerLevels({draft,savedOriginal,savedCopy});
+ assert.equal(resolved.primary,draft);assert.equal(resolved.copy,savedCopy);
+ assert.equal(resolveCareerLevels({published:savedOriginal,draft,savedOriginal,savedCopy}).primary,savedOriginal);
+});

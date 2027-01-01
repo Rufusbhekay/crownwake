@@ -401,6 +401,7 @@
 <div class="slot-actions"><button type="button" id="level-duplicate">Duplicate current level</button></div>
 <div class="slot-actions"><button type="button" id="level-copy-open">Open Level 2</button><button type="button" id="level-copy-save">Save Level 2</button></div>
 <div class="slot-actions"><button type="button" id="level-original-open">Open Level 1 snapshot</button><button type="button" id="level-copy-prior-export" hidden>Export earlier Level 2</button></div>
+<button type="button" class="model-import" id="level-copy-sync-grids" hidden>Match Level 1 grate &amp; grid settings</button>
 <p class="editor-help" id="level-copy-status" role="status">Level 2 is an independent copy. Opening or saving it does not publish changes to the original level.</p>
 <p class="editor-help" role="status" id="level-status">Includes settings and placed objects. Custom GLB files are separate.</p>
 </div></details><details class="editor-subgroup" name="editor-general-saves"><summary>Slot management</summary><div class="editor-subgroup-content"><div class="slot-actions"><button type="button" id="editor-save-slot">Save slot</button><button type="button" id="editor-load-slots" aria-expanded="false">Load slot</button></div><div id="editor-slot-list" class="slot-list" hidden></div><p id="editor-slot-status" class="editor-help" role="status"></p></div></details></div></details></div></details>
@@ -749,7 +750,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=c40080f130ab").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=7d8b29bf4f6e").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

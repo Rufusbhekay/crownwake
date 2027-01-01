@@ -1,7 +1,7 @@
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=3f70542262e5";
 import {makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=f0f8d45f0149";
 import {campaignSpawn} from "./campaign-spawn.js?v=ba724a49ca47";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=31299ef7847e";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=adb9af27b267";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -29,7 +29,7 @@ import {setArrowBuried,visibleArrowPoint,arrowSizeFactor} from "./arrow-view.js?
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=1e458eaf78de";
 import {campaignMatch} from "./campaign-match.js?v=84fb2085645a";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=3f974758bdae";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=75e57e3b77b3";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -40,7 +40,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {matchGrateColours,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=e6e739bdd7f3";
+import {syncGrateGridSettings,sharedGrateGridSettings,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=312af34c2a91";
 import "./editor-icons.js?v=a237f7f4da3c";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -435,7 +435,7 @@ try{
 }catch(error){console.warn("Could not read saved level copies",error)}
 // Offline/editor-only accounts may have a complete current map saved in the
 // browser. Keep its model coordinates instead of showing the old fallback.
-if(!release.level&&!savedOriginal){
+if(!release.level){
   try{
     const {settings,models,scene}=readLocalLevel(localStorage);
     if(settings&&models&&scene)careerDraft=checkLevel({format:"crownwake-level",version:1,settings:JSON.parse(settings),models:JSON.parse(models),scene:JSON.parse(scene)});
@@ -458,8 +458,8 @@ if(needsCrossroads&&careerCopy&&primaryLevel){
 if(primaryLevel){
   try{saveGrateSwatches(localStorage,primaryLevel.settings)}
   catch(error){console.warn("Could not save grate swatches",error)}
-  try{if(careerCopy)matchGrateColours(localStorage,primaryLevel,careerCopy)}
-  catch(error){console.warn("Could not save Level 2 grate colours",error)}
+  try{if(careerCopy)syncGrateGridSettings(localStorage,primaryLevel,careerCopy)}
+  catch(error){console.warn("Could not save Level 2 grate/grid settings",error)}
 }
 const requestedCareer=careerLevelFromURL(location.href);
 const careerTwo=requestedCareer===2&&!!careerCopy,careerOne=requestedCareer===1&&!!primaryLevel;
@@ -4994,6 +4994,14 @@ if(careerTwo){
   $("level-copy-save").onclick=async()=>{
     try{await levelReady;saveCareerCopy();$("level-copy-status").textContent="Level 2 saved independently."}
     catch(error){$("level-copy-status").textContent=error.message}
+  };
+  $("level-copy-sync-grids").hidden=false;
+  $("level-copy-sync-grids").onclick=()=>{
+    if(!primaryLevel)return;
+    Object.assign(blueprints,sharedGrateGridSettings(primaryLevel.settings));
+    blueprints.grateCornerMarks=grateCornerPreference(globalThis.localStorage,blueprints.grateCornerMarks);
+    refreshEditor();
+    $("level-copy-status").textContent="Level 1 grate and grid settings copied. Save Level 2 to keep them.";
   };
   $("editor-done").textContent="Save Level 2";
 }

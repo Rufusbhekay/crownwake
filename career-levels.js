@@ -22,7 +22,7 @@ export function careerMap(level){
 // published arena). Never use that stale placeholder instead of duplicating
 // the current primary. An edited saved copy always takes precedence.
 export function resolveCareerLevels({published=null,bundledPrimary=null,bundledCopy=null,savedOriginal=null,savedCopy=null,draft=null}={}){
-  const primary=published??savedOriginal??draft??bundledPrimary;
+  const primary=published??draft??savedOriginal??bundledPrimary;
   const placeholder=bundledCopy&&bundledPrimary&&JSON.stringify(bundledCopy)===JSON.stringify(bundledPrimary);
   const copy=savedCopy??(!placeholder&&bundledCopy?bundledCopy:primary?structuredClone(primary):bundledCopy);
   return {primary,copy};

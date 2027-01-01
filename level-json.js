@@ -46,15 +46,39 @@ export function installLevelCopyDesign(storage,original,copy,design){
   storage.setItem(levelCopiesKey,JSON.stringify(next));
   return next;
 }
-export function matchGrateColours(storage,primary,copy){
-  const saved=readLevelCopies(storage);
-  if(!saved||saved.matchedGrateColours)return;
-  const {grateColor,grateEdgeColor,grateGapColor,grateFinishVersion}=primary.settings;
-  const finish={grateColor,grateEdgeColor,grateFinishVersion,...(grateGapColor===undefined?{}:{grateGapColor})};
-  Object.assign(copy.settings,finish);
-  Object.assign(saved.copy.settings,finish);
-  saved.matchedGrateColours=true;
-  storage.setItem(levelCopiesKey,JSON.stringify(saved));
+// Level 1 owns the common grate and ground-grid blueprint. Level 2 retains
+// its own models, spawn points, map size and separately enlarged career prop.
+export const sharedGrateGridKeys=Object.freeze([
+  "grateColor","grateEdgeColor","grateGapColor","grateCornerMarks","grateFinishVersion",
+  "grateSize","grateDepth","grateBoxSize","grateBoxEdgeThickness","grateCellSize",
+  "grateFrameWidth","grateGap","grateFrameDepth","grateTriggerDistance","grateOpeningSpeed",
+  "grateSlamStrength","grateSlamAngle","grateSlamDuration","grateSlamCycles",
+  "pavingStyle","pavingCut","pavingNoise","pavingGrey","pavingMix","pavingWide","pavingColor",
+  "stoneMaster","stoneWear","stoneMoss","gridScale","gridDepth","gridVariation",
+  "gridSoftness","gridShadow","gridHighlight","gridSeed","gridColor","showGridLines",
+  "floorColor","alternateTile","tileMix"
+]);
+export function sharedGrateGridSettings(settings){
+  return Object.fromEntries(sharedGrateGridKeys.filter(k=>settings?.[k]!==undefined).map(k=>[k,settings[k]]));
+}
+// Refresh on a changed Level 1 blueprint, not every reload. This first sync
+// replaces the earlier colour-only migration even on existing saved copies.
+// A subsequent deliberate Level 2 edit survives until Level 1 changes again.
+export function syncGrateGridSettings(storage,primary,copy,{force=false}={}){
+  if(!primary?.settings||!copy?.settings)return false;
+  const shared=sharedGrateGridSettings(primary.settings);
+  if(!Object.keys(shared).length)return false;
+  const signature=JSON.stringify(shared);
+  let saved=null;
+  try{saved=readLevelCopies(storage)}catch{}
+  if(!force&&saved?.grateGridSource===signature)return false;
+  Object.assign(copy.settings,shared);
+  if(saved){
+    Object.assign(saved.copy.settings,shared);
+    saved.grateGridSource=signature;
+    storage.setItem(levelCopiesKey,JSON.stringify(saved));
+  }
+  return true;
 }
 export function saveLevelCopy(storage,level){
   const copies=readLevelCopies(storage);

@@ -439,7 +439,9 @@ test("only the outer grate frame changes colour before and after stretching",()=
       const colors=mesh.geometry.attributes.color;
       const outer=mesh.name==="SquareFrame";
       for(let i=0;i<colors.count;i++){
-        assert.equal(colors.getY(i),Number(outer));
+        const {position,normal}=mesh.geometry.attributes;
+        const shoulder=outer&&normal.getY(i)>.9&&position.getY(i)<0;
+        assert.equal(colors.getY(i),shoulder?Math.fround(.32):Number(outer));
         assert.equal(colors.getZ(i),Number(!outer));
       }
     }
@@ -503,5 +505,24 @@ test("the last complete bay ends at the slider gap without protruding ribs",()=>
       }
       assert.ok(probe(grateGap+.005).point.y>-.04);
     }
+  }
+});
+
+test("only the thin flush rim is bright above the recessed seat",()=>{
+  for(const drop of [true,false])for(const depth of [.1,.48,2]){
+    const {scene}=straightGrate({...squareGrateDefaults,grateDepth:1,grateFrameDepth:depth},drop);
+    if(!drop){
+      const grid=scene.getObjectByName("SquareGrid").geometry.attributes;
+      for(let i=0;i<grid.position.count;i++)if(grid.normal.getY(i)>.9&&grid.position.getY(i)===0)assert.ok(grid.color.getX(i)<.4);
+    }
+    const {position,normal,color}=scene.getObjectByName("SquareFrame").geometry.attributes;
+    let bright=0,shadow=0;
+    for(let i=0;i<position.count;i++){
+      if(normal.getY(i)<.9)continue;
+      if(position.getY(i)===0){assert.ok(color.getX(i)>1);bright++}
+      else{assert.ok(color.getX(i)<.4);shadow++}
+    }
+    assert.equal(bright,24);
+    assert.ok(shadow>0);
   }
 });

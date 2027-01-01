@@ -1,5 +1,5 @@
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
-import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=d97e21498853";
+import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=d7f63cde495a";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
 import {multiplayerBounds} from "./map-window.js?v=c201727e7606";
 import {weaponSettings,weaponTargetAllowed,equippedWeapon,weaponStock} from "./weapon-profile.js?v=a9fd2fe38cf2";

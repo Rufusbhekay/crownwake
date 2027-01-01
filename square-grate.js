@@ -151,8 +151,12 @@ export function straightGrate(settings,drop=false){
     const normals=mesh.geometry.attributes.normal;
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
-      const recessed=mesh===frame&&mesh.geometry.attributes.position.getY(i)<-.04;
-      const finish=silver?(normals.getY(i)>.9&&!recessed?1.75:.42):1;
+      // Only the flush outer lip catches the silver highlight. Even a shallow
+      // shoulder sits below zero and must read as the inside of the frame.
+      const top=normals.getY(i)>.9;
+      const y=mesh.geometry.attributes.position.getY(i);
+      const recessed=top&&((mesh===frame&&y<0)||(!drop&&frame.visible&&mesh===grid&&y===0));
+      const finish=recessed ? .32 : silver ? (top?1.75:.42) : 1;
       colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
     }
     colors.needsUpdate=true;

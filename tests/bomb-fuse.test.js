@@ -97,8 +97,11 @@ test("dynamite burns along the imported curve without trimming other instances",
   const {readFileSync}=await import("node:fs");
   const {GLTFLoader}=await import("../vendor/loaders/GLTFLoader.js");
   const {updateFuse}=await import("../bomb-fuse.js");
-  const glb=readFileSync(new URL("../Models/Bombs/Horde_Dynamite_V1.glb",import.meta.url));
+  const glb=readFileSync(new URL("../Models/Bombs/Horde_Dynamite_V2.glb",import.meta.url));
   const {scene}=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.length),"");
+  const {Box3,Vector3}=await import("../vendor/three.module.js");
+  const size=new Box3().setFromObject(scene.getObjectByName("Horde_Dynamite_V2"),true).getSize(new Vector3());
+  assert.ok(size.y/size.x>2.1&&size.y/size.x<2.35,"long, slim body excluding the fuse");
   const other=scene.getObjectByName("GEO-Fuse");
   const data={visual:scene.clone(),fuseDuration:3.5,fuseLeft:1.75};
   const cord=data.visual.getObjectByName("GEO-Fuse");

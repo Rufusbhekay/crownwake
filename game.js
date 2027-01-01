@@ -3795,7 +3795,7 @@ async function builtinInstance(url,shareCoin=false){
   });
   return instance;
 }
-const bombURL=dynamite=>dynamite?"./Models/Bombs/Horde_Dynamite_V1.glb":builtinModels.get(BOMB_KEY).url;
+const bombURL=dynamite=>dynamite?"./Models/Bombs/Horde_Dynamite_V2.glb":builtinModels.get(BOMB_KEY).url;
 async function syncBombSkin(model){
   const data=model.userData,skin=blueprints.bombDynamite;
   if(data.loadingSkin===skin)return;
@@ -4626,7 +4626,7 @@ function refreshEditor(){
     $("editor-bomb-model").dataset.skin=skin;
     $("editor-bomb-model").value=skin;
     for(const card of document.querySelectorAll('[data-model-key="builtin:bomb"]')){
-      card.querySelector("strong").textContent=blueprints.bombDynamite?"Horde Dynamite V1":"Horde Bomb V5";
+      card.querySelector("strong").textContent=blueprints.bombDynamite?"Horde Dynamite V2":"Horde Bomb V5";
       card.querySelector("a[download]").setAttribute("href",bombURL(blueprints.bombDynamite));
     }
   }

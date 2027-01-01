@@ -151,7 +151,8 @@ export function straightGrate(settings,drop=false){
     const normals=mesh.geometry.attributes.normal;
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
-      const finish=silver?(normals.getY(i)>.9?1.75:.42):1;
+      const recessed=mesh===frame&&mesh.geometry.attributes.position.getY(i)<-.04;
+      const finish=silver?(normals.getY(i)>.9&&!recessed?1.75:.42):1;
       colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);
     }
     colors.needsUpdate=true;
@@ -196,15 +197,14 @@ export function straightGrate(settings,drop=false){
     // The lattice sits on a lower shoulder inside the flush outer lip.
     // Keep the seam inside the footprint and the opening pivots on the grid.
     const inset=Math.min(.042,depth*.25,lip);
-    const outer=lip-Math.min(.022,lip*.4),seam=gap*.16+lip-outer;
-    const x=hx-lip-gap*.16,z=hz-lip-gap*.16,border=.014*ratio;
+    const outer=lip-Math.min(.022,lip*.4),seam=gap;
+    const x=hx-outer-seam,z=hz-outer-seam,border=.014*ratio;
     grid.position.y=-inset;
     if(frame.visible){
       rim(hx,hz,outer,depth);
       const seat=inset+.2*grateDepth;
-      rim(hx-outer,hz-outer,seam+border,seat+.035,-seat);
+      if(!drop)rim(hx-outer,hz-outer,seam+border,seat+.035,-seat);
     }
-    flush(frame);
     const inner=x-border,innerZ=z-border;
     // One shared division lattice drives the fixed rails, doors and fall bounds.
     // Keep incomplete strips at the perimeter solid.
@@ -212,6 +212,23 @@ export function straightGrate(settings,drop=false){
     const cols=Math.floor(nx*step/span+1e-6),rows=Math.floor(nz*step/span+1e-6);
     const rimWidth=Math.min(.088*ratio,span*.09);
     const halfX=(span-rimWidth)/2,halfZ=halfX;
+    // Stop framed trap grids at the last complete bay. The fixed shoulder
+    // takes up any fractional remainder outside the requested clear gap.
+    const endX=cols*span/2,endZ=rows*span/2;
+    const rail=.0115*ratio*(values.grateBoxEdgeThickness??1);
+    const terminate=drop&&frame.visible;
+    if(terminate){
+      const ax=endX+seam+rail,az=endZ+seam+rail;
+      const seat=inset+.2*grateDepth;
+      for(const sign of [-1,1]){
+        box(0,sign*(hz-outer+az)/2,2*(hx-outer),hz-outer-az,-inset/2,-seat);
+        box(sign*(hx-outer+ax)/2,0,hx-outer-ax,2*az,-inset/2,-seat);
+        if(!seam)continue;
+        box(0,sign*(az-seam/2),2*ax,seam,-seat,-seat-.035);
+        box(sign*(ax-seam/2),0,seam,2*(az-seam),-seat,-seat-.035);
+      }
+    }
+    flush(frame);
     const centres=[];
     let maxOpenings=0,autoOpenings=0;
     if(drop){
@@ -266,7 +283,7 @@ export function straightGrate(settings,drop=false){
     }
     // Two half-bars form one continuous rib between adjacent bays.
     const fineWidth=.023*ratio,cell=values.grateCellSize??1;
-    const rail=fineWidth*.5*(values.grateBoxEdgeThickness??1);
+
     const doorX=span/2,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
     const panels=centres.map(()=>[]);
@@ -299,8 +316,8 @@ export function straightGrate(settings,drop=false){
         const lines=[-count*span/2-rail/2,count*span/2+rail/2];
         if(!width&&limit-count*span/2>rail*1.5)lines.push(-limit+rail/2,limit-rail/2);
         for(const at of lines){
-          if(vertical)box(at,0,rail,2*z,0,bottom);
-          else box(0,at,2*x,rail,-.0005,bottom);
+          if(vertical)box(at,0,rail,2*(terminate?endZ+rail:z),0,bottom);
+          else box(0,at,2*(terminate?endX:x),rail,-.0005,bottom);
         }
       }
     }
@@ -386,7 +403,7 @@ export function straightGrate(settings,drop=false){
         }
         // Remainder strips are clipped at the frame; keep the same pitch.
         const margin=limit-count*span/2;
-        const extra=Math.max(1,Math.round(margin/layout.step));
+        const extra=terminate?1:Math.max(1,Math.round(margin/layout.step));
         for(let i=1;i<extra;i++){
           const off=count*span/2+i*margin/extra;
           offsets.push(-off,off);
@@ -396,18 +413,17 @@ export function straightGrate(settings,drop=false){
         for(let i=1;i<count;i++)offsets.push((i-count/2)*spacing);
       }
       for(const off of offsets){
-        if(vertical)rib(off,0,thickness,2*(drop?z-border:fine.iz),top,bottom);
-        else rib(0,off,2*(drop?x-border:fine.ix),thickness,top,bottom);
+        if(vertical)rib(off,0,thickness,2*(terminate?endZ:drop?z-border:fine.iz),top,bottom);
+        else rib(0,off,2*(terminate?endX:drop?x-border:fine.ix),thickness,top,bottom);
       }
     }
-    if(drop){
-      // Carry the internal division bars across the fixed outer strips only.
-      const endX=cols*span/2,endZ=rows*span/2;
+    if(drop&&!terminate){
+      // Frameless grids continue to the floor cutout.
       for(const side of [-1,1]){
         for(let i=1;i<cols;i++)box(i*span-endX,side*(z+endZ)/2,2*rail,z-endZ,-.006,-panelDepth);
         for(let j=1;j<rows;j++)box(side*(x+endX)/2,j*span-endZ,x-endX,2*rail,-.006,-panelDepth);
       }
-      if(width)rim(x,z,border,.195*grateDepth);
+
     }
     flush(grid);
     leaves.forEach((leaf,i)=>{

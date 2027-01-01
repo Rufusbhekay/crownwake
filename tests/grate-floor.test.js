@@ -344,7 +344,7 @@ test("box edge thickness scales fixed and hinged rails without moving the grid, 
   d.updateGrate=updateGrate;
   d.adjustment={cells:[24,24],openings:1};
   applyModelTransform(g,settings);
-  const frame=()=>scene.getObjectByName("SquareFrame").geometry.attributes.position.array;
+  const frame=()=>scene.getObjectByName("SquareFrame").geometry.attributes.position.array.slice(0,4*36*3); // outer rim only
   const original=frame().slice(),leaf=scene.dropLeaves[0],bounds=leaf.userData.halfX;
   const width=(mesh,index,axis)=>{
     const a=mesh.geometry.attributes.position;
@@ -476,5 +476,32 @@ test("grid and hinged bays sit just below the flush surround and reset without a
     updateGrate({...settings,grateFrameWidth:0},[48,32]);
     assert.ok(grid.position.y===0);
     scene.dropLeaves?.forEach((m,i)=>assert.ok(Math.abs(hinges[i]-m.position.y-inset)<1e-6));
+  }
+});
+
+test("the last complete bay ends at the slider gap without protruding ribs",()=>{
+  const settings={...squareGrateDefaults,grateDepth:1};
+  const {scene,updateGrate}=straightGrate(settings,true);
+  const grid=scene.getObjectByName("SquareGrid"),frame=scene.getObjectByName("SquareFrame");
+  for(const grateGap of [0,.09,.3,.5])for(const grateBoxEdgeThickness of [.25,1,2.5]){
+    const info=updateGrate({...settings,grateGap,grateBoxEdgeThickness},[40,24]);
+    scene.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(grid);
+    for(const axis of ["x","z"])for(const sign of [-1,1]){
+      const end=info.grateBoxSpan*(axis==="x"?info.boxColumns:info.boxRows)/2;
+      const edge=bounds.max[axis];
+      assert.ok(edge-end<.03);
+      const probe=offset=>{
+        const p=new THREE.Vector3(0,1,0);
+        p[axis]=sign*(edge+offset);
+        return new THREE.Raycaster(p,new THREE.Vector3(0,-1,0)).intersectObject(scene,true)[0];
+      };
+      if(grateGap){
+        const hit=probe(grateGap/2);
+        assert.equal(hit.object,frame);
+        assert.ok(hit.point.y<-.2);
+      }
+      assert.ok(probe(grateGap+.005).point.y>-.04);
+    }
   }
 });

@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=97bafc69900d";
-import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=b14bad12584b";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=a1f8b773493d";
+import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=3513f7e63c02";
 import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=691eb46929a7";
-import {fixedGrateFootprint,closeWalkwayGaps} from "./crossroads.js?v=8834613ce4af";
+import {fixedGrateFootprint,closeWalkwayGaps} from "./crossroads.js?v=7dc71d9b34a4";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});

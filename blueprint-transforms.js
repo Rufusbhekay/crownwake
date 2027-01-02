@@ -77,7 +77,10 @@ export function grateLayoutSpec(settings,adjustment){
   const baseCells=adjustment.boxSnap?snappedGrateCells(settings,adjustment.cells):adjustment.cells;
   const baseWhole=!!adjustment.boxSnap;
   const minimum=units*Math.ceil(grateCells.min/units);
-  const pitchScale=Math.abs(factor-1)<1e-8?1:Math.min(1,factor*Math.min(...baseCells)/minimum);
+  // Add 20% more cells per unit of layout growth, without changing the
+  // starting lattice density or remapping the panel's outer footprint.
+  const densityGrowth=factor>1?1+(factor-1)*1.2:factor;
+  const pitchScale=Math.abs(factor-1)<1e-8?1:Math.min(factor/densityGrowth,factor*Math.min(...baseCells)/minimum);
   const cells=baseCells.map(n=>units*Math.max(Math.ceil(grateCells.min/units),Math.min(Math.floor(grateCells.max/units),Math.floor(n*factor/pitchScale/units+1e-7))));
   return {factor,baseCells,baseWhole,pitchScale,cells:Math.abs(factor-1)<1e-8?baseCells:cells,whole:baseWhole,footprint:adjustment.layoutFootprint,basePitch:adjustment.layoutPitch};
 }

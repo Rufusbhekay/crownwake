@@ -1,10 +1,10 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
-import {GRATE_HALF} from "./grate-floor.js?v=1dac5dffa47b";
+import {GRATE_HALF} from "./grate-floor.js?v=8cec0897d19e";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=b14bad12584b";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=3513f7e63c02";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -23,12 +23,12 @@ export function layoutPanelSize(width,gap,nx,nz,whole,units,layout){
   const base=panelSize(width,gap,...layout.baseCells,layout.baseWhole,units);
   const hx=(layout.footprint?.[0]??base.hx)*layout.factor,hz=(layout.footprint?.[1]??base.hz)*layout.factor;
   let step=(layout.basePitch??base.step)*layout.pitchScale;
-  if(layout.footprint){
-    // Fit the regenerated square lattice inside the measured authored
-    // rectangle. The outer dimensions and centre never depend on rounding.
-    const margin=(width+gap+Math.min(.088*base.ratio,units*base.step*.09))*layout.factor;
-    step=Math.max(.00001,Math.min(step,2*Math.max(.00001,hx-margin)/nx,2*Math.max(.00001,hz-margin)/nz));
-  }
+  // Frame and gap are appearance settings, not part of the growth factor.
+  // Clamp to a smaller value only when the whole layout shrinks. Fit extra
+  // square cells inside the exact outer dimensions.
+  const styleScale=Math.min(1,layout.factor);
+  const margin=(width+gap+Math.min(.088*base.ratio,units*base.step*.09))*styleScale;
+  step=Math.max(.00001,Math.min(step,2*Math.max(.00001,hx-margin)/nx,2*Math.max(.00001,hz-margin)/nz));
   return {ratio:base.ratio*step/base.step,step,hx,hz,dx:hx-GRATE_HALF,dz:hz-GRATE_HALF};
 }
 // The gem shaft occupies one central grate bay. It is independent of the
@@ -244,7 +244,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     // Keep the fixed panel finish until the user adds a working door.
     if(walkway)drop=openings>0;
     const {grateFrameWidth:sourceWidth,grateFrameDepth:depth,grateDepth}=values;
-    const sourceGap=sourceWidth>0?values.grateGap:0,width=sourceWidth*(layout?.factor??1),gap=sourceGap*(layout?.factor??1);
+    const sourceGap=sourceWidth>0?values.grateGap:0,styleScale=Math.min(1,layout?.factor??1),width=sourceWidth*styleScale,gap=sourceGap*styleScale;
     lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft,layout];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
@@ -331,12 +331,22 @@ export function straightGrate(settings,drop=false,walkway=false){
     const endX=cols*span/2,endZ=rows*span/2;
     const rail=.0115*ratio*(values.grateBoxEdgeThickness??1);
     const terminate=drop&&frame.visible;
+    // Trap doors still occupy complete bays. A growing outline may leave
+    // less than a bay of usable space at either edge: fill that space with
+    // complete fine square cells, not a broad solid shoulder.
+    const fineWidth=.023*ratio,cell=values.grateCellSize??1;
+    const fineDivisions=Math.max(2,2*Math.round((span-2*rail+fineWidth)/(2*step*cell)));
+    const peripheralPitch=span/fineDivisions;
+    const extend=!!(layout&&terminate&&!joint);
+    const extraCols=extend?Math.max(0,Math.floor((hx-outer-seam-rail-endX)/peripheralPitch+1e-7)):0;
+    const extraRows=extend?Math.max(0,Math.floor((hz-outer-seam-rail-endZ)/peripheralPitch+1e-7)):0;
+    const termX=endX+extraCols*peripheralPitch,termZ=endZ+extraRows*peripheralPitch;
     if(terminate&&!joint){
-      const ax=endX+seam+rail,az=endZ+seam+rail;
+      const ax=termX+seam+rail,az=termZ+seam+rail;
       const seat=inset+.2*grateDepth;
       for(const sign of [-1,1]){
-        box(0,sign*(hz-outer+az)/2,2*(hx-outer),hz-outer-az,-inset/2,-seat);
-        box(sign*(hx-outer+ax)/2,0,hx-outer-ax,2*az,-inset/2,-seat);
+        if(hz-outer>az)box(0,sign*(hz-outer+az)/2,2*(hx-outer),hz-outer-az,-inset/2,-seat);
+        if(hx-outer>ax)box(sign*(hx-outer+ax)/2,0,hx-outer-ax,2*az,-inset/2,-seat);
         if(!seam)continue;
         box(0,sign*(az-seam/2),2*ax,seam,-seat,-seat-.035,true);
         box(sign*(ax-seam/2),0,seam,2*(az-seam),-seat,-seat-.035,true);
@@ -397,7 +407,6 @@ export function straightGrate(settings,drop=false,walkway=false){
       }
     }
     // Two half-bars form one continuous rib between adjacent bays.
-    const fineWidth=.023*ratio,cell=values.grateCellSize??1;
 
     const doorX=span/2,doorZ=doorX;
     const panelDepth=Math.min(.2*grateDepth,.3*doorZ);
@@ -425,7 +434,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       const barWidth=fineWidth*Math.min(sx,sz);
       fine=squareCellLayout(2*inner*sx,2*innerZ*sz,step*cell*Math.min(sx,sz),barWidth);
       // Add complete pairs at the perimeter so the original cell centres stay open.
-      if(sx===sz&&Number.isInteger(nx/cell)&&Number.isInteger(nz/cell)){
+      if(!layout&&sx===sz&&Number.isInteger(nx/cell)&&Number.isInteger(nz/cell)){
         const cols=nx/cell+2*Math.max(0,Math.floor((inner+fineWidth/2-nx*step/2)/(step*cell)));
         const rows=nz/cell+2*Math.max(0,Math.floor((innerZ+fineWidth/2-nz*step/2)/(step*cell)));
         const spacing=Math.min(step*cell*sx,(2*inner*sx+barWidth)/cols,(2*innerZ*sz+barWidth)/rows);
@@ -445,8 +454,8 @@ export function straightGrate(settings,drop=false,walkway=false){
         const lines=[-count*span/2-rail/2,count*span/2+rail/2];
         if(!width&&limit-count*span/2>rail*1.5)lines.push(-limit+rail/2,limit-rail/2);
         for(const at of lines){
-          if(vertical)box(at,0,rail,2*(terminate?endZ+rail:z),0,bottom);
-          else box(0,at,2*(terminate?endX:x),rail,-.0005,bottom);
+          if(vertical)box(at,0,rail,2*(terminate?termZ+rail:z),0,bottom);
+          else box(0,at,2*(terminate?termX:x),rail,-.0005,bottom);
         }
       }
     }
@@ -526,16 +535,19 @@ export function straightGrate(settings,drop=false,walkway=false){
         const count=vertical?cols:rows,limit=vertical?x:z;
         const clear=2*(doorX-rail);
         // Even subdivisions retain the centre support rib in each door.
-        const divisions=Math.max(2,2*Math.round((clear+fineWidth)/(2*step*cell)));
-        const layout={cols:divisions,step:(joint?span:clear+fineWidth)/divisions};
+        const divisions=fineDivisions;
+        const bayGrid={cols:divisions,step:((joint||extend)?span:clear+fineWidth)/divisions};
         for(let bay=0;bay<count;bay++){
           const mid=(bay-(count-1)/2)*span;
-          for(let i=1;i<layout.cols;i++)offsets.push(mid+(i-layout.cols/2)*layout.step);
+          for(let i=1;i<bayGrid.cols;i++)offsets.push(mid+(i-bayGrid.cols/2)*bayGrid.step);
         }
         // Remainder strips are clipped at the frame; keep the same pitch.
         const margin=limit-count*span/2;
-        const extra=terminate||joint?1:Math.max(1,Math.round(margin/layout.step));
-        for(let i=1;i<extra;i++){
+        const extra=terminate||joint?1:Math.max(1,Math.round(margin/bayGrid.step));
+        if(extend){
+          const fineExtra=vertical?extraCols:extraRows;
+          for(let i=1;i<=fineExtra;i++){const off=count*span/2+i*peripheralPitch;offsets.push(-off,off);}
+        }else for(let i=1;i<extra;i++){
           const off=count*span/2+i*margin/extra;
           offsets.push(-off,off);
         }
@@ -544,8 +556,8 @@ export function straightGrate(settings,drop=false,walkway=false){
         for(let i=1;i<count;i++)offsets.push((i-count/2)*spacing);
       }
       for(const off of offsets){
-        if(vertical)rib(off,0,thickness,2*(terminate||joint?endZ:drop?z-border:fine.iz),top,bottom);
-        else rib(0,off,2*(terminate||joint?endX:drop?x-border:fine.ix),thickness,top,bottom);
+        if(vertical)rib(off,0,thickness,2*(terminate?termZ:joint?endZ:drop?z-border:fine.iz),top,bottom);
+        else rib(0,off,2*(terminate?termX:joint?endX:drop?x-border:fine.ix),thickness,top,bottom);
       }
     }
     if(drop&&!terminate&&!joint){
@@ -568,7 +580,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       for(const value of panelDetails[i])detailWidths.push(value);
       flush(leaf);
     });
-    dimensions={gemShaftHalf:shaftHalf,gemShaftOuter:shaftOuter,boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
+    dimensions={latticeHalf:[joint?inner:drop?termX:fine.ix,joint?innerZ:drop?termZ:fine.iz],gemShaftHalf:shaftHalf,gemShaftOuter:shaftOuter,boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;
   }
   updateGrate(settings);

@@ -1,6 +1,6 @@
 import {grateCornerPreference,grateCornerSegments,GRATE_CORNER_COLOUR,GRATE_RIM} from "./grate-appearance.js?v=d596a066f286";
-import {FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=b14bad12584b";
-import {careerPropLayout} from "./career-preview.js?v=6d1459f8998f";
+import {FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=3513f7e63c02";
+import {careerPropLayout} from "./career-preview.js?v=83d3e46ad8f4";
 
 // Lightweight fallback when WebGL is unavailable: still uses only the
 // selected level floor and grates, without gameplay actors or pickups.

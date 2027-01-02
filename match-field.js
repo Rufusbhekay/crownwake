@@ -1,5 +1,5 @@
 import {gemShaftNavigation,gemShaftBlocks} from "./navigation.js?v=d0c646026086";
-import {nearestLandedGem} from "./gem-control.js?v=a84e25b95b6a";
+import {nearestLandedGem} from "./gem-control.js?v=3f8ed386ec59";
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=7f12c8c6b4d9";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";

@@ -1,6 +1,6 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=5e2e90cdd664";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=d596a066f286";
-import {fixedGrateFootprint} from "./crossroads.js?v=a890d9bc792f";
+import {fixedGrateFootprint} from "./crossroads.js?v=0ee00d65bed5";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits,grateLayoutSpec} from "./blueprint-transforms.js?v=3512bae4e977";

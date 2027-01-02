@@ -664,7 +664,8 @@
     "grateColor": 15988215,
     "grateEdgeColor": 16579839,
     "grateFinishVersion": 3,
-    "grateCornerMarks": true
+    "grateCornerMarks": true,
+    "crossroadsWalkwayVersion": 1
   },
   "models": [
     {
@@ -715,8 +716,9 @@
     {
       "key": "builtin:fixed-grate",
       "x": -14.056123022839845,
-      "z": -23.00092858282883,
+      "z": -23.000928582828827,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
           128,
           16
@@ -732,7 +734,12 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          17.153550476190482,
+          2.5731238095238105
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
@@ -740,8 +747,9 @@
       "x": -8.65726800210056,
       "z": -14.166438548891827,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
-          16,
+          8,
           56
         ],
         "scale": [
@@ -755,16 +763,22 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          1.6484239406881935,
+          7.78041904761905
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
       "key": "builtin:fixed-grate",
-      "x": 23.00092858282883,
-      "z": -14.056123022839843,
+      "x": 22.211898983171046,
+      "z": -13.573938267493421,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
-          16,
+          8,
           128
         ],
         "scale": [
@@ -778,7 +792,12 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          1.6484239406881935,
+          17.153550476190482
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
@@ -786,6 +805,7 @@
       "x": 14.166438548891827,
       "z": -8.65726800210056,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
           56,
           16
@@ -801,14 +821,20 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          7.78041904761905,
+          2.5731238095238105
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
       "key": "builtin:fixed-grate",
-      "x": 14.056123022839843,
-      "z": 23.00092858282883,
+      "x": 14.056123022839841,
+      "z": 23.000928582828827,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
           128,
           16
@@ -824,7 +850,12 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          17.153550476190482,
+          2.5731238095238105
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
@@ -832,8 +863,9 @@
       "x": 8.65726800210056,
       "z": 14.166438548891827,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
-          16,
+          8,
           56
         ],
         "scale": [
@@ -847,16 +879,22 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          1.6484239406881935,
+          7.78041904761905
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
       "key": "builtin:fixed-grate",
-      "x": -23.00092858282883,
-      "z": 14.056123022839843,
+      "x": -22.211898983171046,
+      "z": 13.573938267493421,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
-          16,
+          8,
           128
         ],
         "scale": [
@@ -870,7 +908,12 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          1.6484239406881935,
+          17.153550476190482
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {
@@ -878,6 +921,7 @@
       "x": -14.166438548891826,
       "z": 8.657268002100563,
       "adjustment": {
+        "boxSnap": true,
         "cells": [
           56,
           16
@@ -893,7 +937,12 @@
           0,
           0.9626218971257507
         ],
-        "boxSnap": true
+        "layoutSize": 1,
+        "layoutFootprint": [
+          7.78041904761905,
+          2.5731238095238105
+        ],
+        "layoutPitch": 0.260364761904762
       }
     },
     {

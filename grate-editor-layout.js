@@ -1,5 +1,5 @@
 import {isGrate,grateBoxUnits} from "./blueprint-transforms.js?v=3512bae4e977";
-import {resizeGrateLayout} from "./crossroads.js?v=a890d9bc792f";
+import {resizeGrateLayout} from "./crossroads.js?v=0ee00d65bed5";
 
 // This is the actual editor path, deliberately independent of corner-mark
 // visibility or whether the model is a moving hatch, walkway or separate pad.

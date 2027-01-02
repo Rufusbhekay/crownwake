@@ -94,3 +94,45 @@ test("Existing edited Crossroads copy is compacted without losing other objects 
  installLevelCopyDesign(store,original,moved,CROSSROADS_VERSION);
  const saved=readLevelCopies(store);assert.deepEqual(saved.original,original);assert.deepEqual(saved.priorCopy,old);assert.deepEqual(saved.previousDesignCopy,old);
 });
+
+test("Crossroads walkways have matching apparent widths at the normal gameplay camera angle",async()=>{
+ const {balanceCrossroadsWalkways,walkwayProjectionRatio,snapCrossroadsGrates,resizeGrateLayout}=await import("../crossroads.js");
+ const {withCentralGemShaft}=await import("../gem-control.js");
+ const {grateJoints}=await import("../grate-joints.js");
+ const THREE=await import("../vendor/three.module.js");
+ const settings={...squareGrateDefaults,mapSize:5,mapDepth:5,grateSize:1};
+ const legacy={settings,models:snapCrossroadsGrates(crossroadsLayout(settings),settings),scene:{player:{x:15,z:15},enemies:[]}};
+ // Also cover a published level where a side trap has already been enabled.
+ const published=withCentralGemShaft(legacy),before=structuredClone(published);
+ const level=balanceCrossroadsWalkways(published);
+ assert.equal(level.settings.crossroadsWalkwayVersion,1);
+ assert.deepEqual(published,before);
+ assert.deepEqual(level.models.slice(8),before.models.slice(8));
+ assert.deepEqual(balanceCrossroadsWalkways(level),level);
+ const panels=()=>levelGrateFootprints(level.models,level.settings).map(p=>({...p,rotation:Math.atan2(p.s,p.c)}));
+ const initial=panels();
+ const joined=grateJoints(initial);
+ assert.equal(joined.flatMap(j=>j.sides).filter(Boolean).length,16);
+ const arms=initial.filter((p,i)=>joined[i].sides.some(Boolean)&&Math.hypot(p.x,p.z)>1);
+ assert.equal(arms.length,8);
+ const ratio=walkwayProjectionRatio(arms[0].rotation);
+ const h=arms.filter(p=>p.hx>p.hz),v=arms.filter(p=>p.hz>p.hx);
+ assert.equal(h.length,4);assert.equal(v.length,4);
+ for(const p of h)assert.ok(Math.abs(p.hz-h[0].hz)<1e-6);
+ for(const p of v)assert.ok(Math.abs(p.hx-h[0].hz*ratio)<1e-6);
+ // Project the physical widths locally at gameplay focus, not merely count
+ // cells. The perspective difference should be imperceptible at crossings.
+ const camera=new THREE.PerspectiveCamera(37,1.5,.1,500);
+ camera.position.set(11,18,18);camera.lookAt(0,.4,0);camera.updateMatrixWorld();
+ const c=h[0].c,s=h[0].s;
+ function projected(x,z){
+  return new THREE.Vector3(c*x+s*z,0,-s*x+c*z).project(camera);
+ }
+ const a=projected(-v[0].hx,0),b=projected(v[0].hx,0),f=projected(0,-h[0].hz),g=projected(0,h[0].hz);
+ const horizontal=Math.abs(b.x-a.x)*camera.aspect,vertical=Math.abs(g.y-f.y);
+ assert.ok(Math.abs(horizontal/vertical-1)<.045, JSON.stringify({horizontal,vertical}));
+ const prev={...level.settings};level.settings.grateSize=1.3;resizeGrateLayout(level,prev);
+ const resized=panels(),factor=level.settings.grateSize;
+ assert.deepEqual(grateJoints(resized).map(j=>j.sides),joined.map(j=>j.sides));
+ resized.forEach((p,i)=>{assert.ok(Math.abs(p.hx-initial[i].hx*factor)<1e-5);assert.ok(Math.abs(p.hz-initial[i].hz*factor)<1e-5)});
+});

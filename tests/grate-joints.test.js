@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {grateJoints,snapPlacement} from "../grate-joints.js";
 import {grateCornerSegments} from "../grate-appearance.js";
-import {wholeCrossroadsLayout,closeWalkwayGaps,levelGrateFootprints} from "../crossroads.js";
+import {wholeCrossroadsLayout,closeWalkwayGaps,levelGrateFootprints,crossroadsLayout,snapCrossroadsGrates} from "../crossroads.js";
 import {careerPropLayout} from "../career-preview.js";
 
 const main={x:0,z:0,hx:6,hz:6,rotation:0};
@@ -87,6 +87,8 @@ test("zero inner gap keeps all Crossroads junctions seamless through slider chan
   const {withCentralGemShaft}=await import("../gem-control.js");
   const {readFileSync}=await import("node:fs");
   const raw=JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url)));
+  const legacySettings={...squareGrateDefaults,...raw.settings,grateSize:1,grateGap:.09};
+  raw.models=[...raw.models.filter(m=>!m.key.includes("grate")),...snapCrossroadsGrates(crossroadsLayout(legacySettings),legacySettings)];
   const level=withCentralGemShaft({...raw,settings:{...squareGrateDefaults,...raw.settings,grateSize:1,grateGap:.09}});
   const panels=()=>levelGrateFootprints(level.models,level.settings).map(p=>({...p,rotation:Math.atan2(p.s,p.c)}));
   const count=()=>grateJoints(panels()).flatMap(j=>j.sides).filter(Boolean).length;

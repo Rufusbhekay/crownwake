@@ -1,4 +1,4 @@
-import {reflowGrateContacts} from "./grate-joints.js?v=5e2e90cdd664";
+import {reflowGrateContacts,grateJoints} from "./grate-joints.js?v=5e2e90cdd664";
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
 import {FIXED_GRATE_KEY,DROP_GRATE_KEY,STRAIGHT_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells,seedGrateLayout,grateLayoutSpec,clearGrateLayoutReference} from "./blueprint-transforms.js?v=3512bae4e977";
 import {panelSize,layoutPanelSize,squareGrateDefaults} from "./square-grate.js?v=cd9fcd432efb";
@@ -76,7 +76,7 @@ export function crossroadsLayout(settings,scale=CROSSROADS_GAME_SCALE){
 export function makeCrossroads(level){
   if(!level)return null;
   const copy=structuredClone(level);
-  copy.settings={...copy.settings,pavingStyle:6,showGridLines:true,gratePreviewScale:CROSSROADS_PREVIEW_SCALE};
+  copy.settings={...copy.settings,pavingStyle:6,showGridLines:true,gratePreviewScale:CROSSROADS_PREVIEW_SCALE,crossroadsWalkwayVersion:1};
   const grates=wholeCrossroadsLayout(copy.settings);
   // Layout design changes only grates, not collected objects, enemy counts,
   // hero stats, global settings or the source level.
@@ -182,8 +182,65 @@ export function snapCrossroadsGrates(records,settings){
     return {...structuredClone(m),x:x*c+z*s,z:-x*s+z*c,adjustment:e.adjustment};
   });
 }
+// Match the apparent crossing widths at the game's normal camera focus.
+// The depth direction is foreshortened by the camera, so an equal ground
+// measurement makes the screen-vertical rail look substantially wider.
+export function walkwayProjectionRatio(yaw){
+  const range=Math.hypot(11,18),right=18/range,down=11/range;
+  const elevation=17.6/Math.hypot(range,17.6);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const x=Math.hypot(right*c+down*s,elevation*(down*c-right*s));
+  const z=Math.hypot(right*s-down*c,elevation*(down*s+right*c));
+  return z/x;
+}
+// Only the eight T-shaped walkways in the recognised Crossroads network
+// are balanced. Keep the central grate, disconnected pads, rotations,
+// floor, and every other placement intact. Reflow touching edges exactly.
+export function balanceCrossroadsWalkways(level){
+  if(!level?.models||level.settings?.crossroadsWalkwayVersion===1)return level;
+  const settings=values(level.settings),records=level.models,raw=contactPanels(records,settings);
+  const items=raw.map((p,i)=>p&&({p,i})).filter(Boolean);
+  const panels=items.map(({p})=>p),joints=grateJoints(panels);
+  const connected=items.filter((_,i)=>joints[i].sides.some(Boolean));
+  const shaft=connected.filter(({p})=>p.shaft);
+  const middle=shaft.length?shaft:connected.filter(({p})=>p.drop&&Math.hypot(p.x,p.z)<1e-4);
+  if(items.length!==13||connected.length!==9||middle.length!==1)return level;
+  const arms=connected.filter(({i})=>i!==middle[0].i);
+  if(arms.length!==8||arms.some(({p})=>Math.max(p.hx,p.hz)<1.4*Math.min(p.hx,p.hz)
+      ||Math.abs(Math.sin(p.rotation-middle[0].p.rotation))>1e-4))return level;
+  const horizontal=arms.filter(({p})=>p.hx>p.hz),vertical=arms.filter(({p})=>p.hz>p.hx);
+  if(horizontal.length!==4||vertical.length!==4)return level;
+  const copy=structuredClone(level),widths=horizontal.map(({p})=>p.hz).sort((a,b)=>a-b);
+  const targetZ=(widths[1]+widths[2])/2,targetX=targetZ*walkwayProjectionRatio(middle[0].p.rotation);
+  for(const {p,i} of arms){
+    const record=copy.models[i],adj=readAdjustment(record.adjustment)??{};
+    const axis=p.hx>p.hz?1:0,extent=[p.hx,p.hz],target=axis?targetZ:targetX;
+    const spec=grateLayoutSpec(settings,adj),cells=(p.cells??spec?.cells??adj.cells).slice();
+    const dim=layoutPanelSize(settings.grateFrameWidth,settings.grateFrameWidth?settings.grateGap:0,...cells,spec?.whole??adj.boxSnap,grateBoxUnits(settings),spec);
+    extent[axis]=target;
+    cells[axis]=snapGrateCount(cells[axis]*target/[p.hx,p.hz][axis],grateBoxUnits(settings));
+    record.adjustment={...adj,cells,boxSnap:true,scale:[1,adj.scale?.[1]??1,1],
+      layoutSize:settings.grateSize,layoutFootprint:extent,layoutPitch:dim.step};
+  }
+  const after=contactPanels(copy.models,settings),positions=reflowGrateContacts(raw,after);
+  positions.forEach((p,i)=>{if(p)Object.assign(copy.models[i],p)});
+  const adjusted=contactPanels(copy.models,settings).filter(Boolean);
+  // Do not damage a customised map if a nearby isolated panel would be
+  // clipped or an authored joint could not be retained.
+  const adjJoints=grateJoints(adjusted);
+  if(adjJoints.some((j,i)=>JSON.stringify(j.sides)!==JSON.stringify(joints[i].sides)))return level;
+  const intersects=(a,b)=>{
+    const extent=(p,x,z)=>Math.abs(x*p.c-z*p.s)*p.hx+Math.abs(x*p.s+z*p.c)*p.hz;
+    return [a,b].every(p=>[[p.c,-p.s],[p.s,p.c]].every(([x,z])=>
+      Math.abs((b.x-a.x)*x+(b.z-a.z)*z)<extent(a,x,z)+extent(b,x,z)-1e-5));
+  };
+  if(adjusted.some((a,i)=>adjusted.slice(i+1).some(b=>intersects(a,b))))return level;
+  copy.settings.crossroadsWalkwayVersion=1;
+  return copy;
+}
 export function wholeCrossroadsLayout(settings,scale=CROSSROADS_GAME_SCALE){
-  return snapCrossroadsGrates(crossroadsLayout(settings,scale),settings);
+  const models=snapCrossroadsGrates(crossroadsLayout(settings,scale),settings);
+  return balanceCrossroadsWalkways({models,settings:{...settings,crossroadsWalkwayVersion:0}}).models;
 }
 export function refineCrossroads(level){
   if(!level)return null;
@@ -253,7 +310,8 @@ export function closeWalkwayGaps(level){
   if(!level?.models)return;
   // A resized assembly already has exact recorded joins. Legacy proximity
   // repair would snap intentionally separate pads together at smaller scales.
-  if(level.models.some(m=>m.adjustment?.layoutSize))return;
+  const grates=level.models.filter(m=>isGrate(m.key));
+  if(grates.length&&grates.every(m=>m.adjustment?.layoutSize))return;
   const current=contactPanels(level.models,level.settings);
   // Recover the exact old joins of a map saved with the zero-gap slider
   // before contact-aware resizing existed.

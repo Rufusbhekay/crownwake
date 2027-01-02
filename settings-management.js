@@ -1,5 +1,5 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
-import {isGrate} from "./blueprint-transforms.js?v=e009c2a7f393";
+import {isGrate} from "./blueprint-transforms.js?v=ebbd2e60bf4a";
 
 const endpoint=id=>id===2?"./published-settings.php?level=2":"./published-settings.php";
 const editorKey="crownwake.openSettings";
@@ -92,7 +92,7 @@ export function grateLayout(base,models){
   if(!base)throw Error("Load the published level before publishing grates.");
   const incoming=models.filter(m=>isGrate(m.key)||m.key===DECAL);
   const current=base.models.filter(m=>isGrate(m.key)||m.key===DECAL);
-  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed,adjustment?.gemShaft,adjustment?.decal]));
+  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.layoutSize,adjustment?.cellReferenceSize,adjustment?.boxSnap,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed,adjustment?.gemShaft,adjustment?.decal]));
   if(shape(current)===shape(incoming))return;
   let i=0;
   const merged=[];
@@ -225,7 +225,10 @@ export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crown
       if(levelId===2)payload.levelId=2;
       let gratesOnly=false;
       if(action==="publish"){
-        const full=layout.checked,includeGrates=grates.checked;
+        const full=layout.checked;
+        const currentSize=(release.level??originalLevel)?.settings?.grateSize??1;
+        const sizeChanged=(snapshot(false,false).settings.grateSize??1)!==currentSize;
+        const includeGrates=grates.checked||sizeChanged;
         if(full||includeGrates)await ready;
         const level=snapshot(full,includeGrates);
         payload.settings=level.settings;

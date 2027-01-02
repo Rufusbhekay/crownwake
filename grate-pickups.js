@@ -1,16 +1,16 @@
 import * as THREE from "./vendor/three.module.js";
-import {DROP_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=e009c2a7f393";
-import {panelSize,squareGrateDefaults,gemShaftHalf} from "./square-grate.js?v=1d8d38be935d";
+import {DROP_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits,grateLayoutSpec} from "./blueprint-transforms.js?v=ebbd2e60bf4a";
+import {layoutPanelSize,squareGrateDefaults,gemShaftHalf} from "./square-grate.js?v=89e4aacebe82";
 
 // Use the published layout for lockstep matches and live placements for Campaign.
 export function pickupGrates(records,settings){
   const values={grateSize:1,...squareGrateDefaults,...settings};
   const width=values.grateFrameWidth,gap=width?values.grateGap:0;
   return records.filter(r=>r.key===DROP_GRATE_KEY).map(({x,z,adjustment:a})=>{
-    const adj=readAdjustment(a);
-    const {hx,hz}=panelSize(width,gap,...dropCellCounts(values,adj),adj?.boxSnap,grateBoxUnits(values));
+    const adj=readAdjustment(a),layout=grateLayoutSpec(values,adj),cells=layout?.cells??dropCellCounts(values,adj),whole=layout?.whole??adj?.boxSnap;
+    const {hx,hz}=layoutPanelSize(width,gap,...cells,whole,grateBoxUnits(values),layout);
     const yaw=adj?.rotation?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(adj.rotation),"YXZ").y:0;
-    return {x,z,hx,hz,...(adj?.gemShaft?{gemShaftHalf:gemShaftHalf(values,dropCellCounts(values,adj),adj?.boxSnap)}:{}),c:Math.cos(yaw),s:Math.sin(yaw),radius:Math.max(0,(Math.min(hx,hz)-width-gap-.4)*.8)};
+    return {x,z,hx,hz,...(adj?.gemShaft?{gemShaftHalf:gemShaftHalf(values,cells,whole,layout)}:{}),c:Math.cos(yaw),s:Math.sin(yaw),radius:Math.max(0,(Math.min(hx,hz)-width-gap-.4)*.8)};
   });
 }
 

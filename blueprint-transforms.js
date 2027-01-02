@@ -69,6 +69,27 @@ export function dropCellCounts(settings,adjustment){
     return adjustment?.boxSnap?snapGrateCount(n*factor,grateBoxUnits(settings)):THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
   });
 }
+// A layout resize retains the authored footprint, and regenerates its
+// internal lattice to fit complete square bays. No X/Z mesh stretching.
+export function grateLayoutSpec(settings,adjustment){
+  if(!Number.isFinite(adjustment?.layoutSize)||adjustment.layoutSize<=0||!adjustment.cells)return null;
+  const factor=(settings.grateSize??1)/adjustment.layoutSize,units=grateBoxUnits(settings);
+  const baseCells=adjustment.boxSnap?snappedGrateCells(settings,adjustment.cells):adjustment.cells;
+  const baseWhole=!!adjustment.boxSnap;
+  const minimum=units*Math.ceil(grateCells.min/units);
+  const pitchScale=Math.abs(factor-1)<1e-8?1:Math.min(1,factor*Math.min(...baseCells)/minimum);
+  const cells=baseCells.map(n=>units*Math.max(Math.ceil(grateCells.min/units),Math.min(Math.floor(grateCells.max/units),Math.floor(n*factor/pitchScale/units+1e-7))));
+  return {factor,baseCells,baseWhole,pitchScale,cells:Math.abs(factor-1)<1e-8?baseCells:cells,whole:baseWhole};
+}
+// Snapshot the actual count at the old slider value exactly once. References
+// saved by past versions remain readable but do not resize fixed pads twice.
+export function seedGrateLayout(record,settings){
+  if(![FIXED_GRATE_KEY,DROP_GRATE_KEY].includes(record.key)||record.adjustment?.layoutSize)return record;
+  const adj=readAdjustment(record.adjustment)??{},size=settings.grateSize??1;
+  const cells=record.key===DROP_GRATE_KEY?dropCellCounts({...settings,grateSize:size},adj):adj.boxSnap?snappedGrateCells(settings,adj.cells):adj.cells??[grateCells.initial,grateCells.initial];
+  return {...record,adjustment:{...adj,cells,layoutSize:size,...(record.key===DROP_GRATE_KEY||adj.boxSnap?{scale:[1,adj.scale?.[1]??1,1]}:{})}};
+}
+
 export function readAdjustment(value){
   if(!value)return;
   const {scale,rotation,cells}=value,adjustment={};
@@ -79,6 +100,7 @@ export function readAdjustment(value){
   if(Number.isInteger(value.openingSeed)&&value.openingSeed>0&&value.openingSeed<=0x7fffffff)adjustment.openingSeed=value.openingSeed;
   if(Array.isArray(cells)&&cells.length===2&&cells.every(n=>Number.isInteger(n)&&n>=grateCells.min&&n<=grateCells.max))
     adjustment.cells=cells;
+  if(adjustment.cells&&Number.isFinite(value.layoutSize)&&value.layoutSize>=.1&&value.layoutSize<=8)adjustment.layoutSize=value.layoutSize;
   if(adjustment.cells&&Number.isFinite(value.cellReferenceSize)&&value.cellReferenceSize>=.1&&value.cellReferenceSize<=8)
     adjustment.cellReferenceSize=value.cellReferenceSize;
   if(Array.isArray(scale)&&scale.length===3&&scale.every(n=>Number.isFinite(n)&&n>=1/6&&n<=2))
@@ -97,10 +119,11 @@ export function applyModelTransform(model,settings){
   // V2 is modelled at four tiles wide. Keep the top flush as depth changes.
   const grate=isGrate(data.placedModelKey);
   const drop=data.placedModelKey===DROP_GRATE_KEY&&data.updateGrate;
-  const snap=!!(adjustment?.boxSnap&&data.updateGrate),fixedSnap=snap&&!drop;
+  const layout=data.updateGrate&&[FIXED_GRATE_KEY,DROP_GRATE_KEY].includes(data.placedModelKey)?grateLayoutSpec(settings,adjustment):null;
+  const snap=!!((layout?.whole??adjustment?.boxSnap)&&data.updateGrate),fixedSnap=snap&&!drop;
   let cells=adjustment?.cells;
-  if(drop||fixedSnap){
-    cells=drop?dropCellCounts(settings,adjustment):snappedGrateCells(settings,adjustment?.cells);
+  if(drop||fixedSnap||layout){
+    cells=layout?.cells??(drop?dropCellCounts(settings,adjustment):snappedGrateCells(settings,adjustment?.cells));
     data.dropCells=cells;
     data.cellReferenceSize=drop?settings.grateSize:1;
   }else{delete data.dropCells;delete data.cellReferenceSize}
@@ -121,10 +144,10 @@ export function applyModelTransform(model,settings){
   if(grate)scale[1]*=settings.grateHeight??1;
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft,adjustment?.gemShaft?settings.gemShaftDepth:0,adjustment?.gemShaft?settings.gemShaftSize:0,adjustment?.gemShaft?settings.gemShaftRim:0].join(","):"";
+  const parts=data.updateGrate?[layout?.factor,layout?.baseCells,layout?.pitchScale,settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft,adjustment?.gemShaft?settings.gemShaftDepth:0,adjustment?.gemShaft?settings.gemShaftSize:0,adjustment?.gemShaft?settings.gemShaftRim:0].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
-  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap,adjustment?.gemShaft===true));
+  if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap,adjustment?.gemShaft===true,layout));
   if(data.coinThicknessNode)data.coinThicknessNode.scale.y=data.coinThicknessBase*thickness;
   const bounce=visual.parent,stretch=bounce.scale.y,spin=bounce.rotation.y,lift=bounce.position.y;
   bounce.position.y=0;

@@ -1,10 +1,10 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
-import {GRATE_HALF} from "./grate-floor.js?v=57d7cb26c43f";
+import {GRATE_HALF} from "./grate-floor.js?v=c0a8c35b3a04";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=e009c2a7f393";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=ebbd2e60bf4a";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -16,12 +16,20 @@ export function panelSize(width,gap,nx,nz,whole=false,boxUnits=8){
   const dx=hx-GRATE_HALF,dz=hz-GRATE_HALF;
   return {ratio,step,dx,dz,hx,hz};
 }
+// Exact outer bounds are a uniform transformation of the authored panel.
+ // Only the interior grid counts/pitch are quantized; no fractional bays.
+export function layoutPanelSize(width,gap,nx,nz,whole,units,layout){
+  if(!layout)return panelSize(width,gap,nx,nz,whole,units);
+  const base=panelSize(width,gap,...layout.baseCells,layout.baseWhole,units);
+  const hx=base.hx*layout.factor,hz=base.hz*layout.factor;
+  return {ratio:base.ratio*layout.pitchScale,step:base.step*layout.pitchScale,hx,hz,dx:hx-GRATE_HALF,dz:hz-GRATE_HALF};
+}
 // The gem shaft occupies one central grate bay. It is independent of the
 // random trapdoor selection and stays open, even when neighbouring panels join.
-export function gemShaftHalf(values,cells,whole=false){
+export function gemShaftHalf(values,cells,whole=false,layout=null){
   const requested=grateBoxUnits(values);
   const [nx,nz]=whole?snappedGrateCells(values,cells):cells;
-  const {step,hx,hz}=panelSize(values.grateFrameWidth,values.grateFrameWidth?values.grateGap:0,nx,nz,whole,requested);
+  const {step,hx,hz}=layoutPanelSize(values.grateFrameWidth,values.grateFrameWidth?values.grateGap:0,nx,nz,whole,requested,layout);
   const span=(whole?requested:Math.min(requested,nx/(requested>8?2:3),nz))*step;
   return Math.min(span/2*(values.gemShaftSize??gemDefaults.gemShaftSize),hx*.8,hz*.8);
 }
@@ -225,20 +233,20 @@ export function straightGrate(settings,drop=false,walkway=false){
     joint=next;jointKey=key;
     updateGrate(...lastArgs);
   };
-  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false,gemShaft=false){
+  function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false,gemShaft=false,layout=null){
     // Keep the fixed panel finish until the user adds a working door.
     if(walkway)drop=openings>0;
-    const {grateFrameWidth:width,grateFrameDepth:depth,grateDepth}=values;
-    const gap=width>0?values.grateGap:0;
-    lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft];
+    const {grateFrameWidth:sourceWidth,grateFrameDepth:depth,grateDepth}=values;
+    const sourceGap=sourceWidth>0?values.grateGap:0,width=sourceWidth*(layout?.factor??1),gap=sourceGap*(layout?.factor??1);
+    lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft,layout];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
-    const next=[nx,nz,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,gemShaft?(values.gemShaftSize??gemDefaults.gemShaftSize):0,gemShaft?(values.gemShaftRim??gemDefaults.gemShaftRim):0,jointKey].join(",");
+    const next=[nx,nz,layout?.factor,layout?.baseCells,layout?.pitchScale,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,gemShaft?(values.gemShaftSize??gemDefaults.gemShaftSize):0,gemShaft?(values.gemShaftRim??gemDefaults.gemShaftRim):0,jointKey].join(",");
     if(next===signature)return dimensions;
     signature=next;
-    const {ratio,step,dx,dz,hx,hz}=panelSize(width,gap,nx,nz,whole,requested);
+    const {ratio,step,dx,dz,hx,hz}=layoutPanelSize(sourceWidth,sourceGap,nx,nz,whole,requested,layout);
     const vertices=[],gapFaces=[],detailWidths=[];
-    const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole):0;
+    const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole,layout):0;
     const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
     const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
     let leafLocal=false,cellRing=null;

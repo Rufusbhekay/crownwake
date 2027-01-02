@@ -1,8 +1,8 @@
 import {reflowGrateContacts} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
-import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells} from "./blueprint-transforms.js?v=e009c2a7f393";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=1d8d38be935d";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=81b8c525f7b5";
+import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells,seedGrateLayout,grateLayoutSpec} from "./blueprint-transforms.js?v=ebbd2e60bf4a";
+import {panelSize,layoutPanelSize,squareGrateDefaults} from "./square-grate.js?v=89e4aacebe82";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=7c0d3c6a1b37";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
@@ -38,12 +38,12 @@ function counts(width,depth,settings){
 // horizontal scales keep abutting pieces aligned without stacking meshes.
 export function fixedGrateFootprint(record,settings){
   if(record.key!==FIXED_GRATE_KEY)return null;
-  const adj=readAdjustment(record.adjustment),cells=adj?.boxSnap?snappedGrateCells(settings,adj.cells):adj?.cells??[24,24];
-  const p=grateDimensions(settings,cells,adj?.boxSnap);
+  const adj=readAdjustment(record.adjustment),s=values(settings),layout=grateLayoutSpec(s,adj),cells=layout?.cells??(adj?.boxSnap?snappedGrateCells(s,adj.cells):adj?.cells??[24,24]);
+  const p=layoutPanelSize(s.grateFrameWidth,s.grateFrameWidth?s.grateGap:0,...cells,layout?.whole??adj?.boxSnap,grateBoxUnits(s),layout);
   const q=adj?.rotation??[0,0,0,1];
   // Layout and editor restrict grate rotations to yaw.
   const yaw=Math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]**2+q[0]**2));
-  return {x:record.x,z:record.z,hx:p.hx*(adj?.boxSnap?1:adj?.scale?.[0]??1),hz:p.hz*(adj?.boxSnap?1:adj?.scale?.[2]??1),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
+  return {x:record.x,z:record.z,hx:p.hx*((layout?.whole??adj?.boxSnap)?1:adj?.scale?.[0]??1),hz:p.hz*((layout?.whole??adj?.boxSnap)?1:adj?.scale?.[2]??1),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
 }
 export function levelGrateFootprints(records,settings){
   return [...pickupGrates(records,settings),...records.map(m=>fixedGrateFootprint(m,settings)).filter(Boolean)];
@@ -119,6 +119,7 @@ export function compactCrossroads(level){
     if(!footprint)return out;
     const w=2*footprint.hx*scale,d=2*footprint.hz*scale,cells=counts(w,d,s),dim=grateDimensions(s,cells);
     out.adjustment={...adj,cells,scale:fixed?[Math.max(1/6,Math.min(2,w/(2*dim.hx))),adj.scale?.[1]??1,Math.max(1/6,Math.min(2,d/(2*dim.hz)))]:[1,adj.scale?.[1]??1,1]};
+    delete out.adjustment.layoutSize;
     if(!fixed)out.adjustment.cellReferenceSize=values(s).grateSize;
     return out;
   });
@@ -141,6 +142,7 @@ export function snapCrossroadsGrates(records,settings){
     const next=grateDimensions(s,cells,true);
     const local=[old.x*old.c-old.z*old.s,old.x*old.s+old.z*old.c];
     const adjustment={...adj,boxSnap:true,cells,scale:[1,adj.scale?.[1]??1,1]};
+    delete adjustment.layoutSize;
     if(record.key===DROP_GRATE_KEY)adjustment.cellReferenceSize=s.grateSize;
     return {record,index,old,local,position:local.slice(),size:[next.hx,next.hz],oldSize:[old.hx,old.hz],adjustment};
   }).filter(Boolean);
@@ -200,14 +202,57 @@ function contactPanels(records,settings){
       shaft:record.adjustment?.gemShaft,edited:record.jointEdited};
   });
 }
+// Resize the entire assembly about its central shaft (or the level origin).
+// Scale centre offsets and exact outer extents together, not individual
+// placements. Every pair's separation and every touching seam is preserved.
+export function resizeGrateLayout(level,previousSettings){
+  if(!level?.models||!previousSettings)return;
+  const prev=values(previousSettings),old=prev.grateSize,requested=level.settings.grateSize??old;
+  if(!Number.isFinite(old)||old<.1||old>8||Math.abs(requested-old)<1e-9)return;
+  const panels=contactPanels(level.models,prev).filter(Boolean);
+  const grates=level.models.filter(m=>isGrate(m.key));
+  if(!grates.length)return;
+  const centre=grates.find(m=>m.adjustment?.gemShaft)??{x:0,z:0};
+  let factor=requested/old;
+  // Stop expansion at the existing arena border rather than compressing
+  // separate pads into each other or changing the map dimensions.
+  if(factor>1&&Number.isFinite(level.settings.mapSize)){
+    const {corners,width,depth}=dimensions(level.settings),a=corners[0],b=corners[1],d=corners[3];
+    const axes=[[{x:(b.x-a.x)/width,z:(b.z-a.z)/width},width],[{x:(d.x-a.x)/depth,z:(d.z-a.z)/depth},depth]];
+    let max=Infinity;
+    for(const p of panels){
+      const c=Math.cos(p.rotation),s=Math.sin(p.rotation);
+      for(const [u,span] of axes){
+        const origin=(centre.x-a.x)*u.x+(centre.z-a.z)*u.z;
+        const mid=(p.x-centre.x)*u.x+(p.z-centre.z)*u.z;
+        const extent=Math.abs(u.x*c-u.z*s)*p.hx+Math.abs(u.x*s+u.z*c)*p.hz;
+        if(mid+extent>0)max=Math.min(max,(span-origin-.05)/(mid+extent));
+        if(mid-extent<0)max=Math.min(max,(origin-.05)/(extent-mid));
+      }
+    }
+    if(Number.isFinite(max)&&factor>max)factor=Math.max(1,Math.floor((max*old+1e-8)*20)/20/old);
+  }
+  if(Math.abs(factor-1)<1e-9){level.settings.grateSize=old;return;}
+  level.settings.grateSize=Math.round(old*factor*1000000)/1000000;
+  factor=level.settings.grateSize/old;
+  const pivot={...centre};
+  for(const m of grates){
+    Object.assign(m,seedGrateLayout(m,prev));
+    m.x=pivot.x+(m.x-pivot.x)*factor;m.z=pivot.z+(m.z-pivot.z)*factor;
+  }
+}
 export function reflowLevelGrates(level,previousSettings){
   if(!level?.models||!previousSettings)return;
-  const before=contactPanels(level.models,previousSettings),after=contactPanels(level.models,level.settings);
+  resizeGrateLayout(level,previousSettings);
+  const before=contactPanels(level.models,{...previousSettings,grateSize:level.settings.grateSize??previousSettings.grateSize}),after=contactPanels(level.models,level.settings);
   const positions=reflowGrateContacts(before,after);
   positions.forEach((p,i)=>{if(p&&Math.hypot(p.x-level.models[i].x,p.z-level.models[i].z)>1e-8)Object.assign(level.models[i],p)});
 }
 export function closeWalkwayGaps(level){
   if(!level?.models)return;
+  // A resized assembly already has exact recorded joins. Legacy proximity
+  // repair would snap intentionally separate pads together at smaller scales.
+  if(level.models.some(m=>m.adjustment?.layoutSize))return;
   const current=contactPanels(level.models,level.settings);
   // Recover the exact old joins of a map saved with the zero-gap slider
   // before contact-aware resizing existed.

@@ -28,6 +28,7 @@ export function hingedGrate(model,scene,downward=false){
     const {span,railHeight,centerZ}=leaf.userData;
     if(!span)return;
     const angle=leaf.rotation.x,shift=railHeight*Math.sin(angle);
+    if(leaf.cutRim)leaf.cutRim.visible=Math.abs(angle)>1e-5;
     leaf.position.z=centerZ+span/2-Math.max(0,shift);
     leaf.scale.z=Math.min(1,(span-Math.abs(shift))/(span*Math.cos(angle)));
   }

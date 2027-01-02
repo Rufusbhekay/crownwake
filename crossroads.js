@@ -1,8 +1,8 @@
 import {reflowGrateContacts} from "./grate-joints.js?v=5e2e90cdd664";
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
 import {FIXED_GRATE_KEY,DROP_GRATE_KEY,STRAIGHT_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells,seedGrateLayout,grateLayoutSpec,clearGrateLayoutReference} from "./blueprint-transforms.js?v=3512bae4e977";
-import {panelSize,layoutPanelSize,squareGrateDefaults} from "./square-grate.js?v=2908dcae4f3e";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=6f771c770d14";
+import {panelSize,layoutPanelSize,squareGrateDefaults} from "./square-grate.js?v=cd9fcd432efb";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=7f12c8c6b4d9";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.

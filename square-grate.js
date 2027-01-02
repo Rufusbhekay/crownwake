@@ -260,7 +260,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
     let leafLocal=false,cellRing=null;
     function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false,innerAxis=null,innerSign=0){
-      const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
+      const detail=typeof fineDetail==="number"?fineDetail:fineDetail?Math.min(w*scale[0],d*scale[2]):0;
       for(let i=0;i<cube.count;i++){
         vertices.push(x+w*cube.getX(i),(top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
         const inner=innerAxis==="x"?cubeNormal.getX(i)===innerSign:innerAxis==="z"?cubeNormal.getZ(i)===innerSign:false;
@@ -401,6 +401,7 @@ export function straightGrate(settings,drop=false,walkway=false){
         const old=leaves.pop();
         scene.remove(old);
         old.geometry.dispose();
+        if(old.cutRim){scene.remove(old.cutRim);old.cutRim.geometry.dispose();}
       }
       while(leaves.length<centres.length){
         const leaf=new THREE.Mesh(new THREE.BufferGeometry(),material);
@@ -490,7 +491,13 @@ export function straightGrate(settings,drop=false,walkway=false){
       leaf.userData.halfX=halfX;
       leaf.userData.halfZ=halfZ;
       const start=vertices.length;
-      leafLocal=true;surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);leafLocal=false;
+      // A seamless leaf is cut directly from the shared lattice, without a
+      // separate raised surround that would reveal it while closed.
+      if(!seamless){leafLocal=true;surround(0,-doorZ,doorX,doorZ,rail,panelDepth*.97,0);leafLocal=false;}
+      if(leaf.cutRim){
+        leaf.cutRim.visible=false;
+        if(!seamless){scene.remove(leaf.cutRim);leaf.cutRim.geometry.dispose();delete leaf.cutRim;}
+      }
       panels[i].push(...vertices.splice(start));gapFaces.length=start/3;
       panelDetails[i].push(...detailWidths.splice(start/3));
     });
@@ -545,7 +552,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       renderedPitch=spacing;renderedHalf=[worldHx/sx,worldHz/sz];
       if(shaftHalf)cellRing=shaftCellRing(shaftOuter,spacing/Math.min(sx,sz),Math.max(bar/(2*Math.min(sx,sz)),rail)+1e-6,Math.min(inner,innerZ));
       function sharedRib(cx,cz,w,d,axis){
-        const vertical=axis===0;
+        const vertical=axis===0,detail=vertical?w*sx:d*sz;
         const top=grateDepth*(vertical?-.024:-.023),bottom=-grateDepth*.195;
         if(!centres.length){box(cx,cz,w,d,top,bottom,false,true);return;}
         // Clip each whole rib against the exact square opening. The old
@@ -556,28 +563,39 @@ export function straightGrate(settings,drop=false,walkway=false){
           if(Math.abs(cx-px)>=doorX+w/2||Math.abs(cz-pz)>=doorZ+d/2)return;
           fixed=fixed.flatMap(([x,z,bw,bd])=>cutGemShaft(x-px,z-pz,bw,bd,doorX)
             .map(([a,b,c,e])=>[a+px,b+pz,c,e]));
-          const left=Math.max(cx-w/2,px-doorX+rail),right=Math.min(cx+w/2,px+doorX-rail);
-          const near=Math.max(cz-d/2,pz-doorZ+rail),far=Math.min(cz+d/2,pz+doorZ-rail);
+          // Exact complementary slices: closed leaves have the same ribs,
+          // height, width and spacing as the surrounding static grid.
+          const left=Math.max(cx-w/2,px-doorX),right=Math.min(cx+w/2,px+doorX);
+          const near=Math.max(cz-d/2,pz-doorZ),far=Math.min(cz+d/2,pz+doorZ);
           if(right-left<1e-7||far-near<1e-7)return;
           const begin=vertices.length;
           leafLocal=true;
           box((left+right)/2-px,(near+far)/2-pz-doorZ,right-left,far-near,
-              Math.max(.0001,panelDepth+top),Math.max(0,panelDepth+bottom),false,true);
+              panelDepth+top,panelDepth+bottom,false,detail);
           leafLocal=false;
           panels[i].push(...vertices.splice(begin));gapFaces.length=begin/3;
           panelDetails[i].push(...detailWidths.splice(begin/3));
         });
-        for(const part of fixed)box(...part,top,bottom,false,true);
+        for(const part of fixed)box(...part,top,bottom,false,detail);
       }
-      // A fixed thin cut edge remains when the hinged mesh drops. No
-      // protruding individual rib ends or jagged silhouette in the hole.
-      for(const [cx,cz] of centres){
+      // Reveal the thin square cut rim only when its leaf actually swings.
+      // It is a separate mesh (hidden and not drawn when the trap is flush)
+      // so the closed hatch cannot advertise its outline.
+      centres.forEach(([cx,cz],i)=>{
+        const leaf=leaves[i];
+        let rimMesh=leaf.cutRim;
+        if(!rimMesh){
+          rimMesh=new THREE.Mesh(new THREE.BufferGeometry(),material);
+          rimMesh.name="GrateCutRim"+i;rimMesh.receiveShadow=true;
+          leaf.cutRim=rimMesh;scene.add(rimMesh);
+        }
         const t=Math.max(.0001,Math.min(rail,span*.025));
         for(const sign of [-1,1]){
           box(cx,cz+sign*(doorZ+t/2),2*(doorX+t),t,-.024*grateDepth,-panelDepth,false,true);
           box(cx+sign*(doorX+t/2),cz,t,2*doorZ,-.024*grateDepth,-panelDepth,false,true);
         }
-      }
+        flush(rimMesh);rimMesh.visible=false;
+      });
       joinedLattice({contacts:joint.contacts,origin,limits},worldHx,worldHz,spacing,bar,edge,
         (cx,cz,w,d,axis)=>sharedRib(cx/sx,cz/sz,w/sx,d/sz,axis));
     }

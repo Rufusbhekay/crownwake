@@ -1,6 +1,5 @@
 import {DECAL,validDecal} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import {GRATE_BASE_CELLS,panelSize} from "./grate-metrics.js?v=45214226e7ed";
 import { COIN_CRATE_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=757c5a9049fe";
 
 import { BOMB_KEY } from "./bomb-blueprint.js?v=67a30a02ab58";
@@ -54,7 +53,7 @@ export function migrateSizes(stored,saved){
 
 // A placement stores only the edits made with its gizmo. Blueprint defaults
 // still apply to every copy, including placements saved before these controls.
-export const grateCells={min:6,max:192,initial:GRATE_BASE_CELLS};
+export const grateCells={min:6,max:192,initial:24};
 export function grateBoxUnits(settings){return THREE.MathUtils.clamp(Math.round(settings.grateBoxSize??8),4,12)}
 export function snapGrateCount(value,units){
   return units*THREE.MathUtils.clamp(Math.round(value/units),Math.ceil(grateCells.min/units),Math.floor(grateCells.max/units));
@@ -66,42 +65,9 @@ export function snappedGrateCells(settings,cells){
 export function dropCellCounts(settings,adjustment){
   const reference=adjustment?.cellReferenceSize??1;
   return (adjustment?.cells??[grateCells.initial,grateCells.initial]).map((n,i)=>{
-    const factor=(settings.grateSize??1)/reference*(adjustment?.scale?.[2*i]??1);
+    const factor=settings.grateSize/reference*(adjustment?.scale?.[2*i]??1);
     return adjustment?.boxSnap?snapGrateCount(n*factor,grateBoxUnits(settings)):THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
   });
-}
-// Old fixed grates were exempt from the master scale. Capture the size at
-// which they were authored once, so updating an existing level never jumps.
-export function seedFixedGrateReference(record,settings){
-  if(record?.key!==FIXED_GRATE_KEY||record.adjustment?.cellReferenceSize!==undefined)return record;
-  const size=settings?.grateSize??1;
-  if(!Number.isFinite(size)||size<.1||size>8)return record;
-  return {...record,adjustment:{...record.adjustment,cells:record.adjustment?.cells??[grateCells.initial,grateCells.initial],cellReferenceSize:size}};
-}
-export function fixedGrateScale(settings,adjustment){
-  return (settings.grateSize??1)/(adjustment?.cellReferenceSize??1);
-}
-// Narrow independent pads have only one bay across. Quantizing each axis
-// separately makes that axis sit at one bay for half the slider range, then
-// jump. Keep the authored aspect and add complete repetitions of the lattice,
-// with a uniform fractional adjustment between repetitions (never stretch
-// cells along one axis). Larger panels retain their existing whole-box growth.
-export function fixedGrateLayout(settings,adjustment){
-  const cells=dropCellCounts(settings,adjustment);
-  if(!adjustment?.boxSnap)return {cells,scale:fixedGrateScale(settings,adjustment)};
-  const units=grateBoxUnits(settings),ref=adjustment.cellReferenceSize??1;
-  const original=dropCellCounts({...settings,grateSize:ref},adjustment);
-  if(Math.min(...original)>units||adjustment.gemShaft)return {cells,scale:1};
-  const ratio=(settings.grateSize??1)/ref;
-  const repeat=Math.max(1,Math.min(Math.floor(grateCells.max/Math.max(...original)),Math.round(ratio)));
-  const full=original.map(n=>n*repeat);
-  const width=settings.grateFrameWidth??.32,gap=width?(settings.grateGap??.09):0;
-  const shorter=counts=>{const p=panelSize(width,gap,...counts,true,units);return Math.min(p.hx,p.hz)};
-  const margin=panelSize(width,gap,0,0,true,units).hx;
-  const target=ratio<1?ratio*shorter(original):margin+ratio*(shorter(original)-margin);
-  // Account for the fixed frame margin as well, so adding a bay can never
-  // make the narrow side shrink. At the authored size the factor is exactly 1.
-  return {cells:full,scale:target/shorter(full)};
 }
 export function readAdjustment(value){
   if(!value)return;
@@ -132,19 +98,17 @@ export function applyModelTransform(model,settings){
   const grate=isGrate(data.placedModelKey);
   const drop=data.placedModelKey===DROP_GRATE_KEY&&data.updateGrate;
   const snap=!!(adjustment?.boxSnap&&data.updateGrate),fixedSnap=snap&&!drop;
-  const fixedLayout=fixedSnap&&data.placedModelKey===FIXED_GRATE_KEY?fixedGrateLayout(settings,adjustment):null;
   let cells=adjustment?.cells;
   if(drop||fixedSnap){
-    cells=fixedLayout?.cells??dropCellCounts(settings,adjustment);
+    cells=drop?dropCellCounts(settings,adjustment):snappedGrateCells(settings,adjustment?.cells);
     data.dropCells=cells;
-    data.cellReferenceSize=settings.grateSize??1;
+    data.cellReferenceSize=drop?settings.grateSize:1;
   }else{delete data.dropCells;delete data.cellReferenceSize}
-  if(data.updateGrate)data.cellReferenceSize=settings.grateSize??1;
   if(data.updateGrate)data.grateBoxUnits=grateBoxUnits(settings);
   const scale=axes.map((axis,i)=>{
-    if(drop||fixedSnap)return i===1?(adjustment?.scale?.[1]??1):(fixedLayout?.scale??1);
+    if(drop||fixedSnap)return i===1?(adjustment?.scale?.[1]??1):1;
     if(data.dynamitePickup||data.armedDynamite)return settings.dynamiteSize*(adjustment?.scale?.[i]??1);
-    const base=data.placedModelKey===FIXED_GRATE_KEY?(axis==="Y"?1:fixedGrateScale(settings,adjustment)):grate?(settings.grateSize??1)*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
+    const base=data.placedModelKey===FIXED_GRATE_KEY?1:grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;
     if(data.placedModelKey===COIN_CRATE_KEY&&axis==="Y")return base*(settings.cartonHeight??100)/100*(adjustment?.scale?.[i]??1);

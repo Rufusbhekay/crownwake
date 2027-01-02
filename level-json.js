@@ -1,5 +1,5 @@
-import {reflowLevelGrates} from "./crossroads.js?v=8d6ef4a17a97";
-import {readAdjustment,seedFixedGrateReference} from "./blueprint-transforms.js?v=fb8ccb621047";
+import {reflowLevelGrates} from "./crossroads.js?v=01293de5b1ac";
+import {readAdjustment} from "./blueprint-transforms.js?v=e009c2a7f393";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
@@ -126,7 +126,7 @@ export function validateLevel(data,builtins,parseSettings){
     }
     if([m.hp,m.maxHp].some(v=>v!==undefined&&(!Number.isFinite(v)||v<=0)))fail("Invalid object health.");
   }
-  return {format:data.format,version:1,settings:parsed,models:models.map(m=>seedFixedGrateReference(m,parsed)),scene};
+  return {format:data.format,version:1,settings:parsed,models,scene};
 }
 
 export async function defaultLevel(validate,signal){

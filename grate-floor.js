@@ -1,11 +1,10 @@
 import {exposedEdges} from "./grate-joints.js?v=0d5b6ff8fc06";
 import * as THREE from "./vendor/three.module.js";
-import {isGrate,STRAIGHT_GRATE_KEY,DROP_GRATE_KEY,FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=fb8ccb621047";
+import {isGrate,STRAIGHT_GRATE_KEY,DROP_GRATE_KEY,FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=e009c2a7f393";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.
-import {GRATE_HALF} from "./grate-metrics.js?v=45214226e7ed";
-export {GRATE_HALF};
+export const GRATE_HALF=3.6;
 function outline(offset,[dx,dz]=[0,0],straight){
   const a=GRATE_HALF+offset;
   if(straight)return [[a+dx,a+dz],[-a-dx,a+dz],[-a-dx,-a-dz],[a+dx,-a-dz]];

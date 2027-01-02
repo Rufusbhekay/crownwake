@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=426a8686b776";
-import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=fb8ccb621047";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=81b8c525f7b5";
+import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=e009c2a7f393";
 import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=691eb46929a7";
-import {fixedGrateFootprint,closeWalkwayGaps} from "./crossroads.js?v=8d6ef4a17a97";
+import {fixedGrateFootprint,closeWalkwayGaps} from "./crossroads.js?v=01293de5b1ac";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
@@ -27,7 +27,7 @@ function configureGemPanels(records,source,settings){
   const side=eligible.sort((a,b)=>Math.max(...b.adjustment.cells)-Math.max(...a.adjustment.cells))[0];
   if(side){
     side.key=DROP_GRATE_KEY;
-    side.adjustment={...side.adjustment,openings:1,openingSeed:1202,cellReferenceSize:side.adjustment.cellReferenceSize??settings.grateSize??1};
+    side.adjustment={...side.adjustment,openings:1,openingSeed:1202,cellReferenceSize:settings.grateSize??1};
   }
 }
 export function withCentralGemShaft(level){

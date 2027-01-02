@@ -18,11 +18,6 @@ test("global grate updates retain cell counts, anchoring and the rest of the pub
   assert.deepEqual(JSON.parse(JSON.stringify(result)),{models:[stretched,box],scene:base.scene});
   assert.deepEqual(base.models,[grate,box]);
   assert.equal(grateLayout(result,[stretched]),undefined);
-  // A new reference changes how future global size updates resolve, even
-  // though the centre, scale and box count are currently identical.
-  const referenced={...stretched,adjustment:{...stretched.adjustment,cellReferenceSize:1.4,boxSnap:true}};
-  assert.deepEqual(grateLayout(result,[referenced]).models,[referenced,box]);
-
   assert.deepEqual(grateLayout(result,[]).models,[box]);
   assert.deepEqual(grateLayout(base,[grate,stretched]).models,[grate,box,stretched]);
 });

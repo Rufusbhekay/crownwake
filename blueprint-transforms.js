@@ -79,15 +79,31 @@ export function grateLayoutSpec(settings,adjustment){
   const minimum=units*Math.ceil(grateCells.min/units);
   const pitchScale=Math.abs(factor-1)<1e-8?1:Math.min(1,factor*Math.min(...baseCells)/minimum);
   const cells=baseCells.map(n=>units*Math.max(Math.ceil(grateCells.min/units),Math.min(Math.floor(grateCells.max/units),Math.floor(n*factor/pitchScale/units+1e-7))));
-  return {factor,baseCells,baseWhole,pitchScale,cells:Math.abs(factor-1)<1e-8?baseCells:cells,whole:baseWhole};
+  return {factor,baseCells,baseWhole,pitchScale,cells:Math.abs(factor-1)<1e-8?baseCells:cells,whole:baseWhole,footprint:adjustment.layoutFootprint,basePitch:adjustment.layoutPitch};
 }
 // Snapshot the actual count at the old slider value exactly once. References
 // saved by past versions remain readable but do not resize fixed pads twice.
-export function seedGrateLayout(record,settings){
-  if(![FIXED_GRATE_KEY,DROP_GRATE_KEY].includes(record.key)||record.adjustment?.layoutSize)return record;
+export function seedGrateLayout(record,settings,live=null){
+  if(![FIXED_GRATE_KEY,DROP_GRATE_KEY,STRAIGHT_GRATE_KEY].includes(record.key))return record;
   const adj=readAdjustment(record.adjustment)??{},size=settings.grateSize??1;
+  if(live&&live.footprint?.every(n=>Number.isFinite(n)&&n>0)){
+    // The editor's existing meshes are authoritative. Migrate each actual
+    // visible panel, even when its saved count/reference comes from an older
+    // version, and do not infer its outer size from the central grate.
+    const expected=adj.layoutFootprint?.map(n=>n*size/(adj.layoutSize??size));
+    if(expected&&expected.every((n,i)=>Math.abs(n-live.footprint[i])<1e-5))return record;
+    const cells=snappedGrateCells(settings,live.cells??adj.cells);
+    return {...record,adjustment:{...adj,cells,boxSnap:true,layoutSize:size,layoutFootprint:live.footprint.slice(),layoutPitch:live.pitch>0?live.pitch:.28,scale:[1,adj.scale?.[1]??1,1]}};
+  }
+  if(adj.layoutSize)return record;
   const cells=record.key===DROP_GRATE_KEY?dropCellCounts({...settings,grateSize:size},adj):adj.boxSnap?snappedGrateCells(settings,adj.cells):adj.cells??[grateCells.initial,grateCells.initial];
   return {...record,adjustment:{...adj,cells,layoutSize:size,...(record.key===DROP_GRATE_KEY||adj.boxSnap?{scale:[1,adj.scale?.[1]??1,1]}:{})}};
+}
+export function clearGrateLayoutReference(adjustment){
+  if(!adjustment)return;
+  delete adjustment.layoutSize;
+  delete adjustment.layoutFootprint;
+  delete adjustment.layoutPitch;
 }
 
 export function readAdjustment(value){
@@ -101,6 +117,8 @@ export function readAdjustment(value){
   if(Array.isArray(cells)&&cells.length===2&&cells.every(n=>Number.isInteger(n)&&n>=grateCells.min&&n<=grateCells.max))
     adjustment.cells=cells;
   if(adjustment.cells&&Number.isFinite(value.layoutSize)&&value.layoutSize>=.1&&value.layoutSize<=8)adjustment.layoutSize=value.layoutSize;
+  if(adjustment.layoutSize&&Array.isArray(value.layoutFootprint)&&value.layoutFootprint.length===2&&value.layoutFootprint.every(n=>Number.isFinite(n)&&n>0&&n<10000))adjustment.layoutFootprint=value.layoutFootprint.slice();
+  if(adjustment.layoutSize&&Number.isFinite(value.layoutPitch)&&value.layoutPitch>0&&value.layoutPitch<100)adjustment.layoutPitch=value.layoutPitch;
   if(adjustment.cells&&Number.isFinite(value.cellReferenceSize)&&value.cellReferenceSize>=.1&&value.cellReferenceSize<=8)
     adjustment.cellReferenceSize=value.cellReferenceSize;
   if(Array.isArray(scale)&&scale.length===3&&scale.every(n=>Number.isFinite(n)&&n>=1/6&&n<=2))
@@ -119,7 +137,7 @@ export function applyModelTransform(model,settings){
   // V2 is modelled at four tiles wide. Keep the top flush as depth changes.
   const grate=isGrate(data.placedModelKey);
   const drop=data.placedModelKey===DROP_GRATE_KEY&&data.updateGrate;
-  const layout=data.updateGrate&&[FIXED_GRATE_KEY,DROP_GRATE_KEY].includes(data.placedModelKey)?grateLayoutSpec(settings,adjustment):null;
+  const layout=data.updateGrate&&[FIXED_GRATE_KEY,DROP_GRATE_KEY,STRAIGHT_GRATE_KEY].includes(data.placedModelKey)?grateLayoutSpec(settings,adjustment):null;
   const snap=!!((layout?.whole??adjustment?.boxSnap)&&data.updateGrate),fixedSnap=snap&&!drop;
   let cells=adjustment?.cells;
   if(drop||fixedSnap||layout){
@@ -144,7 +162,7 @@ export function applyModelTransform(model,settings){
   if(grate)scale[1]*=settings.grateHeight??1;
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[layout?.factor,layout?.baseCells,layout?.pitchScale,settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft,adjustment?.gemShaft?settings.gemShaftDepth:0,adjustment?.gemShaft?settings.gemShaftSize:0,adjustment?.gemShaft?settings.gemShaftRim:0].join(","):"";
+  const parts=data.updateGrate?[layout?.factor,layout?.baseCells,layout?.pitchScale,layout?.footprint,layout?.basePitch,settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft,adjustment?.gemShaft?settings.gemShaftDepth:0,adjustment?.gemShaft?settings.gemShaftSize:0,adjustment?.gemShaft?settings.gemShaftRim:0].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
   if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap,adjustment?.gemShaft===true,layout));

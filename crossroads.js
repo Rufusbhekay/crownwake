@@ -1,8 +1,8 @@
 import {reflowGrateContacts} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
-import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells,seedGrateLayout,grateLayoutSpec} from "./blueprint-transforms.js?v=ebbd2e60bf4a";
-import {panelSize,layoutPanelSize,squareGrateDefaults} from "./square-grate.js?v=89e4aacebe82";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=7c0d3c6a1b37";
+import {FIXED_GRATE_KEY,DROP_GRATE_KEY,STRAIGHT_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,snappedGrateCells,seedGrateLayout,grateLayoutSpec,clearGrateLayoutReference} from "./blueprint-transforms.js?v=b14bad12584b";
+import {panelSize,layoutPanelSize,squareGrateDefaults} from "./square-grate.js?v=0a1d02b58f02";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=97bafc69900d";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
@@ -37,7 +37,7 @@ function counts(width,depth,settings){
 // Fixed rectangular panels use the same square-grate lattice; precise
 // horizontal scales keep abutting pieces aligned without stacking meshes.
 export function fixedGrateFootprint(record,settings){
-  if(record.key!==FIXED_GRATE_KEY)return null;
+  if(![FIXED_GRATE_KEY,STRAIGHT_GRATE_KEY].includes(record.key))return null;
   const adj=readAdjustment(record.adjustment),s=values(settings),layout=grateLayoutSpec(s,adj),cells=layout?.cells??(adj?.boxSnap?snappedGrateCells(s,adj.cells):adj?.cells??[24,24]);
   const p=layoutPanelSize(s.grateFrameWidth,s.grateFrameWidth?s.grateGap:0,...cells,layout?.whole??adj?.boxSnap,grateBoxUnits(s),layout);
   const q=adj?.rotation??[0,0,0,1];
@@ -119,7 +119,7 @@ export function compactCrossroads(level){
     if(!footprint)return out;
     const w=2*footprint.hx*scale,d=2*footprint.hz*scale,cells=counts(w,d,s),dim=grateDimensions(s,cells);
     out.adjustment={...adj,cells,scale:fixed?[Math.max(1/6,Math.min(2,w/(2*dim.hx))),adj.scale?.[1]??1,Math.max(1/6,Math.min(2,d/(2*dim.hz)))]:[1,adj.scale?.[1]??1,1]};
-    delete out.adjustment.layoutSize;
+    clearGrateLayoutReference(out.adjustment);
     if(!fixed)out.adjustment.cellReferenceSize=values(s).grateSize;
     return out;
   });
@@ -142,7 +142,7 @@ export function snapCrossroadsGrates(records,settings){
     const next=grateDimensions(s,cells,true);
     const local=[old.x*old.c-old.z*old.s,old.x*old.s+old.z*old.c];
     const adjustment={...adj,boxSnap:true,cells,scale:[1,adj.scale?.[1]??1,1]};
-    delete adjustment.layoutSize;
+    clearGrateLayoutReference(adjustment);
     if(record.key===DROP_GRATE_KEY)adjustment.cellReferenceSize=s.grateSize;
     return {record,index,old,local,position:local.slice(),size:[next.hx,next.hz],oldSize:[old.hx,old.hz],adjustment};
   }).filter(Boolean);
@@ -205,11 +205,11 @@ function contactPanels(records,settings){
 // Resize the entire assembly about its central shaft (or the level origin).
 // Scale centre offsets and exact outer extents together, not individual
 // placements. Every pair's separation and every touching seam is preserved.
-export function resizeGrateLayout(level,previousSettings){
+export function resizeGrateLayout(level,previousSettings,livePanels=null){
   if(!level?.models||!previousSettings)return;
   const prev=values(previousSettings),old=prev.grateSize,requested=level.settings.grateSize??old;
   if(!Number.isFinite(old)||old<.1||old>8||Math.abs(requested-old)<1e-9)return;
-  const panels=contactPanels(level.models,prev).filter(Boolean);
+  const panels=(livePanels??contactPanels(level.models,prev)).filter(Boolean);
   const grates=level.models.filter(m=>isGrate(m.key));
   if(!grates.length)return;
   const centre=grates.find(m=>m.adjustment?.gemShaft)??{x:0,z:0};
@@ -237,7 +237,8 @@ export function resizeGrateLayout(level,previousSettings){
   factor=level.settings.grateSize/old;
   const pivot={...centre};
   for(const m of grates){
-    Object.assign(m,seedGrateLayout(m,prev));
+    const live=livePanels?.[level.models.indexOf(m)];
+    Object.assign(m,seedGrateLayout(m,prev,live?{footprint:[live.hx,live.hz],cells:live.cells,pitch:live.pitch}:null));
     m.x=pivot.x+(m.x-pivot.x)*factor;m.z=pivot.z+(m.z-pivot.z)*factor;
   }
 }

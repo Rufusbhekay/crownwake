@@ -1,10 +1,10 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
-import {GRATE_HALF} from "./grate-floor.js?v=c0a8c35b3a04";
+import {GRATE_HALF} from "./grate-floor.js?v=1dac5dffa47b";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=ebbd2e60bf4a";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=b14bad12584b";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -21,8 +21,15 @@ export function panelSize(width,gap,nx,nz,whole=false,boxUnits=8){
 export function layoutPanelSize(width,gap,nx,nz,whole,units,layout){
   if(!layout)return panelSize(width,gap,nx,nz,whole,units);
   const base=panelSize(width,gap,...layout.baseCells,layout.baseWhole,units);
-  const hx=base.hx*layout.factor,hz=base.hz*layout.factor;
-  return {ratio:base.ratio*layout.pitchScale,step:base.step*layout.pitchScale,hx,hz,dx:hx-GRATE_HALF,dz:hz-GRATE_HALF};
+  const hx=(layout.footprint?.[0]??base.hx)*layout.factor,hz=(layout.footprint?.[1]??base.hz)*layout.factor;
+  let step=(layout.basePitch??base.step)*layout.pitchScale;
+  if(layout.footprint){
+    // Fit the regenerated square lattice inside the measured authored
+    // rectangle. The outer dimensions and centre never depend on rounding.
+    const margin=(width+gap+Math.min(.088*base.ratio,units*base.step*.09))*layout.factor;
+    step=Math.max(.00001,Math.min(step,2*Math.max(.00001,hx-margin)/nx,2*Math.max(.00001,hz-margin)/nz));
+  }
+  return {ratio:base.ratio*step/base.step,step,hx,hz,dx:hx-GRATE_HALF,dz:hz-GRATE_HALF};
 }
 // The gem shaft occupies one central grate bay. It is independent of the
 // random trapdoor selection and stays open, even when neighbouring panels join.
@@ -241,7 +248,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     lastArgs=[values,[nx,nz],openings,seed,scale,whole,gemShaft,layout];
     const requested=grateBoxUnits(values);
     if(whole)[nx,nz]=snappedGrateCells(values,[nx,nz]);
-    const next=[nx,nz,layout?.factor,layout?.baseCells,layout?.pitchScale,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,gemShaft?(values.gemShaftSize??gemDefaults.gemShaftSize):0,gemShaft?(values.gemShaftRim??gemDefaults.gemShaftRim):0,jointKey].join(",");
+    const next=[nx,nz,layout?.factor,layout?.baseCells,layout?.pitchScale,layout?.footprint,layout?.basePitch,width,depth,gap,grateDepth,values.grateCellSize,values.grateBoxSize,values.grateBoxEdgeThickness,openings,seed,scale[0],scale[2],whole,gemShaft,gemShaft?(values.gemShaftDepth??gemDefaults.gemShaftDepth):0,gemShaft?scale[1]:0,gemShaft?(values.gemShaftSize??gemDefaults.gemShaftSize):0,gemShaft?(values.gemShaftRim??gemDefaults.gemShaftRim):0,jointKey].join(",");
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=layoutPanelSize(sourceWidth,sourceGap,nx,nz,whole,requested,layout);

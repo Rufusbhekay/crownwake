@@ -1,6 +1,6 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, snapGrateCount, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=ebbd2e60bf4a";
+import { grateCells, snapGrateCount, isGrate, axes, scaleAxes, clearGrateLayoutReference } from "./blueprint-transforms.js?v=b14bad12584b";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -216,7 +216,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
         if(next[dim]===drag.lastCount)return true;
         drag.lastCount=next[dim];
         model.userData.adjustment={...original,cells:next,boxSnap:true,scale:[1,original?.scale?.[1]??1,1]};
-        delete model.userData.adjustment.layoutSize;
+        clearGrateLayoutReference(model.userData.adjustment);
         if(model.userData.dropCells){
           // Bake old horizontal scales into the cell counts only once.
           model.userData.adjustment.cellReferenceSize=model.userData.cellReferenceSize;

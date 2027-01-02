@@ -1,5 +1,5 @@
 import {gemStumbleDuration,gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=3650ad7feb42";
-import {gemLanding,gemArenaLayout,withCentralGemShaft,createSoloGemControl} from "./gem-control.js?v=aa3603ddbaf6";
+import {gemLanding,gemArenaLayout,withCentralGemShaft,createSoloGemControl,nearestLandedGem} from "./gem-control.js?v=6f0146ef6b8b";
 import {grateJoints,snapPlacement,reflowGrateContacts} from "./grate-joints.js?v=445513705ec4";
 import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=e1307b0b5f0b";
 import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=aa4beed0c659";
@@ -30,8 +30,8 @@ import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newRe
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=b5ff0e745a2c";
-import {campaignMatch} from "./campaign-match.js?v=384113e5d850";
+import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=c32c8c98ed4d";
+import {campaignMatch} from "./campaign-match.js?v=25e2e0792400";
 import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=76241b1a220e";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
@@ -1192,6 +1192,9 @@ function updateSoloGems(now,dt){
       return insideMap(point,bounds)&&!onGrate(blocked,point,.45)&&!placedModels.some(m=>m.userData.alive&&m.userData.interactable&&Math.hypot(m.position.x-point.x,m.position.z-point.z)<2);
     };
     const soldiers=followers.filter(m=>m.userData.alive&&m.visible).map(m=>({x:m.position.x*10,z:m.position.z*10}));
+    for(const m of enemyUnits)if(m.visible&&m.userData.alive&&m.userData.horde){
+      soldiers.push({x:m.position.x*10,z:m.position.z*10,horde:m.userData.horde});
+    }
     soloGems.update(dt,blueprints,origin,allowed,soldiers);
   }
   soloGemView.update(editorPreview?[]:soloGems.drops,soloGems.tick,blueprints,camera,GROUND_Y);
@@ -2626,7 +2629,7 @@ function updateEnemyCharges(dt,allies,enemies){
     if(horde.lootRival)continue;
     horde.chargeCooldown=Math.max(0,(horde.chargeCooldown??0)-dt);
     let charger=horde.soldiers.find(unit=>unit.userData.alive&&unit.userData.charge);
-    if(!charger&&horde.chargeCooldown===0){
+    if(!charger&&!horde.gemTarget&&horde.chargeCooldown===0){
       let target=null,best=enChargeDistance**2;
       for(const unit of horde.soldiers){
         if(!unit.userData.alive||unit.userData.lockedTarget||unit.userData.pickupPriority||unit.userData.horde?.fleeing)continue;
@@ -2690,7 +2693,8 @@ function updateBattle(dt){
     const foes=[...livingAllies,...livingEnemies.filter(s=>s.userData.horde!==horde)].filter(s=>s.position.distanceToSquared(center)<=EN_DETECTION_RADIUS**2);
     const groups=new Map();
     for(const foe of foes){const key=foe.userData.faction==="player"?"player:"+foe.userData.companyId:foe.userData.horde;groups.set(key,(groups.get(key)??0)+1)}
-    if(horde.recovering&&!horde.objective?.source?.userData.alive)horde.recovering=false;
+    horde.gemTarget=null;
+    if(horde.recovering&&!horde.objective?.source?.userData?.alive)horde.recovering=false;
     if(horde.lootRival){
       if(horde.lootRival.soldiers.some(s=>s.userData.alive)){
         horde.fleeing=false;
@@ -2707,9 +2711,14 @@ function updateBattle(dt){
       if(foe)resetDuel(unit);unit.userData.charge=null;
     }
     const committed=needsHealth(living)&&horde.objective?.kind==="health"&&horde.objective.source?.userData.alive?horde.objective:null;
+    // Keep gem seekers eligible for duels, unlike ordinary pickup runners.
+    if(soloGems&&living.length&&!homePreview&&!activeEncounter.done&&!horde.fleeing&&!committed){
+      horde.gemTarget=nearestLandedGem(soloGems.drops,soloGems.tick,blueprints,
+        {x:center.x*10,z:center.z*10},EN_DETECTION_RADIUS*10,g=>!(horde.lootRetryAt?.get(g)>totalTime));
+    }
     for(const soldier of living){
       const opponents=[...livingAllies,...livingEnemies.filter(other=>other.userData.horde!==horde)];
-      soldier.userData.pickupPriority=activeEncounter.done?null:selectPickupPriority(soldier,signals,opponents,EN_DETECTION_RADIUS,committed,totalTime);
+      soldier.userData.pickupPriority=(activeEncounter.done||horde.gemTarget)?null:selectPickupPriority(soldier,signals,opponents,EN_DETECTION_RADIUS,committed,totalTime);
       if(soldier.userData.lockedTarget&&!committed)soldier.userData.pickupPriority=null;
       if(soldier.userData.pickupPriority&&soldier.userData.lockedTarget){
         const foe=soldier.userData.lockedTarget;if(foe?.userData.lockedTarget===soldier)resetDuel(foe);resetDuel(soldier);
@@ -2891,14 +2900,17 @@ function updateBattle(dt){
     const pursuit=target?(prey?.length?horde.targetCompany:horde.targetHorde):null;
     // Loot-spawn rivals are intentionally committed to each other. Keep that
     // rule, but give ordinary blocked pursuits a short opportunity to regroup.
-    if(!horde.lootRival&&recoverStalledPursuit(horde,soldiers,center,pursuit,totalTime)){
+    if(!horde.lootRival&&!horde.gemTarget&&recoverStalledPursuit(horde,soldiers,center,pursuit,totalTime)){
       horde.targetCompany=null;horde.targetHorde=null;horde.enteredEvadeRing=false;
       target=null;prey=null;
     }
     const interrupted=!!target||soldiers.some(s=>s.userData.lockedTarget?.userData.alive||s.userData.charge);
     const committed=horde.objective?.kind==="health"&&horde.objective.source?.userData.alive&&needsHealth(horde.soldiers)&&horde.soldiers.some(s=>s.userData.pickupPriority?.kind==="health");
     const busy=interrupted||nearEdge||activeEncounter.done;
-    let objective=committed?horde.objective:chooseObjective(horde,searchSignals,EN_DETECTION_RADIUS,busy,totalTime);
+    const gem=horde.gemTarget;
+    let objective=committed?horde.objective:gem?
+      {kind:"gem",source:gem,position:new THREE.Vector3(gem.x/10,GROUND_Y,gem.z/10)}:
+      chooseObjective(horde,searchSignals,EN_DETECTION_RADIUS,busy,totalTime);
     if(!busy&&!objective&&activeWeaponSettings().enStartingArrows>0&&horde[weaponStock(activeWeapon())]===0){
       let closest=EN_DETECTION_RADIUS**2;
       for(const source of placedModels){
@@ -2920,7 +2932,14 @@ function updateBattle(dt){
       if(objective.kind==="loot"){
         attackLootBox(objective.source,horde,soldiers,livingEnemies,dt);
       }else{
-        const collector=objective.kind==="health"?nearestInjured(soldiers,objective.position):objective.kind==="investigate"?null:soldiers[0];
+        let collector=objective.kind==="health"?nearestInjured(soldiers,objective.position):objective.kind==="investigate"?null:soldiers[0];
+        if(objective.kind==="gem"){
+          collector=null;
+          for(const s of soldiers){
+            if(s.userData.charge||s.userData.lockedTarget)continue;
+            if(!collector||s.position.distanceToSquared(objective.position)<collector.position.distanceToSquared(objective.position))collector=s;
+          }
+        }
         for(const soldier of soldiers){
           const goal=objective.position.clone();
           if(soldier!==collector){
@@ -7569,7 +7588,7 @@ function updateDebugPanel(){
   if(!visible)return;
   $("debug-fps").textContent=fps+" FPS";
   const openCards=new Set([...$("debug-hordes").querySelectorAll("details[open]")].map(item=>item.dataset.key));
-  const objectiveNames={health:"Seeking health",investigate:"Checking signal",loot:"Looting"};
+  const objectiveNames={gem:"Seeking gem",health:"Seeking health",investigate:"Checking signal",loot:"Looting"};
   const soldierRows=(soldiers,key,travelling=false,pursuing=false)=>{
     const rows=soldiers.map((soldier,index)=>{
       const objective=objectiveNames[soldier.userData.horde?.objective?.kind];
@@ -7592,7 +7611,7 @@ function updateDebugPanel(){
     const soldiers=horde.soldiers.filter(s=>s.userData.alive);
     const chFights=soldiers.filter(s=>s.userData.lockedTarget?.userData.alive&&s.userData.lockedTarget.userData.faction==="player").length;
     const enFights=soldiers.filter(s=>s.userData.lockedTarget?.userData.alive&&s.userData.lockedTarget.userData.faction!=="player").length;
-    const state=chFights?"Fighting CH":enFights?"Fighting EN":horde.targetCompany!=null?"Chasing CH":horde.targetHorde?"Chasing EN":horde.debugNearEdge?"Returning from edge":objectiveNames[horde.objective?.kind]??(horde.roamDestination?"Travelling":"Roaming");
+    const state=chFights?"Fighting CH":enFights?"Fighting EN":horde.gemTarget?objectiveNames.gem:horde.targetCompany!=null?"Chasing CH":horde.targetHorde?"Chasing EN":horde.debugNearEdge?"Returning from edge":objectiveNames[horde.objective?.kind]??(horde.roamDestination?"Travelling":"Roaming");
     const speed=soldiers.length?soldiers.reduce((sum,s)=>sum+s.userData.velocity.length(),0)/soldiers.length:0;
     const outside=soldiers.filter(s=>s.position.distanceToSquared(horde.position)>EN_ROAM_RADIUS**2).length;
     const remaining=horde.roamDestination?horde.position.distanceTo(horde.roamDestination).toFixed(1)+" units":"—";

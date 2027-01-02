@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createGemControl,createSoloGemControl,GEM_MODE,GEM_RULES,gemArenaLayout} from "../gem-control.js";
+import {nearestLandedGem,createGemControl,createSoloGemControl,GEM_MODE,GEM_RULES,gemArenaLayout} from "../gem-control.js";
 import {campaignMatch} from "../campaign-match.js";
 import {createQueue} from "../tools/lobby.mjs";
 
@@ -195,4 +195,28 @@ test("gem HUD uses the same compact row as coins and no duplicate score",()=>{
  assert.equal((html.match(/id="gem-rush-count"/g)||[]).length,1);
  const icons=readFileSync(new URL("../editor-icons.js",import.meta.url),"utf8");
  assert.match(icons,/gem:'<path/);
+});
+
+test("EN detects landed gems at the radius boundary and skips unavailable drops",()=>{
+ const settings={gemFlightTime:.5},center={x:10,z:10};
+ const edge={alive:true,born:0,x:40,z:50},near={...edge,x:11,z:11};
+ const drops=[edge,{...near,alive:false},{...near,born:1}];
+ assert.equal(nearestLandedGem(drops,5,settings,center,49),null);
+ assert.equal(nearestLandedGem(drops,5,settings,center,50),edge);
+ drops.push(near);
+ assert.equal(nearestLandedGem(drops,5,settings,center,50),near);
+ assert.equal(nearestLandedGem(drops,5,settings,center,50,g=>g!==near),edge);
+});
+
+test("solo gems go once to the nearest soldier and EN scores stay off the CH HUD",()=>{
+ const cfg={gemMaxLoose:0,gemFlightTime:.5,gemPickupRadius:1},solo=createSoloGemControl(cfg);
+ const a={},b={},gem={x:0,z:0,born:0,alive:true};
+ solo.drops.push(gem);
+ const advance=dt=>solo.update(dt,cfg,gem,()=>true,[{x:8,z:0},{x:6,z:0,horde:a},{x:2,z:0,horde:b}]);
+ advance(.4);assert.equal(gem.alive,true);
+ advance(.1);advance(.1);
+ assert.equal(gem.alive,false);assert.equal(solo.drops.length,0);
+ assert.equal(b.gems,1);assert.equal(a.gems,undefined);assert.equal(solo.collected,0);
+ solo.drops.push({...gem,alive:true,x:9});
+ advance(.1);assert.equal(solo.collected,1);assert.equal(b.gems,1);
 });

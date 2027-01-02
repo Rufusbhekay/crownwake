@@ -92,7 +92,7 @@ export function createGemControl(game,seed,grates=[]){
   const inBounds=p=>p.x>bounds.minX*10+5&&p.x<bounds.maxX*10-5&&p.z>bounds.minZ*10+5&&p.z<bounds.maxZ*10-5;
   const unsafeGrates=grates.map(g=>g.gemShaftHalf?{...g,hx:g.gemShaftHalf,hz:g.gemShaftHalf}:g);
   const safe=p=>inBounds(p)&&!onGrate(unsafeGrates,{x:p.x/10,z:p.z/10},.45);
-  const drop=(p,from=origin)=>game.drops.push({fromShaft:from===origin,id:++serial,x:Math.round(p.x),z:Math.round(p.z),fromX:Math.round(from.x),fromZ:Math.round(from.z),born:game.tick,alive:true});
+  const drop=(p,from=origin)=>game.drops.push({kind:"gem",fromShaft:from===origin,id:++serial,x:Math.round(p.x),z:Math.round(p.z),fromX:Math.round(from.x),fromZ:Math.round(from.z),born:game.tick,alive:true});
   const spawnPoint=()=>gemLanding(origin,rules.spawnRadius,random,p=>
     safe(p)&&game.drops.every(g=>dist(g,p)>7**2)&&!game.items.some(b=>b.alive&&b.box&&dist(b,p)<20**2));
   function spill(u){
@@ -137,6 +137,18 @@ export function createGemControl(game,seed,grates=[]){
   return update;
 }
 
+// Origins, drops and radius are all in relay tenths.
+export function nearestLandedGem(drops,tick,settings,origin,radius,available=()=>true){
+  const flight=gemFlightTicks(settings);
+  let target=null,best=radius*radius;
+  for(const g of drops){
+    if(!g.alive||tick-g.born<flight)continue;
+    const d=dist(origin,g);
+    if(d<=best&&(!target||d<best)&&available(g)){target=g;best=d}
+  }
+  return target;
+}
+
 // Solo and editor-simulation use the same throw geometry and charge clock,
 // without changing the normal campaign victory condition. Coordinates are
 // relay tenths, just as in multiplayer. A real marked shaft is required.
@@ -154,8 +166,16 @@ export function createSoloGemControl(settings=gemDefaults,random=Math.random){
     }
     const range=(values.gemPickupRadius??gemDefaults.gemPickupRadius)*10;
     drops=drops.filter(g=>{
-      if(tick-g.born<gemFlightTicks(values)||!soldiers.some(s=>dist(s,g)<=range*range))return true;
-      collected++;return false;
+      if(tick-g.born<gemFlightTicks(values))return true;
+      let winner=null,best=range*range;
+      for(const s of soldiers){
+        const d=dist(s,g);
+        if(d<=best&&(!winner||d<best)){winner=s;best=d}
+      }
+      if(!winner)return true;
+      if(winner.horde)winner.horde.gems=(winner.horde.gems??0)+1;
+      else collected++;
+      g.alive=false;return false;
     });
   }
   return {state,update,get tick(){return tick},get drops(){return drops},get collected(){return collected}};

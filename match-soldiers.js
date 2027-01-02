@@ -2,7 +2,7 @@ import {equippedWeapon,weaponSettings,weaponStock} from "./weapon-profile.js?v=b
 import {triggerBomb,crossesBombShell} from "./bomb-blueprint.js?v=0575f05c0a87";
 import {collectHealth,collectShield,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {Vector3} from "./vendor/three.module.js";
-import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=b5ff0e745a2c";
+import {soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=c32c8c98ed4d";
 import {actorCollisionProfile,DUEL_PHASE} from "./sim-runtime-20260724g.js?v=464e77181478";
 import {clearLootAssignment,isAssignedLootAttacker} from "./loot-interaction.js?v=3c3c3815cb86";
 
@@ -24,7 +24,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin,shaftObst
     opposing:(a,b)=>a.owner!==b.owner,
     busy(s){
       const a=anchors.get(s.owner.i);
-      return isAssignedLootAttacker(a,s)||s.userData.orderPending&&!a.commandTargetHorde&&!a.lootTarget;
+      return isAssignedLootAttacker(a,s)||s.userData.orderPending&&!a.seekingGem&&!a.commandTargetHorde&&!a.lootTarget;
     },
     dealDamage(a,b){
       const d=b.userData;
@@ -136,6 +136,7 @@ export function matchSoldiers(game,rand,breakBox,remove,burst,dropCoin,shaftObst
       const loot=!!a.lootTarget;
       clearLootAssignment(a,a.soldiers);
       a.commandTargetHorde=null;
+      a.seekingGem=u.bot&&goal.kind==="gem";
       if(goal.box){goal.clicked=game.tick;sim.orderLoot(a,a.soldiers,model(goal),center)}
       else{
         const p=clampBattlefield(point(goal),bounds);

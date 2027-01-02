@@ -1,4 +1,5 @@
 import {gemShaftNavigation,gemShaftBlocks} from "./navigation.js?v=d0c646026086";
+import {nearestLandedGem} from "./gem-control.js?v=6f0146ef6b8b";
 import {stalledGoal} from "./enemy-objectives.js?v=cc747e1adf5f";
 import {queueGratePickup,gratePoint,reachableGrates,onGrate} from "./grate-pickups.js?v=db893e83b267";
 import {landingDisk} from "./landing-prediction.js?v=1f603649b076";
@@ -7,7 +8,7 @@ import {weaponSettings,weaponTargetAllowed,equippedWeapon,weaponStock} from "./w
 import {observeMovement,leadVolley,spendArrows,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9d5b948e3e1b";
 import {recordEnemyVolley,planEnemyVolley,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
-import {matchSoldiers} from "./match-soldiers.js?v=67740a5f4535";
+import {matchSoldiers} from "./match-soldiers.js?v=60494e5ed0a0";
 import {advanceLootSlam,applyBoxDamage,boxApproach,rollLootOutcome} from "./loot-interaction.js?v=3c3c3815cb86";
 import {COIN_CRATE_KEY,coinCrateHealth,collectHealth,collectShield,absorbShieldDamage,applySpeedPickup} from "./pickup-blueprints.js?v=95216a0e1b21";
 import {triggerBomb,BOMB_KEY} from "./bomb-blueprint.js?v=0575f05c0a87";
@@ -148,7 +149,9 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     if(rival&&dist(rival,point)<=18**2)return rival;
     return point;
   }
-  function botGoal(u,enemy){
+  const detectedGem=u=>game.gemControl&&game.gemControl.leader!==u.i?
+    nearestLandedGem(game.drops,game.tick,cfg??{},u,(cfg?.detection??12)*10,g=>!(u.retryItems?.get(g)>game.tick)):null;
+  function botGoal(u,enemy,gem=detectedGem(u)){
     if(units[u.lootRival]?.hp)return units[u.lootRival];
     const safe=p=>gems||Math.max(Math.abs(p.x),Math.abs(p.z))<game.radius-5;
     const available=b=>!(u.retryItems?.get(b)>game.tick)&&(!cfg||
@@ -166,10 +169,12 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     if(game.gemControl){
       const leader=units[game.gemControl.leader];
       if(leader===u)return u.home;
+      if(gem)return gem;
       if(leader?.hp)return leader;
-      const jewel=nearest(u,game.drops.filter(g=>g.alive&&available(g)));
+      const jewel=nearestLandedGem(game.drops,game.tick,cfg??{},u,Infinity,available);
       if(jewel)return jewel;
     }
+    const drops=game.gemControl?[]:game.drops;
     if(gems&&u.gems>=10)return u.home;
     const pickup=nearest(u,things.filter(b=>!b.box&&(b.kind!=="health"||u.hp<u.max)));
     if(pickup&&dist(u,pickup)<45**2&&(!enemy||dist(u,pickup)<dist(u,enemy)))return pickup;
@@ -184,12 +189,12 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
       const nearby=b=>dist(u,b)<=range2;
       if(pickup&&nearby(pickup))return pickup;
       if(enemy&&nearby(enemy))return enemy;
-      const priority=nearest(u,[...things.filter(b=>b.box),...game.drops,...game.coins].filter(b=>available(b)&&nearby(b)));
+      const priority=nearest(u,[...things.filter(b=>b.box),...drops,...game.coins].filter(b=>available(b)&&nearby(b)));
       if(priority)return priority;
       const refill=nearest(u,game.items.filter(b=>b.kind==="refill"&&b.alive&&available(b)&&safe(b)&&nearby(b)));
       if(refill)return refill;
     }
-    return nearest(u,[...things.filter(b=>b.box),...game.drops])||enemy;
+    return nearest(u,[...things.filter(b=>b.box),...drops])||enemy;
   }
   function spill(s,u,crate=false){
     const values=coinDropValues(crate?(cfg.coinCrateDrops??1):rollCoinDropCount(cfg?.coinDropMin??0,cfg?.coinDropMax??3,random),cfg?.coinValue??1,s.carried);
@@ -321,9 +326,12 @@ export function setupField(game,gems,matchSeed,grates=[],placements=[]){
     const impacts=[];
     const landed=a=>(t-a.born)/10-a.delay>=a.duration;
     if(campaignStep){
-      for(const u of living)if(u.bot&&(t===1||t>=u.nextDecision)){
+      for(const u of living)if(u.bot){
+        const gem=detectedGem(u);
+        const redirect=gem&&gem!==u.target&&!u.flee&&!units[u.lootRival]?.hp;
+        if(t!==1&&t<u.nextDecision&&!redirect&&!(u.target?.kind==="gem"&&!u.target.alive))continue;
         u.nextDecision=t+12+u.i;
-        let goal=botGoal(u,nearest(u,living.filter(v=>v!==u)));
+        let goal=botGoal(u,nearest(u,living.filter(v=>v!==u)),gem);
         const item=goal&&!goal.members&&!u.members.some(s=>s.locked)?goal:null;
         const distance=item?Math.sqrt(Math.min(...u.members.map(s=>dist(s,item))))/10:0;
         if(stalledGoal(u,item,distance,t/10)){

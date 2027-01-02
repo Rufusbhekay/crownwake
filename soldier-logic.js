@@ -197,7 +197,8 @@ export function soldierLogic(ctx){
     const candidates=[];
     for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++){
       const a=free[i],b=free[j],distance=a.position.distanceToSquared(b.position);
-      if(opposingSoldiers(a,b)&&(a.userData.horde.targetHorde===b.userData.horde||b.userData.horde.targetHorde===a.userData.horde)&&distance<=ctx.CH_ATTACK_RADIUS**2&&!(a.userData.avoidOpponent===b&&ctx.totalTime<a.userData.avoidUntil)&&!(b.userData.avoidOpponent===a&&ctx.totalTime<b.userData.avoidUntil))candidates.push({a,b,distance});
+      const contested=a.userData.horde?.gemTarget&&a.userData.horde.gemTarget===b.userData.horde?.gemTarget;
+      if(opposingSoldiers(a,b)&&(contested||a.userData.horde.targetHorde===b.userData.horde||b.userData.horde.targetHorde===a.userData.horde)&&distance<=ctx.CH_ATTACK_RADIUS**2&&!(a.userData.avoidOpponent===b&&ctx.totalTime<a.userData.avoidUntil)&&!(b.userData.avoidOpponent===a&&ctx.totalTime<b.userData.avoidUntil))candidates.push({a,b,distance});
     }
     candidates.sort((a,b)=>a.distance-b.distance);
     for(const {a,b} of candidates){

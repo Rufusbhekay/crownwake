@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=d596a066f286";
-import {fixedGrateFootprint} from "./crossroads.js?v=28be4db87ee7";
+import {fixedGrateFootprint} from "./crossroads.js?v=52fc4b9d4396";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=e2051da27525";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,shaftCellRing,splitRingRib} from "./square-grate.js?v=31563418042d";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,shaftCellRing,splitRingRib} from "./square-grate.js?v=e5bf361c2406";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -148,7 +148,7 @@ export function createCareerPreview(canvas){
     const side=new THREE.MeshStandardMaterial({color:0x353d40,roughness:.86,side:THREE.DoubleSide});
     prop.add(new THREE.Mesh(floorGeometry(layout.corners,-CAREER_SLAB_HEIGHT,0),[material,side]));
     const network=layout.grates.some(g=>g.key===FIXED_GRATE_KEY);
-    const panels={base:[],shaft:[],shaftRim:[],rim:[],gap:[],bars:[],accent:[],shaftAccent:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+    const panels={base:[],shaft:[],shaftRim:[],gridRing:[],rim:[],gap:[],bars:[],accent:[],shaftAccent:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
     const emit=(kind,g,x,y,z,w,d)=>{
       const c=Math.cos(g.rotation),si=Math.sin(g.rotation);
       position.set(g.x+x*c+z*si,y,g.z-x*si+z*c);q.setFromAxisAngle(axis,g.rotation);s.set(w,1,d);
@@ -160,7 +160,7 @@ export function createCareerPreview(canvas){
         const outer=g.shaftHalf+g.shaftRim;
         for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,outer)){
           if(kind==="bars"&&cellRing)splitRingRib(cx,cz,cw,cd,cellRing,(px,pz,pw,pd,accent)=>
-            emit(accent?"shaftRim":kind,g,px,y,pz,pw,pd));
+            emit(accent?"gridRing":kind,g,px,y,pz,pw,pd));
           else emit(kind,g,cx,y,cz,cw,cd);
         }
       }else emit(kind,g,x,y,z,w,d);
@@ -215,7 +215,7 @@ export function createCareerPreview(canvas){
     const gridColour=new THREE.Color(level.settings.grateColor??GRATE_STEEL),rimColour=new THREE.Color(level.settings.grateEdgeColor??GRATE_RIM),gapColour=new THREE.Color(level.settings.grateGapColor??defaultGrateGapColour(level.settings.grateEdgeColor));
     for(const [kind,items] of Object.entries(panels)){
       if(!items.length)continue;
-      const colour=kind==="shaft"?new THREE.Color(level.settings.gemShaftInteriorColor??level.settings.gemShaftEdgeColor??0x334754).multiplyScalar(.55):kind==="shaftRim"?new THREE.Color(level.settings.gemShaftEdgeColor??0x334754):kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
+      const colour=kind==="gridRing"?new THREE.Color(level.settings.gemGridRingColor??level.settings.gemShaftEdgeColor??0x334754):kind==="shaft"?new THREE.Color(level.settings.gemShaftInteriorColor??level.settings.gemShaftEdgeColor??0x334754).multiplyScalar(.55):kind==="shaftRim"?new THREE.Color(level.settings.gemShaftEdgeColor??0x334754):kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
       const material=kind==="shaftAccent"?new THREE.MeshBasicMaterial({color:level.settings.gemShaftCornerColor??level.settings.grateCornerColor??GRATE_CORNER_COLOUR}):kind==="accent"?new THREE.MeshBasicMaterial({color:level.settings.grateCornerColor??GRATE_CORNER_COLOUR}):new THREE.MeshStandardMaterial({color:colour,roughness:.4,metalness:.32});
       const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material,items.length);
       items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;prop.add(mesh);

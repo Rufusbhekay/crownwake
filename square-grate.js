@@ -1,6 +1,6 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
-import {gemDefaults} from "./gem-pickup.js?v=383448015462";
+import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
 import {GRATE_HALF} from "./grate-floor.js?v=c0bda576c969";
 
 import * as THREE from "./vendor/three.module.js";
@@ -191,6 +191,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     const gapFaces=mesh.geometry.getAttribute("gapSurface");
     const gapColour=new THREE.Color(values.grateGapColor??defaultGrateGapColour(values.grateEdgeColor??gridColor));
     const shaftColour=new THREE.Color(values.gemShaftEdgeColor??gemDefaults.gemShaftEdgeColor);
+    const ringColour=new THREE.Color(values.gemGridRingColor??values.gemShaftEdgeColor??gemDefaults.gemGridRingColor);
     const shaftInterior=new THREE.Color(values.gemShaftInteriorColor??values.gemShaftEdgeColor??gemDefaults.gemShaftInteriorColor);
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
@@ -205,7 +206,8 @@ export function straightGrate(settings,drop=false,walkway=false){
         colors.setXYZ(i,shaftInterior.r*.55,shaftInterior.g*.55,shaftInterior.b*.55);
       }else if(gapFaces?.getX(i)===2||gapFaces?.getX(i)===4){
         const light=top?1:.55;
-        colors.setXYZ(i,shaftColour.r*light,shaftColour.g*light,shaftColour.b*light);
+        const tint=gapFaces.getX(i)===4?ringColour:shaftColour;
+        colors.setXYZ(i,tint.r*light,tint.g*light,tint.b*light);
       }else if(gapFaces?.getX(i)){
         colors.setXYZ(i,gapColour.r,gapColour.g,gapColour.b);
       }else colors.setXYZ(i,c.r*finish,c.g*finish,c.b*finish);

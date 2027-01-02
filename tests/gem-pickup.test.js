@@ -247,17 +247,22 @@ test("gem shaft opening has independent inward wall colour, without filling or r
  assert.match(html,/data-floor-key="gemShaftInteriorColor"/);
 });
 
-test("one row of grid boxes matches the rim while the inside and outside stay untouched",async()=>{
+test("grid ring and rim can be recoloured independently without changing other ribs",async()=>{
  const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
  for(const cell of [1,2,4]){
-   const cfg={...gemDefaults,...squareGrateDefaults,grateDepth:1,grateCellSize:cell,gemShaftEdgeColor:0xff0000};
+   const cfg={...gemDefaults,...squareGrateDefaults,grateDepth:1,grateCellSize:cell,gemShaftEdgeColor:0x0000ff,gemGridRingColor:0xff0000};
    const grate=straightGrate(cfg,true);
    const dims=grate.updateGrate(cfg,[64,64],0,1,[1,1,1],true,true);
    grate.updateGrate.setJoint({contacts:[[],[],[[-2,2]],[]],origin:[0,0]});
    const grid=grate.scene.getObjectByName("SquareGrid"),geo=grid.geometry;
    const {gapSurface:tag,position:p,color:c,normal:n}=geo.attributes;
    const previous=c.array.slice(),sides=new Set();
-   grate.tintGrate({...cfg,gemShaftEdgeColor:0x00ff00});
+   grate.tintGrate({...cfg,gemShaftEdgeColor:0});
+   for(let i=0;i<tag.count;i++){
+     if(tag.getX(i)===4)assert.equal(c.getX(i),previous[i*3]);
+     if(tag.getX(i)===2)assert.equal(c.getZ(i),0);
+   }
+   grate.tintGrate({...cfg,gemGridRingColor:0x00ff00});
    assert.equal(grid.geometry,geo);
    let outer=0,inside=0,min=Infinity,max=0;
    for(let i=0;i<tag.count;i++){
@@ -268,6 +273,8 @@ test("one row of grid boxes matches the rim while the inside and outside stay un
          assert.equal(previous[i*3],1);assert.equal(c.getX(i),0);assert.equal(c.getY(i),1);
          sides.add(Math.abs(x)>Math.abs(z)?Math.sign(x):2*Math.sign(z));
        }
+     }else if(tag.getX(i)===2){
+       assert.equal(c.getZ(i),previous[i*3+2]);assert.equal(c.getY(i),0);
      }else if(tag.getX(i)===0&&r>dims.gemShaftOuter&&r<2*dims.gemShaftOuter){
        inside++;
        for(let k=0;k<3;k++)assert.equal(c.array[i*3+k],previous[i*3+k]);

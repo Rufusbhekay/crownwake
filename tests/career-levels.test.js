@@ -137,3 +137,17 @@ test("flat Career tiles are 15 percent smaller with symmetric centred selection 
  }
  assert.match(outline,/filter:none/);
 });
+
+
+test("All non-gameplay menus use square flat surfaces without overriding battle or editor UI",()=>{
+ const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+ const flat=css.slice(css.indexOf("/* Flat menu design system."));
+ const rule=flat.match(/:is\(#title-screen,#end-screen\),\s*:is\(#title-screen,#end-screen\) \*,\s*:is\(#title-screen,#end-screen\) \*::before,\s*:is\(#title-screen,#end-screen\) \*::after\{([^}]+)\}/)[1];
+ assert.match(rule,/border-radius:0!important/);
+ assert.match(rule,/box-shadow:none!important/);
+ assert.doesNotMatch(flat,/#hud\b|#arena\b|#editor-panel\b|\.inventory-row/);
+ assert.match(flat,/#title-screen #room-menu\{[^}]*background:#252b32eb/);
+ assert.match(flat,/#end-screen\{background:#18232d;color:#f6f6f6/);
+ assert.match(flat,/#title-screen #match-progress::-webkit-progress-value\{[^}]*border-radius:0/);
+ assert.match(css,/#title-screen \.hq-top nav\{[^}]*backdrop-filter:blur\(14px\)/);
+});

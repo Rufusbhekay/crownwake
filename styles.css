@@ -1619,6 +1619,48 @@ body.defeat-fade :is(#game,#hud,#vignette){
 #hud.actions-wrapped:not(.icons-hidden) #gem-rush-hud{top:calc(env(safe-area-inset-top,0px) + 142px)}
 #end-gem-stat[hidden]{display:none!important}
 
-/* Flat home and matchmaking controls: no raised lower edge or bevel. */
-#title-screen:is([data-view=home],[data-view=room]) button{box-shadow:none}
-#title-screen:is([data-view=home],[data-view=room]) button:is(:hover,:active){box-shadow:none}
+/* Flat menu design system. This deliberately applies only to menu and
+   results pages, including narrow-screen overrides and menu dialogs. The
+   battle HUD, editor controls, arena labels and world geometry are untouched. */
+:is(#title-screen,#end-screen),
+:is(#title-screen,#end-screen) *,
+:is(#title-screen,#end-screen) *::before,
+:is(#title-screen,#end-screen) *::after{
+  border-radius:0!important;
+  box-shadow:none!important
+}
+/* Keep the coin symbol a circle (icon artwork, not a rounded UI panel). */
+#title-screen .hq-balance i{clip-path:circle(50%);background:#ffc918;border:0}
+#title-screen .hq-balance i::after{background:#a47700}
+/* Square glass, a crisp selected tab and strong, unembellished actions. */
+#title-screen .hq-top nav{border:1px solid #ffffff20}
+#title-screen .hq-top nav button[aria-pressed=true]{background:#f6f6f6;color:#17181e}
+#title-screen[data-view=home] #mode-cards{border:1px solid #ffffff20}
+#title-screen[data-view=home] #mode-cards #menu-mode{background:#f6f6f6}
+#title-screen #menu-panel .hq-action{background:var(--menu-yellow);color:#17181e}
+#title-screen #menu-panel .hq-action:hover{background:#fff45c}
+/* The room carries the same charcoal-and-light type system as Home and Horde. */
+#title-screen #room-menu{
+  color:var(--menu-white);background:#252b32eb;border:1px solid #ffffff26;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+}
+#title-screen #room-menu :is(#wallet-note,#match-note,#match-status){color:#ced6df}
+#title-screen #room-menu .match-card{background:#354957;border:1px solid #ffffff20}
+#title-screen #room-menu .match-card[data-match="campaign-gem"]{background:#285565}
+#title-screen #room-menu .match-card[data-match="showdown"]{background:#61463c}
+#title-screen #room-menu .match-card:hover{background:#466475;transform:none;border-color:#ffffff70}
+#title-screen #room-menu .match-card:active{transform:none}
+#title-screen #room-menu .match-card svg{filter:none}
+#title-screen #cancel-match{background:var(--menu-yellow);color:#17181e}
+#title-screen #match-progress{appearance:none;-webkit-appearance:none;background:#ffffff22;border:0}
+#title-screen #match-progress::-webkit-progress-bar{background:#ffffff22;border-radius:0}
+#title-screen #match-progress::-webkit-progress-value{background:var(--menu-yellow);border-radius:0}
+#title-screen #match-progress::-moz-progress-bar{background:var(--menu-yellow);border-radius:0}
+/* Victory/defeat is a menu page too, with the same dark surface and CTA. */
+#end-screen{background:#18232d;color:#f6f6f6}
+#end-screen .kicker{color:#c5cdd5}
+#end-screen #end-results div+div{border-color:#ffffff2a}
+#end-screen .end-actions button{background:#ffe900;color:#17181e}
+#end-screen .end-actions #end-home{background:#ffffff12;border:1px solid #ffffff60;color:#f6f6f6}
+#end-screen .end-actions button:hover{transform:none;background:#fff45c}
+#end-screen .end-actions #end-home:hover{background:#ffffff25}

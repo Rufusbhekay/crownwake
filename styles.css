@@ -209,7 +209,7 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 }
 .inventory-row svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke,1.9);stroke-linecap:round;stroke-linejoin:round}
 .inventory-row svg:is(.glyph-health,.glyph-shield,.glyph-speed){fill:currentColor}
-.inventory-overhead svg:is(.glyph-arrow,.glyph-dagger,.glyph-invincible){fill:currentColor}
+.inventory-overhead svg:is(.glyph-dagger,.glyph-invincible){fill:currentColor}
 .inventory-overhead svg.glyph-invincible path{fill:none}
 .inventory-row svg.glyph-arrow{transform:scale(.84)}
 .inventory-row [data-weapon="arrow"] .glyph-dagger,.inventory-row [data-weapon="dagger"] .glyph-arrow{display:none}

@@ -212,17 +212,16 @@ test("Both inventories use icon-only selection on their independent frosted pane
   assert.match(source,/slot=Math.min\(64\*scale,room\//);
 });
 
-test("overhead arrow, dagger and bomb-shaped pickup use solid themed silhouettes",()=>{
+test("overhead arrow preserves its original outline while dagger and bomb remain solid",()=>{
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
-  assert.match(css,/\.inventory-overhead svg:is\(\.glyph-arrow,\.glyph-dagger,\.glyph-invincible\)\{fill:currentColor\}/);
+  assert.match(css,/\.inventory-overhead svg:is\(\.glyph-dagger,\.glyph-invincible\)\{fill:currentColor\}/);
   assert.match(css,/\.inventory-row svg\{[^}]*fill:none/);
   const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
   assert.match(above,/glyph-invincible[^>]*><circle[^>]*\/><path fill="none"/);
-  for(const icon of ["arrow","dagger"]){
-    const svg=above.match(new RegExp('class="glyph-'+icon+'"[^>]*>([\\s\\S]*?)</svg>'))[1];
-    assert.match(svg,/d="[^"]+Z"/);
-  }
+  assert.match(above,/class="glyph-arrow"[^>]*><path d="M4 20 20 4M13 4h7v7M4 9l6-6M4 3h6v6M2 16l6 6M5 13l6 6"\/>/);
+  assert.match(above,/class="glyph-dagger"[^>]*><path[^>]*d="[^"]+Z"/);
+  assert.doesNotMatch(css,/\.inventory-overhead svg:is\([^)]*\.glyph-arrow[^)]*\)\{fill:currentColor/);
 });
 
 

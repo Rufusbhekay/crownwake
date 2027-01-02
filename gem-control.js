@@ -1,7 +1,7 @@
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=36d72d4808ee";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=114d8692d4ee";
 import {DROP_GRATE_KEY,FIXED_GRATE_KEY,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
 import {gemDefaults,gemFlightTicks,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=ba99c7821c83";
-import {fixedGrateFootprint} from "./crossroads.js?v=bab6af0923ba";
+import {fixedGrateFootprint,closeWalkwayGaps} from "./crossroads.js?v=725dfe0fb44c";
 
 export const GEM_MODE="campaign-gem";
 export const GEM_RULES=Object.freeze({target:10,holdTicks:150,spawnTicks:70,spawnRadius:10,maxLoose:24,pickupRadius:14});
@@ -61,6 +61,7 @@ export function gemArenaLayout(records=[],settings={}){
   // Preserve the full central panel and connected approaches. Only the
   // square shaft is open; the surrounding lattice remains walkable.
   configureGemPanels(placements,source,settings);
+  closeWalkwayGaps({models:placements,settings});
   return {placements,source,grates:pickupGrates(placements,settings)};
 }
 const dist=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;

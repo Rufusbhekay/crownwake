@@ -58,7 +58,7 @@ export function grateJoints(panels){
   });
   // Anchor pitch to the trap panel so its moving leaves remain on their hinges.
   const offsets=new Map();
-  for(const root of [...panels.filter(g=>g.drop),...panels]){
+  for(const root of [...panels.filter(g=>g.shaft),...panels.filter(g=>g.drop),...panels]){
     if(offsets.has(root))continue;
     const queue=[root];
     offsets.set(root,[0,0]);
@@ -119,14 +119,36 @@ export function joinedLattice({contacts,origin},hx,hz,spacing,bar,inset,emit,cor
 // changing a slider back to its previous value cannot accumulate drift.
 export function reflowGrateContacts(before,after,{reference=null,repair=false}={}){
   const links=after.map(()=>[]);
-  function contact(a,b,tolerance,centered=false){
+  function contact(a,b,tolerance,repairing=false){
     const r=relative(a,b);if(!r)return;
     for(const i of [0,1]){
       const j=1-i,side=Math.sign(r[i]),h=[a.hx,a.hz];
       if(!side||Math.abs(Math.abs(r[i])-h[i]-r[i+2])>tolerance)continue;
-      if(Math.abs(r[j])>=h[j]+r[j+2]-1e-4||centered&&Math.abs(r[j])>.01)continue;
+      if(Math.abs(r[j])>=h[j]+r[j+2]-1e-4)continue;
+      // A walkway can meet a wider rim anywhere along its length.
+      // Require the narrower edge to fit, so near-miss corners stay separate.
+      if(repairing&&Math.abs(r[j])>Math.abs(h[j]-r[j+2])+.01)continue;
       return {i,side,tangent:r[j]};
+
     }
+  }
+  // A saved connector can be flush at one end but short at the other
+  // after a frame resize. Use the placement snap reach only for a bridge
+  // with another matching end. A translated bridge has equal and opposite
+  // errors and should stay where the editor put it.
+  function bridge(a,b){
+    const pair=contact(a,b,.55,true);
+    if(!pair)return false;
+    const {i,side}=pair,j=1-i,r=relative(a,b),h=[a.hx,a.hz];
+    if(h[i]<=h[j]||h[j]>=r[j+2])return false;
+    const gap=Math.abs(r[i])-h[i]-r[i+2];
+    return before.some(c=>{
+      if(!c||c===a||c===b)return false;
+      const end=contact(a,c,.55,true);
+      if(!end||end.i!==i||end.side!==-side)return false;
+      const q=relative(a,c),other=Math.abs(q[i])-h[i]-q[i+2];
+      return h[j]<q[j+2]&&(Math.abs(other)<1e-4||gap*other>0);
+    });
   }
   for(let i=0;i<before.length;i++)for(let j=i+1;j<before.length;j++){
     const a=before[i],b=before[j];
@@ -136,9 +158,9 @@ export function reflowGrateContacts(before,after,{reference=null,repair=false}={
     // appearance setting. Recognise those exact former joins.
     if(!pair&&reference?.[i]&&reference?.[j]){pair=contact(reference[i],reference[j],1e-4);priority=1}
     if(!pair&&repair){
-      // Older saves flagged every walkway as edited, including generated
-      // connectors. Close only hairline gaps on those centred panels.
-      pair=contact(a,b,a.edited||b.edited ? .15 : .65,true);priority=2;
+      const edited=a.edited||b.edited;
+      pair=contact(a,b,edited ? .15 : .65,true);priority=2;
+      if(!pair&&edited&&(bridge(a,b)||bridge(b,a)))pair=contact(a,b,.55,true);
     }
     if(!pair)continue;
     const r=relative(after[i],after[j]);if(!r)continue;

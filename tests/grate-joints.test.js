@@ -168,3 +168,32 @@ test("old generated walkways saved as edited recover a hairline seam",()=>{
   closeWalkwayGaps(level);
   assert.equal(count(),16);
 });
+
+test("offset T entrances recover both outward straps without dragging a loose island",async()=>{
+  const {reflowGrateContacts}=await import("../grate-joints.js");
+  const walkway={...arm,edited:true,x:1.2,z:10.1};
+  const island={...arm,edited:true,x:9.8,z:10.08};
+  const parts=[main,walkway,island];
+  const restored=reflowGrateContacts(parts,parts,{repair:true});
+  const joined=parts.map((p,i)=>({...p,...restored[i]}));
+  assert.equal(joined[1].x,1.2);
+  assert.equal(joined[1].z,10);
+  assert.deepEqual(grateJoints(joined)[1].turns,[2,0,2,0]);
+  assert.deepEqual(joined[2],island);
+});
+
+test("Gem Rush and campaign close a short bridge at the crossbar and leave the original save alone",async()=>{
+  const {gemArenaLayout}=await import("../gem-control.js");
+  const settings={...squareGrateDefaults,mapSize:5,mapDepth:5,grateSize:1,grateGap:0};
+  const models=wholeCrossroadsLayout(settings);
+  const bar=models[0],walk=models[1],angle=2*Math.asin(walk.adjustment.rotation[1]);
+  walk.jointEdited=true;
+  bar.z-=.38*Math.cos(angle);bar.x-=.38*Math.sin(angle);
+  const original=structuredClone(models);
+  const turns=records=>careerPropLayout({models:records,settings}).grates[1].turns;
+  assert.deepEqual(turns(models),[0,2,0,2]);
+  assert.deepEqual(turns(gemArenaLayout(models,settings).placements),[2,2,2,2]);
+  assert.deepEqual(models,original);
+  closeWalkwayGaps({models,settings});
+  assert.deepEqual(turns(models),[2,2,2,2]);
+});

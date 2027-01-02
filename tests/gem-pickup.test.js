@@ -247,7 +247,7 @@ test("gem shaft opening has independent inward wall colour, without filling or r
  assert.match(html,/data-floor-key="gemShaftInteriorColor"/);
 });
 
-test("only the rim and thin square outline change colour, leaving the inside grid untouched",async()=>{
+test("one row of grid boxes matches the rim while the inside and outside stay untouched",async()=>{
  const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
  for(const cell of [1,2,4]){
    const cfg={...gemDefaults,...squareGrateDefaults,grateDepth:1,grateCellSize:cell,gemShaftEdgeColor:0xff0000};
@@ -276,6 +276,17 @@ test("only the rim and thin square outline change colour, leaving the inside gri
      }
    }
    assert.equal(sides.size,4);assert.ok(outer>0&&inside>0);
-   assert.ok(min>1.75*dims.gemShaftOuter&&max-min<.07);
+   const pitch=dims.grateBoxSpan/(2*Math.round(4/cell));
+   assert.ok(min>dims.gemShaftOuter&&max-min>pitch&&max-min<pitch+.07);
+   // Each side needs perpendicular dividers between the two perimeter ribs.
+   const dividers=new Set();
+   for(let i=0;i<tag.count;i+=36){
+     if(tag.getX(i)!==4)continue;
+     let x=0,z=0;
+     for(let k=i;k<i+36;k++){x+=p.getX(k)/36;z+=p.getZ(k)/36}
+     if(Math.abs(Math.max(Math.abs(x),Math.abs(z))-(max+min)/2)<pitch*.12)
+       dividers.add(Math.abs(x)>Math.abs(z)?Math.sign(x):2*Math.sign(z));
+   }
+   assert.equal(dividers.size,4);
  }
 });

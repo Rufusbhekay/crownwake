@@ -36,14 +36,22 @@ export function cutGemShaft(x,z,w,d,half){
   add(x0,z0,l,z1);add(r,z0,x1,z1);add(l,z0,r,Math.min(z1,-half));add(l,Math.max(z0,half),r,z1);
   return parts;
 }
-// Four narrow strips leave all of the metal inside the outline untouched.
-export function shaftOutline(half,width,outer,emit){
-  if(half-width<=outer)return;
-  for(const sign of [-1,1]){
-    const mid=sign*(half-width/2);
-    emit(0,mid,2*half,width);
-    emit(mid,0,width,2*(half-width));
-  }
+// Colour one row of real grid cells, including the short crossbars.
+// Clip existing ribs only, with no extra plate or outline on top.
+export function shaftCellRing(shaft,pitch,pad,limit){
+  const count=Math.min(Math.floor((limit-pad)/pitch),
+    Math.max(Math.round(2.5*shaft/pitch),Math.ceil((shaft+pad)/pitch)+1));
+  if(count<2||count*pitch<=shaft)return null;
+  return {outer:count*pitch+pad,inner:Math.max(shaft,(count-1)*pitch-pad)};
+}
+export function splitRingRib(x,z,w,d,{outer,inner},emit){
+  const l=Math.max(x-w/2,-outer),r=Math.min(x+w/2,outer);
+  const a=Math.max(z-d/2,-outer),b=Math.min(z+d/2,outer);
+  if(r-l<1e-8||b-a<1e-8)return emit(x,z,w,d,false);
+  for(const part of cutGemShaft(x,z,w,d,outer))emit(...part,false);
+  for(const part of cutGemShaft((l+r)/2,(a+b)/2,r-l,b-a,inner))emit(...part,true);
+  const x0=Math.max(l,-inner),x1=Math.min(r,inner),z0=Math.max(a,-inner),z1=Math.min(b,inner);
+  if(x1-x0>1e-8&&z1-z0>1e-8)emit((x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,false);
 }
 // Placement counts define the footprint. Fit whole openings within that span.
 function ribLayout(units,scale=1){
@@ -231,7 +239,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole):0;
     const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
     const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
-    let leafLocal=false;
+    let leafLocal=false,cellRing=null;
     function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false,innerAxis=null,innerSign=0){
       const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
       for(let i=0;i<cube.count;i++){
@@ -243,8 +251,11 @@ export function straightGrate(settings,drop=false,walkway=false){
     }
     function box(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
       if(!shaftHalf||leafLocal)return rawBox(x,z,w,d,top,bottom,isGap,fineDetail);
-      for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,shaftOuter))
-        rawBox(cx,cz,cw,cd,top,bottom,isGap,fineDetail);
+      for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,shaftOuter)){
+        if(!cellRing)rawBox(cx,cz,cw,cd,top,bottom,isGap,fineDetail);
+        else splitRingRib(cx,cz,cw,cd,cellRing,(px,pz,pw,pd,accent)=>
+          rawBox(px,pz,pw,pd,top,bottom,accent?4:isGap,fineDetail));
+      }
     }
     function rim(x,z,w,h,top=0,isGap=false){
       for(const sign of [-1,1]){
@@ -381,10 +392,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     if(shaftHalf){
       const divisions=Math.max(2,2*Math.round((span-2*rail+fineWidth)/(2*step*cell)));
       const pitch=(joint?span:span-2*rail+fineWidth)/divisions;
-      const rings=Math.round(shaftOuter*2.5/pitch);
-      const width=2*fineWidth;
-      const half=Math.min(inner,innerZ,rings*pitch+width/2);
-      shaftOutline(half,width,shaftOuter,(x,z,w,d)=>rawBox(x,z,w,d,.002,-.025,4));
+      cellRing=shaftCellRing(shaftOuter,pitch,Math.max(fineWidth/2,rail)+1e-6,Math.min(inner,innerZ));
     }
     const sx=scale[0],sz=scale[2];
     if(joint){

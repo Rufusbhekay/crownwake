@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=d596a066f286";
-import {fixedGrateFootprint} from "./crossroads.js?v=a6f16989606a";
+import {fixedGrateFootprint} from "./crossroads.js?v=fd3ac624d9d4";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,shaftOutline} from "./square-grate.js?v=24e20f25f1fb";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,shaftCellRing,splitRingRib} from "./square-grate.js?v=4e31255c6f4b";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -154,10 +154,15 @@ export function createCareerPreview(canvas){
       position.set(g.x+x*c+z*si,y,g.z-x*si+z*c);q.setFromAxisAngle(axis,g.rotation);s.set(w,1,d);
       panels[kind].push(matrix.compose(position,q,s).clone());
     };
+    let cellRing=null;
     const add=(kind,g,x,y,z,w,d)=>{
       if(g.shaftHalf&&(kind==="bars"||kind==="rim"||kind==="gap")){
         const outer=g.shaftHalf+g.shaftRim;
-        for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,outer))emit(kind,g,cx,y,cz,cw,cd);
+        for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,outer)){
+          if(kind==="bars"&&cellRing)splitRingRib(cx,cz,cw,cd,cellRing,(px,pz,pw,pd,accent)=>
+            emit(accent?"shaftRim":kind,g,px,y,pz,pw,pd));
+          else emit(kind,g,cx,y,cz,cw,cd);
+        }
       }else emit(kind,g,x,y,z,w,d);
     };
     for(const g of layout.grates){
@@ -174,9 +179,11 @@ export function createCareerPreview(canvas){
           if(side<2)add(frame,g,sign*(g.hx-edge/2),.004,mid,edge,hi-lo);
           else add(frame,g,mid,.004,sign*(g.hz-edge/2),hi-lo,edge);
         });
+        if(g.shaftHalf)cellRing=shaftCellRing(g.shaftHalf+g.shaftRim,.12,.00451,Math.min(g.hx,g.hz)-edge);
         joinedLattice(g.joint,g.hx,g.hz,.12,.009,edge,(x,z,w,d)=>add("bars",g,x,.004,z,w,d));
       }else{
         const bar=b*.60,grid=squareCellLayout(w-2*(b+gap),d-2*(b+gap),pitch,bar);
+        if(g.shaftHalf)cellRing=shaftCellRing(g.shaftHalf+g.shaftRim,grid.step,bar/2,Math.min(g.hx,g.hz));
         const iw=grid.clearWidth,idepth=grid.clearDepth;
         for(const sign of [-1,1]){
           add(frame,g,sign*(w+iw+2*gap)/4,.004,0,(w-iw-2*gap)/2,d);
@@ -191,8 +198,6 @@ export function createCareerPreview(canvas){
       }
       if(g.shaftHalf){
         const h=g.shaftHalf,t=g.shaftRim??Math.min(.019,h*.17);
-        shaftOutline(Math.min((h+t)*2.5,g.hx-b,g.hz-b),.01,h+t,
-          (x,z,w,d)=>emit("shaftRim",g,x,.008,z,w,d));
         emit("shaft",g,0,.008,0,2*h,2*h);
         for(const sign of [-1,1]){
           emit("shaftRim",g,0,.009,sign*(h+t/2),2*(h+t),t);

@@ -209,10 +209,10 @@ test("CH overhead uses icons only while the frosted bottom pane keeps its border
   assert.match(source,/slot=64\*scale/);
 });
 
-test("bomb-shaped overhead pickup uses a solid white circular body without filling other icons",()=>{
+test("bomb-shaped overhead pickup retains the hollow outline and shared icon colour",()=>{
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
-  assert.match(css,/\.inventory-row svg\.glyph-invincible circle\{fill:#fff\}/);
+  assert.doesNotMatch(css,/\.inventory-row svg\.glyph-invincible(?: circle)?\s*\{/);
   assert.match(css,/\.inventory-row svg\{[^}]*fill:none/);
   const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
   assert.match(above,/glyph-invincible[^>]*><circle[^>]*\/><path/);

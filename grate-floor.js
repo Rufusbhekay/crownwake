@@ -1,4 +1,4 @@
-import {exposedEdges} from "./grate-joints.js?v=0108924ef6bf";
+import {exposedEdges} from "./grate-joints.js?v=5e2e90cdd664";
 import * as THREE from "./vendor/three.module.js";
 import {isGrate,STRAIGHT_GRATE_KEY,DROP_GRATE_KEY,FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=3512bae4e977";
 
@@ -21,9 +21,13 @@ function aperture(model){
   visual.updateWorldMatrix(true,false);
   const scale=Math.min(visual.scale.x,visual.scale.z);
   const seatDepth=Math.max(.055*scale,visualSize.y-.005);
-  const inset=model.userData.seamlessGrate?0:-.028;
+  // A small overlap seats the cut underneath the metal, as in the
+  // original grate. With zero overlap the floor and metal edge can expose
+  // a hairline or dark jagged strip as the camera moves. Never eat a whole
+  // narrow seamless rib or cut across a connected panel.
+  const overlap=model.userData.seamlessGrate?Math.min(.028,(model.userData.preferredLatticeBar??.02)/Math.max(.001,scale)*.4):.028;
+  const inset=-overlap;
   const profile=[
-    // Seamless lattices meet the paving at the true outside edge.
     [inset,0,.36],[inset,-Math.max(.6,seatDepth+.12),.13]
   ];
   const rings=profile.map(([offset,y,shade])=>({
@@ -55,7 +59,7 @@ function aperture(model){
       // Ring order is +Z, -X, -Z, +X. Account for the inset on free ends.
       const i=[1,3,2,0][side],j=(i+1)%4;
       const half=side<2?hz:hx;
-      const inset=model.userData.seamlessGrate?0:.028*(side<2?visual.scale.z:visual.scale.x);
+      const inset=overlap*(side<2?visual.scale.z:visual.scale.x);
       const first=side<2?2:0;
       const a=-half+(contacts[first].length?0:inset);
       const b=half-(contacts[first+1].length?0:inset);

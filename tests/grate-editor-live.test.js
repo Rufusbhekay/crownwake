@@ -5,7 +5,7 @@ import vm from "node:vm";
 import * as THREE from "../vendor/three.module.js";
 import {straightGrate,squareGrateDefaults} from "../square-grate.js";
 import {applyModelTransform,isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,readAdjustment} from "../blueprint-transforms.js";
-import {grateJoints,reflowGrateContacts,snapPlacement} from "../grate-joints.js";
+import {grateJoints,reflowGrateContacts,snapPlacement,fittedLineOffsets} from "../grate-joints.js";
 import {GRATE_HALF} from "../grate-floor.js";
 import {GRATE_CORNER_COLOUR,grateHighlightGeometry,tintGrateHighlights} from "../grate-appearance.js";
 import {hingedGrate} from "../hinged-grate.js";
@@ -54,11 +54,25 @@ function inspectSeamlessWorld(models,measure){
  for(const [i,m] of joined.entries()){
   near(m.userData.renderedLatticePitch,pitch);
   near(m.userData.visual.position.x,0);near(m.userData.visual.position.z,0);
-  for(const b of rects[i].bars){
+  const p=rects[i];
+  // Every ordinary grid line belongs to the same fitted axis map. A
+  // moving door alone may have its own thin stationary square cut edge.
+  const axes=["x","z"].map((axis,k)=>fittedLineOffsets(rects.flatMap(r=>[r[axis]-r[k?"hz":"hx"],r[axis]+r[k?"hz":"hx"]]),pitch));
+  if(!m.userData.openingCount)for(const b of p.bars){
    const narrow=Math.min(b.w,b.d),long=Math.max(b.w,b.d);
    if(narrow<bar*.7||long<narrow*3)continue;
-   const v=b.w<b.d?(b.x[0]+b.x[1])/2:(b.z[0]+b.z[1])/2;
-   near(v,Math.round(v/pitch)*pitch,Math.max(.0002,(bar-narrow)/2+.0002));
+   const k=b.w<b.d?0:1,axis=k?"z":"x",v=(b[axis][0]+b[axis][1])/2;
+   assert.ok(axes[k].some(at=>Math.abs(at-v)<Math.max(.0002,(bar-narrow)/2+.0002)),`unmatched grid line ${v}`);
+  }
+  // Boundary intervals contain full cells rather than a leftover sliver.
+  for(const [k,axis] of ["x","z"].entries()){
+   const half=k?p.hz:p.hx,lo=p[axis]-half,hi=p[axis]+half;
+   const lines=axes[k].filter(v=>v>=lo-.0001&&v<=hi+.0001);
+   near(lines[0],lo);near(lines.at(-1),hi);
+   for(let i=1;i<lines.length;i++){
+    const step=lines[i]-lines[i-1];
+    assert.ok(step>pitch*.48&&step<pitch*1.52,`irregular cell ${step/pitch} at ${axis}`);
+   }
   }
  }
  // Inspect real ribs that touch each of the eight seams. Crossing ribs
@@ -73,13 +87,16 @@ function inspectSeamlessWorld(models,measure){
    const lo=Math.max(a[other]-oa,b[other]-ob)+pitch*.35,hi=Math.min(a[other]+oa,b[other]+ob)-pitch*.35;
    if(hi<=lo)continue;
    const edge=a[axis]+side*ha;
-   const cross=(p,outgoing)=>new Set(p.bars.filter(q=>{
+   const cross=(p,outgoing)=>{const pieces=p.bars.filter(q=>{
     const thick=q[other][1]-q[other][0],length=q[axis][1]-q[axis][0],v=(q[other][0]+q[other][1])/2;
     return length>thick*2&&v>lo&&v<hi&&Math.abs(q[axis][outgoing>0?1:0]-edge)<.0002;
-   }).map(q=>Math.round((q[other][0]+q[other][1])/(2*pitch))));
-   const ca=cross(a,side),cb=cross(b,-side),matching=[...ca].filter(v=>cb.has(v));
+   }).map(q=>q[other]).sort((a,b)=>a[0]-b[0]);
+    const merged=[];for(const q of pieces){const last=merged.at(-1);if(last&&q[0]<=last[1]+.0002)last[1]=Math.max(last[1],q[1]);else merged.push(q.slice())}
+    return new Set(merged.map(([lo,hi])=>(lo+hi)/2));
+   };
+   const ca=cross(a,side),cb=cross(b,-side),matching=[...ca].filter(v=>[...cb].some(w=>Math.abs(v-w)<.0002));
    assert.ok(matching.length>=2,`No continuous ribs at ${axis} join: ${[...ca]} vs ${[...cb]}`);
-   assert.equal(matching.length,Math.min(ca.size,cb.size),"crossing ribs do not align");
+   assert.ok([...ca].every(v=>[...cb].some(w=>Math.abs(v-w)<.0002))&&[...cb].every(v=>[...ca].some(w=>Math.abs(v-w)<.0002)),`crossing ribs do not align: ${[...ca]} vs ${[...cb]}`);
    joins++;
   }
  }
@@ -90,6 +107,20 @@ function inspectSeamlessWorld(models,measure){
   const grid=m.userData.visual.children[0].getObjectByName("SquareGrid");
   const detail=grid.geometry.attributes.grateDetailWidth;
   assert.ok(Array.from(detail.array).every(n=>n>0),"independent grate contains a solid filler strip");
+  const mesh=m.userData.visual.children[0].getObjectByName("SquareGrid");
+  const positions=mesh.geometry.attributes.position,half=measure(m);
+  for(const [k,key] of ["getX","getZ"].entries()){
+   const h=k?half.hz:half.hx,t=k?"getX":"getZ",centres=[];
+   for(let i=0;i<positions.count;i+=36){
+    const a=[],b=[];
+    for(let j=i;j<i+36;j++){a.push(positions[key](j));b.push(positions[t](j))}
+    const width=Math.max(...a)-Math.min(...a),length=Math.max(...b)-Math.min(...b);
+    if(length>width*3)centres.push((Math.max(...a)+Math.min(...a))/2);
+   }
+   const lines=[-h,...new Set(centres.map(v=>Math.round(v*1e6)/1e6)),h].sort((a,b)=>a-b);
+   const intervals=lines.slice(1).map((v,i)=>v-lines[i]);
+   assert.ok(intervals.every(n=>n>pitch*.48&&n<pitch*1.52),`detached grate has partial cells ${intervals}`);
+  }
   const frame=m.userData.visual.children[0].getObjectByName("SquareFrame").geometry.attributes.position;
   assert.ok(frame.count===144,"only four thin outer ribs expected");
   assert.ok(Array.from(m.userData.visual.children[0].getObjectByName("SquareFrame").geometry.attributes.grateDetailWidth.array).every(n=>n>0),"outer ribs must share lattice anti-aliasing");

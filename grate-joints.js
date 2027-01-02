@@ -68,7 +68,18 @@ export function grateJoints(panels){
       queue.push(b);
     }
   }
-  return result.map((j,i)=>{const panel=panels[i],root=roots.get(panel);return {...j,origin:offsets.get(panel),spacing:root?.latticeSpacing,bar:root?.latticeBar};});
+  // Fit complete cells between the actual panel boundaries, in shared
+  // component coordinates. Every member sees the same transverse lines.
+  const members=new Map();
+  for(const p of panels){const root=roots.get(p);if(!members.has(root))members.set(root,[]);members.get(root).push(p)}
+  return result.map((j,i)=>{
+    const panel=panels[i],root=roots.get(panel),limits=[[],[]];
+    for(const p of members.get(root)){
+      const [x,z,hx,hz]=relative(panel,p);
+      limits[0].push(x-hx,x+hx);limits[1].push(z-hz,z+hz);
+    }
+    return {...j,origin:offsets.get(panel),spacing:root?.latticeSpacing,bar:root?.latticeBar,limits};
+  });
 }
 
 // Work only on the portions of each side which remain on the exterior.
@@ -84,16 +95,32 @@ export function exposedEdges(contacts,hx,hz,emit){
   });
 }
 
+// Divide each interval into whole cells. Unlike clipping an infinite
+// lattice, this avoids a narrow sliver or unusually wide last opening.
+export function fittedLineOffsets(limits,spacing){
+  const edges=limits.slice().sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>1e-5);
+  const lines=[];
+  for(let i=1;i<edges.length;i++){
+    const a=edges[i-1],b=edges[i],count=Math.max(1,Math.round((b-a)/spacing));
+    for(let n=0;n<count;n++)lines.push(a+(b-a)*n/count);
+  }
+  if(edges.length)lines.push(edges.at(-1));
+  return lines;
+}
+
 // Emit common grid lines, clipped at exterior edges. Leave the centre of
 // a trap panel to the original split-rib and moving-door generator.
-export function joinedLattice({contacts,origin},hx,hz,spacing,bar,inset,emit,coreX=0,coreZ=0){
+export function joinedLattice({contacts,origin,limits},hx,hz,spacing,bar,inset,emit,coreX=0,coreZ=0){
   const h=[hx,hz],core=[coreX,coreZ];
   for(const axis of [0,1]){
     const j=1-axis;
     const phase=origin[axis]-Math.round(origin[axis]/spacing)*spacing;
-    for(let n=Math.ceil((-h[axis]-phase-bar/2)/spacing);;n++){
-      const at=phase+n*spacing;
-      if(at>=h[axis]+bar/2)break;
+    const lines=limits?fittedLineOffsets(limits[axis],spacing):null;
+    const first=Math.ceil((-h[axis]-phase-bar/2)/spacing);
+    const last=Math.ceil((h[axis]+bar/2-phase)/spacing);
+    const offsets=lines??Array.from({length:Math.max(0,last-first)},(_,i)=>phase+(first+i)*spacing);
+    for(const at of offsets){
+      if(lines&&(at<-h[axis]-1e-6||at>h[axis]+1e-6))continue;
       const open=(side,q)=>contacts[side].some(([lo,hi])=>q>=lo-1e-6&&q<=hi+1e-6);
       const lo=-h[j]+(open(j*2,at)?0:inset),hi=h[j]-(open(j*2+1,at)?0:inset);
       const edge=axis*2+Number(at>0);

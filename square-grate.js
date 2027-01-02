@@ -1,7 +1,7 @@
-import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0108924ef6bf";
+import {exposedEdges,joinedLattice} from "./grate-joints.js?v=5e2e90cdd664";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
-import {GRATE_HALF} from "./grate-floor.js?v=feca26117f37";
+import {GRATE_HALF} from "./grate-floor.js?v=37112a7dffcd";
 
 import * as THREE from "./vendor/three.module.js";
 import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=3512bae4e977";
@@ -253,7 +253,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=layoutPanelSize(sourceWidth,sourceGap,nx,nz,whole,requested,layout);
     const seamless=joint?.seamless===true;
-    const seamlessBar=Math.max(.0001,Math.min(joint?.bar??.023*ratio,Math.min(hx,hz)*.05));
+    const seamlessBar=Math.max(.0001,Math.min((joint?.bar??.023*ratio*Math.min(scale[0],scale[2]))/Math.max(.001,Math.min(scale[0],scale[2])),Math.min(hx,hz)*.05));
     const vertices=[],gapFaces=[],detailWidths=[];
     const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole,layout):0;
     const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
@@ -429,7 +429,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       const divisions=Math.max(2,2*Math.round((requested*step-2*rail+fineWidth)/(2*step*cell)));
       const spacing=requested*step/divisions;
       const edge=frame.visible?outer+seam+border:0;
-      joinedLattice(joint,hx,hz,spacing,fineWidth,edge,
+      joinedLattice({contacts:joint.contacts,origin:joint.origin},hx,hz,spacing,fineWidth,edge,
         (cx,cz,w,d)=>box(cx,cz,w,d,-.024*grateDepth,-.195*grateDepth,false,true),
         drop?endX:0,drop?endZ:0);
     }else if(!drop&&!seamless){
@@ -537,54 +537,48 @@ export function straightGrate(settings,drop=false,walkway=false){
       const isStatic=centres.length===0,isolated=!!joint.isolated;
       let spacing=joint.spacing??span/fineDivisions,bar=seamlessBar*Math.min(sx,sz);
       let worldHx=hx*sx,worldHz=hz*sz,origin=joint.origin,edge=outer*Math.min(sx,sz);
-      if(isolated&&isStatic){
-        // Fill the stand-alone pad with complete square cells. Any tiny
-        // remainder stays recessed; it is not covered by a grey plate.
-        const fit=squareCellLayout(Math.max(.001,2*(hx-outer)*sx),Math.max(.001,2*(hz-outer)*sz),spacing,bar);
-        spacing=fit.step;
-        worldHx=(fit.clearWidth+bar)/2;worldHz=(fit.clearDepth+bar)/2;
-        origin=[fit.cols%2?spacing/2:0,fit.rows%2?spacing/2:0];
-        edge=0;
-      }
+      // All four sides terminate on whole cells, including detached pads.
+      // Keep the perimeter exactly at the authored floor opening instead of
+      // fitting a smaller lattice with a dark empty strip around it.
+      const limits=joint.limits??[[-worldHx,worldHx],[-worldHz,worldHz]];
+      if(isolated&&isStatic)origin=[0,0];
       renderedPitch=spacing;renderedHalf=[worldHx/sx,worldHz/sz];
       if(shaftHalf)cellRing=shaftCellRing(shaftOuter,spacing/Math.min(sx,sz),Math.max(bar/(2*Math.min(sx,sz)),rail)+1e-6,Math.min(inner,innerZ));
       function sharedRib(cx,cz,w,d,axis){
         const vertical=axis===0;
         const top=grateDepth*(vertical?-.024:-.023),bottom=-grateDepth*.195;
         if(!centres.length){box(cx,cz,w,d,top,bottom,false,true);return;}
-        const along=vertical?cz:cx,off=vertical?cx:cz,thick=vertical?w:d;
-        const start=along-(vertical?d:w)/2,end=along+(vertical?d:w)/2;
-        const hits=[];
-        centres.forEach((point,i)=>{
-          const across=vertical?point[0]:point[1],middle=vertical?point[1]:point[0];
-          if(Math.abs(off-across)<span/2+thick/2&&middle+span/2>start&&middle-span/2<end)
-            hits.push({i,middle,across});
-        });
-        hits.sort((a,b)=>a.middle-b.middle);
-        function fixed(lo,hi){
-          if(hi<=lo+1e-7)return;
-          if(vertical)box(off,(lo+hi)/2,w,hi-lo,top,bottom,false,true);
-          else box((lo+hi)/2,off,hi-lo,d,top,bottom,false,true);
-        }
-        let cursor=start;
-        for(const {i,middle,across} of hits){
-          const lo=Math.max(start,middle-span/2),hi=Math.min(end,middle+span/2);
-          fixed(cursor,lo);cursor=Math.max(cursor,hi);
-          if(Math.abs(off-across)+thick/2>=span/2-rail)continue;
-          const leafLo=Math.max(lo,middle-span/2+rail),leafHi=Math.min(hi,middle+span/2-rail);
-          if(leafHi<=leafLo+1e-7)continue;
-          const [px,pz]=centres[i],at=(leafHi+leafLo)/2,len=leafHi-leafLo;
+        // Clip each whole rib against the exact square opening. The old
+        // interval-only split discarded the full width of ribs grazing a
+        // hatch, producing irregular notches outside its cut.
+        let fixed=[[cx,cz,w,d]];
+        centres.forEach(([px,pz],i)=>{
+          if(Math.abs(cx-px)>=doorX+w/2||Math.abs(cz-pz)>=doorZ+d/2)return;
+          fixed=fixed.flatMap(([x,z,bw,bd])=>cutGemShaft(x-px,z-pz,bw,bd,doorX)
+            .map(([a,b,c,e])=>[a+px,b+pz,c,e]));
+          const left=Math.max(cx-w/2,px-doorX+rail),right=Math.min(cx+w/2,px+doorX-rail);
+          const near=Math.max(cz-d/2,pz-doorZ+rail),far=Math.min(cz+d/2,pz+doorZ-rail);
+          if(right-left<1e-7||far-near<1e-7)return;
           const begin=vertices.length;
           leafLocal=true;
-          box(vertical?off-px:at-px,(vertical?at-pz:off-pz)-doorZ,
-              vertical?w:len,vertical?len:d,Math.max(.0001,panelDepth+top),Math.max(0,panelDepth+bottom),false,true);
+          box((left+right)/2-px,(near+far)/2-pz-doorZ,right-left,far-near,
+              Math.max(.0001,panelDepth+top),Math.max(0,panelDepth+bottom),false,true);
           leafLocal=false;
           panels[i].push(...vertices.splice(begin));gapFaces.length=begin/3;
           panelDetails[i].push(...detailWidths.splice(begin/3));
-        }
-        fixed(cursor,end);
+        });
+        for(const part of fixed)box(...part,top,bottom,false,true);
       }
-      joinedLattice({contacts:joint.contacts,origin},worldHx,worldHz,spacing,bar,edge,
+      // A fixed thin cut edge remains when the hinged mesh drops. No
+      // protruding individual rib ends or jagged silhouette in the hole.
+      for(const [cx,cz] of centres){
+        const t=Math.max(.0001,Math.min(rail,span*.025));
+        for(const sign of [-1,1]){
+          box(cx,cz+sign*(doorZ+t/2),2*(doorX+t),t,-.024*grateDepth,-panelDepth,false,true);
+          box(cx+sign*(doorX+t/2),cz,t,2*doorZ,-.024*grateDepth,-panelDepth,false,true);
+        }
+      }
+      joinedLattice({contacts:joint.contacts,origin,limits},worldHx,worldHz,spacing,bar,edge,
         (cx,cz,w,d,axis)=>sharedRib(cx/sx,cz/sz,w/sx,d/sz,axis));
     }
     if(!seamless&&(drop||!joint))for(const vertical of [true,false]){

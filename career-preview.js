@@ -1,10 +1,10 @@
-import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=0108924ef6bf";
+import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=5e2e90cdd664";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=d596a066f286";
-import {fixedGrateFootprint} from "./crossroads.js?v=1ee304677f2b";
+import {fixedGrateFootprint} from "./crossroads.js?v=4d19f302b5ab";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits,grateLayoutSpec} from "./blueprint-transforms.js?v=3512bae4e977";
-import {layoutPanelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,shaftCellRing,splitRingRib} from "./square-grate.js?v=3606ad72f0a4";
+import {layoutPanelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,shaftCellRing,splitRingRib} from "./square-grate.js?v=2908dcae4f3e";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -181,13 +181,11 @@ export function createCareerPreview(canvas){
           else add(seamless?"bars":frame,g,mid,.004,sign*(g.hz-edge/2),hi-lo,edge);
         });
         if(g.shaftHalf)cellRing=shaftCellRing(g.shaftHalf+g.shaftRim,.12,.00451,Math.min(g.hx,g.hz)-edge);
-        joinedLattice(g.joint,g.hx,g.hz,.12,.009,edge,(x,z,w,d)=>add("bars",g,x,.004,z,w,d));
+        joinedLattice(seamless?g.joint:{contacts:g.joint.contacts,origin:g.joint.origin},g.hx,g.hz,.12,.009,edge,(x,z,w,d)=>add("bars",g,x,.004,z,w,d));
       }else if(seamless){
         const edge=.009,bar=.009;
-        const fit=squareCellLayout(Math.max(.001,w-2*edge),Math.max(.001,d-2*edge),pitch,bar);
-        const hx=(fit.clearWidth+bar)/2,hz=(fit.clearDepth+bar)/2;
-        if(g.shaftHalf)cellRing=shaftCellRing(g.shaftHalf+g.shaftRim,fit.step,bar/2,Math.min(g.hx,g.hz));
-        joinedLattice({contacts:[[],[],[],[]],origin:[fit.cols%2?fit.step/2:0,fit.rows%2?fit.step/2:0]},hx,hz,fit.step,bar,0,
+        if(g.shaftHalf)cellRing=shaftCellRing(g.shaftHalf+g.shaftRim,pitch,bar/2,Math.min(g.hx,g.hz));
+        joinedLattice({contacts:[[],[],[],[]],origin:[0,0],limits:[[-g.hx,g.hx],[-g.hz,g.hz]]},g.hx,g.hz,pitch,bar,edge,
           (x,z,w,d)=>add("bars",g,x,.004,z,w,d));
         for(const sign of [-1,1]){
           add("bars",g,sign*(g.hx-edge/2),.004,0,edge,d);

@@ -186,7 +186,8 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
   left:var(--inventory-editor-left,50%);transform:translateX(-50%);z-index:45;
 }
 #attack-choice,#inventory-preview,#ch-attack-choice,#inventory-overhead-preview{-webkit-backdrop-filter:blur(var(--pane-blur,8px));backdrop-filter:blur(var(--pane-blur,8px))}
-.inventory-row[hidden],#ch-attack-choice.weapon-only [data-item]{display:none}
+.inventory-row.has-dynamite{--slot-count:4}
+.inventory-row button[hidden],.inventory-row[hidden],#ch-attack-choice.weapon-only [data-item]{display:none}
 .inventory-row.editor-inventory [data-item],.inventory-row[inert] button{pointer-events:none}
 .inventory-overhead{
   --slot-count:2;--slot:max(0px,min(calc(64px * var(--overhead-scale,.65)),calc((var(--inventory-available,min(96vw,calc(100vw - 8px))) - (var(--slot-count) - 1) * var(--gap) - 2 * (var(--pane-padding,7px) + var(--pane-border-width,1px))) / (var(--slot-count) * var(--slot-ratio,1.2)))));

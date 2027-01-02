@@ -90,3 +90,19 @@ test("manual bombs count toward the minimum and triggered bombs schedule a repla
   assert.equal(ready(8.5),true);
   assert.equal(spawnCategory(level[2].userData),HEALTH_KEY);
 });
+
+test("dynamite is safe to collect, then burns once and uses its own damage and radius",async()=>{
+ const {armDynamite,DYNAMITE_KEY,dynamiteDefaults}=await import("../dynamite-pickup.js");
+ const item=bomb(),d=item.userData,units=[soldier(10,5),soldier(13,5,"enemy"),soldier(14,5)];
+ Object.assign(d,{placedModelKey:DYNAMITE_KEY,dynamitePickup:true});
+ assert.equal(spawnCategory(d),DYNAMITE_KEY);
+ assert.equal(triggerBomb(item,units,bombDefaults,damage,1),false);
+ assert.equal(d.fuseLeft,undefined);
+ assert.ok(armDynamite(d,{...dynamiteDefaults,dynamiteDamage:12,dynamiteFuse:2}));
+ assert.equal(spawnCategory(d),null);
+ assert.equal(armDynamite(d,dynamiteDefaults),false);
+ assert.equal(triggerBomb(item,units,d.armedDynamite,damage,1),false);
+ assert.equal(triggerBomb(item,units,d.armedDynamite,damage,1),true);
+ assert.equal(triggerBomb(item,units,d.armedDynamite,damage,1),false);
+ assert.deepEqual(units.map(s=>s.userData.hp),[20,20,32]);
+});

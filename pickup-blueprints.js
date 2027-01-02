@@ -1,5 +1,5 @@
 export const REFILL_KEY="builtin:arrow-refill";
-import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=67a30a02ab58";
 
 export const HEALTH_KEY="builtin:health-v2";
 export const SHIELD_KEY="builtin:shield-v9";
@@ -24,6 +24,7 @@ export function migrateBoxCounts(settings,saved){
 export function spawnCategory(data){
   if(!data.alive||data.fromTallBox||data.placedModelKey===COIN_CRATE_KEY)return null;
   if(data.placedModelKey===BOMB_KEY)return BOMB_KEY;
+  if(data.dynamitePickup)return data.placedModelKey;
   if(data.invinciblePickup)return INVINCIBLE_KEY;
   if(data.refillPickup)return REFILL_KEY;
   if(data.energyPickup)return ENERGY_KEY;

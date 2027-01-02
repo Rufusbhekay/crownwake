@@ -1,8 +1,8 @@
 import {DECAL,validDecal} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { COIN_CRATE_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=95216a0e1b21";
+import { COIN_CRATE_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, TALL_KEY, COIN_KEY } from "./pickup-blueprints.js?v=757c5a9049fe";
 
-import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=67a30a02ab58";
 
 export const GRATE_KEY="builtin:gunmetal-grate";
 export const STRAIGHT_GRATE_KEY="builtin:straight-grate";
@@ -13,6 +13,7 @@ export const isGrate=key=>key===DROP_GRATE_KEY||key===FIXED_GRATE_KEY||key===HIN
 export const axes=["X","Y","Z"];
 export const transformDefaults={},transformBounds={};
 export function transformType(data){
+  if(data.dynamitePickup||data.armedDynamite)return null;
   if(data.placedModelKey===DECAL||isGrate(data.placedModelKey))return null;
   if(data.placedModelKey===ENERGY_KEY)return "energy";
   if(data.placedModelKey===BOMB_KEY)return "bomb";
@@ -118,6 +119,7 @@ export function applyModelTransform(model,settings){
   if(data.updateGrate)data.grateBoxUnits=grateBoxUnits(settings);
   const scale=axes.map((axis,i)=>{
     if(drop||fixedSnap)return i===1?(adjustment?.scale?.[1]??1):1;
+    if(data.dynamitePickup||data.armedDynamite)return settings.dynamiteSize*(adjustment?.scale?.[i]??1);
     const base=data.placedModelKey===FIXED_GRATE_KEY?(axis==="Y"?1:fixedGrateScale(settings,adjustment)):grate?(settings.grateSize??1)*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;

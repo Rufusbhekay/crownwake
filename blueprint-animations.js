@@ -1,5 +1,5 @@
-import { BOMB_KEY } from "./bomb-blueprint.js?v=0575f05c0a87";
-import { TALL_KEY, COIN_KEY, COIN_CRATE_KEY } from "./pickup-blueprints.js?v=95216a0e1b21";
+import { BOMB_KEY } from "./bomb-blueprint.js?v=67a30a02ab58";
+import { TALL_KEY, COIN_KEY, COIN_CRATE_KEY } from "./pickup-blueprints.js?v=757c5a9049fe";
 
 export const animationDefaults={
   energyAnimation:true,energyFloatOnly:false,energySpinSpeed:90,energyBobHeight:.2,energyBobPeriod:2.5,
@@ -17,7 +17,7 @@ export const animationBounds={
 const duration=.8;
 export function animateBlueprint(data,settings,dt){
   const pivot=data.bounceGroup;
-  const type=data.energyPickup?"energy":(data.healthPickup||data.shieldPickup||data.invinciblePickup)?"health":data.placedModelKey===BOMB_KEY?"bomb":data.placedModelKey===COIN_KEY?"coin":null;
+  const type=data.dynamitePickup?"bomb":data.energyPickup?"energy":(data.healthPickup||data.shieldPickup||data.invinciblePickup)?"health":data.placedModelKey===BOMB_KEY?"bomb":data.placedModelKey===COIN_KEY?"coin":null;
   if(type){
     // Spin and float the visual only. Trigger positions and saved tilt stay fixed.
     const enabled=settings[type+"Animation"];

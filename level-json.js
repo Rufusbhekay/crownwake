@@ -1,5 +1,5 @@
-import {reflowLevelGrates} from "./crossroads.js?v=52fc4b9d4396";
-import {readAdjustment,seedFixedGrateReference} from "./blueprint-transforms.js?v=e2051da27525";
+import {reflowLevelGrates} from "./crossroads.js?v=e8b3093fbdf9";
+import {readAdjustment,seedFixedGrateReference} from "./blueprint-transforms.js?v=de8b013b0857";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];

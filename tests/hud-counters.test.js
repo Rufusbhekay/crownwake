@@ -50,20 +50,20 @@ test("all counter direction styles change motion only, never colour or glow",()=
   assert.match(css,/\.counter-down\{animation:hud-counter-bob \.14s[^}]*reverse/);
 });
 
-test("reference inventory has five compact slots, white outline icons and live counts",()=>{
+test("inventory has five regular slots and a conditional dynamite slot",()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const bottom=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0];
   const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
-  assert.equal((bottom.match(/<button/g)||[]).length,3);
+  assert.equal((bottom.match(/<button/g)||[]).length,4);
   assert.equal((above.match(/<button/g)||[]).length,2);
   assert.match(above,/data-weapon="arrow"/);
   assert.match(above,/data-item="invincible"/);
   assert.doesNotMatch(bottom,/data-weapon="arrow"|data-item="invincible"/);
   const slots=[...(bottom+above).matchAll(/<button([^>]+)>([\s\S]*?)<\/button>/g)].sort((a,b)=>Number(a[1].match(/data-slot="(\d+)"/)[1])-Number(b[1].match(/data-slot="(\d+)"/)[1]));
-  assert.equal(slots.length,5);
-  const expected=["data-weapon=\"arrow\"","data-item=\"health\"","data-item=\"shield\"","data-item=\"invincible\"","data-item=\"speed\""];
+  assert.equal(slots.length,6);assert.match(slots[5][1],/hidden disabled/);
+  const expected=["data-weapon=\"arrow\"","data-item=\"health\"","data-item=\"shield\"","data-item=\"invincible\"","data-item=\"speed\"","data-item=\"dynamite\""];
   slots.forEach(([,attrs,body],i)=>{
     assert.ok(attrs.includes(expected[i]));
     assert.ok(attrs.includes('data-slot="'+(i+1)+'"'));
@@ -71,7 +71,7 @@ test("reference inventory has five compact slots, white outline icons and live c
     assert.match(body,/<b(?: id="volley-count")?>0<\/b>/);
   });
   assert.match(slots[0][1],/data-selected="true"/);
-  assert.match(source,/inventorySampleCounts=\[24,3,2,5,8\]/);
+  assert.match(source,/inventorySampleCounts=\[24,3,2,5,8,1\]/);
   assert.match(source,/button\.querySelector\("b"\)\.textContent=count/);
   assert.match(source,/volley-count"\)\.textContent=String\(shown\)/);
   assert.match(source,/selectInventorySlot\(slot\.button\)/);
@@ -136,7 +136,7 @@ test("inventory glyphs have explicit equal sides and counts use regular sans-ser
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const row=html.match(/<div id="attack-choice"[\s\S]*?<\/div>/)[0]+html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
-  assert.equal((row.match(/preserveAspectRatio="xMidYMid meet"/g)||[]).length,6);
+  assert.equal((row.match(/preserveAspectRatio="xMidYMid meet"/g)||[]).length,7);
   const rule=css.match(/\.inventory-row button>span\{([^}]+)\}/)[1];
   assert.match(rule,/width:var\(--glyph-side\);height:var\(--glyph-side\)/);
   assert.match(rule,/flex:0 0 var\(--glyph-side\)/);

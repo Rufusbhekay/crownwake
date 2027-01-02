@@ -1,6 +1,6 @@
 import { trackLootProgress, resetEnemyLoot } from "./enemy-objectives.js?v=cc747e1adf5f";
 import { speedBoostActive } from "./lunge-trail.js?v=8c5a6eab960f";
-import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=95216a0e1b21";
+import { absorbShieldDamage, nearestInjured, pickupEffectOwner } from "./pickup-blueprints.js?v=757c5a9049fe";
 import * as THREE from "./vendor/three.module.js";
 import { expandedObstacle, findObstaclePath, pointInsideObstacle, segmentHitsObstacle, projectDestination, stopAtGemShaft } from "./navigation.js?v=d0c646026086";
 import { chargeImpact } from "./charge.js?v=a6ba87a4e04d";

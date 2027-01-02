@@ -59,7 +59,7 @@ export function crossesBombShell(model,settings,shot,elapsed,step){
 // without spending another simulation tick or resetting an existing fuse.
 export function triggerBomb(model,soldiers,settings,damage,dt,impact){
   const data=model.userData;
-  if(data.placedModelKey!==BOMB_KEY||!data.alive)return false;
+  if((data.placedModelKey!==BOMB_KEY&&!data.armedDynamite)||!data.alive)return false;
   const radius2=settings.bombRadius**2;
   if(impact){
     const dx=impact.x-model.position.x,dz=impact.z-model.position.z;

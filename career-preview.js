@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=d596a066f286";
-import {fixedGrateFootprint} from "./crossroads.js?v=ce61346bf349";
+import {fixedGrateFootprint} from "./crossroads.js?v=1c3ce79ea5d2";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=fe69da4a1914";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft,splitShaftGrid} from "./square-grate.js?v=f57b1a375ded";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -156,7 +156,12 @@ export function createCareerPreview(canvas){
     };
     const add=(kind,g,x,y,z,w,d)=>{
       if(g.shaftHalf&&(kind==="bars"||kind==="rim"||kind==="gap")){
-        for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,g.shaftHalf))emit(kind,g,cx,y,cz,cw,cd);
+        const outer=g.shaftHalf+g.shaftRim;
+        for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,outer)){
+          if(kind==="bars")splitShaftGrid(cx,cz,cw,cd,outer*2.5,(px,pz,pw,pd,accent)=>
+            emit(accent?"shaftRim":kind,g,px,y,pz,pw,pd));
+          else emit(kind,g,cx,y,cz,cw,cd);
+        }
       }else emit(kind,g,x,y,z,w,d);
     };
     for(const g of layout.grates){

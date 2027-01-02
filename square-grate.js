@@ -36,6 +36,15 @@ export function cutGemShaft(x,z,w,d,half){
   add(x0,z0,l,z1);add(r,z0,x1,z1);add(l,z0,r,Math.min(z1,-half));add(l,Math.max(z0,half),r,z1);
   return parts;
 }
+// Split only the grid metal at the colour boundary. The hole has already
+// been cut, so the coloured section never adds a surface across the shaft.
+export function splitShaftGrid(x,z,w,d,half,emit){
+  const l=Math.max(x-w/2,-half),r=Math.min(x+w/2,half);
+  const a=Math.max(z-d/2,-half),b=Math.min(z+d/2,half);
+  if(r-l<1e-8||b-a<1e-8)return emit(x,z,w,d,false);
+  for(const part of cutGemShaft(x,z,w,d,half))emit(...part,false);
+  emit((l+r)/2,(a+b)/2,r-l,b-a,true);
+}
 // Placement counts define the footprint. Fit whole openings within that span.
 function ribLayout(units,scale=1){
   const count=Math.max(1,Math.round(units/scale));
@@ -186,7 +195,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       if(gapFaces?.getX(i)===3){
         // Inner walls keep their depth shading but use a separate swatch.
         colors.setXYZ(i,shaftInterior.r*.55,shaftInterior.g*.55,shaftInterior.b*.55);
-      }else if(gapFaces?.getX(i)===2){
+      }else if(gapFaces?.getX(i)===2||gapFaces?.getX(i)===4){
         const light=top?1:.55;
         colors.setXYZ(i,shaftColour.r*light,shaftColour.g*light,shaftColour.b*light);
       }else if(gapFaces?.getX(i)){
@@ -222,7 +231,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole):0;
     const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
     const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
-    let leafLocal=false;
+    let leafLocal=false,accentHalf=0;
     function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false,innerAxis=null,innerSign=0){
       const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
       for(let i=0;i<cube.count;i++){
@@ -234,8 +243,11 @@ export function straightGrate(settings,drop=false,walkway=false){
     }
     function box(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
       if(!shaftHalf||leafLocal)return rawBox(x,z,w,d,top,bottom,isGap,fineDetail);
-      for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,shaftOuter))
-        rawBox(cx,cz,cw,cd,top,bottom,isGap,fineDetail);
+      for(const [cx,cz,cw,cd] of cutGemShaft(x,z,w,d,shaftOuter)){
+        if(!accentHalf)rawBox(cx,cz,cw,cd,top,bottom,isGap,fineDetail);
+        else splitShaftGrid(cx,cz,cw,cd,accentHalf,(px,pz,pw,pd,accent)=>
+          rawBox(px,pz,pw,pd,top,bottom,accent?4:isGap,fineDetail));
+      }
     }
     function rim(x,z,w,h,top=0,isGap=false){
       for(const sign of [-1,1]){
@@ -367,6 +379,14 @@ export function straightGrate(settings,drop=false,walkway=false){
     const panels=centres.map(()=>[]),panelDetails=centres.map(()=>[]);
     let fine;
 
+    // Follow the marked square (roughly 2.5 opening widths), ending
+    // on a full rib. The frame and its recessed seat are already batched.
+    if(shaftHalf){
+      const divisions=Math.max(2,2*Math.round((span-2*rail+fineWidth)/(2*step*cell)));
+      const pitch=(joint?span:span-2*rail+fineWidth)/divisions;
+      const rings=Math.round(shaftOuter*2.5/pitch);
+      accentHalf=Math.min(inner,innerZ,rings*pitch+Math.max(fineWidth/2,rail));
+    }
     const sx=scale[0],sz=scale[2];
     if(joint){
       const divisions=Math.max(2,2*Math.round((requested*step-2*rail+fineWidth)/(2*step*cell)));

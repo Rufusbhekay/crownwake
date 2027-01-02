@@ -129,7 +129,7 @@ test("compact unlabeled slots are centered vertically without losing stock count
   assert.match(rule,/padding:0;/);
   assert.match(rule,/height:calc\(var\(--slot\)\*var\(--slot-height-ratio,\.82\)\)/);
   assert.match(game,/inventorySlotHeightRatio:\.82/);
-  assert.match(game,/"slot-height-ratio":b.inventorySlotHeightRatio/);
+  assert.match(game,/"slot-height-ratio":pane\("SlotHeightRatio"\)/);
 });
 
 test("inventory glyphs have explicit equal sides and counts use regular sans-serif proportions",()=>{
@@ -184,7 +184,7 @@ test("CH attack pane follows selected soldiers, hides offscreen, and keeps actio
     {position:{x:-.4,y:-.5,z:0},visible:true,userData:{alive:true,companyId:0}},
     {position:{x:.6,y:-.5,z:0},visible:true,userData:{alive:true,companyId:1}}
   ];
-  const blueprints={inventoryOverheadSize:65,inventorySize:64,inventorySlotRatio:1.2,inventorySpacing:4,inventoryOverheadPanePadding:7,inventoryOverheadPaneBorderWidth:1,inventoryOverheadSpacing:4,inventorySlotHeightRatio:.82,inventoryOverheadOffset:8};
+  const blueprints={inventoryOverheadSize:65,inventorySize:64,inventoryOverheadSlotRatio:1.2,inventorySlotRatio:1.6,inventorySpacing:4,inventoryOverheadPanePadding:7,inventoryOverheadPaneBorderWidth:1,inventoryOverheadSpacing:4,inventoryOverheadSlotHeightRatio:.82,inventorySlotHeightRatio:1.25,inventoryOverheadOffset:8};
   const run=new Function("inventoryVisible","selectedCompanyId","inventoryEditorSpace","viewWidth","viewHeight","followers","soldierSettings","chInventoryPoint","camera","chInventory","blueprints","coop",fn+";updateCHInventoryPosition();");
   const apply=(company,area=null)=>run(true,company,area,1000,600,soldiers,{chSize:0},point,{},chInventory,blueprints,null);
   apply(0);assert.equal(chInventory.hidden,false);assert.match(chInventory.style.transform,/translate\(300px,/);
@@ -212,13 +212,17 @@ test("CH overhead uses icon-only selection with its own frosted pane and sizing"
   assert.match(source,/slot=Math.min\(64\*scale,room\//);
 });
 
-test("bomb-shaped overhead pickup retains the hollow outline and shared icon colour",()=>{
+test("overhead arrow, dagger and bomb-shaped pickup use solid themed silhouettes",()=>{
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
-  assert.doesNotMatch(css,/\.inventory-row svg\.glyph-invincible(?: circle)?\s*\{/);
+  assert.match(css,/\.inventory-overhead svg:is\(\.glyph-arrow,\.glyph-dagger,\.glyph-invincible\)\{fill:currentColor\}/);
   assert.match(css,/\.inventory-row svg\{[^}]*fill:none/);
   const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
-  assert.match(above,/glyph-invincible[^>]*><circle[^>]*\/><path/);
+  assert.match(above,/glyph-invincible[^>]*><circle[^>]*\/><path fill="none"/);
+  for(const icon of ["arrow","dagger"]){
+    const svg=above.match(new RegExp('class="glyph-'+icon+'"[^>]*>([\\s\\S]*?)</svg>'))[1];
+    assert.match(svg,/d="[^"]+Z"/);
+  }
 });
 
 
@@ -226,13 +230,16 @@ test("floating pane inherits legacy bottom controls once and saves its independe
  const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
  const migration=source.slice(source.indexOf('for(const suffix of ["PaneColour"'),source.indexOf('  if(source?.gemShaftCornerColor'));
  const seed=new Function("settings","source",migration+";return settings");
- const bottom={inventoryPaneColour:0x112233,inventoryPaneOpacity:0,inventoryPaneBlur:16,inventoryPaneBorderColour:0xaabbcc,inventoryPaneBorderOpacity:65,inventoryPaneBorderWidth:2,inventoryPaneRadius:6,inventoryPanePadding:10,inventorySpacing:12};
+ const bottom={inventoryPaneColour:0x112233,inventoryPaneOpacity:0,inventoryPaneBlur:16,inventoryPaneBorderColour:0xaabbcc,inventoryPaneBorderOpacity:65,inventoryPaneBorderWidth:2,inventoryPaneRadius:6,inventoryPanePadding:10,inventorySpacing:12,inventorySlotRatio:1.35,inventorySlotHeightRatio:1,inventorySlotRadius:8,inventoryIcon:55,inventoryIconGap:12,inventoryIconStroke:2,inventoryIconColour:0x112233,inventoryCountSize:20,inventoryCountColour:0xeeeeee,inventoryShade:0x112299};
  const legacy=seed({...bottom},bottom);
  assert.equal(legacy.inventoryOverheadPaneColour,0x112233);
  assert.equal(legacy.inventoryOverheadPaneOpacity,0);
  assert.equal(legacy.inventoryOverheadPaneBlur,16);
  assert.equal(legacy.inventoryOverheadSpacing,12);
- const saved={...legacy,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0,inventoryOverheadPanePadding:0,inventoryPaneBlur:24};
+ assert.equal(legacy.inventoryOverheadIcon,55);
+ assert.equal(legacy.inventoryOverheadSlotRatio,1.35);
+ assert.equal(legacy.inventoryOverheadShade,0x112299);
+ const saved={...legacy,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0,inventoryOverheadPanePadding:0,inventoryPaneBlur:24,inventoryOverheadIcon:70,inventoryOverheadSlotRatio:1.5,inventoryOverheadSlotHeightRatio:.7,inventoryOverheadShade:0,inventoryOverheadIconColour:0xabcdef,inventoryOverheadCountSize:30};
  assert.deepEqual(seed({...saved},saved),saved);
  const defaults=new Function("return "+source.match(/const inventoryDefaults=(\{[^;]+\});/)[1])();
  const paint=source.slice(source.indexOf("function paintInventory()"),source.indexOf("for(const key of Object.keys(inventoryDefaults)){",source.indexOf("function paintInventory()")));
@@ -243,10 +250,19 @@ test("floating pane inherits legacy bottom controls once and saves its independe
  for(const id of ["attack-choice","inventory-preview"]){
    assert.equal(maps[id].style.values["--pane-blur"],"24px");
    assert.equal(maps[id].style.values["--pane-padding"],"10px");
+   assert.equal(maps[id].style.values["--slot-ratio"],1.35);
+   assert.equal(maps[id].style.values["--glyph"],.55);
+   assert.equal(maps[id].style.values["--shade"],"#112299");
  }
  for(const id of ["ch-attack-choice","inventory-overhead-preview"]){
    assert.equal(maps[id].style.values["--pane-blur"],"0px");
    assert.equal(maps[id].style.values["--pane-padding"],"0px");
    assert.equal(maps[id].style.values["--pane-bg"],"rgba(0,0,0,0)");
+   assert.equal(maps[id].style.values["--slot-ratio"],1.5);
+   assert.equal(maps[id].style.values["--slot-height-ratio"],.7);
+   assert.equal(maps[id].style.values["--glyph"],.7);
+   assert.equal(maps[id].style.values["--shade"],"#000000");
+   assert.equal(maps[id].style.values["--icon-colour"],"#abcdef");
+   assert.equal(maps[id].style.values["--count-size"],.3);
  }
 });

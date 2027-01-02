@@ -335,11 +335,11 @@ test("global HUD overlay selects the newest publish, preserves maps and accepts 
   const legacy={inventoryPaneOpacity:90,inventoryOverheadSize:65,inventoryPaneBlur:2,mapSize:9};
   const published=resolveSharedHud([
     {hudRevision:3,globalHud:{inventoryPaneOpacity:23,inventoryOverheadSize:70}},
-    {hudRevision:4,globalHud:{inventoryPaneOpacity:0,inventoryOverheadSize:50,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0x112233,showEnemyHordeHud:false,hordeHudOffset:-8,mapSize:99}}
+    {hudRevision:4,globalHud:{inventoryPaneOpacity:0,inventoryOverheadSize:50,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0x112233,inventoryOverheadIcon:70,inventoryOverheadShade:0,showEnemyHordeHud:false,hordeHudOffset:-8,mapSize:99}}
   ],legacy);
   const original={settings:{mapSize:7,inventoryPaneOpacity:48,inventoryOverheadSize:20,showEnemyHordeHud:true},models:[{x:3,z:5}],scene:{player:{x:2,z:1}}};
   const level=withSharedHud(original,published);
-  assert.deepEqual(level.settings,{mapSize:7,inventoryPaneOpacity:0,inventoryOverheadSize:50,showEnemyHordeHud:false,inventoryPaneBlur:2,hordeHudOffset:-8,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0x112233});
+  assert.deepEqual(level.settings,{mapSize:7,inventoryPaneOpacity:0,inventoryOverheadSize:50,showEnemyHordeHud:false,inventoryPaneBlur:2,hordeHudOffset:-8,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0x112233,inventoryOverheadIcon:70,inventoryOverheadShade:0});
   assert.equal(original.settings.inventoryOverheadSize,20);
   assert.equal(level.models,original.models);
   assert.equal(level.scene,original.scene);

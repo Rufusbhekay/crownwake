@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=bf4fe5d01b45">
+  <link rel="stylesheet" href="./styles.css?v=91aa2b6247dc">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -187,8 +187,8 @@
       <button type="button" data-item="speed" data-slot="5" disabled><span><svg class="glyph-speed" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M13 2 3 13h8l-1 9 11-12h-9l1-8Z"/></svg></span><b>0</b><small>Speed</small></button>
     </div>
     <div id="ch-attack-choice" class="inventory-row inventory-overhead" role="group" aria-label="CH horde inventory" hidden>
-      <button type="button" id="attack-choice-arrow" data-weapon="arrow" data-slot="1" data-selected="true" aria-pressed="false"><span><svg class="glyph-arrow" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M4 20 20 4M13 4h7v7M4 9l6-6M4 3h6v6M2 16l6 6M5 13l6 6"/></svg><svg class="glyph-dagger" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M3 21 20 4M6 14l4 4M13 4l8-1-1 8-8 8-5-5Z"/></svg></span><b id="volley-count">0</b><small>Arrows</small></button>
-      <button type="button" data-item="invincible" data-slot="4" disabled><span><svg class="glyph-invincible" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="10.5" cy="13" r="8.5"/><path d="m16 6 3-3 3 3-3 3M20 4l2-2"/></svg></span><b>0</b><small>Immune</small></button>
+      <button type="button" id="attack-choice-arrow" data-weapon="arrow" data-slot="1" data-selected="true" aria-pressed="false"><span><svg class="glyph-arrow" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path transform="rotate(45 12 12)" d="M12 2 17 9h-3v8l2 3v2l-4-2-4 2v-2l2-3V9H7Z"/></svg><svg class="glyph-dagger" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path transform="rotate(45 12 12)" d="M12 2 15 6 14 14h4v3h-4v5h-4v-5H6v-3h4L9 6Z"/></svg></span><b id="volley-count">0</b><small>Arrows</small></button>
+      <button type="button" data-item="invincible" data-slot="4" disabled><span><svg class="glyph-invincible" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="10.5" cy="13" r="8.5"/><path fill="none" d="m16 6 3-3 3 3-3 3M20 4l2-2"/></svg></span><b>0</b><small>Immune</small></button>
     </div><div id="pause-status" role="status" hidden></div><section id="spectator-status" hidden aria-label="Match results">
   <div><strong>Horde eliminated</strong><small id="spectator-label" role="status"></small></div>
   <dl><div><dt>Kills</dt><dd id="spectator-kills"></dd></div><div><dt>Coins</dt><dd id="spectator-coins"></dd></div><div><dt>Survived</dt><dd id="spectator-time"></dd></div></dl>
@@ -313,7 +313,7 @@
 <label class="editor-control" for="editor-inventoryOverheadSpacing">Spacing between floating slots<output id="editor-inventoryOverheadSpacing-value"></output></label><input id="editor-inventoryOverheadSpacing" type="range" min="0" max="32" step="1">
 <p class="editor-help">Only the floating CH pane changes. Size and vertical offset are under CH &amp; EN overhead.</p>
 </div></details>
-<details class="editor-subgroup" name="editor-inventory-groups"><summary>Slots & icons</summary><div class="editor-subgroup-content">
+<details class="editor-subgroup" name="editor-inventory-groups"><summary>Bottom slots & icons</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-inventorySize">Slot size<output id="editor-inventorySize-value"></output></label><input id="editor-inventorySize" type="range" min="32" max="100" step="1">
 <label class="editor-control" for="editor-inventorySlotHeightRatio">Slot height ratio<output id="editor-inventorySlotHeightRatio-value"></output></label><input id="editor-inventorySlotHeightRatio" type="range" min="0.6" max="1.25" step="0.01">
 <label class="editor-control" for="editor-inventorySlotRatio">Slot width ratio<output id="editor-inventorySlotRatio-value"></output></label><input id="editor-inventorySlotRatio" type="range" min="0.9" max="1.6" step="0.05">
@@ -327,6 +327,22 @@
 <label class="editor-control" for="editor-inventoryCountSize">Count size<output id="editor-inventoryCountSize-value"></output></label><input id="editor-inventoryCountSize" type="range" min="10" max="32" step="1">
 <div class="editor-control"><span>Count colour</span><output id="editor-inventoryCountColour-value"></output></div>
 <div class="body-color-slots" data-floor-key="inventoryCountColour" role="group" aria-label="Count colour"></div>
+</div></details>
+<details class="editor-subgroup" name="editor-inventory-groups"><summary>Floating slots & icons</summary><div class="editor-subgroup-content">
+<label class="editor-control" for="editor-inventoryOverheadSlotHeightRatio">Slot height ratio<output id="editor-inventoryOverheadSlotHeightRatio-value"></output></label><input id="editor-inventoryOverheadSlotHeightRatio" type="range" min="0.6" max="1.25" step="0.01">
+<label class="editor-control" for="editor-inventoryOverheadSlotRatio">Slot width ratio<output id="editor-inventoryOverheadSlotRatio-value"></output></label><input id="editor-inventoryOverheadSlotRatio" type="range" min="0.9" max="1.6" step="0.05">
+<label class="editor-control" for="editor-inventoryOverheadSlotRadius">Slot corner radius<output id="editor-inventoryOverheadSlotRadius-value"></output></label><input id="editor-inventoryOverheadSlotRadius" type="range" min="0" max="24" step="1">
+<label class="editor-control" for="editor-inventoryOverheadIcon">Icon size<output id="editor-inventoryOverheadIcon-value"></output></label><input id="editor-inventoryOverheadIcon" type="range" min="25" max="85" step="1">
+<label class="editor-control" for="editor-inventoryOverheadIconGap">Icon-to-number spacing<output id="editor-inventoryOverheadIconGap-value"></output></label><input id="editor-inventoryOverheadIconGap" type="range" min="0" max="30" step="1">
+<label class="editor-control" for="editor-inventoryOverheadIconStroke">Icon edge thickness<output id="editor-inventoryOverheadIconStroke-value"></output></label><input id="editor-inventoryOverheadIconStroke" type="range" min="0.5" max="4" step="0.1">
+<div class="editor-control"><span>Icon colour</span><output id="editor-inventoryOverheadIconColour-value"></output></div>
+<div class="body-color-slots" data-floor-key="inventoryOverheadIconColour" role="group" aria-label="Icon colour"></div>
+<label class="editor-control" for="editor-inventoryOverheadCountSize">Count size<output id="editor-inventoryOverheadCountSize-value"></output></label><input id="editor-inventoryOverheadCountSize" type="range" min="10" max="32" step="1">
+<div class="editor-control"><span>Count colour</span><output id="editor-inventoryOverheadCountColour-value"></output></div>
+<div class="body-color-slots" data-floor-key="inventoryOverheadCountColour" role="group" aria-label="Count colour"></div>
+<div class="editor-control"><span>Selected icon colour</span><output id="editor-inventoryOverheadShade-value"></output></div>
+<div class="body-color-slots" data-floor-key="inventoryOverheadShade" role="group" aria-label="Selected overhead icon colour"></div>
+<p class="editor-help">Overall size and vertical offset are under CH &amp; EN overhead; slot spacing is under Floating CH pane. The selected icon changes colour without a box.</p>
 </div></details>
 <details class="editor-subgroup" name="editor-inventory-groups"><summary>CH &amp; EN overhead</summary><div class="editor-subgroup-content">
 <label class="editor-control" for="editor-inventoryOverheadSize">CH overhead size<output id="editor-inventoryOverheadSize-value"></output></label><input id="editor-inventoryOverheadSize" type="range" min="40" max="150" step="1">
@@ -838,7 +854,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=dd840aa94f04").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=a956a69ea5c3").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

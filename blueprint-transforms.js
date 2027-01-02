@@ -64,9 +64,20 @@ export function snappedGrateCells(settings,cells){
 export function dropCellCounts(settings,adjustment){
   const reference=adjustment?.cellReferenceSize??1;
   return (adjustment?.cells??[grateCells.initial,grateCells.initial]).map((n,i)=>{
-    const factor=settings.grateSize/reference*(adjustment?.scale?.[2*i]??1);
+    const factor=(settings.grateSize??1)/reference*(adjustment?.scale?.[2*i]??1);
     return adjustment?.boxSnap?snapGrateCount(n*factor,grateBoxUnits(settings)):THREE.MathUtils.clamp(Math.round(n*factor),grateCells.min,grateCells.max);
   });
+}
+// Old fixed grates were exempt from the master scale. Capture the size at
+// which they were authored once, so updating an existing level never jumps.
+export function seedFixedGrateReference(record,settings){
+  if(record?.key!==FIXED_GRATE_KEY||record.adjustment?.cellReferenceSize!==undefined)return record;
+  const size=settings?.grateSize??1;
+  if(!Number.isFinite(size)||size<.1||size>8)return record;
+  return {...record,adjustment:{...record.adjustment,cells:record.adjustment?.cells??[grateCells.initial,grateCells.initial],cellReferenceSize:size}};
+}
+export function fixedGrateScale(settings,adjustment){
+  return (settings.grateSize??1)/(adjustment?.cellReferenceSize??1);
 }
 export function readAdjustment(value){
   if(!value)return;
@@ -99,14 +110,15 @@ export function applyModelTransform(model,settings){
   const snap=!!(adjustment?.boxSnap&&data.updateGrate),fixedSnap=snap&&!drop;
   let cells=adjustment?.cells;
   if(drop||fixedSnap){
-    cells=drop?dropCellCounts(settings,adjustment):snappedGrateCells(settings,adjustment?.cells);
+    cells=dropCellCounts(settings,adjustment);
     data.dropCells=cells;
-    data.cellReferenceSize=drop?settings.grateSize:1;
+    data.cellReferenceSize=settings.grateSize??1;
   }else{delete data.dropCells;delete data.cellReferenceSize}
+  if(data.updateGrate)data.cellReferenceSize=settings.grateSize??1;
   if(data.updateGrate)data.grateBoxUnits=grateBoxUnits(settings);
   const scale=axes.map((axis,i)=>{
     if(drop||fixedSnap)return i===1?(adjustment?.scale?.[1]??1):1;
-    const base=data.placedModelKey===FIXED_GRATE_KEY?1:grate?settings.grateSize*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
+    const base=data.placedModelKey===FIXED_GRATE_KEY?(axis==="Y"?1:fixedGrateScale(settings,adjustment)):grate?(settings.grateSize??1)*(axis==="Y"&&!data.updateGrate?settings.grateDepth:1)
       :type?settings[type+"Size"+axis]/6:1;
     const footprint=axis==="X"?settings.cartonWidth:settings.cartonLength;
     if(data.placedModelKey===COIN_CRATE_KEY&&axis==="Y")return base*(settings.cartonHeight??100)/100*(adjustment?.scale?.[i]??1);

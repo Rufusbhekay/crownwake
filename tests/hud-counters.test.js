@@ -77,8 +77,8 @@ test("reference inventory has five compact slots, white outline icons and live c
   assert.match(source,/selectInventorySlot\(slot\.button\)/);
   assert.match(source,/selectInventorySlot\(arrowButton\)/);
   assert.match(css,/\.inventory-row svg\{[^}]*fill:none;stroke:currentColor/);
-  assert.match(css,/\.inventory-row button\[data-selected="true"\][^{]*\{[^}]*border-color:var\(--shade/);
-  assert.match(css,/\.inventory-row button\[data-selected="true"\]::after/);
+  assert.match(css,/\.inventory-row button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)\{[^}]*background:transparent;border-color:transparent/);
+  assert.match(css,/\.inventory-row button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)::after\{content:none\}/);
   assert.doesNotMatch(css,/#attack-choice b\[hidden\]/);
 });
 
@@ -116,7 +116,7 @@ test("inventory pane border, appearance and sizing controls are independently sa
   assert.match(source,/rgba\(pane\("PaneBorderColour"\),pane\("PaneBorderOpacity"\)\)/);
   assert.match(source,/for\(const row of \[\$\("attack-choice"\),\$\("ch-attack-choice"\),\$\("inventory-preview"\),\$\("inventory-overhead-preview"\)\]\)/);
   assert.match(css,/border:var\(--pane-border-width,1px\) solid var\(--pane-border,#ffffffcc\)/);
-  for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","slot-height-ratio","marker-width"])assert.ok(css.includes("var(--"+key),key);
+  for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","slot-height-ratio"])assert.ok(css.includes("var(--"+key),key);
 });
 
 test("compact unlabeled slots are centered vertically without losing stock counts or selection",()=>{
@@ -194,18 +194,18 @@ test("CH attack pane follows selected soldiers, hides offscreen, and keeps actio
   assert.match(source,/camera.updateMatrixWorld\(\);\s*updateCHInventoryPosition\(\)/);
 });
 
-test("CH overhead uses icon-only selection with its own frosted pane and sizing",()=>{
+test("Both inventories use icon-only selection on their independent frosted panes",()=>{
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const overhead=css.match(/\.inventory-overhead\{([^}]+)\}/)[1];
   assert.doesNotMatch(overhead,/padding:0|background:transparent|border:0/);
   assert.match(overhead,/64px \* var\(--overhead-scale/);
-  const floating=css.match(/\.inventory-row\.inventory-overhead button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)\{([^}]+)\}/)[1];
+  const floating=css.match(/\.inventory-row button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)\{([^}]+)\}/)[1];
   assert.match(floating,/background:transparent;border-color:transparent/);
-  assert.match(css,/\.inventory-row\.inventory-overhead button:is\(\[data-selected="true"\],\[aria-pressed="true"\]\)::after\{content:none\}/);
-  assert.match(css,/\.inventory-row\.inventory-overhead button:is\(\[data-selected="true"\],\[aria-pressed="true"\]\)>span\{color:var\(--shade,#ff8b32\)\}/);
-  assert.match(css,/\.inventory-row button\[data-selected="true"\][^{]*\{[^}]*background:var\(--face/);
+  assert.match(css,/\.inventory-row button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)::after\{content:none\}/);
+  assert.match(css,/\.inventory-row button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)>span\{color:var\(--shade,#ff8b32\)\}/);
+  assert.doesNotMatch(css,/\.inventory-row button[^{}]*\{[^}]*background:var\(--face/);
   assert.match(css,/\.inventory-row\{[^}]*border:var\(--pane-border-width/);
   const section=html.match(/<summary>CH &amp; EN overhead<\/summary>[\s\S]*?<\/div><\/details>/)[0];
   for(const key of ["inventoryOverheadSize","inventoryOverheadOffset","hud-size","hud-offset"])assert.ok(section.includes('id="editor-'+key+'"'),key);

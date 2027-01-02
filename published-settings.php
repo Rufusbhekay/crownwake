@@ -31,6 +31,17 @@ function hordeRelease($dir,$levelId=1) {
         $data[$slot]['models'] = array_values(array_filter($data[$slot]['models'], static function ($model) {
             return ($model['key'] ?? null) !== 'builtin:octagonal-grate';
         }));
+        // Persist the old fixed panel's scale reference before replacing its
+        // level settings. A settings-only global publish must not lose resize
+        // progress, even when all its isolated panels stay in the same place.
+        $size=$data[$slot]['settings']['grateSize']??1;
+        if (!is_numeric($size) || $size<.1 || $size>8) $size=1;
+        foreach ($data[$slot]['models'] as &$model) {
+            if (($model['key']??null)!=='builtin:fixed-grate' || isset($model['adjustment']['cellReferenceSize'])) continue;
+            $model['adjustment']['cells']=$model['adjustment']['cells']??[24,24];
+            $model['adjustment']['cellReferenceSize']=$size;
+        }
+        unset($model);
         if (!isset($data[$slot]['settings']['grateSize']) && !in_array('builtin:gunmetal-grate',array_column($data[$slot]['models'],'key'),true)) {
             $data[$slot]['models'][] = ['key'=>'builtin:gunmetal-grate',
                 'x'=>(floor($spawn['x']/1.8)-2.5)*1.8, 'z'=>(floor($spawn['z']/1.8)+1.5)*1.8];

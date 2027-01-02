@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=91aa2b6247dc">
+  <link rel="stylesheet" href="./styles.css?v=ecd042dba485">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -349,14 +349,15 @@
 <label class="editor-control" for="editor-inventoryOverheadOffset">CH vertical offset<output id="editor-inventoryOverheadOffset-value"></output></label><input id="editor-inventoryOverheadOffset" type="range" min="-30" max="100" step="1">
 <label class="editor-toggle" for="editor-show-en-hud"><span>Show EN horde value</span><input id="editor-show-en-hud" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label><label class="editor-control" for="editor-hud-size"><span>EN HUD size</span><output id="editor-hud-size-value"></output></label><input id="editor-hud-size" type="range" min=".7" max="2" step=".05"><label class="editor-control" for="editor-hud-offset"><span>EN vertical offset</span><output id="editor-hud-offset-value"></output></label><input id="editor-hud-offset" type="range" min="-100" max="100" step="1"><p class="editor-help">CH and EN overhead controls adjust independently.</p>
 </div></details>
-<details class="editor-subgroup" name="editor-inventory-groups"><summary>Selection highlight</summary><div class="editor-subgroup-content">
-<div class="editor-control"><span>Selected background</span><output id="editor-inventoryColour-value"></output></div>
-<div class="body-color-slots" data-floor-key="inventoryColour" role="group" aria-label="Selected background"></div>
-<div class="editor-control"><span>Highlight colour</span><output id="editor-inventoryShade-value"></output></div>
+<details class="editor-subgroup" name="editor-inventory-groups"><summary>Bottom selected icon colour</summary><div class="editor-subgroup-content">
+<div hidden><div class="editor-control"><span>Selected background</span><output id="editor-inventoryColour-value"></output></div>
+<div class="body-color-slots" data-floor-key="inventoryColour" role="group" aria-label="Selected background"></div></div>
+<div class="editor-control"><span>Selected icon colour</span><output id="editor-inventoryShade-value"></output></div>
 <div class="body-color-slots" data-floor-key="inventoryShade" role="group" aria-label="Highlight colour"></div>
-<label class="editor-control" for="editor-inventorySlotBorderWidth">Selection border thickness<output id="editor-inventorySlotBorderWidth-value"></output></label><input id="editor-inventorySlotBorderWidth" type="range" min="0" max="5" step="0.1">
+<div hidden><label class="editor-control" for="editor-inventorySlotBorderWidth">Selection border thickness<output id="editor-inventorySlotBorderWidth-value"></output></label><input id="editor-inventorySlotBorderWidth" type="range" min="0" max="5" step="0.1">
 <label class="editor-control" for="editor-inventoryShadow">Bottom highlight thickness<output id="editor-inventoryShadow-value"></output></label><input id="editor-inventoryShadow" type="range" min="0" max="9" step="1">
 <label class="editor-control" for="editor-inventoryMarkerWidth">Bottom highlight width<output id="editor-inventoryMarkerWidth-value"></output></label><input id="editor-inventoryMarkerWidth" type="range" min="0" max="40" step="1">
+</div>
 </div></details>
 </div></details>
 <details class="editor-subgroup" name="editor-general-settings-groups"><summary>Level appearance</summary><div class="editor-subgroup-content">
@@ -854,7 +855,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=a956a69ea5c3").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=b0aae28ce907").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

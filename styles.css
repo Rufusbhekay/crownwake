@@ -216,21 +216,13 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 .inventory-row b{font:400 max(8px,calc(var(--slot)*var(--count-size,.18)))/1 Arial,"Segoe UI",system-ui,sans-serif;font-stretch:normal;letter-spacing:normal;font-variant-numeric:lining-nums tabular-nums;color:var(--count-colour,#fff);min-width:1ch;text-align:left;flex:0 0 auto;white-space:nowrap;pointer-events:none}
 .inventory-row small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .inventory-row button:disabled{cursor:default;opacity:1}
-.inventory-row button[data-selected="true"],.inventory-row button[aria-pressed="true"]{
-  border-color:var(--shade,#ff8b32);background:var(--face,#15171d);opacity:1
-}
-.inventory-row button[data-selected="true"]::after,.inventory-row button[aria-pressed="true"]::after{
-  content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:var(--marker-width,14%);
-  height:var(--depth,3px);background:var(--shade,#ff8b32);border-radius:2px 2px 0 0;pointer-events:none
-}
-.inventory-row button:enabled:active{background:var(--face,#15171d)}
-.inventory-row button:focus-visible{outline:2px solid white;outline-offset:-3px}
-/* Floating selection colours the icon only; preserve the surrounding frosted pane. */
-.inventory-row.inventory-overhead button:is([data-selected="true"],[aria-pressed="true"],:enabled:active){
+/* Both panels keep the pane itself unchanged: only the selected glyph changes colour. */
+.inventory-row button:is([data-selected="true"],[aria-pressed="true"],:enabled:active){
   background:transparent;border-color:transparent;
 }
-.inventory-row.inventory-overhead button:is([data-selected="true"],[aria-pressed="true"])::after{content:none}
-.inventory-row.inventory-overhead button:is([data-selected="true"],[aria-pressed="true"])>span{color:var(--shade,#ff8b32)}
+.inventory-row button:is([data-selected="true"],[aria-pressed="true"],:enabled:active)::after{content:none}
+.inventory-row button:is([data-selected="true"],[aria-pressed="true"],:enabled:active)>span{color:var(--shade,#ff8b32)}
+.inventory-row button:focus-visible{outline:2px solid white;outline-offset:-3px}
 
 .horde-overhead{position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;color:#fffaf0;filter:drop-shadow(0 1px 1px #27322e);font:500 12px/1 Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
 .horde-overhead[hidden]{display:none}

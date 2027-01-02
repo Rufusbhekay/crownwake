@@ -39,7 +39,7 @@ test("synchronize all shared grate and grid settings, including existing colour-
  const store=memory();
  const settings=Object.fromEntries(sharedGrateGridKeys.map((k,i)=>[k,k==="showGridLines"||k==="grateCornerMarks"?false:i]));
  const one={settings:{...settings,mapSize:12,gratePreviewScale:1,weaponSelection:1},models:[{key:"original"}],scene:{player:{x:1,z:2}}};
- const two={settings:{...Object.fromEntries(sharedGrateGridKeys.map(k=>[k,99])),mapSize:8,gratePreviewScale:1.53,weaponSelection:0},models:[{key:"builtin:fixed-grate",x:2,z:7,adjustment:{cells:[16,24],boxSnap:true}}],scene:{player:{x:8,z:5}}};
+ const two={settings:{...Object.fromEntries(sharedGrateGridKeys.map(k=>[k,99])),mapSize:8,gratePreviewScale:1.53,weaponSelection:0},models:[{key:"builtin:fixed-grate",x:2,z:7,adjustment:{cells:[16,24],boxSnap:true,cellReferenceSize:1}}],scene:{player:{x:8,z:5}}};
  const originalOne=structuredClone(one),originalTwo=structuredClone(two);
  duplicateLevel(store,one,two);
  const prior=readLevelCopies(store);prior.matchedGrateColours=true;store.setItem("crownwake.levelCopies",JSON.stringify(prior));

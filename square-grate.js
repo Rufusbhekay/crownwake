@@ -1,10 +1,10 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=383448015462";
-import {GRATE_HALF} from "./grate-floor.js?v=a6ddd9757702";
+import {GRATE_HALF} from "./grate-floor.js?v=c0bda576c969";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=08f81803892d";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=e2051da27525";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;

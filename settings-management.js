@@ -1,5 +1,5 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
-import {isGrate} from "./blueprint-transforms.js?v=08f81803892d";
+import {isGrate} from "./blueprint-transforms.js?v=e2051da27525";
 
 const endpoint=id=>id===2?"./published-settings.php?level=2":"./published-settings.php";
 const editorKey="crownwake.openSettings";
@@ -92,7 +92,7 @@ export function grateLayout(base,models){
   if(!base)throw Error("Load the published level before publishing grates.");
   const incoming=models.filter(m=>isGrate(m.key)||m.key===DECAL);
   const current=base.models.filter(m=>isGrate(m.key)||m.key===DECAL);
-  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed,adjustment?.gemShaft,adjustment?.decal]));
+  const shape=list=>JSON.stringify(list.map(({key,x,z,adjustment})=>[key,x,z,adjustment?.cells,adjustment?.cellReferenceSize,adjustment?.boxSnap,adjustment?.rotation,adjustment?.scale,adjustment?.openings,adjustment?.openingSeed,adjustment?.gemShaft,adjustment?.decal]));
   if(shape(current)===shape(incoming))return;
   let i=0;
   const merged=[];

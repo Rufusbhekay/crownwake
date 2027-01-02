@@ -91,7 +91,33 @@ test("angle highlight colour is a saved independent swatch for all grate and sha
  const game=readFileSync(new URL("../game.js",import.meta.url),"utf8");
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  const preview=readFileSync(new URL("../career-preview.js",import.meta.url),"utf8");
- assert.match(game,/data.grateCornerMesh.material.color.setHex\(cornerColour\)/);
+ assert.match(game,/tintGrateHighlights\(data.grateCornerMesh.geometry,blueprints\)/);
  assert.match(html,/data-floor-key="grateCornerColor"/);
  assert.match(preview,/MeshBasicMaterial\(\{color:level.settings.grateCornerColor\?\?GRATE_CORNER_COLOUR\}\)/);
+});
+
+
+test("gem shaft L marks use an independent colour in one live batched geometry and career preview",async()=>{
+ const {grateHighlightGeometry,tintGrateHighlights}=await import("../grate-appearance.js");
+ const {careerMap}=await import("../career-levels.js");
+ const {withCentralGemShaft}=await import("../gem-control.js");
+ const {readFileSync}=await import("node:fs");
+ const settings={grateCornerColor:0xffc000,gemShaftCornerColor:0x0066ff};
+ const geometry=grateHighlightGeometry(4,3,[],.8,settings);
+ const colours=geometry.attributes.color;
+ const shaftStart=geometry.userData.shaftStart;
+ assert.ok(shaftStart>0&&shaftStart<colours.count);
+ assert.ok(Math.abs(colours.getX(0)-1)<1e-6);assert.equal(colours.getX(shaftStart),0);assert.equal(colours.getZ(shaftStart),1);
+ const previous=colours.array.slice();
+ tintGrateHighlights(geometry,{...settings,gemShaftCornerColor:0xff0000});
+ assert.equal(geometry.attributes.color,colours);
+ assert.deepEqual(colours.array.slice(0,shaftStart*3),previous.slice(0,shaftStart*3));
+ for(let i=shaftStart;i<colours.count;i++)assert.deepEqual([colours.getX(i),colours.getY(i),colours.getZ(i)],[1,0,0]);
+ const level=withCentralGemShaft(JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url))));
+ Object.assign(level.settings,settings,{grateCornerMarks:true});
+ const map=careerMap(level);
+ assert.equal((map.match(/fill="#0066ff"/g)||[]).length,8);
+ assert.ok((map.match(/fill="#ffc000"/g)||[]).length>8);
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert.match(html,/data-floor-key="gemShaftCornerColor"/);
 });

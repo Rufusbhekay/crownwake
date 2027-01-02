@@ -87,6 +87,43 @@ export function grateCornerGeometry(hx,hz,turns){
   geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.computeVertexNormals();return geo;
 }
 
+// Keep both sets of L-shaped highlights in the same render mesh. The
+// vertex colour range separates the central shaft from the outer outline.
+export function tintGrateHighlights(geometry,settings={}){
+  const positions=geometry.getAttribute("position");
+  if(!positions)return;
+  const shaftStart=geometry.userData.shaftStart??positions.count;
+  const outer=new THREE.Color(settings.grateCornerColor??GRATE_CORNER_COLOUR);
+  const inner=new THREE.Color(settings.gemShaftCornerColor??settings.grateCornerColor??GRATE_CORNER_COLOUR);
+  let colours=geometry.getAttribute("color");
+  if(!colours){
+    colours=new THREE.Float32BufferAttribute(new Float32Array(positions.count*3),3);
+    geometry.setAttribute("color",colours);
+  }
+  for(let i=0;i<positions.count;i++){
+    const c=i<shaftStart?outer:inner;
+    colours.setXYZ(i,c.r,c.g,c.b);
+  }
+  colours.needsUpdate=true;
+}
+export function grateHighlightGeometry(hx,hz,turns,shaft=0,settings={}){
+  let geometry=grateCornerGeometry(hx,hz,turns);
+  const outer=geometry.getAttribute("position");
+  const shaftStart=outer.count;
+  if(shaft>0){
+    const inner=grateCornerGeometry(shaft,shaft,[]);
+    const merged=new Float32Array(outer.array.length+inner.attributes.position.array.length);
+    merged.set(outer.array);merged.set(inner.attributes.position.array,outer.array.length);
+    geometry.dispose();inner.dispose();
+    geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(merged,3));
+    geometry.computeVertexNormals();
+  }
+  geometry.userData.shaftStart=shaftStart;
+  tintGrateHighlights(geometry,settings);
+  return geometry;
+}
+
 // One per-device preference is shared by every grate and both level views.
 // The blueprint value remains the default for devices without a preference.
 export function grateCornerPreference(storage,fallback=true){

@@ -6,7 +6,7 @@ export const gemDefaults={
   gemSpinSpeed:95,gemHoverHeight:.30,gemHoverAmount:.08,gemSparkleStrength:1,gemSparkleSize:.15,gemSparkleRate:1.8,
   gemSpawnRadius:10,gemSpawnInterval:2,gemSpawnInitialDelay:0,gemSpawnJitter:0,gemMaxLoose:24,gemSpawnHeight:3.2,gemSpawnHeightVariation:.36,gemFlightTime:.75,gemPickupRadius:1.4,
   gemStumbleRate:1,gemBounceRate:1.4,gemLandingBounce:.30,gemSlamStrength:.20,
-  gemShaftEdgeColor:0x334754,gemShaftInteriorColor:0x334754,gemShaftDepth:1.4,gemShaftSize:1,gemShaftRim:.1,
+  gemShaftEdgeColor:0x334754,gemShaftInteriorColor:0x334754,gemShaftCornerColor:0xfafafa,gemShaftDepth:1.4,gemShaftSize:1,gemShaftRim:.1,
   gemBeamColor:0x82eaff,gemBeamHeight:5.5,gemBeamWidth:1,gemBeamOpacity:.65,gemBeamFade:1.6,gemBeamFadeRandomness:.45,gemBeamAngle:0,
   gemBeamPulse:.12,gemBeamPulseRate:.85,gemBeamChargeTime:5,gemBeamReleaseTime:.6,gemBeamStartGlow:.12,gemBeamPeakGlow:1.5
 };
@@ -16,7 +16,7 @@ export const gemBounds={
   gemSparkleStrength:[0,2],gemSparkleSize:[.03,.5],gemSparkleRate:[.2,5],
   gemSpawnRadius:[3,18],gemSpawnInterval:[0,30],gemSpawnInitialDelay:[0,30],gemSpawnJitter:[0,10],gemMaxLoose:[0,64],gemSpawnHeight:[.3,5],gemSpawnHeightVariation:[0,.8],gemFlightTime:[.35,1.5],gemPickupRadius:[.3,4],
   gemStumbleRate:[0,3],gemBounceRate:[.2,4],gemLandingBounce:[0,2],gemSlamStrength:[0,.6],
-  gemShaftEdgeColor:[0,0xffffff],gemShaftInteriorColor:[0,0xffffff],gemShaftDepth:[.2,5],gemShaftSize:[.5,1.5],gemShaftRim:[.02,.3],
+  gemShaftEdgeColor:[0,0xffffff],gemShaftInteriorColor:[0,0xffffff],gemShaftCornerColor:[0,0xffffff],gemShaftDepth:[.2,5],gemShaftSize:[.5,1.5],gemShaftRim:[.02,.3],
   gemBeamColor:[0,0xffffff],gemBeamHeight:[.2,15],gemBeamWidth:[.1,2],gemBeamOpacity:[0,2],gemBeamFade:[.25,5],gemBeamFadeRandomness:[0,1],gemBeamAngle:[0,45],
   gemBeamPulse:[0,1],gemBeamPulseRate:[.1,5],gemBeamChargeTime:[.5,15],gemBeamReleaseTime:[.1,3],gemBeamStartGlow:[0,1],gemBeamPeakGlow:[.1,3]
 };

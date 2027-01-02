@@ -1,6 +1,6 @@
-import {grateCornerPreference,grateCornerSegments,GRATE_CORNER_COLOUR,GRATE_RIM} from "./grate-appearance.js?v=327f1b8da352";
+import {grateCornerPreference,grateCornerSegments,GRATE_CORNER_COLOUR,GRATE_RIM} from "./grate-appearance.js?v=d596a066f286";
 import {FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=08f81803892d";
-import {careerPropLayout} from "./career-preview.js?v=6484cf40c9fb";
+import {careerPropLayout} from "./career-preview.js?v=e271c01c782e";
 
 // Lightweight fallback when WebGL is unavailable: still uses only the
 // selected level floor and grates, without gameplay actors or pickups.
@@ -11,8 +11,10 @@ export function careerMap(level){
   const grates=layout.grates.map(g=>{
     const [x,z]=point(g),w=g.hx*20,h=g.hz*20;
     const shaftOuter=(g.shaftHalf+(g.shaftRim??0))*10;
+    const cornerSvg=(segments,colour)=>segments.map(([cx,cz,cw,cd])=>'<rect x="'+(x+cx-cw/2).toFixed(2)+'" y="'+(z+cz-cd/2).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+cd.toFixed(2)+'" fill="#'+colour.toString(16).padStart(6,"0")+'"/>').join("");
+    const outerColour=level.settings.grateCornerColor??GRATE_CORNER_COLOUR;
     const corner=grateCornerPreference(globalThis.localStorage,level.settings.grateCornerMarks)
-      ?[...grateCornerSegments(w/2,h/2,g.turns),...(g.shaftHalf?grateCornerSegments(shaftOuter,shaftOuter):[])].map(([cx,cz,cw,cd])=>'<rect x="'+(x+cx-cw/2).toFixed(2)+'" y="'+(z+cz-cd/2).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+cd.toFixed(2)+'" fill="#'+(level.settings.grateCornerColor??GRATE_CORNER_COLOUR).toString(16).padStart(6,"0")+'"/>').join(""):"";
+      ?cornerSvg(grateCornerSegments(w/2,h/2,g.turns),outerColour)+(g.shaftHalf?cornerSvg(grateCornerSegments(shaftOuter,shaftOuter),level.settings.gemShaftCornerColor??outerColour):""):"";
     const shaft=g.shaftHalf?'<rect x="'+(x-g.shaftHalf*10).toFixed(2)+'" y="'+(z-g.shaftHalf*10).toFixed(2)+'" width="'+(g.shaftHalf*20).toFixed(2)+'" height="'+(g.shaftHalf*20).toFixed(2)+'" fill="#'+(level.settings.gemShaftInteriorColor??level.settings.gemShaftEdgeColor??0x334754).toString(16).padStart(6,"0")+'" stroke="#'+(level.settings.gemShaftEdgeColor??0x334754).toString(16).padStart(6,"0")+'"/>':"";
     return '<g transform="rotate('+(-g.rotation*180/Math.PI).toFixed(2)+' '+x.toFixed(2)+' '+z.toFixed(2)+')"><rect x="'+(x-w/2).toFixed(2)+'" y="'+(z-h/2).toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" fill="#303d48" stroke="#'+GRATE_RIM.toString(16)+'"/>'+shaft+corner+'</g>';
   }).join("");

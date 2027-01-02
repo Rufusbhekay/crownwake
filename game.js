@@ -1,10 +1,10 @@
-import {gemStumbleDuration,gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=ba99c7821c83";
-import {gemLanding,gemArenaLayout,withCentralGemShaft,createSoloGemControl,nearestLandedGem} from "./gem-control.js?v=23402debe4d8";
+import {gemStumbleDuration,gemDefaults,gemBounds,GEM_MODEL_URL,gemGeometry,createGemPickupView,createGemBeam,gemHatchProgress,gemBeamProgress,gemChargeTicks,gemSpawnCycleTicks,gemFirstSpawnTicks} from "./gem-pickup.js?v=383448015462";
+import {gemLanding,gemArenaLayout,withCentralGemShaft,createSoloGemControl,nearestLandedGem} from "./gem-control.js?v=63755bbc6536";
 import {grateJoints,snapPlacement,reflowGrateContacts} from "./grate-joints.js?v=0d5b6ff8fc06";
-import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateCornerGeometry,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=327f1b8da352";
-import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=44b8668a7f0d";
-import {campaignSpawn} from "./campaign-spawn.js?v=d0dc3809fb98";
-import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=3163f1827ced";
+import {upgradeGrateFinish,GRATE_STEEL,GRATE_RIM,GRATE_CORNER_COLOUR,GRATE_METALNESS,GRATE_ROUGHNESS,grateHighlightGeometry,tintGrateHighlights,grateCornerPreference,saveGrateCornerPreference} from "./grate-appearance.js?v=d596a066f286";
+import {closeWalkwayGaps,makeCrossroads,compactCrossroads,refineCrossroads,CROSSROADS_VERSION,fixedGrateFootprint} from "./crossroads.js?v=ce61346bf349";
+import {campaignSpawn} from "./campaign-spawn.js?v=6f6c4c865916";
+import {careerLevelFromURL,careerLevelURL,resolveCareerLevels} from "./career-levels.js?v=d7f527102e51";
 import {coinShading} from "./coin-shading.js?v=07617e032d25";
 import {skinMarkCoverage,skinOutlineDistance,applySkinOutline} from "./skin-outline.js?v=2a0d229b0a4e";
 import {paintConcrete,concreteSpan,concreteFinish} from "./concrete.js?v=d7203bc3c7cc";
@@ -14,7 +14,7 @@ import {paintHex,rows as hexRows} from "./hex-stone.js?v=54c3f2642db6";
 import {paintStaggered,cells as staggeredCells} from "./staggered.js?v=0d7f984916a5";
 import {paintCourtyard} from "./courtyard.js?v=7d3eeaace9a4";
 import {DECAL,paintDecal,decalMesh,snapDecal} from "./floor-decals.js?v=26ad2d77d974";
-import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=5957e6be9cb6";
+import {queueGratePickup,gratePoint,reachableGrates,pickupGrates,onGrate} from "./grate-pickups.js?v=34f1828994f8";
 import {hingedGrate} from "./hinged-grate.js?v=302ffe5568fe";
 import {savedColourLibrary,saveGrateSwatches} from "./saved-colours.js?v=6da92517031a";
 import {organicCircleRadius,circleFadeCoverage,circleFadeGLSL} from "./circle-fade.js?v=a6eebc02fa7b";
@@ -31,8 +31,8 @@ import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDef
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
 import {behaviourDefaults,behaviourBounds,soldierLogic,SOLDIER_STEP,applySoldierHit} from "./soldier-logic.js?v=c32c8c98ed4d";
-import {campaignMatch} from "./campaign-match.js?v=ab6bad61600c";
-import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=ee1f10cae70e";
+import {campaignMatch} from "./campaign-match.js?v=be2dea4d821e";
+import {initHordeMenu,updateMenuCoins} from "./horde-menu.js?v=7505b19ea4cd";
 import {heroes,heroKey,heroValues,attributes,heroBounds,heroDefaults,progress,earnCoins} from "./horde-roster.js?v=fd6753a0843f";
 import {mountStage} from "./horde-stage.js?v=a0a9a8c1df5b";
 import {createPerformanceTracker} from "./performance-tracker.js?v=2f808073a6dd";
@@ -43,7 +43,7 @@ import {createLungeTrails,speedBoostActive} from "./lunge-trail.js?v=8c5a6eab960
 import {chooseCompanyForAttack,shouldSupportBattle} from "./ch-cooperation.js?v=617e9240ae61";
 import {renderCamera,landscapeFrame,edgeMargin,resetFrameScroll,frameSettler} from "./battlefield-view.js?v=4c086de30eab";
 import {battlefieldTouches, framing} from "./battlefield-input.js?v=e34d2fa4a7f2";
-import {syncGrateGridSettings,sharedGrateGridSettings,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=fa7fc4ffc652";
+import {syncGrateGridSettings,sharedGrateGridSettings,retiredGrate,readLocalLevel,validScene,defaultLevel,validateLevel,wireLevelFiles,readLevelCopies,duplicateLevel,saveLevelCopy,installLevelCopyDesign} from "./level-json.js?v=20a606d85709";
 import "./editor-icons.js?v=e194610353dd";
 import { BOMB_KEY, bombDefaults, bombBounds, triggerBomb, crossesBombShell, bombShakeOffset } from "./bomb-blueprint.js?v=0575f05c0a87";
 import { COIN_DROP_LIMIT, coinDefaults, coinBounds, rollCoinDropCount, coinDropValues, coinScatterScale } from "./coin-blueprint.js?v=5ec18207f318";
@@ -53,7 +53,7 @@ import { clampBattlefield, battlefieldCorners, arenaOrigin, itemDistance, edgeFo
 import { bodyEffectPulse, prepareBodyGradient, markRecruit, clearSoldierFeedback, updateSoldierFeedback, markHealed, updateHealingGlow, displayedHealth } from "./soldier-feedback.js?v=070f7903e7c0";
 import { animationDefaults, animationBounds, animateBlueprint } from "./blueprint-animations.js?v=35d1aefe4eae";
 import { createPlacementGizmo } from "./placement-gizmo.js?v=0e441d6441b8";
-import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=729263e2fd29";
+import { straightGrate, squareGrateParts, squareGrateDefaults, squareGrateBounds } from "./square-grate.js?v=fe69da4a1914";
 import { floorCutouts, GRATE_HALF } from "./grate-floor.js?v=a6ddd9757702";
 import { DROP_GRATE_KEY, FIXED_GRATE_KEY, HINGED_KEY, GRATE_KEY, STRAIGHT_GRATE_KEY, isGrate, grateCells, axes, scaleAxes, transformType, transformDefaults, transformBounds, migrateSizes, readAdjustment, applyModelTransform } from "./blueprint-transforms.js?v=08f81803892d";
 import { REFILL_KEY, HEALTH_KEY, SHIELD_KEY, INVINCIBLE_KEY, ENERGY_KEY, SQUARE_KEY, TALL_KEY, COIN_CRATE_KEY,coinCrateHealth,CRATE_KEY, COIN_KEY, migrateBoxCounts, spawnCategory, nearestInjured, collectHealth, collectShield, absorbShieldDamage, scheduleSpawns, pickupEffectOwner, isInvincible, applySpeedPickup } from "./pickup-blueprints.js?v=95216a0e1b21";
@@ -312,6 +312,7 @@ function upgradeBoard(settings,source){
     Object.assign(settings,inventoryDefaults,{inventoryStyleVersion:2,inventoryOffset:offset??inventoryDefaults.inventoryOffset});
   }
   if(source?.inventoryPaneBlur===undefined&&source?.inventoryPaneOpacity===92)settings.inventoryPaneOpacity=48;
+  if(source?.gemShaftCornerColor==null&&source?.grateCornerColor!=null)settings.gemShaftCornerColor=source.grateCornerColor;
   if(source?.gemShaftInteriorColor==null&&source?.gemShaftEdgeColor!=null)settings.gemShaftInteriorColor=source.gemShaftEdgeColor;
   if(source?.gemStumbleRate==null&&source?.gemSpawnHeight===1.9&&(source.gemSpawnHeightVariation??.18)===.18){
     settings.gemSpawnHeight=gemDefaults.gemSpawnHeight;
@@ -1516,15 +1517,7 @@ function syncGrateJoints(){
     data.grateCornerSignature=signature;
     const marks=data.grateCornerMesh;
     marks.geometry.dispose();
-    marks.geometry=grateCornerGeometry(hx,hz,turns);
-    if(shaft>0){
-      const inner=grateCornerGeometry(shaft,shaft,[]);
-      const merged=new Float32Array(marks.geometry.attributes.position.array.length+inner.attributes.position.array.length);
-      merged.set(marks.geometry.attributes.position.array);merged.set(inner.attributes.position.array,marks.geometry.attributes.position.array.length);
-      marks.geometry.dispose();inner.dispose();
-      marks.geometry=new THREE.BufferGeometry();
-      marks.geometry.setAttribute("position",new THREE.Float32BufferAttribute(merged,3));marks.geometry.computeVertexNormals();
-    }
+    marks.geometry=grateHighlightGeometry(hx,hz,turns,shaft,blueprints);
   });
 }
 function applyBlueprintSettings(model){
@@ -1535,16 +1528,18 @@ function applyBlueprintSettings(model){
   if(isGrate(data.placedModelKey)){
     if(changed)invalidateGrates();
     if(!data.grateCornerMesh){
-      const marks=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:blueprints.grateCornerColor??GRATE_CORNER_COLOUR,side:THREE.DoubleSide}));
+      const marks=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide}));
       marks.name="GrateCornerMarks";marks.position.y=.012;marks.raycast=()=>{};marks.renderOrder=4;
       model.add(marks);data.grateCornerMesh=marks;
     }
     data.grateCornerMesh.rotation.y=data.visual.rotation.y;
     data.grateCornerMesh.visible=blueprints.grateCornerMarks!==false;
     const cornerColour=blueprints.grateCornerColor??GRATE_CORNER_COLOUR;
-    if(data.grateCornerColor!==cornerColour){
-      data.grateCornerMesh.material.color.setHex(cornerColour);
+    const shaftColour=blueprints.gemShaftCornerColor??cornerColour;
+    if(data.grateCornerColor!==cornerColour||data.gemShaftCornerColor!==shaftColour){
+      tintGrateHighlights(data.grateCornerMesh.geometry,blueprints);
       data.grateCornerColor=cornerColour;
+      data.gemShaftCornerColor=shaftColour;
     }
     if(data.gemShaftHalf>0){
       const yaw=data.visual.rotation.y;

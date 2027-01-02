@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
-import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=327f1b8da352";
-import {fixedGrateFootprint} from "./crossroads.js?v=44b8668a7f0d";
+import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=d596a066f286";
+import {fixedGrateFootprint} from "./crossroads.js?v=ce61346bf349";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=729263e2fd29";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=fe69da4a1914";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -148,7 +148,7 @@ export function createCareerPreview(canvas){
     const side=new THREE.MeshStandardMaterial({color:0x353d40,roughness:.86,side:THREE.DoubleSide});
     prop.add(new THREE.Mesh(floorGeometry(layout.corners,-CAREER_SLAB_HEIGHT,0),[material,side]));
     const network=layout.grates.some(g=>g.key===FIXED_GRATE_KEY);
-    const panels={base:[],shaft:[],shaftRim:[],rim:[],gap:[],bars:[],accent:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
+    const panels={base:[],shaft:[],shaftRim:[],rim:[],gap:[],bars:[],accent:[],shaftAccent:[]},matrix=new THREE.Matrix4(),position=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
     const emit=(kind,g,x,y,z,w,d)=>{
       const c=Math.cos(g.rotation),si=Math.sin(g.rotation);
       position.set(g.x+x*c+z*si,y,g.z-x*si+z*c);q.setFromAxisAngle(axis,g.rotation);s.set(w,1,d);
@@ -196,7 +196,7 @@ export function createCareerPreview(canvas){
           emit("shaftRim",g,sign*(h+t/2),.009,0,t,2*h);
         }
         if(level.settings.grateCornerMarks!==false)
-          for(const [x,z,cw,cd] of grateCornerSegments(h+t,h+t))emit("accent",g,x,.015,z,cw,cd);
+          for(const [x,z,cw,cd] of grateCornerSegments(h+t,h+t))emit("shaftAccent",g,x,.015,z,cw,cd);
       }
       if(level.settings.grateCornerMarks!==false){
         for(const [x,z,cw,cd] of grateCornerSegments(g.hx,g.hz,g.turns))add("accent",g,x,.012,z,cw,cd);
@@ -208,7 +208,7 @@ export function createCareerPreview(canvas){
     for(const [kind,items] of Object.entries(panels)){
       if(!items.length)continue;
       const colour=kind==="shaft"?new THREE.Color(level.settings.gemShaftInteriorColor??level.settings.gemShaftEdgeColor??0x334754).multiplyScalar(.55):kind==="shaftRim"?new THREE.Color(level.settings.gemShaftEdgeColor??0x334754):kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
-      const material=kind==="accent"?new THREE.MeshBasicMaterial({color:level.settings.grateCornerColor??GRATE_CORNER_COLOUR}):new THREE.MeshStandardMaterial({color:colour,roughness:.4,metalness:.32});
+      const material=kind==="shaftAccent"?new THREE.MeshBasicMaterial({color:level.settings.gemShaftCornerColor??level.settings.grateCornerColor??GRATE_CORNER_COLOUR}):kind==="accent"?new THREE.MeshBasicMaterial({color:level.settings.grateCornerColor??GRATE_CORNER_COLOUR}):new THREE.MeshStandardMaterial({color:colour,roughness:.4,metalness:.32});
       const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material,items.length);
       items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;prop.add(mesh);
     }

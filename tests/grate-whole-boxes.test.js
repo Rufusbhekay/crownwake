@@ -138,3 +138,33 @@ test("Global grate size reflows Crossroads joints and leaves detached pads ancho
  for(let i=0;i<links.length;i++)for(let j=0;j<4;j++)if(links[i][j])assert.equal(after[i].sides[j],true);
  for(const {p,i} of isolated){near(updated[i].x,p.x);near(updated[i].z,p.z);assert.ok(updated[i].hx>p.hx&&updated[i].hz>p.hz)}
 });
+
+test("Every actual independent Crossroads pad responds to each fine slider increment, with no partial bays or non-square stretch",()=>{
+ const level=JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url)));
+ const cfg={...s,...level.settings,grateSize:1,grateBoxSize:8};
+ const pads=level.models.filter(m=>m.key===FIXED_GRATE_KEY&&Math.min(...m.adjustment.cells)===8)
+   .map(m=>seedFixedGrateReference(m,cfg));
+ assert.equal(pads.length,4);
+ for(const m of pads){
+  const group=new THREE.Group(),bounce=new THREE.Group(),visual=new THREE.Group();
+  group.add(bounce);bounce.add(visual);const geom=straightGrate(cfg,false,true);visual.add(geom.scene);
+  group.userData={placedModelKey:m.key,visual,adjustment:m.adjustment,updateGrate:geom.updateGrate};
+  let previous;
+  for(let i=2;i<=160;i++){
+   const settings={...cfg,grateSize:i*.05};
+   const f=fixedGrateFootprint(m,settings);
+   assert.ok(f.cells.every(n=>n%8===0&&n<=192));
+   if(previous){assert.ok(f.hx>previous.hx&&f.hz>previous.hz,`pad did not grow at ${settings.grateSize}`)}
+   previous=f;
+   applyModelTransform(group,settings);
+   near(visual.scale.x,visual.scale.z);
+   near(visual.scale.y,1);
+   near(f.hx,(3.6+group.userData.grateExtension[0])*visual.scale.x);
+   near(f.hz,(3.6+group.userData.grateExtension[1])*visual.scale.z);
+   near(f.x,m.x);near(f.z,m.z);
+  }
+  applyModelTransform(group,cfg);
+  assert.deepEqual(group.userData.dropCells,m.adjustment.cells);
+  near(visual.scale.x,1);near(visual.scale.z,1);
+ }
+});

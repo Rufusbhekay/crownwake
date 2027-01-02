@@ -1,8 +1,8 @@
 import {reflowGrateContacts} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {arenaOrigin,battlefieldCorners,mapBounds} from "./map-window.js?v=5e53faee3176";
-import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,dropCellCounts,fixedGrateScale,seedFixedGrateReference} from "./blueprint-transforms.js?v=de8b013b0857";
-import {panelSize,squareGrateDefaults} from "./square-grate.js?v=aa391a5acd28";
-import {onGrate,pickupGrates} from "./grate-pickups.js?v=f0f6574754f4";
+import {FIXED_GRATE_KEY,DROP_GRATE_KEY,isGrate,grateCells,readAdjustment,grateBoxUnits,snapGrateCount,dropCellCounts,fixedGrateScale,fixedGrateLayout,seedFixedGrateReference} from "./blueprint-transforms.js?v=fb8ccb621047";
+import {panelSize,squareGrateDefaults} from "./square-grate.js?v=ff66a41e68c3";
+import {onGrate,pickupGrates} from "./grate-pickups.js?v=426a8686b776";
 
 // Level 2 geometry, normalized to the playable floor. Existing Level 1
 // and non-grate placements are never edited.
@@ -38,12 +38,12 @@ function counts(width,depth,settings){
 // horizontal scales keep abutting pieces aligned without stacking meshes.
 export function fixedGrateFootprint(record,settings){
   if(record.key!==FIXED_GRATE_KEY)return null;
-  const adj=readAdjustment(record.adjustment),cells=adj?.boxSnap?dropCellCounts(settings,adj):adj?.cells??[24,24];
+  const adj=readAdjustment(record.adjustment),layout=adj?.boxSnap?fixedGrateLayout(settings,adj):null,cells=layout?.cells??adj?.cells??[24,24];
   const p=grateDimensions(settings,cells,adj?.boxSnap);
   const q=adj?.rotation??[0,0,0,1];
   // Layout and editor restrict grate rotations to yaw.
   const yaw=Math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]**2+q[0]**2));
-  return {x:record.x,z:record.z,hx:p.hx*(adj?.boxSnap?1:fixedGrateScale(settings,adj)*(adj?.scale?.[0]??1)),hz:p.hz*(adj?.boxSnap?1:fixedGrateScale(settings,adj)*(adj?.scale?.[2]??1)),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
+  return {x:record.x,z:record.z,hx:p.hx*(layout?layout.scale:fixedGrateScale(settings,adj)*(adj?.scale?.[0]??1)),hz:p.hz*(layout?layout.scale:fixedGrateScale(settings,adj)*(adj?.scale?.[2]??1)),c:Math.cos(yaw),s:Math.sin(yaw),yaw,cells};
 }
 export function levelGrateFootprints(records,settings){
   return [...pickupGrates(records,settings),...records.map(m=>fixedGrateFootprint(m,settings)).filter(Boolean)];

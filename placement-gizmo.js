@@ -1,6 +1,6 @@
 import {DECAL} from "./floor-decals.js?v=26ad2d77d974";
 import * as THREE from "./vendor/three.module.js";
-import { grateCells, snapGrateCount, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=de8b013b0857";
+import { grateCells, snapGrateCount, isGrate, axes, scaleAxes } from "./blueprint-transforms.js?v=fb8ccb621047";
 
 const basis=axes.map((_,i)=>new THREE.Vector3().setComponent(i,1));
 const tau=2*Math.PI;
@@ -173,7 +173,7 @@ export function createPlacementGizmo(root,canvas,camera,apply,save,isLocked=()=>
       const {visual,gratePitch,grateBoxUnits,grateExtension}=model.userData;
       const units=grateBoxUnits??8;
       const step=basis[drag.index].clone().applyQuaternion(visual.quaternion)
-        .multiplyScalar(gratePitch*units);
+        .multiplyScalar(gratePitch*units*visual.scale.getComponent(drag.index));
       const delta=model.position.clone().add(step).project(camera).sub(model.position.clone().project(camera));
       const {width,height}=frame.getBoundingClientRect();
       const pixels=new THREE.Vector2(delta.x*width/2,-delta.y*height/2).dot(axis.dir);

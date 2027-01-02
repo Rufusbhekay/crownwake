@@ -1,21 +1,14 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
-import {GRATE_HALF} from "./grate-floor.js?v=41c19a0b9a6e";
+import {GRATE_HALF,panelSize} from "./grate-metrics.js?v=45214226e7ed";
+export {panelSize};
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=de8b013b0857";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=fb8ccb621047";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
-export function panelSize(width,gap,nx,nz,whole=false,boxUnits=8){
-  const ratio=(GRATE_HALF-width-gap)/3.5,step=pitch*ratio;
-  const margin=width+gap+Math.min(.088*ratio,boxUnits*step*.09);
-  const hx=whole?nx*step/2+margin:GRATE_HALF+(nx-base)*step/2;
-  const hz=whole?nz*step/2+margin:GRATE_HALF+(nz-base)*step/2;
-  const dx=hx-GRATE_HALF,dz=hz-GRATE_HALF;
-  return {ratio,step,dx,dz,hx,hz};
-}
 // The gem shaft occupies one central grate bay. It is independent of the
 // random trapdoor selection and stays open, even when neighbouring panels join.
 export function gemShaftHalf(values,cells,whole=false){

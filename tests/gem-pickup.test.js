@@ -247,7 +247,7 @@ test("gem shaft opening has independent inward wall colour, without filling or r
  assert.match(html,/data-floor-key="gemShaftInteriorColor"/);
 });
 
-test("opening colour follows the surrounding square of ribs and stops before the outer grate",async()=>{
+test("only the rim and thin square outline change colour, leaving the inside grid untouched",async()=>{
  const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
  for(const cell of [1,2,4]){
    const cfg={...gemDefaults,...squareGrateDefaults,grateDepth:1,grateCellSize:cell,gemShaftEdgeColor:0xff0000};
@@ -259,19 +259,23 @@ test("opening colour follows the surrounding square of ribs and stops before the
    const previous=c.array.slice(),sides=new Set();
    grate.tintGrate({...cfg,gemShaftEdgeColor:0x00ff00});
    assert.equal(grid.geometry,geo);
-   let outer=0;
+   let outer=0,inside=0,min=Infinity,max=0;
    for(let i=0;i<tag.count;i++){
      const x=p.getX(i),z=p.getZ(i),r=Math.max(Math.abs(x),Math.abs(z));
      if(tag.getX(i)===4){
-       assert.ok(r>=dims.gemShaftOuter-1e-5&&r<3.1*dims.gemShaftOuter);
+       min=Math.min(min,r);max=Math.max(max,r);
        if(n.getY(i)>.9){
          assert.equal(previous[i*3],1);assert.equal(c.getX(i),0);assert.equal(c.getY(i),1);
          sides.add(Math.abs(x)>Math.abs(z)?Math.sign(x):2*Math.sign(z));
        }
+     }else if(tag.getX(i)===0&&r>dims.gemShaftOuter&&r<2*dims.gemShaftOuter){
+       inside++;
+       for(let k=0;k<3;k++)assert.equal(c.array[i*3+k],previous[i*3+k]);
      }else if(r>3.1*dims.gemShaftOuter){
        outer++;assert.equal(c.getX(i),previous[i*3]);assert.equal(c.getY(i),previous[i*3+1]);
      }
    }
-   assert.equal(sides.size,4);assert.ok(outer>0);
+   assert.equal(sides.size,4);assert.ok(outer>0&&inside>0);
+   assert.ok(min>1.75*dims.gemShaftOuter&&max-min<.07);
  }
 });

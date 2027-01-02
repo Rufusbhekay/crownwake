@@ -1,4 +1,4 @@
-import {reflowLevelGrates} from "./crossroads.js?v=725dfe0fb44c";
+import {reflowLevelGrates} from "./crossroads.js?v=44b8668a7f0d";
 import {readAdjustment} from "./blueprint-transforms.js?v=08f81803892d";
 
 export const retiredGrate="builtin:octagonal-grate";
@@ -50,7 +50,7 @@ export function installLevelCopyDesign(storage,original,copy,design){
 // Level 1 owns the common grate and ground-grid blueprint. Level 2 retains
 // its own models, spawn points, map size and separately enlarged career prop.
 export const sharedGrateGridKeys=Object.freeze([
-  "grateColor","grateEdgeColor","grateGapColor","grateCornerMarks","grateFinishVersion",
+  "grateColor","grateEdgeColor","grateGapColor","grateCornerMarks","grateCornerColor","grateFinishVersion",
   "grateSize","grateHeight","grateDepth","grateBoxSize","grateBoxEdgeThickness","grateCellSize",
   "grateFrameWidth","grateGap","grateFrameDepth","grateTriggerDistance","grateOpeningSpeed",
   "grateSlamStrength","grateSlamAngle","grateSlamDuration","grateSlamCycles",

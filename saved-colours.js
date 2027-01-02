@@ -8,7 +8,7 @@ export function saveGrateSwatches(storage,settings){
   if(storage.getItem(key))return;
   const values=JSON.parse(storage.getItem(storageKey)??"[]");
   if(!Array.isArray(values)||!valid(settings.grateColor)||!valid(settings.grateEdgeColor))return;
-  storage.setItem(storageKey,JSON.stringify([...new Set([...values,settings.grateColor,settings.grateEdgeColor])]));
+  storage.setItem(storageKey,JSON.stringify([...new Set([...values,settings.grateColor,settings.grateEdgeColor,...(valid(settings.grateCornerColor)?[settings.grateCornerColor]:[])])]));
   storage.setItem(key,"1");
 }
 

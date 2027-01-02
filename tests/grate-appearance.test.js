@@ -67,3 +67,31 @@ test("silver lattice migrates legacy steel while retaining custom edge paint",()
  const up=Array.from({length:36},(_,i)=>i).find(i=>normal.getY(i)>.99);
  assert.ok(color.getX(up)>color.getX(0));
 });
+
+test("angle highlight colour is a saved independent swatch for all grate and shaft corners",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const {careerMap}=await import("../career-levels.js");
+ const {withCentralGemShaft}=await import("../gem-control.js");
+ const {sharedGrateGridSettings}=await import("../level-json.js");
+ const old={grateColor:0x123456,grateEdgeColor:0x333333};
+ upgradeGrateFinish(old,{...old});
+ assert.equal(old.grateCornerColor,GRATE_CORNER_COLOUR);
+ assert.equal(squareGrateDefaults.grateCornerColor,GRATE_CORNER_COLOUR);
+ old.grateCornerColor=0;upgradeGrateFinish(old,old);assert.equal(old.grateCornerColor,0);
+ assert.equal(sharedGrateGridSettings(old).grateCornerColor,0);
+ const level=withCentralGemShaft(JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url))));
+ level.settings.grateCornerMarks=true;level.settings.grateCornerColor=0xffc000;
+ const map=careerMap(level);
+ const accents=(map.match(/fill="#ffc000"/g)||[]).length;
+ assert.ok(accents>8,"shared highlight includes the outer and shaft angles");
+ const withoutShaft=structuredClone(level);
+ withoutShaft.models.forEach(m=>{if(m.adjustment)delete m.adjustment.gemShaft});
+ assert.equal(accents-(careerMap(withoutShaft).match(/fill="#ffc000"/g)||[]).length,8);
+ level.settings.grateCornerMarks=false;assert.doesNotMatch(careerMap(level),/fill="#ffc000"/);
+ const game=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const preview=readFileSync(new URL("../career-preview.js",import.meta.url),"utf8");
+ assert.match(game,/data.grateCornerMesh.material.color.setHex\(cornerColour\)/);
+ assert.match(html,/data-floor-key="grateCornerColor"/);
+ assert.match(preview,/MeshBasicMaterial\(\{color:level.settings.grateCornerColor\?\?GRATE_CORNER_COLOUR\}\)/);
+});

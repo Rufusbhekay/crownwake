@@ -50,6 +50,7 @@ export function upgradeGrateFinish(settings,source=settings){
   }
   if(source?.grateGapColor===undefined)settings.grateGapColor=defaultGrateGapColour(settings.grateEdgeColor);
   if(typeof source?.grateCornerMarks!=="boolean")settings.grateCornerMarks=true;
+  if(source?.grateCornerColor===undefined)settings.grateCornerColor=GRATE_CORNER_COLOUR;
   return settings;
 }
 // Eight flush segments, meeting in four small L angles. No full painted

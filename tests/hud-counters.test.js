@@ -113,7 +113,7 @@ test("inventory pane border, appearance and sizing controls are independently sa
       assert.ok(input,key);assert.deepEqual(input.slice(1).map(Number),bounds[key]);
     }
   }
-  assert.match(source,/rgba\(b.inventoryPaneBorderColour,b.inventoryPaneBorderOpacity\)/);
+  assert.match(source,/rgba\(pane\("PaneBorderColour"\),pane\("PaneBorderOpacity"\)\)/);
   assert.match(source,/for\(const row of \[\$\("attack-choice"\),\$\("ch-attack-choice"\),\$\("inventory-preview"\),\$\("inventory-overhead-preview"\)\]\)/);
   assert.match(css,/border:var\(--pane-border-width,1px\) solid var\(--pane-border,#ffffffcc\)/);
   for(const key of ["pane-padding","pane-radius","slot-ratio","icon-gap","icon-stroke","count-size","slot-height-ratio","marker-width"])assert.ok(css.includes("var(--"+key),key);
@@ -163,13 +163,13 @@ test("editor shows the full live inventory without allowing actions when simulat
 });
 
 
-test("frosted bottom pane exposes independent blur and tint opacity without blurring moving CH buttons",()=>{
+test("both frosted panes have independent blur and tint opacity",()=>{
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   assert.match(source,/inventoryPaneOpacity:48,inventoryPaneBlur:8/);
-  assert.match(source,/rgba\(b.inventoryPaneColour,b.inventoryPaneOpacity\)/);
-  assert.match(source,/setProperty\("--pane-blur",b.inventoryPaneBlur\+"px"\)/);
-  assert.match(css,/#attack-choice,#inventory-preview\{[^}]*backdrop-filter:blur\(var\(--pane-blur,8px\)\)/);
+  assert.match(source,/rgba\(pane\("PaneColour"\),pane\("PaneOpacity"\)\)/);
+  assert.match(source,/setProperty\("--pane-blur",pane\("PaneBlur"\)\+"px"\)/);
+  assert.match(css,/#attack-choice,#inventory-preview,#ch-attack-choice,#inventory-overhead-preview\{[^}]*backdrop-filter:blur\(var\(--pane-blur,8px\)\)/);
   assert.doesNotMatch(css,/\.inventory-row\{[^}]*backdrop-filter:/);
   assert.match(source,/inventorySlots=\[\.\.\.chInventory.children,\.\.\.inventory.children\]/);
   assert.match(source,/inventorySlots.filter\(button=>button.dataset.item\)/);
@@ -184,7 +184,7 @@ test("CH attack pane follows selected soldiers, hides offscreen, and keeps actio
     {position:{x:-.4,y:-.5,z:0},visible:true,userData:{alive:true,companyId:0}},
     {position:{x:.6,y:-.5,z:0},visible:true,userData:{alive:true,companyId:1}}
   ];
-  const blueprints={inventoryOverheadSize:65,inventorySize:64,inventorySlotRatio:1.2,inventorySpacing:4,inventoryPanePadding:7,inventoryPaneBorderWidth:1,inventorySlotHeightRatio:.82,inventoryOverheadOffset:8};
+  const blueprints={inventoryOverheadSize:65,inventorySize:64,inventorySlotRatio:1.2,inventorySpacing:4,inventoryOverheadPanePadding:7,inventoryOverheadPaneBorderWidth:1,inventoryOverheadSpacing:4,inventorySlotHeightRatio:.82,inventoryOverheadOffset:8};
   const run=new Function("inventoryVisible","selectedCompanyId","inventoryEditorSpace","viewWidth","viewHeight","followers","soldierSettings","chInventoryPoint","camera","chInventory","blueprints","coop",fn+";updateCHInventoryPosition();");
   const apply=(company,area=null)=>run(true,company,area,1000,600,soldiers,{chSize:0},point,{},chInventory,blueprints,null);
   apply(0);assert.equal(chInventory.hidden,false);assert.match(chInventory.style.transform,/translate\(300px,/);
@@ -194,19 +194,19 @@ test("CH attack pane follows selected soldiers, hides offscreen, and keeps actio
   assert.match(source,/camera.updateMatrixWorld\(\);\s*updateCHInventoryPosition\(\)/);
 });
 
-test("CH overhead uses icons only while the frosted bottom pane keeps its border",()=>{
+test("CH overhead reuses flat selection styling with its own pane and sizing",()=>{
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const overhead=css.match(/\.inventory-overhead\{([^}]+)\}/)[1];
-  assert.match(overhead,/padding:0;background:transparent;border:0/);
+  assert.doesNotMatch(overhead,/padding:0|background:transparent|border:0/);
   assert.match(overhead,/64px \* var\(--overhead-scale/);
-  assert.match(css,/\.inventory-overhead button,\.inventory-overhead button\[data-selected="true"\][^{]*\{[^}]*background:transparent;border:0/);
-  assert.match(css,/\.inventory-overhead button\[data-selected="true"\]::after[^}]*content:none/);
+  assert.doesNotMatch(css,/\.inventory-overhead button,\.inventory-overhead button\[data-selected="true"\]/);
+  assert.doesNotMatch(css,/\.inventory-overhead button\[data-selected="true"\]::after[^}]*content:none/);
   assert.match(css,/\.inventory-row\{[^}]*border:var\(--pane-border-width/);
   const section=html.match(/<summary>CH &amp; EN overhead<\/summary>[\s\S]*?<\/div><\/details>/)[0];
   for(const key of ["inventoryOverheadSize","inventoryOverheadOffset","hud-size","hud-offset"])assert.ok(section.includes('id="editor-'+key+'"'),key);
-  assert.match(source,/slot=64\*scale/);
+  assert.match(source,/slot=Math.min\(64\*scale,room\//);
 });
 
 test("bomb-shaped overhead pickup retains the hollow outline and shared icon colour",()=>{
@@ -216,4 +216,34 @@ test("bomb-shaped overhead pickup retains the hollow outline and shared icon col
   assert.match(css,/\.inventory-row svg\{[^}]*fill:none/);
   const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
   assert.match(above,/glyph-invincible[^>]*><circle[^>]*\/><path/);
+});
+
+
+test("floating pane inherits legacy bottom controls once and saves its independent values, including zero",()=>{
+ const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+ const migration=source.slice(source.indexOf('for(const suffix of ["PaneColour"'),source.indexOf('  if(source?.gemShaftCornerColor'));
+ const seed=new Function("settings","source",migration+";return settings");
+ const bottom={inventoryPaneColour:0x112233,inventoryPaneOpacity:0,inventoryPaneBlur:16,inventoryPaneBorderColour:0xaabbcc,inventoryPaneBorderOpacity:65,inventoryPaneBorderWidth:2,inventoryPaneRadius:6,inventoryPanePadding:10,inventorySpacing:12};
+ const legacy=seed({...bottom},bottom);
+ assert.equal(legacy.inventoryOverheadPaneColour,0x112233);
+ assert.equal(legacy.inventoryOverheadPaneOpacity,0);
+ assert.equal(legacy.inventoryOverheadPaneBlur,16);
+ assert.equal(legacy.inventoryOverheadSpacing,12);
+ const saved={...legacy,inventoryOverheadPaneBlur:0,inventoryOverheadPaneColour:0,inventoryOverheadPanePadding:0,inventoryPaneBlur:24};
+ assert.deepEqual(seed({...saved},saved),saved);
+ const defaults=new Function("return "+source.match(/const inventoryDefaults=(\{[^;]+\});/)[1])();
+ const paint=source.slice(source.indexOf("function paintInventory()"),source.indexOf("for(const key of Object.keys(inventoryDefaults)){",source.indexOf("function paintInventory()")));
+ const maps={};
+ const ids=["attack-choice","ch-attack-choice","inventory-preview","inventory-overhead-preview"];
+ for(const id of ids)maps[id]={classList:{contains:()=>id.includes("overhead")||id==="ch-attack-choice"},style:{values:{},setProperty(k,v){this.values[k]=v}},querySelector:()=>null};
+ new Function("blueprints","$",paint+"} paintInventory();")({...defaults,...saved},id=>maps[id]);
+ for(const id of ["attack-choice","inventory-preview"]){
+   assert.equal(maps[id].style.values["--pane-blur"],"24px");
+   assert.equal(maps[id].style.values["--pane-padding"],"10px");
+ }
+ for(const id of ["ch-attack-choice","inventory-overhead-preview"]){
+   assert.equal(maps[id].style.values["--pane-blur"],"0px");
+   assert.equal(maps[id].style.values["--pane-padding"],"0px");
+   assert.equal(maps[id].style.values["--pane-bg"],"rgba(0,0,0,0)");
+ }
 });

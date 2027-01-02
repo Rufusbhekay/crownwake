@@ -1,10 +1,10 @@
 import {grateJoints,exposedEdges,joinedLattice} from "./grate-joints.js?v=445513705ec4";
 import {grateCornerSegments,GRATE_STEEL,GRATE_RIM,defaultGrateGapColour,GRATE_CORNER_COLOUR} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {fixedGrateFootprint} from "./crossroads.js?v=aa4beed0c659";
+import {fixedGrateFootprint} from "./crossroads.js?v=bab6af0923ba";
 import * as THREE from "./vendor/three.module.js";
 import {arenaOrigin,mapBounds,battlefieldCorners} from "./map-window.js?v=5e53faee3176";
 import {isGrate,DROP_GRATE_KEY,FIXED_GRATE_KEY,dropCellCounts,readAdjustment,grateBoxUnits} from "./blueprint-transforms.js?v=08f81803892d";
-import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=ff2b6747b182";
+import {panelSize,squareGrateDefaults,squareCellLayout,gemShaftHalf,cutGemShaft} from "./square-grate.js?v=3cc2bf53c000";
 import {paintInterlocking} from "./interlocking.js?v=cc86ec30cdd7";
 
 // Keep this a display-only miniature. Grates retain their real positions,
@@ -207,7 +207,7 @@ export function createCareerPreview(canvas){
     const gridColour=new THREE.Color(level.settings.grateColor??GRATE_STEEL),rimColour=new THREE.Color(level.settings.grateEdgeColor??GRATE_RIM),gapColour=new THREE.Color(level.settings.grateGapColor??defaultGrateGapColour(level.settings.grateEdgeColor));
     for(const [kind,items] of Object.entries(panels)){
       if(!items.length)continue;
-      const colour=kind==="shaft"?new THREE.Color(0x070e15):kind==="shaftRim"?new THREE.Color(level.settings.gemShaftEdgeColor??0x334754):kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
+      const colour=kind==="shaft"?new THREE.Color(level.settings.gemShaftInteriorColor??level.settings.gemShaftEdgeColor??0x334754).multiplyScalar(.55):kind==="shaftRim"?new THREE.Color(level.settings.gemShaftEdgeColor??0x334754):kind==="base"?new THREE.Color(0x17252f):kind==="rim"?rimColour:kind==="gap"?gapColour:gridColour;
       const material=kind==="accent"?new THREE.MeshBasicMaterial({color:GRATE_CORNER_COLOUR}):new THREE.MeshStandardMaterial({color:colour,roughness:.4,metalness:.32});
       const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material,items.length);
       items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;prop.add(mesh);

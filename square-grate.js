@@ -1,6 +1,6 @@
 import {exposedEdges,joinedLattice} from "./grate-joints.js?v=445513705ec4";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=e1307b0b5f0b";
-import {gemDefaults} from "./gem-pickup.js?v=3650ad7feb42";
+import {gemDefaults} from "./gem-pickup.js?v=ba99c7821c83";
 import {GRATE_HALF} from "./grate-floor.js?v=9dbe3d05ca0b";
 
 import * as THREE from "./vendor/three.module.js";
@@ -174,6 +174,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     const gapFaces=mesh.geometry.getAttribute("gapSurface");
     const gapColour=new THREE.Color(values.grateGapColor??defaultGrateGapColour(values.grateEdgeColor??gridColor));
     const shaftColour=new THREE.Color(values.gemShaftEdgeColor??gemDefaults.gemShaftEdgeColor);
+    const shaftInterior=new THREE.Color(values.gemShaftInteriorColor??values.gemShaftEdgeColor??gemDefaults.gemShaftInteriorColor);
     const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
       // Only the flush outer lip catches the silver highlight. Even a shallow
@@ -182,7 +183,10 @@ export function straightGrate(settings,drop=false,walkway=false){
       const y=mesh.geometry.attributes.position.getY(i);
       const recessed=top&&((mesh===frame&&y<0)||(!drop&&frame.visible&&mesh===grid&&y===0));
       const finish=recessed ? .32 : silver ? (top?1.75:.42) : 1;
-      if(gapFaces?.getX(i)===2){
+      if(gapFaces?.getX(i)===3){
+        // Inner walls keep their depth shading but use a separate swatch.
+        colors.setXYZ(i,shaftInterior.r*.55,shaftInterior.g*.55,shaftInterior.b*.55);
+      }else if(gapFaces?.getX(i)===2){
         const light=top?1:.55;
         colors.setXYZ(i,shaftColour.r*light,shaftColour.g*light,shaftColour.b*light);
       }else if(gapFaces?.getX(i)){
@@ -194,7 +198,7 @@ export function straightGrate(settings,drop=false,walkway=false){
   function tintGrate(values){
     for(const mesh of scene.children)paint(mesh,values);
   }
-  const cube=new THREE.BoxGeometry().toNonIndexed().attributes.position;
+  const cubeGeometry=new THREE.BoxGeometry().toNonIndexed(),cube=cubeGeometry.attributes.position,cubeNormal=cubeGeometry.attributes.normal;
   let signature,dimensions,lastArgs,joint=null,jointKey="";
   updateGrate.setJoint=next=>{
     const key=next?JSON.stringify(next):"";
@@ -219,11 +223,12 @@ export function straightGrate(settings,drop=false,walkway=false){
     const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
     const shaftDepth=(values.gemShaftDepth??gemDefaults.gemShaftDepth)/Math.max(.01,scale[1]);
     let leafLocal=false;
-    function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false){
+    function rawBox(x,z,w,d,top,bottom,isGap=false,fineDetail=false,innerAxis=null,innerSign=0){
       const detail=fineDetail?Math.min(w*scale[0],d*scale[2]):0;
       for(let i=0;i<cube.count;i++){
         vertices.push(x+w*cube.getX(i),(top+bottom)/2+(top-bottom)*cube.getY(i),z+d*cube.getZ(i));
-        gapFaces.push(Number(isGap));
+        const inner=innerAxis==="x"?cubeNormal.getX(i)===innerSign:innerAxis==="z"?cubeNormal.getZ(i)===innerSign:false;
+        gapFaces.push(inner?3:Number(isGap));
         detailWidths.push(detail);
       }
     }
@@ -510,8 +515,8 @@ export function straightGrate(settings,drop=false,walkway=false){
     // The four rim walls share the existing batched geometry. No plate or
     // bars cover the shaft; the existing grate floor cutout supplies the void.
     if(shaftHalf)for(const sign of [-1,1]){
-      rawBox(0,sign*(shaftHalf+shaftRim/2),2*shaftOuter,shaftRim,inset,inset-shaftDepth,2);
-      rawBox(sign*(shaftHalf+shaftRim/2),0,shaftRim,2*shaftHalf,inset,inset-shaftDepth,2);
+      rawBox(0,sign*(shaftHalf+shaftRim/2),2*shaftOuter,shaftRim,inset,inset-shaftDepth,2,false,"z",-sign);
+      rawBox(sign*(shaftHalf+shaftRim/2),0,shaftRim,2*shaftHalf,inset,inset-shaftDepth,2,false,"x",-sign);
     }
     flush(grid);
     leaves.forEach((leaf,i)=>{

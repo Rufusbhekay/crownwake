@@ -210,3 +210,39 @@ test("shaft gems rock through two diminishing skips before idle, independently o
  }
  view.dispose();
 });
+
+test("gem shaft opening has independent inward wall colour, without filling or rebuilding the hole",async()=>{
+ const {straightGrate,squareGrateDefaults}=await import("../square-grate.js");
+ const {careerMap}=await import("../career-levels.js");
+ const {withCentralGemShaft}=await import("../gem-control.js");
+ const settings={...gemDefaults,...squareGrateDefaults,grateDepth:1,grateSize:1,gemShaftEdgeColor:0xff0000,gemShaftInteriorColor:0x00ff00};
+ const grate=straightGrate(settings,true),dims=grate.updateGrate(settings,[32,32],5,21,[1,1,1],true,true);
+ const mesh=grate.scene.getObjectByName("SquareGrid"),geometry=mesh.geometry,{gapSurface:tags,position:pos,normal:norm,color}=geometry.attributes;
+ let inner=0,outer=0;
+ const old=color.array.slice();
+ for(let i=0;i<tags.count;i++){
+   if(tags.getX(i)===3){
+     inner++;
+     assert.ok(Math.abs(norm.getY(i))<1e-5);
+     assert.ok(pos.getX(i)*norm.getX(i)+pos.getZ(i)*norm.getZ(i)<0);
+     assert.ok(Math.abs(Math.abs(pos.getX(i)*norm.getX(i)+pos.getZ(i)*norm.getZ(i))-dims.gemShaftHalf)<1e-5);
+     assert.ok(Math.abs(color.getY(i)-.55)<1e-6);
+     assert.equal(color.getX(i),0);assert.equal(color.getZ(i),0);
+   }
+   if(tags.getX(i)===2)outer++;
+ }
+ assert.equal(inner,24);assert.ok(outer>0);
+ grate.tintGrate({...settings,gemShaftInteriorColor:0x0000ff});
+ assert.equal(mesh.geometry,geometry);
+ for(let i=0;i<tags.count;i++){
+   if(tags.getX(i)===3){assert.equal(color.getY(i),0);assert.ok(Math.abs(color.getZ(i)-.55)<1e-6)}
+   else assert.deepEqual(Array.from(color.array.slice(i*3,i*3+3)),Array.from(old.slice(i*3,i*3+3)));
+ }
+ grate.scene.updateMatrixWorld(true);
+ assert.equal(new THREE.Raycaster(new THREE.Vector3(0,4,0),new THREE.Vector3(0,-1,0)).intersectObjects(grate.scene.children,true).length,0);
+ const level=withCentralGemShaft(JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url))));
+ Object.assign(level.settings,settings);
+ assert.match(careerMap(level),/fill="#00ff00" stroke="#ff0000"/);
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert.match(html,/data-floor-key="gemShaftInteriorColor"/);
+});

@@ -552,7 +552,7 @@
 <input id="editor-grate-height" type="range" min=".1" max="3" step=".05" value="1">
 <p class="editor-help">Scales the overall vertical thickness of every grate. The top stays flush with the floor.</p>
 
-<details class="editor-subgroup"><summary>Frame &amp; recess</summary><div class="editor-subgroup-content"><label class="editor-toggle" for="editor-grate-corner-marks"><span>Angle highlights (all grates)</span><input id="editor-grate-corner-marks" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
+<details class="editor-subgroup"><summary>Frame &amp; recess</summary><div class="editor-subgroup-content"><label class="editor-toggle" for="editor-grate-seamless"><span>Seamless surface (all grates)</span><input id="editor-grate-seamless" type="checkbox" role="switch" checked><span class="editor-toggle-track" aria-hidden="true"></span></label><p class="editor-help">Continuous grid, thin matching edge rails, no solid borders. Turn off for traditional frame styling.</p><label class="editor-toggle" for="editor-grate-corner-marks"><span>Angle highlights (all grates)</span><input id="editor-grate-corner-marks" type="checkbox" role="switch"><span class="editor-toggle-track" aria-hidden="true"></span></label>
 <div class="editor-control"><span>Angle highlight colour (all grates)</span><output></output></div><div class="body-color-slots" data-floor-key="grateCornerColor" role="group" aria-label="Angle highlight colour"></div>
 <label class="editor-control" for="editor-grate-frame-width"><span>Frame width</span><output id="editor-grate-frame-width-value"></output></label>
 <input id="editor-grate-frame-width" type="range" min="0" max="0.95" step=".01">
@@ -858,7 +858,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=f49dc566bd24").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=f0585cda81cc").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

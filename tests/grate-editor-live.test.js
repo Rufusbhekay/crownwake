@@ -26,6 +26,79 @@ function visibleBounds(model){
  }
  return [box.getSize(new THREE.Vector3()).x/2,box.getSize(new THREE.Vector3()).z/2];
 }
+function worldBars(model,anchor){
+ const scene=model.userData.visual.children[0],grid=scene.getObjectByName("SquareGrid");
+ grid.updateWorldMatrix(true,false);
+ const a=grid.geometry.attributes.position,detail=grid.geometry.attributes.grateDetailWidth;
+ const c=Math.cos(anchor.rotation),sn=Math.sin(anchor.rotation),out=[];
+ for(let i=0;i<a.count;i+=36){
+  if(!(detail.getX(i)>0))continue;
+  const xs=[],zs=[];
+  for(let k=i;k<i+36;k++){
+   const v=new THREE.Vector3().fromBufferAttribute(a,k).applyMatrix4(grid.matrixWorld);
+   const x=v.x-anchor.x,z=v.z-anchor.z;
+   xs.push(x*c-z*sn);zs.push(x*sn+z*c);
+  }
+  const x=[Math.min(...xs),Math.max(...xs)],z=[Math.min(...zs),Math.max(...zs)];
+  out.push({x,z,w:x[1]-x[0],d:z[1]-z[0]});
+ }
+ return out;
+}
+function inspectSeamlessWorld(models,measure){
+ const joined=models.filter(m=>m.userData.joinedSides.some(Boolean)),moving=joined.find(m=>m.userData.openingCount>0),anchor=measure(moving??joined.find(m=>m.userData.adjustment?.gemShaft)??joined[0]);
+ const pitch=joined[0].userData.renderedLatticePitch,bar=anchor.latticeBar;
+ assert.ok(pitch>0&&joined.length===9);
+ const rects=joined.map(m=>{const p=measure(m),c=Math.cos(anchor.rotation),s=Math.sin(anchor.rotation),x=p.x-anchor.x,z=p.z-anchor.z;
+  return {x:x*c-z*s,z:x*s+z*c,hx:p.hx,hz:p.hz,bars:worldBars(m,anchor)};
+ });
+ for(const [i,m] of joined.entries()){
+  near(m.userData.renderedLatticePitch,pitch);
+  near(m.userData.visual.position.x,0);near(m.userData.visual.position.z,0);
+  for(const b of rects[i].bars){
+   const narrow=Math.min(b.w,b.d),long=Math.max(b.w,b.d);
+   if(narrow<bar*.7||long<narrow*3)continue;
+   const v=b.w<b.d?(b.x[0]+b.x[1])/2:(b.z[0]+b.z[1])/2;
+   near(v,Math.round(v/pitch)*pitch,Math.max(.0002,(bar-narrow)/2+.0002));
+  }
+ }
+ // Inspect real ribs that touch each of the eight seams. Crossing ribs
+ // must have the same phase rather than only matching nominal extents.
+ let joins=0;
+ for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
+  const a=rects[i],b=rects[j];
+  for(const axis of ["x","z"]){
+   const other=axis==="x"?"z":"x",ha=axis==="x"?a.hx:a.hz,hb=axis==="x"?b.hx:b.hz,oa=other==="x"?a.hx:a.hz,ob=other==="x"?b.hx:b.hz;
+   const side=Math.sign(b[axis]-a[axis]);
+   if(!side||Math.abs(Math.abs(b[axis]-a[axis])-ha-hb)>.0002)continue;
+   const lo=Math.max(a[other]-oa,b[other]-ob)+pitch*.35,hi=Math.min(a[other]+oa,b[other]+ob)-pitch*.35;
+   if(hi<=lo)continue;
+   const edge=a[axis]+side*ha;
+   const cross=(p,outgoing)=>new Set(p.bars.filter(q=>{
+    const thick=q[other][1]-q[other][0],length=q[axis][1]-q[axis][0],v=(q[other][0]+q[other][1])/2;
+    return length>thick*2&&v>lo&&v<hi&&Math.abs(q[axis][outgoing>0?1:0]-edge)<.0002;
+   }).map(q=>Math.round((q[other][0]+q[other][1])/(2*pitch))));
+   const ca=cross(a,side),cb=cross(b,-side),matching=[...ca].filter(v=>cb.has(v));
+   assert.ok(matching.length>=2,`No continuous ribs at ${axis} join: ${[...ca]} vs ${[...cb]}`);
+   assert.equal(matching.length,Math.min(ca.size,cb.size),"crossing ribs do not align");
+   joins++;
+  }
+ }
+ assert.equal(joins,8);
+ // Independent pads are only grid bars and four narrow edge rails; no
+ // filled concrete-coloured shoulder or frame slab is generated.
+ for(const m of models.filter(m=>!m.userData.joinedSides.some(Boolean))){
+  const grid=m.userData.visual.children[0].getObjectByName("SquareGrid");
+  const detail=grid.geometry.attributes.grateDetailWidth;
+  assert.ok(Array.from(detail.array).every(n=>n>0),"independent grate contains a solid filler strip");
+  const frame=m.userData.visual.children[0].getObjectByName("SquareFrame").geometry.attributes.position;
+  assert.ok(frame.count===144,"only four thin outer ribs expected");
+  assert.ok(Array.from(m.userData.visual.children[0].getObjectByName("SquareFrame").geometry.attributes.grateDetailWidth.array).every(n=>n>0),"outer ribs must share lattice anti-aliasing");
+  for(let i=0;i<frame.count;i+=36){
+   const x=[],z=[];for(let k=i;k<i+36;k++){x.push(frame.getX(k));z.push(frame.getZ(k))}
+   assert.ok(Math.min(Math.max(...x)-Math.min(...x),Math.max(...z)-Math.min(...z))<=m.userData.preferredLatticeBar+.0002);
+  }
+ }
+}
 test("real editor range callback resizes every visible grate, including marker-free detached pads, and rebuilds actual joined meshes",()=>{
  const level=withCentralGemShaft(JSON.parse(readFileSync(new URL("../levels/level-2.json",import.meta.url))));
  const blueprints={...squareGrateDefaults,...gemDefaults,grateDepth:1,grateSize:1,...level.settings,grateCornerMarks:false};
@@ -50,6 +123,7 @@ test("real editor range callback resizes every visible grate, including marker-f
  const base=placedModels.map(m=>({...measure(m),visible:visibleBounds(m),cells:m.userData.dropCells.slice()}));
  assert.equal(base.length,13);
  const contacts=grateJoints(base).map(j=>j.sides);
+ inspectSeamlessWorld(placedModels,measure);
  // Simulate old/custom editor placements missing a corner-marker object.
  for(const m of placedModels.filter(m=>Math.min(...m.userData.dropCells)===8)){m.remove(m.userData.grateCornerMesh);delete m.userData.grateCornerMesh;}
  for(const desired of [1.1,1.35,1.6,.75,1]){
@@ -57,6 +131,7 @@ test("real editor range callback resizes every visible grate, including marker-f
   near(blueprints.grateSize,desired);
   assert.match($("grate-layout-status").textContent,/13\/13 grates in sync/);
   assert.deepEqual(grateJoints(placedModels.map(measure)).map(j=>j.sides),contacts);
+  inspectSeamlessWorld(placedModels,measure);
   for(let i=0;i<placedModels.length;i++){
    const m=placedModels[i],p=measure(m),old=base[i],visible=visibleBounds(m);
    near(p.x,old.x*desired);near(p.z,old.z*desired);near(p.hx,old.hx*desired);near(p.hz,old.hz*desired);
@@ -72,4 +147,15 @@ test("real editor range callback resizes every visible grate, including marker-f
    near(saved.hx,p.hx);near(saved.hz,p.hz);
   }
  }
+ for(const [gap,width,cell] of [[0,0,1],[.25,.85,1.7],[.09,.32,1]]){
+  Object.assign(blueprints,{grateGap:gap,grateFrameWidth:width,grateCellSize:cell});
+  state.refreshEditor(true);
+  inspectSeamlessWorld(placedModels,measure);
+ }
+ // Explicit toggle leaves existing detailed frame styling available, then
+ // returns to one continuous lattice without changing any panel position.
+ blueprints.grateSeamless=false;state.refreshEditor(true);
+ assert.ok(placedModels.every(m=>!m.userData.seamlessGrate));
+ blueprints.grateSeamless=true;state.refreshEditor(true);
+ inspectSeamlessWorld(placedModels,measure);
 });

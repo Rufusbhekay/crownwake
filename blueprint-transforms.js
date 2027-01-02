@@ -165,7 +165,7 @@ export function applyModelTransform(model,settings){
   if(grate)scale[1]*=settings.grateHeight??1;
   const rotation=axes.map(axis=>type?THREE.MathUtils.degToRad(settings[type+"Rotation"+axis]):0);
   const thickness=type==="coin"?(settings.coinThickness??1):1;
-  const parts=data.updateGrate?[layout?.factor,layout?.baseCells,layout?.pitchScale,layout?.footprint,layout?.basePitch,settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft,adjustment?.gemShaft?settings.gemShaftDepth:0,adjustment?.gemShaft?settings.gemShaftSize:0,adjustment?.gemShaft?settings.gemShaftRim:0].join(","):"";
+  const parts=data.updateGrate?[layout?.factor,layout?.baseCells,layout?.pitchScale,layout?.footprint,layout?.basePitch,settings.grateSeamless,settings.grateFrameWidth,settings.grateGap,settings.grateFrameDepth,settings.grateDepth,settings.grateCellSize,settings.grateBoxSize,settings.grateBoxEdgeThickness,cells,adjustment?.openings,adjustment?.openingSeed,snap,adjustment?.gemShaft,adjustment?.gemShaft?settings.gemShaftDepth:0,adjustment?.gemShaft?settings.gemShaftSize:0,adjustment?.gemShaft?settings.gemShaftRim:0].join(","):"";
   const signature=parts+":"+scale.join(",")+":"+rotation.join(",")+":"+(adjustment?.rotation??[]).join(",")+":"+thickness;
   if(data.transformSignature===signature)return false;
   if(data.updateGrate)Object.assign(data,data.updateGrate(settings,cells,adjustment?.openings,adjustment?.openingSeed,scale,snap,adjustment?.gemShaft===true,layout));
@@ -185,8 +185,13 @@ export function applyModelTransform(model,settings){
   visual.position.set(0,0,0);
   model.updateWorldMatrix(true,true);
   const box=new THREE.Box3().setFromObject(data.cartonBody??data.hinge?.frame??visual,true);
+  if(box.isEmpty())box.setFromObject(visual,true);
   const center=box.getCenter(new THREE.Vector3());
-  visual.position.set(model.position.x-center.x,model.position.y-(grate?box.max.y:box.min.y),model.position.z-center.z);
+  // Procedural grates are authored around their placement origin. A T-join
+  // removes some perimeter rails, so the remaining frame's bounding-box
+  // centre is NOT the centre of the panel. Never translate its lattice.
+  const proceduralGrate=grate&&!!data.updateGrate;
+  visual.position.set(proceduralGrate?0:model.position.x-center.x,box.isEmpty()?0:model.position.y-(grate?box.max.y:box.min.y),proceduralGrate?0:model.position.z-center.z);
   bounce.scale.y=stretch;
   bounce.rotation.y=spin;
   bounce.position.y=lift;

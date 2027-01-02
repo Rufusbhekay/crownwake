@@ -57,18 +57,18 @@ export function grateJoints(panels){
     return {turns,sides,contacts};
   });
   // Anchor pitch to the trap panel so its moving leaves remain on their hinges.
-  const offsets=new Map();
-  for(const root of [...panels.filter(g=>g.shaft),...panels.filter(g=>g.drop),...panels]){
+  const offsets=new Map(),roots=new Map();
+  for(const root of [...panels.filter(g=>g.moving),...panels.filter(g=>g.shaft),...panels.filter(g=>g.drop),...panels]){
     if(offsets.has(root))continue;
     const queue=[root];
-    offsets.set(root,[0,0]);
+    offsets.set(root,[0,0]);roots.set(root,root);
     for(const a of queue)for(const b of links.get(a)){
       if(offsets.has(b))continue;
-      offsets.set(b,relative(b,root).slice(0,2));
+      offsets.set(b,relative(b,root).slice(0,2));roots.set(b,root);
       queue.push(b);
     }
   }
-  return result.map((j,i)=>({...j,origin:offsets.get(panels[i])}));
+  return result.map((j,i)=>{const panel=panels[i],root=roots.get(panel);return {...j,origin:offsets.get(panel),spacing:root?.latticeSpacing,bar:root?.latticeBar};});
 }
 
 // Work only on the portions of each side which remain on the exterior.
@@ -102,8 +102,8 @@ export function joinedLattice({contacts,origin},hx,hz,spacing,bar,inset,emit,cor
         const left=Math.max(-h[axis],at-bar/2),right=Math.min(h[axis],at+bar/2);
         if(right-left<1e-6)return;
         const mid=(right+left)/2,w=right-left;
-        if(axis===0)emit(mid,(a+b)/2,w,b-a);
-        else emit((a+b)/2,mid,b-a,w);
+        if(axis===0)emit(mid,(a+b)/2,w,b-a,axis);
+        else emit((a+b)/2,mid,b-a,w,axis);
       }
       if(Math.abs(at)>h[axis]-inset){
         for(const [a,b] of contacts[edge])line(Math.max(lo,a),Math.min(hi,b));

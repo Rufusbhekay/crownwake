@@ -1,6 +1,6 @@
-import {exposedEdges} from "./grate-joints.js?v=0d5b6ff8fc06";
+import {exposedEdges} from "./grate-joints.js?v=0108924ef6bf";
 import * as THREE from "./vendor/three.module.js";
-import {isGrate,STRAIGHT_GRATE_KEY,DROP_GRATE_KEY,FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=3513f7e63c02";
+import {isGrate,STRAIGHT_GRATE_KEY,DROP_GRATE_KEY,FIXED_GRATE_KEY} from "./blueprint-transforms.js?v=3512bae4e977";
 
 // Offsets are measured from the outer face of the grate. Each ring follows
 // the same corner centres as the GLB, even for unequal X and Z scales.
@@ -21,9 +21,10 @@ function aperture(model){
   visual.updateWorldMatrix(true,false);
   const scale=Math.min(visual.scale.x,visual.scale.z);
   const seatDepth=Math.max(.055*scale,visualSize.y-.005);
+  const inset=model.userData.seamlessGrate?0:-.028;
   const profile=[
-    // Butt the floor against the outside bevel. The reveal belongs inside the frame.
-    [-.028,0,.36],[-.028,-Math.max(.6,seatDepth+.12),.13]
+    // Seamless lattices meet the paving at the true outside edge.
+    [inset,0,.36],[inset,-Math.max(.6,seatDepth+.12),.13]
   ];
   const rings=profile.map(([offset,y,shade])=>({
     shade,points:outline(offset,model.userData.grateExtension,placedModelKey===STRAIGHT_GRATE_KEY||placedModelKey===DROP_GRATE_KEY||placedModelKey===FIXED_GRATE_KEY).map(([x,z])=>{
@@ -54,7 +55,7 @@ function aperture(model){
       // Ring order is +Z, -X, -Z, +X. Account for the inset on free ends.
       const i=[1,3,2,0][side],j=(i+1)%4;
       const half=side<2?hz:hx;
-      const inset=.028*(side<2?visual.scale.z:visual.scale.x);
+      const inset=model.userData.seamlessGrate?0:.028*(side<2?visual.scale.z:visual.scale.x);
       const first=side<2?2:0;
       const a=-half+(contacts[first].length?0:inset);
       const b=half-(contacts[first+1].length?0:inset);
@@ -66,7 +67,7 @@ function aperture(model){
   }else points.forEach((_,i)=>walls.push([i,(i+1)%points.length,0,1]));
   return {rings,walls,bounds:new THREE.Box3().setFromPoints(points),
     edges:sides.concat(edges.filter((_,i)=>i%11!==10)),
-    key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature,model.userData.joinedSides,JSON.stringify(contacts)].join(":")};
+    key:[placedModelKey,model.position.x,model.position.z,model.userData.transformSignature,model.userData.joinedSides,model.userData.seamlessGrate,JSON.stringify(contacts)].join(":")};
 }
 
 // Clip each profile strip to its streamed tile. A shared material keeps

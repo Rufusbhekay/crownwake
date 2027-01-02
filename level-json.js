@@ -1,5 +1,5 @@
-import {reflowLevelGrates} from "./crossroads.js?v=7dc71d9b34a4";
-import {readAdjustment} from "./blueprint-transforms.js?v=3513f7e63c02";
+import {reflowLevelGrates} from "./crossroads.js?v=1ee304677f2b";
+import {readAdjustment} from "./blueprint-transforms.js?v=3512bae4e977";
 
 export const retiredGrate="builtin:octagonal-grate";
 const keys=["crownwake.editorSettings","crownwake.placedModels","crownwake.levelScene"];
@@ -50,7 +50,7 @@ export function installLevelCopyDesign(storage,original,copy,design){
 // Level 1 owns the common grate and ground-grid blueprint. Level 2 retains
 // its own models, spawn points, map size and separately enlarged career prop.
 export const sharedGrateGridKeys=Object.freeze([
-  "grateColor","grateEdgeColor","grateGapColor","grateCornerMarks","grateCornerColor","grateFinishVersion",
+  "grateColor","grateEdgeColor","grateGapColor","grateSeamless","grateCornerMarks","grateCornerColor","grateFinishVersion",
   "grateSize","grateHeight","grateDepth","grateBoxSize","grateBoxEdgeThickness","grateCellSize",
   "grateFrameWidth","grateGap","grateFrameDepth","grateTriggerDistance","grateOpeningSpeed",
   "grateSlamStrength","grateSlamAngle","grateSlamDuration","grateSlamCycles",

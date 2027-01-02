@@ -1,10 +1,10 @@
-import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0d5b6ff8fc06";
+import {exposedEdges,joinedLattice} from "./grate-joints.js?v=0108924ef6bf";
 import {GRATE_FINISH_VERSION,GRATE_STEEL,GRATE_RIM,GRATE_GAP,GRATE_CORNER_COLOUR,defaultGrateGapColour,GRATE_METALNESS,GRATE_ROUGHNESS,softenGrateDetail} from "./grate-appearance.js?v=d596a066f286";
 import {gemDefaults} from "./gem-pickup.js?v=691eb46929a7";
-import {GRATE_HALF} from "./grate-floor.js?v=8cec0897d19e";
+import {GRATE_HALF} from "./grate-floor.js?v=feca26117f37";
 
 import * as THREE from "./vendor/three.module.js";
-import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=3513f7e63c02";
+import {grateCells,grateBoxUnits,snappedGrateCells} from "./blueprint-transforms.js?v=3512bae4e977";
 
 // V3 panel dimensions before the Blender inset. Repeat ribs at the original pitch.
 const base=grateCells.initial,pitch=6.856/base;
@@ -119,7 +119,7 @@ function panel(nx,nz,dx,dz,scale){
     return geometry;
   });
 }
-export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateGapColor:GRATE_GAP,grateCornerMarks:true,grateCornerColor:GRATE_CORNER_COLOUR,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48,grateHeight:1};
+export const squareGrateDefaults={grateSlamStrength:100,grateSlamAngle:4,grateSlamDuration:0.3,grateSlamCycles:2,grateOpeningSpeed:1,grateTriggerDistance:.9,grateEdgeColor:GRATE_RIM,grateGapColor:GRATE_GAP,grateCornerMarks:true,grateSeamless:true,grateCornerColor:GRATE_CORNER_COLOUR,grateFinishVersion:GRATE_FINISH_VERSION,gratePreviewScale:1,grateBoxSize:8,grateBoxEdgeThickness:1,grateCellSize:1,grateFrameWidth:.32,grateGap:.09,grateFrameDepth:.48,grateHeight:1};
 export const squareGrateBounds={grateSlamStrength:[0,100],grateSlamAngle:[0,12],grateSlamDuration:[0.1,1],grateSlamCycles:[1,4],grateOpeningSpeed:[.25,4],grateTriggerDistance:[0,4],grateEdgeColor:[0,0xffffff],grateGapColor:[0,0xffffff],grateCornerColor:[0,0xffffff],grateBoxSize:[4,12],grateBoxEdgeThickness:[.25,2.5],grateCellSize:[1,4],grateFrameWidth:[0,.95],grateGap:[0,.5],grateFrameDepth:[.1,2],grateHeight:[.1,3]};
 
 export function squareGrateParts(content){
@@ -201,14 +201,14 @@ export function straightGrate(settings,drop=false,walkway=false){
   function paint(mesh,values){
     const colors=mesh.geometry.getAttribute("color");
     const gridColor=values.grateColor??GRATE_STEEL;
-    const c=new THREE.Color(mesh===frame?(values.grateEdgeColor??gridColor):gridColor);
+    const c=new THREE.Color(mesh===frame&&!joint?.seamless?(values.grateEdgeColor??gridColor):gridColor);
     const normals=mesh.geometry.attributes.normal;
     const gapFaces=mesh.geometry.getAttribute("gapSurface");
     const gapColour=new THREE.Color(values.grateGapColor??defaultGrateGapColour(values.grateEdgeColor??gridColor));
     const shaftColour=new THREE.Color(values.gemShaftEdgeColor??gemDefaults.gemShaftEdgeColor);
     const ringColour=new THREE.Color(values.gemGridRingColor??values.gemShaftEdgeColor??gemDefaults.gemGridRingColor);
     const shaftInterior=new THREE.Color(values.gemShaftInteriorColor??values.gemShaftEdgeColor??gemDefaults.gemShaftInteriorColor);
-    const silver=mesh===frame?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
+    const silver=mesh===frame&&!joint?.seamless?values.grateEdgeColor===GRATE_RIM:gridColor===GRATE_STEEL;
     for(let i=0;i<colors.count;i++){
       // Only the flush outer lip catches the silver highlight. Even a shallow
       // shoulder sits below zero and must read as the inside of the frame.
@@ -236,9 +236,9 @@ export function straightGrate(settings,drop=false,walkway=false){
   let signature,dimensions,lastArgs,joint=null,jointKey="";
   updateGrate.setJoint=next=>{
     const key=next?JSON.stringify(next):"";
-    if(key===jointKey)return;
+    if(key===jointKey)return dimensions;
     joint=next;jointKey=key;
-    updateGrate(...lastArgs);
+    return updateGrate(...lastArgs);
   };
   function updateGrate(values,[nx,nz]=[base,base],openings,seed=0,scale=[1,1,1],whole=false,gemShaft=false,layout=null){
     // Keep the fixed panel finish until the user adds a working door.
@@ -252,6 +252,8 @@ export function straightGrate(settings,drop=false,walkway=false){
     if(next===signature)return dimensions;
     signature=next;
     const {ratio,step,dx,dz,hx,hz}=layoutPanelSize(sourceWidth,sourceGap,nx,nz,whole,requested,layout);
+    const seamless=joint?.seamless===true;
+    const seamlessBar=Math.max(.0001,Math.min(joint?.bar??.023*ratio,Math.min(hx,hz)*.05));
     const vertices=[],gapFaces=[],detailWidths=[];
     const shaftHalf=gemShaft?gemShaftHalf(values,[nx,nz],whole,layout):0;
     const shaftRim=Math.min(values.gemShaftRim??gemDefaults.gemShaftRim,shaftHalf*.25),shaftOuter=shaftHalf+shaftRim;
@@ -292,14 +294,16 @@ export function straightGrate(settings,drop=false,walkway=false){
       paint(mesh,values);
       vertices.length=0;gapFaces.length=0;detailWidths.length=0;
     }
-    frame.visible=width>0;
+    frame.visible=width>0||seamless;
     // Keep the authored footprint, using the former heavy surround for open cells.
     const lip=width*.16;
     // The lattice sits on a lower shoulder inside the flush outer lip.
     // Keep the seam inside the footprint and the opening pivots on the grid.
-    const inset=Math.min(.042,depth*.25,lip);
-    const outer=lip-Math.min(.022,lip*.4),seam=gap;
-    const x=hx-outer-seam,z=hz-outer-seam,border=.014*ratio;
+    const inset=seamless?0:Math.min(.042,depth*.25,lip);
+    // In seamless mode the only exposed edge is a metal rib identical to
+    // the lattice. No solid grey shoulder or recessed border is emitted.
+    const outer=seamless?seamlessBar:lip-Math.min(.022,lip*.4),seam=seamless?0:gap;
+    const x=hx-outer-seam,z=hz-outer-seam,border=seamless?0:.014*ratio;
     grid.position.y=-inset;
     if(frame.visible&&joint){
       exposedEdges(joint.contacts,hx,hz,(edge,a,b)=>{
@@ -307,8 +311,8 @@ export function straightGrate(settings,drop=false,walkway=false){
         function strip(offset,t,top,bottom,gapFace){
           if(t<=0)return;
           const mid=(a+b)/2;
-          if(edge<2)box(sign*(hx-offset-t/2),mid,t,b-a,top,bottom,gapFace);
-          else box(mid,sign*(hz-offset-t/2),b-a,t,top,bottom,gapFace);
+          if(edge<2)box(sign*(hx-offset-t/2),mid,t,b-a,top,bottom,gapFace,seamless);
+          else box(mid,sign*(hz-offset-t/2),b-a,t,top,bottom,gapFace,seamless);
         }
         strip(0,outer,0,-depth,false);
         const seat=inset+.2*grateDepth;
@@ -330,7 +334,7 @@ export function straightGrate(settings,drop=false,walkway=false){
     // takes up any fractional remainder outside the requested clear gap.
     const endX=cols*span/2,endZ=rows*span/2;
     const rail=.0115*ratio*(values.grateBoxEdgeThickness??1);
-    const terminate=drop&&frame.visible;
+    const terminate=drop&&frame.visible&&!seamless;
     // Trap doors still occupy complete bays. A growing outline may leave
     // less than a bay of usable space at either edge: fill that space with
     // complete fine square cells, not a broad solid shoulder.
@@ -421,14 +425,14 @@ export function straightGrate(settings,drop=false,walkway=false){
       cellRing=shaftCellRing(shaftOuter,pitch,Math.max(fineWidth/2,rail)+1e-6,Math.min(inner,innerZ));
     }
     const sx=scale[0],sz=scale[2];
-    if(joint){
+    if(joint&&!seamless){
       const divisions=Math.max(2,2*Math.round((requested*step-2*rail+fineWidth)/(2*step*cell)));
       const spacing=requested*step/divisions;
       const edge=frame.visible?outer+seam+border:0;
       joinedLattice(joint,hx,hz,spacing,fineWidth,edge,
         (cx,cz,w,d)=>box(cx,cz,w,d,-.024*grateDepth,-.195*grateDepth,false,true),
         drop?endX:0,drop?endZ:0);
-    }else if(!drop){
+    }else if(!drop&&!seamless){
       // Compensate for non-uniform placement scale as well as arbitrary
       // rectangular footprints. Widen just the inner lip at the edges.
       const barWidth=fineWidth*Math.min(sx,sz);
@@ -447,7 +451,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       }
       fine={...fine,ix,iz,barWidth};
     }
-    else{
+    else if(!seamless){
       const bottom=-Math.max(.22,panelDepth+.04);
       for(const vertical of [true,false]){
         const count=vertical?cols:rows,limit=vertical?x:z;
@@ -466,7 +470,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       }
     }
     // Give solid bays the same inset rail as the disguised trapdoors.
-    if(drop){
+    if(drop&&!seamless){
       const active=new Set(centres.map(([x,z])=>x+","+z));
       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
         const x=(i-(cols-1)/2)*span,z=(j-(rows-1)/2)*span;
@@ -524,7 +528,66 @@ export function straightGrate(settings,drop=false,walkway=false){
       }
       fixed(cursor,end);
     }
-    if(drop||!joint)for(const vertical of [true,false]){
+    let renderedPitch=null,renderedHalf=null;
+    // A single continuous lattice covers each component. Moving leaves
+    // receive only their share of the same grid lines. This removes the
+    // independently generated, doubled bay borders visible as grey bands.
+    if(seamless){
+      const sx=Math.max(.001,scale[0]),sz=Math.max(.001,scale[2]);
+      const isStatic=centres.length===0,isolated=!!joint.isolated;
+      let spacing=joint.spacing??span/fineDivisions,bar=seamlessBar*Math.min(sx,sz);
+      let worldHx=hx*sx,worldHz=hz*sz,origin=joint.origin,edge=outer*Math.min(sx,sz);
+      if(isolated&&isStatic){
+        // Fill the stand-alone pad with complete square cells. Any tiny
+        // remainder stays recessed; it is not covered by a grey plate.
+        const fit=squareCellLayout(Math.max(.001,2*(hx-outer)*sx),Math.max(.001,2*(hz-outer)*sz),spacing,bar);
+        spacing=fit.step;
+        worldHx=(fit.clearWidth+bar)/2;worldHz=(fit.clearDepth+bar)/2;
+        origin=[fit.cols%2?spacing/2:0,fit.rows%2?spacing/2:0];
+        edge=0;
+      }
+      renderedPitch=spacing;renderedHalf=[worldHx/sx,worldHz/sz];
+      if(shaftHalf)cellRing=shaftCellRing(shaftOuter,spacing/Math.min(sx,sz),Math.max(bar/(2*Math.min(sx,sz)),rail)+1e-6,Math.min(inner,innerZ));
+      function sharedRib(cx,cz,w,d,axis){
+        const vertical=axis===0;
+        const top=grateDepth*(vertical?-.024:-.023),bottom=-grateDepth*.195;
+        if(!centres.length){box(cx,cz,w,d,top,bottom,false,true);return;}
+        const along=vertical?cz:cx,off=vertical?cx:cz,thick=vertical?w:d;
+        const start=along-(vertical?d:w)/2,end=along+(vertical?d:w)/2;
+        const hits=[];
+        centres.forEach((point,i)=>{
+          const across=vertical?point[0]:point[1],middle=vertical?point[1]:point[0];
+          if(Math.abs(off-across)<span/2+thick/2&&middle+span/2>start&&middle-span/2<end)
+            hits.push({i,middle,across});
+        });
+        hits.sort((a,b)=>a.middle-b.middle);
+        function fixed(lo,hi){
+          if(hi<=lo+1e-7)return;
+          if(vertical)box(off,(lo+hi)/2,w,hi-lo,top,bottom,false,true);
+          else box((lo+hi)/2,off,hi-lo,d,top,bottom,false,true);
+        }
+        let cursor=start;
+        for(const {i,middle,across} of hits){
+          const lo=Math.max(start,middle-span/2),hi=Math.min(end,middle+span/2);
+          fixed(cursor,lo);cursor=Math.max(cursor,hi);
+          if(Math.abs(off-across)+thick/2>=span/2-rail)continue;
+          const leafLo=Math.max(lo,middle-span/2+rail),leafHi=Math.min(hi,middle+span/2-rail);
+          if(leafHi<=leafLo+1e-7)continue;
+          const [px,pz]=centres[i],at=(leafHi+leafLo)/2,len=leafHi-leafLo;
+          const begin=vertices.length;
+          leafLocal=true;
+          box(vertical?off-px:at-px,(vertical?at-pz:off-pz)-doorZ,
+              vertical?w:len,vertical?len:d,Math.max(.0001,panelDepth+top),Math.max(0,panelDepth+bottom),false,true);
+          leafLocal=false;
+          panels[i].push(...vertices.splice(begin));gapFaces.length=begin/3;
+          panelDetails[i].push(...detailWidths.splice(begin/3));
+        }
+        fixed(cursor,end);
+      }
+      joinedLattice({contacts:joint.contacts,origin},worldHx,worldHz,spacing,bar,edge,
+        (cx,cz,w,d,axis)=>sharedRib(cx/sx,cz/sz,w/sx,d/sz,axis));
+    }
+    if(!seamless&&(drop||!joint))for(const vertical of [true,false]){
       const thickness=drop?fineWidth:fine.barWidth/(vertical?sx:sz);
       const top=grateDepth*(vertical?-.024:-.023);
       const bottom=-grateDepth*.195;
@@ -560,7 +623,7 @@ export function straightGrate(settings,drop=false,walkway=false){
         else rib(0,off,2*(terminate?termX:joint?endX:drop?x-border:fine.ix),thickness,top,bottom);
       }
     }
-    if(drop&&!terminate&&!joint){
+    if(drop&&!terminate&&!joint&&!seamless){
       // Frameless grids continue to the floor cutout.
       for(const side of [-1,1]){
         for(let i=1;i<cols;i++)box(i*span-endX,side*(z+endZ)/2,2*rail,z-endZ,-.006,-panelDepth);
@@ -580,7 +643,7 @@ export function straightGrate(settings,drop=false,walkway=false){
       for(const value of panelDetails[i])detailWidths.push(value);
       flush(leaf);
     });
-    dimensions={latticeHalf:[joint?inner:drop?termX:fine.ix,joint?innerZ:drop?termZ:fine.iz],gemShaftHalf:shaftHalf,gemShaftOuter:shaftOuter,boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
+    dimensions={preferredLatticePitch:span/fineDivisions*Math.min(sx,sz),preferredLatticeBar:fineWidth*Math.min(sx,sz),renderedLatticePitch:renderedPitch,latticeHalf:renderedHalf??[joint?inner:drop?termX:fine.ix,joint?innerZ:drop?termZ:fine.iz],gemShaftHalf:shaftHalf,gemShaftOuter:shaftOuter,boxColumns:cols,boxRows:rows,grateBoxSpan:span,wholeBoxes:whole,openingLayout:centres.map(p=>p.join(",")).sort().join("|"),gratePitch:step,grateExtension:[dx,dz],maxOpenings,autoOpenings,openingCount:centres.length};
     return dimensions;
   }
   updateGrate(settings);

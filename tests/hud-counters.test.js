@@ -208,3 +208,12 @@ test("CH overhead uses icons only while the frosted bottom pane keeps its border
   for(const key of ["inventoryOverheadSize","inventoryOverheadOffset","hud-size","hud-offset"])assert.ok(section.includes('id="editor-'+key+'"'),key);
   assert.match(source,/slot=64\*scale/);
 });
+
+test("bomb-shaped overhead pickup uses a solid white circular body without filling other icons",()=>{
+  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  assert.match(css,/\.inventory-row svg\.glyph-invincible circle\{fill:#fff\}/);
+  assert.match(css,/\.inventory-row svg\{[^}]*fill:none/);
+  const above=html.match(/<div id="ch-attack-choice"[\s\S]*?<\/div>/)[0];
+  assert.match(above,/glyph-invincible[^>]*><circle[^>]*\/><path/);
+});

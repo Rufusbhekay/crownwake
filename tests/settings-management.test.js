@@ -6,7 +6,7 @@ import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {once} from "node:events";
-import {grateLayout,useLocalLevel,loadRelease,newReleaseAvailable} from "../settings-management.js";
+import {grateLayout,useLocalLevel,loadRelease,newReleaseAvailable,resolveSharedHud,withSharedHud} from "../settings-management.js";
 
 test("global grate updates retain cell counts, anchoring and the rest of the published level",()=>{
   const grate={key:"builtin:gunmetal-grate",x:1,z:2},box={key:"builtin:crate",x:4,z:5};
@@ -45,7 +45,7 @@ test("publishing requires the private key, preserves layouts and supports rollba
   const base=status.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]+"/";
   const url=base+"published-settings.php";
   const get=async()=>await (await fetch(url)).json();
-  assert.deepEqual(await get(),{version:0,updated:null,level:null,canRestore:false,history:[]});
+  assert.deepEqual(await get(),{version:0,updated:null,level:null,canRestore:false,history:[],hudRevision:0,globalHud:[]});
   const key=(await readFile(join(dir,"horde-private/admin-key.txt"),"utf8")).trim();
   assert.equal((await fetch(base+"horde-private/admin-key.txt")).status,404);
   const send=(body,secret=key)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":secret},body:JSON.stringify(body)});
@@ -304,4 +304,44 @@ test("Crossroads publishes, caches and restores separately from Level 1",
   offline=true;
   assert.equal((await loadRelease(x=>x,undefined,2)).version,3);
   assert.equal((await loadRelease(x=>x)).version,0);
+  offline=false;
+  // Publish only HUD changes from Level 1; the Level 2 placement and local
+  // gameplay settings must stay intact. Then change the same controls from 2.
+  const primaryPost=body=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Horde-Key":key},body:JSON.stringify(body)});
+  const hud={inventoryOverheadSize:80,inventoryPaneBlur:16,inventoryPaneOpacity:67,hordeHudSize:1.2,showEnemyHordeHud:false};
+  const a=await primaryPost({action:"publish",version:0,hudRevision:0,settings:{...settings,...hud}});
+  assert.equal(a.status,200);
+  const shared=await (await fetch(url+"?level=2")).json();
+  assert.equal(shared.hudRevision,1);
+  assert.deepEqual(shared.globalHud,hud);
+  assert.equal(shared.level.settings.inventoryOverheadSize,80);
+  assert.equal(shared.level.settings.inventoryPaneBlur,16);
+  assert.deepEqual(shared.level.models,layout.models);
+  assert.equal(shared.level.settings.grateSize,2);
+  assert.equal(await newReleaseAvailable(1,0),true);
+  assert.equal(await newReleaseAvailable(3,1,2),false);
+  const b=await post({...payload,version:3,hudRevision:1,settings:{...settings,...hud,inventoryPaneBlur:5,inventoryOverheadSize:70}});
+  assert.equal(b.status,200);
+  assert.equal((await (await fetch(url)).json()).level.settings.inventoryPaneBlur,5);
+  assert.equal((await (await fetch(url)).json()).level.settings.inventoryOverheadSize,70);
+  assert.equal((await primaryPost({action:"publish",version:1,hudRevision:1,settings:{...settings,...hud}})).status,409);
+  const restored=await (await post({action:"restore",levelId:2,version:4,hudRevision:2,restoreVersion:3})).json();
+  assert.equal(restored.level.settings.inventoryPaneBlur,5);
+  assert.equal(restored.hudRevision,2);
+});
+
+
+test("global HUD overlay selects the newest publish, preserves maps and accepts zero and false",()=>{
+  const legacy={inventoryPaneOpacity:90,inventoryOverheadSize:65,inventoryPaneBlur:2,mapSize:9};
+  const published=resolveSharedHud([
+    {hudRevision:3,globalHud:{inventoryPaneOpacity:23,inventoryOverheadSize:70}},
+    {hudRevision:4,globalHud:{inventoryPaneOpacity:0,inventoryOverheadSize:50,showEnemyHordeHud:false,hordeHudOffset:-8,mapSize:99}}
+  ],legacy);
+  const original={settings:{mapSize:7,inventoryPaneOpacity:48,inventoryOverheadSize:20,showEnemyHordeHud:true},models:[{x:3,z:5}],scene:{player:{x:2,z:1}}};
+  const level=withSharedHud(original,published);
+  assert.deepEqual(level.settings,{mapSize:7,inventoryPaneOpacity:0,inventoryOverheadSize:50,showEnemyHordeHud:false,inventoryPaneBlur:2,hordeHudOffset:-8});
+  assert.equal(original.settings.inventoryOverheadSize,20);
+  assert.equal(level.models,original.models);
+  assert.equal(level.scene,original.scene);
+  assert.equal(withSharedHud(null,published),null);
 });

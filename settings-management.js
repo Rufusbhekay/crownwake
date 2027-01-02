@@ -20,6 +20,23 @@ export function editorSource(){
 export function useLocalLevel(release,source){
   return source==="draft" || !!release.repair || (source!=="published" && !release.version);
 }
+const sharedHudKeys=new Set(["hordeHudSize","hordeHudOffset","showEnemyHordeHud","arrowHudSize","daggerArrowHudSize",
+  "chHealthBarSize","enHealthBarSize","chHealthBarOffset","enHealthBarOffset","squareHealthBarSize","tallHealthBarSize",
+  "chHealthColor","enHealthColor","enHealthColorVersion","chShieldColor","enShieldColor","healthDelayColor","homeHeader","homeSide"]);
+export function sharedHudSettings(settings){
+  return Object.fromEntries(Object.entries(settings??{}).filter(([key,value])=>
+    (key.startsWith("inventory")||sharedHudKeys.has(key))&&(typeof value==="boolean"||Number.isFinite(value))));
+}
+// Both GETs can race a publish. Use the most recent shared revision, even
+// when the selected map itself has not been published or is cached offline.
+export function resolveSharedHud(releases,legacy){
+  const newest=releases.filter(r=>Number.isSafeInteger(r?.hudRevision)&&r.hudRevision>0)
+    .sort((a,b)=>b.hudRevision-a.hudRevision)[0];
+  return {...sharedHudSettings(legacy),...sharedHudSettings(newest?.globalHud)};
+}
+export function withSharedHud(level,hud){
+  return level?{...level,settings:{...level.settings,...sharedHudSettings(hud)}}:level;
+}
 function readRelease(data,validate){
   if(!Number.isSafeInteger(data?.version)||data.version<0)throw Error("Cannot read settings version.");
   return {...data,level:data.level===null?null:validate(data.level)};
@@ -35,7 +52,7 @@ async function request(url,options={}){
 }
 function remember(release,levelId){
   try{
-    if(release.version)localStorage.setItem(cacheKey(levelId),JSON.stringify(release));
+    if(release.version||release.hudRevision)localStorage.setItem(cacheKey(levelId),JSON.stringify(release));
     else localStorage.removeItem(cacheKey(levelId));
   }catch{}
   return release;
@@ -62,10 +79,10 @@ export async function loadRelease(validate,signal,levelId=1){
 }
 
 // Recheck a menu left open across a publish, without touching a running round.
-export async function newReleaseAvailable(version){
+export async function newReleaseAvailable(version,hudRevision=0,levelId=1){
   try{
-    const data=await request(endpoint(1)+"?version",{signal:AbortSignal.timeout(2500)});
-    return Number.isSafeInteger(data.version)&&data.version!==version;
+    const data=await request(endpoint(levelId)+(levelId===2?"&":"?")+"version",{signal:AbortSignal.timeout(2500)});
+    return Number.isSafeInteger(data.version)&&(data.version!==version||(data.hudRevision??0)!==hudRevision);
   }catch{return false}
 }
 
@@ -89,7 +106,7 @@ export function grateLayout(base,models){
 export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crownwake.editorSettings"),release,originalLevel,source,save,snapshot,validate,ready,onPublished}){
   const el=id=>document.getElementById(id);
   const panel=el("settings-management"),status=el("settings-status");
-  el("settings-target").textContent="Level "+levelId+" · All players";
+  el("settings-target").textContent="Level "+levelId+" · HUD shared across levels";
   const dialog=el("settings-confirm"),key=el("settings-admin-key"),submit=el("settings-submit");
   const layout=el("settings-layout"),restore=el("settings-restore");
   const grates=el("settings-grates");
@@ -147,7 +164,7 @@ export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crown
       if(fresh.offline)release.reason=fresh.reason;
       else{
         // Only the publishing controls adopt the server state. Keep the editor draft intact.
-        const changed=fresh.version!==release.version;
+        const changed=fresh.version!==release.version||(fresh.hudRevision??0)!==(release.hudRevision??0);
         release=fresh;
         report(changed?"Connected to a different release. Review your draft before publishing.":"Reconnected. Your editor changes are intact.");
         if(changed){layout.checked=false;grates.checked=false}
@@ -204,6 +221,7 @@ export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crown
   async function review(action){
     try{
       const payload={action,version:release.version};
+      if(release.hudRevision!==undefined&&action!=="revokeSessions")payload.hudRevision=release.hudRevision;
       if(levelId===2)payload.levelId=2;
       let gratesOnly=false;
       if(action==="publish"){
@@ -235,7 +253,7 @@ export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crown
       el("settings-question").textContent=restoring?"Restore "+versionLabel(payload.restoreVersion??release.version-1)+"?":"Publish to all players?";
       el("settings-scope").textContent=(restoring?"This publishes the selected settings and layout as a new version. The current level moves into history.":gratesOnly?
         "This publishes settings, floor decals and square grates, including stretched sizes. Other objects, lighting and spawn positions stay unchanged.":payload.layout?
-        "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change.";
+        "This replaces the settings, placed objects, lighting and current spawn positions.":"This updates game settings and keeps the published layout.")+" Only new games will change. HUD appearance is shared across all levels on publish; restoring a map keeps the current global HUD.";
       if(release.repair&&action==="publish")
         el("settings-question").textContent="Replace incompatible settings with this draft?";
       el("settings-question").textContent="Level "+levelId+" · "+el("settings-question").textContent;
@@ -278,7 +296,7 @@ export function wireSettings({levelId=1,hasDraft=()=>localStorage.getItem("crown
       grates.disabled=false;
       grates.checked=true;
       summary();
-      report(action==="restore"?"Restored for new games. Load published settings to view them here.":"Published for all new games. Your current game is unchanged.");
+      report(action==="restore"?"Restored for new games. Load published settings to view them here.":"Published for all new games. HUD appearance updated across all levels. Your current game is unchanged.");
     }catch(error){
       el("settings-failure").textContent=error.name==="TimeoutError"?"No confirmation. Load published settings to check the version.":error.message;
     }finally{submit.disabled=el("settings-cancel").disabled=false}

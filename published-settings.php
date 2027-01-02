@@ -45,10 +45,37 @@ function settingsReply($status, $body) {
     exit;
 }
 function settingsError($status,$message) { settingsReply($status,['error'=>$message]); }
+// HUD presentation is shared between maps, while layout and gameplay rules
+// remain independent. Store the common revision alongside each atomic release
+// rather than coordinating two file writes. The newest revision always wins.
+function sharedHudSettings($settings) {
+    $keys=['hordeHudSize','hordeHudOffset','showEnemyHordeHud','arrowHudSize','daggerArrowHudSize',
+        'chHealthBarSize','enHealthBarSize','chHealthBarOffset','enHealthBarOffset',
+        'squareHealthBarSize','tallHealthBarSize','chHealthColor','enHealthColor','enHealthColorVersion',
+        'chShieldColor','enShieldColor','healthDelayColor','homeHeader','homeSide'];
+    $out=[];
+    foreach ($settings??[] as $name=>$value) {
+        if (strpos($name,'inventory')===0 || in_array($name,$keys,true)) $out[$name]=$value;
+    }
+    return $out;
+}
+function sharedHudRelease($states) {
+    $latest=['hudRevision'=>0,'globalHud'=>[]];
+    foreach ($states as $state) {
+        if (($state['hudRevision']??0)>$latest['hudRevision'] && is_array($state['globalHud']??null))
+            $latest=['hudRevision'=>$state['hudRevision'],'globalHud'=>$state['globalHud']];
+    }
+    return $latest;
+}
+function settingsWithHud($state,$hud) {
+    if (!$hud['hudRevision']) return array_replace($state,$hud);
+    if (isset($state['level']['settings'])) $state['level']['settings']=array_replace($state['level']['settings'],$hud['globalHud']);
+    return array_replace($state,$hud);
+}
 function settingsPublic($state) {
     $history=settingsHistory($state);
     return ['version'=>$state['version'],'updated'=>$state['updated'],'level'=>$state['level'],
-            'canRestore'=>!empty($history),'history'=>array_keys($history)];
+            'canRestore'=>!empty($history),'history'=>array_keys($history)] + ['hudRevision'=>$state['hudRevision']??0,'globalHud'=>$state['globalHud']??[]];
 }
 function saveReleaseFile($dir,$name,$contents) {
     $temp = @tempnam($dir,'write-');
@@ -133,9 +160,12 @@ $levelId=(int)$scope;
 $tag=$levelId===2?['levelId'=>2]:[];
 $state=hordeRelease($dir,$levelId);
 if (!$state) settingsError(503,'Cannot read the saved release.');
+$other=hordeRelease($dir,$levelId===1?2:1);
+if (!$other) settingsError(503,'Cannot read the other level release.');
+$hud=sharedHudRelease([$state,$other]);
 if ($method==='GET') {
-    if (isset($_GET['version'])) settingsReply(200,['version'=>$state['version']]);
-    settingsReply(200,$tag+settingsPublic($state));
+    if (isset($_GET['version'])) settingsReply(200,['version'=>$state['version'],'hudRevision'=>$hud['hudRevision']]);
+    settingsReply(200,$tag+settingsPublic(settingsWithHud($state,$hud)));
 }
 $key=trim((string)@file_get_contents($keyFile));
 if (strlen($key)<32 || !hash_equals($key,$_SERVER['HTTP_X_HORDE_KEY']??'')) {
@@ -156,6 +186,7 @@ if (($data['action']??null)==='revokeSessions') {
 if (($data['levelId']??1)!==$levelId) settingsError(409,'Level mismatch. Reopen the editor.');
 if (($data['version']??null)!==$state['version']) settingsError(409,'Another release is live. Save your draft and load published settings first.');
 $action=$data['action']??'';
+if (isset($data['hudRevision']) && $data['hudRevision']!==$hud['hudRevision']) settingsError(409,'Global HUD settings changed. Save your draft and reload published settings.');
 if ($action==='restore') {
     $history=settingsHistory($state);
     $target=array_key_exists('restoreVersion',$data)?$data['restoreVersion']:$state['version']-1;
@@ -174,8 +205,12 @@ if ($action==='restore') {
         $level['scene']=$data['layout']['scene']??null;
     }
     checkPublishedLevel($level,$base);
+    $shared=array_replace($hud['globalHud'],sharedHudSettings($level['settings']));
+    if ($shared!=$hud['globalHud']) $hud=['hudRevision'=>$hud['hudRevision']+1,'globalHud'=>$shared];
 } else settingsError(400,'Unknown action.');
 $next=['version'=>$state['version']+1,'updated'=>gmdate('c'),'level'=>$level,'previous'=>$state['level']];
+// Restoring a map must not roll back settings shared with all other maps.
+if ($hud['hudRevision']) $next+=$hud;
 // Both publishing and restoring create a new revision under the same lock.
 foreach (settingsHistory($state) as $version=>$slot) {
     $age=$state['version']-$version;
@@ -185,4 +220,4 @@ $json=json_encode($next,JSON_UNESCAPED_SLASHES);
 if (!$json) settingsError(422,'Invalid release.');
 saveReleaseFile($dir,$levelId===2?'release-2.json':'release.json',$json);
 hordeAudit($dir,$action,$next['version']);
-settingsReply(200,$tag+settingsPublic($next));
+settingsReply(200,$tag+settingsPublic(settingsWithHud($next,$hud)));

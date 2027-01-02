@@ -26,7 +26,7 @@ import {createAimPreview,previewVolley} from "./arrow-aim.js?v=8007315679e4";
 import {createHudCounters,paintCounterFeedback} from "./hud-counters.js?v=0abab49cc808";
 import {observeMovement,leadVolley,spendArrows,arrowCounter,planVolley,createVolleyQueue,createPerfectVolley} from "./arrow-volley.js?v=9d5b948e3e1b";
 import {updateFuse} from "./bomb-fuse.js?v=103e5345fca2";
-import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable} from "./settings-management.js?v=35032ee3dd9c";
+import {loadRelease,editorSource,useLocalLevel,reopenSettings,wireSettings,newReleaseAvailable,resolveSharedHud,withSharedHud} from "./settings-management.js?v=47f4ca7e8d33";
 import {recordEnemyVolley,planEnemyVolley,blockedArrowTile,impactWobble,arrowDefaults,arrowBounds,embeddedSeconds} from "./arrow-projectile.js?v=506bbadb0b68";
 import {setArrowBuried,visibleArrowPoint,arrowSizeFactor,weaponLandingAnchor} from "./arrow-view.js?v=a549085406fe";
 import {coinLaunch,advanceCoin} from "./coin-motion.js?v=2a74919aabf2";
@@ -449,6 +449,8 @@ const [secondRelease,release,originalLevel,bundledCopy]=await Promise.all([
     return checkLevel(await response.json());
   }).catch(error=>{console.warn("Could not open Level 2",error);return null})
 ]);
+const globalHud=resolveSharedHud([release,secondRelease],(release.level??secondRelease.level)?.settings);
+const hudRevision=Math.max(release.hudRevision??0,secondRelease.hudRevision??0);
 let savedOriginal=null,savedCopy=null,careerDraft=null,savedDesign=null;
 try{
   const copies=readLevelCopies(localStorage);
@@ -466,13 +468,14 @@ if(!release.level){
     if(settings&&models&&scene)careerDraft=checkLevel({format:"crownwake-level",version:1,settings:JSON.parse(settings),models:JSON.parse(models),scene:JSON.parse(scene)});
   }catch(error){console.warn("Could not read current local level for Career",error)}
 }
-const {primary:primaryLevel,copy:previousCareerCopy}=resolveCareerLevels({
+const {primary:primarySource,copy:previousCareerCopy}=resolveCareerLevels({
   published:release.level,bundledPrimary:originalLevel,bundledCopy,savedOriginal,savedCopy,draft:careerDraft
 });
 // Install Crossroads on the duplicate only. Start from the user's saved
 // duplicate, or from the current released Level 1 if there is no copy.
 // Save the pre-redesign snapshot in the same local record; never write
 // the shared draft, the published settings, or the original snapshot.
+const primaryLevel=withSharedHud(primarySource,globalHud);
 const needsCrossroads=savedDesign!==CROSSROADS_VERSION||!savedCopy;
 const designSource=savedCopy??primaryLevel??previousCareerCopy;
 let careerCopy=needsCrossroads?(designSource?checkLevel(savedDesign==="crossroads-v1"?refineCrossroads(compactCrossroads(designSource)):savedDesign==="crossroads-v2"?refineCrossroads(designSource):makeCrossroads(designSource)):null):savedCopy;
@@ -494,12 +497,13 @@ if(!(requestedCareer===2&&source==="draft")){
   if(secondRelease.level)careerCopy=secondRelease.level;
   else if(!secondRelease.repair&&(secondRelease.version||requestedCareer===2&&source==="published"))careerCopy=originalTwo;
 }
+if(!(requestedCareer===2&&source==="draft"))careerCopy=withSharedHud(careerCopy,globalHud);
 careerCopy=withCentralGemShaft(careerCopy);
 closeWalkwayGaps(careerCopy);
 const careerTwo=requestedCareer===2&&!!careerCopy,careerOne=requestedCareer===1&&!!primaryLevel;
 const careerRun=careerOne||careerTwo;
 if(requestedCareer&&!careerRun)history.replaceState(null,"",careerLevelURL(location.href,0));
-const bundledLevel=careerTwo?careerCopy:careerOne?primaryLevel:release.level??originalLevel;
+const bundledLevel=careerTwo?careerCopy:careerOne?primaryLevel:withSharedHud(release.level??originalLevel,globalHud);
 let localLevel={},levelScene=null;
 if(!careerTwo&&(!careerOne||source==="draft")&&useLocalLevel(release,source)){
   try{localLevel=readLocalLevel(localStorage)}catch{console.warn("Browser storage unavailable")}
@@ -514,6 +518,7 @@ levelScene??=bundledLevel?.scene;
 let savedEditorSettings;
 try{savedEditorSettings??=loadEditorSettings(JSON.parse(localLevel.settings||"null"))}catch{}
 savedEditorSettings??=bundledLevel?.settings??{...defaultEditorSettings};
+if(source!=="draft")savedEditorSettings={...savedEditorSettings,...globalHud};
 
 applyEditorSettings(savedEditorSettings);
 initHordeMenu(savedEditorSettings,startMultiplayer,()=>primaryLevel?.settings.multiplayerHordeCount??10,release.version,()=>modelTemplates.playerServant,{primary:primaryLevel,copy:careerCopy,launch:launchCareerLevel});
@@ -6954,7 +6959,7 @@ async function startMultiplayer(session){
   // Gem Rush uses the published Crossroads layout (or the same packaged
   // Crossroads derivation on every peer), never a private editor snapshot.
   const sharedPrimary=release.level??originalLevel;
-  const arena=gem?(secondRelease.level??(sharedPrimary?makeCrossroads(sharedPrimary):bundledCopy)??sharedPrimary):bundledLevel;
+  const arena=withSharedHud(gem?(secondRelease.level??(sharedPrimary?makeCrossroads(sharedPrimary):bundledCopy)??sharedPrimary):bundledLevel,globalHud);
   let gemSource=null,gemMesh=null,layout=null;
   if(gem){
     await levelReady.catch(()=>{});
@@ -7327,7 +7332,7 @@ async function beginRound(training){
   if(checkingRelease||mode!=="title")return;
   checkingRelease=true;
   try{
-    if(!careerTwo&&await newReleaseAvailable(release.version)){
+    if(await newReleaseAvailable(careerTwo?secondRelease.version:release.version,hudRevision,careerTwo?2:1)){
       sessionStorage.setItem("crownwake.restart",training?"training":"1");
       location.reload();
       return;

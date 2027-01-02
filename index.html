@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/horde.svg">
   <title>Horde</title>
 
-  <link rel="stylesheet" href="./styles.css?v=ee555481576e">
+  <link rel="stylesheet" href="./styles.css?v=ed1f648037e1">
 </head>
 <body>
   <span id="inset-meter" aria-hidden="true"></span>
@@ -824,7 +824,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=588227e71014").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=6ff78473ddaa").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;

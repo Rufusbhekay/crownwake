@@ -526,7 +526,7 @@ body{position:relative;overflow:visible;height:100dvh}
 .hq-squad[data-id="2"]{--tint:#00b6ba}
 .hq-squad[data-id="3"]{--tint:#7650ed}
 .hq-squad[data-id="4"]{--tint:#f58912}
-#title-screen .hq-action{background:#005462;color:white;justify-content:center;gap:.65em;padding:14px 20px;border-radius:8px;box-shadow:0 3px #003e49}
+#title-screen .hq-action{background:#005462;color:white;justify-content:center;gap:.65em;padding:14px 20px;border-radius:8px;box-shadow:none}
 #title-screen .hq-action:hover{background:#057a76}
 #title-screen .hq-action:disabled{opacity:.6}
 @media(max-aspect-ratio: 6/5),(max-width:760px) and (orientation:portrait){
@@ -594,7 +594,7 @@ body{position:relative;overflow:visible;height:100dvh}
 #end-results dt{text-transform:uppercase;letter-spacing:.08em;font-size:clamp(11px,1vw,15px);font-weight:700}
 #end-results dd{font-size:clamp(25px,3vw,46px);margin:0;font-weight:900}
 .end-actions{display:flex;gap:12px;margin-top:clamp(20px,5dvh,48px)}
-.end-actions button{padding:14px 20px;text-transform:uppercase;letter-spacing:.035em;border-radius:8px;font-size:clamp(13px,1.15vw,18px);background:#005462;color:white;box-shadow:0 3px #003e49}
+.end-actions button{padding:14px 20px;text-transform:uppercase;letter-spacing:.035em;border-radius:8px;font-size:clamp(13px,1.15vw,18px);background:#005462;color:white;box-shadow:none}
 .end-actions #end-home{background:#ffffff96;color:#123d40;box-shadow:0 3px #00546233}
 .end-actions button:hover{transform:translateY(-2px)}
 
@@ -717,8 +717,8 @@ body{position:relative;overflow:visible;height:100dvh}
 #room-menu p,#match-status{font-size:clamp(12px,1vw,16px);line-height:1.4;text-wrap:pretty}
 #room-menu .hq-player{margin-block:12px!important;font-size:14px;min-height:42px}
 #match-options,#match-search{display:grid;gap:12px}
-#title-screen .match-card{display:grid;grid-template-columns:23% 1fr;align-items:center;gap:6%;padding:6% 5%;min-height:98px;width:100%;text-align:left;color:white;border-radius:12px;background:linear-gradient(130deg,#103f40,#14645b 62%,#288273);box-shadow:0 3px 0 #123d40;transition:transform .15s}
-#title-screen .match-card[data-match=showdown]{background:linear-gradient(130deg,#472f2a,#934326 62%,#bb5929);box-shadow:0 3px 0 #622d20}
+#title-screen .match-card{display:grid;grid-template-columns:23% 1fr;align-items:center;gap:6%;padding:6% 5%;min-height:98px;width:100%;text-align:left;color:white;border-radius:12px;background:linear-gradient(130deg,#103f40,#14645b 62%,#288273);box-shadow:none;transition:transform .15s}
+#title-screen .match-card[data-match=showdown]{background:linear-gradient(130deg,#472f2a,#934326 62%,#bb5929);box-shadow:none}
 .match-card svg{width:100%;filter:drop-shadow(0 5px 5px #07191844)}
 .match-card b,.match-card small,.match-card span{display:block}
 .match-card small{font-size:11px;letter-spacing:.14em;opacity:.85}
@@ -815,7 +815,7 @@ body.matching #game{inset:0;width:100%;height:100%;transform:none}
 }
 #title-screen .hq-top nav button[aria-pressed=true]{
   color:#16171b;background:rgb(245 245 245 / .91);
-  box-shadow:inset 0 1px 1px #fff8
+  box-shadow:none
 }
 #title-screen .hq-top nav button[aria-pressed=true]::after{content:none}
 #title-screen .hq-top nav button:not([aria-pressed=true]):hover{background:#ffffff20;color:white}
@@ -868,7 +868,7 @@ body:has(#title-screen[data-view=home]:not(.hidden))>#vignette{visibility:hidden
 #title-screen[data-view=home] #mode-cards #menu-mode{
   position:relative;min-height:clamp(42px,5.6dvh,59px);
   padding:4px clamp(20px,2.8vw,42px);border-radius:clamp(9px,1.2vw,17px);
-  color:#17181e;background:rgb(245 245 245 / .91);box-shadow:inset 0 1px 1px #fff8
+  color:#17181e;background:rgb(245 245 245 / .91);box-shadow:none
 }
 #title-screen[data-view=home] #menu-mode-label{
   font-size:clamp(12px,1.42vw,24px)
@@ -880,7 +880,7 @@ body:has(#title-screen[data-view=home]:not(.hidden))>#vignette{visibility:hidden
 #title-screen[data-view=home] #mode-cards #quick-play{
   min-height:clamp(44px,7.2dvh,76px);border-radius:clamp(10px,1.2vw,19px);
   font-size:clamp(21px,2.15vw,36px);color:#151515;background:var(--menu-yellow);
-  box-shadow:inset 0 1px 1px #fff6
+  box-shadow:none
 }
 #title-screen[data-view=home] #mode-cards #menu-mode:hover{background:#fff;transform:none;color:#17181e}
 #title-screen[data-view=home] #mode-cards #quick-play:hover{background:#fff45c;transform:none;color:#151515}
@@ -1568,21 +1568,21 @@ body.defeat-fade :is(#game,#hud,#vignette){
 #career-level-info{margin:0;line-height:1.35}
 /* Numbered level rail: compact tiles, a distinct selected tile and detached corner brackets. */
 .career-switcher{display:flex;align-items:center;gap:clamp(4px,.6vw,9px);pointer-events:auto;min-width:0;padding:8px 2px}
-#career-levels{display:flex;align-items:center;gap:clamp(5px,.8vw,10px);min-width:0;padding:9px;overflow-x:auto;scrollbar-width:none}
+#career-levels{display:flex;align-items:center;gap:clamp(10px,1vw,14px);min-width:0;padding:9px;overflow-x:auto;scrollbar-width:none}
 #career-levels::-webkit-scrollbar{display:none}
 #title-screen :is(.career-level-card,.career-nav){
  display:grid;place-items:center;flex:none;width:clamp(31px,4.2vw,54px);height:clamp(31px,4.2vw,54px);
  padding:0;border:0;border-radius:5px;color:#123d50;background:#24cbd9;font:900 clamp(12px,1.25vw,18px)/1 system-ui,sans-serif;transform:none
 }
 #title-screen .career-level-card{
- position:relative;isolation:isolate;
- box-shadow:inset 0 -4px 0 #132a433f,0 3px 0 #0c1527b3,0 4px 5px #0003;
+ position:relative;isolation:isolate;width:clamp(26.35px,3.57vw,45.9px);height:clamp(26.35px,3.57vw,45.9px);
+ box-shadow:none;
  transition:background .14s,color .14s,transform .14s
 }
 #title-screen .career-level-card:disabled{background:#253e58;color:#90adbf;opacity:1;cursor:default}
-#title-screen .career-level-card[aria-pressed=true]{background:#fa2256;color:#fff;z-index:2;box-shadow:inset 0 -4px 0 #8d14394d,0 3px 0 #221b34}
+#title-screen .career-level-card[aria-pressed=true]{background:#fa2256;color:#fff;z-index:2;box-shadow:none}
 #title-screen .career-level-card[aria-pressed=true]::after{
- content:"";position:absolute;inset:-7px;pointer-events:none;
+ content:"";position:absolute;inset:-6px;pointer-events:none;
  background:linear-gradient(#f3f7fa,#f3f7fa) left top/13px 4px no-repeat,
  linear-gradient(#f3f7fa,#f3f7fa) left top/4px 13px no-repeat,
  linear-gradient(#f3f7fa,#f3f7fa) right top/13px 4px no-repeat,
@@ -1591,7 +1591,7 @@ body.defeat-fade :is(#game,#hud,#vignette){
  linear-gradient(#f3f7fa,#f3f7fa) left bottom/4px 13px no-repeat,
  linear-gradient(#f3f7fa,#f3f7fa) right bottom/13px 4px no-repeat,
  linear-gradient(#f3f7fa,#f3f7fa) right bottom/4px 13px no-repeat;
- border-radius:5px;filter:drop-shadow(0 2px 1px #0009)
+ border-radius:0;filter:none
 }
 #title-screen .career-level-card:enabled:not([aria-pressed=true]):hover{background:#63e5ed;transform:translateY(-1px)}
 #title-screen .career-nav{width:clamp(22px,2.5vw,36px);background:transparent;color:#d9e6ed;box-shadow:none}
@@ -1621,7 +1621,7 @@ body.defeat-fade :is(#game,#hud,#vignette){
 /* One projectile button, showing the equipped weapon. */
 
 /* Gem Rush uses the same compact control card and restrained HUD as Campaign. */
-#title-screen .match-card[data-match="campaign-gem"]{margin-top:10px;background:linear-gradient(130deg,#15383f,#27595e);box-shadow:0 3px 0 #182e32}
+#title-screen .match-card[data-match="campaign-gem"]{margin-top:10px;background:linear-gradient(130deg,#15383f,#27595e);box-shadow:none}
 #gem-rush-hud{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 14px;background:#122c33db;border:1px solid #87d9de65;border-radius:8px;color:#eaffff;font-size:clamp(10px,1.3vw,14px);letter-spacing:.04em;white-space:nowrap;pointer-events:none}
 #gem-rush-hud[hidden]{display:none}
 #gem-rush-hud.leading{border-color:#c2f2f0;background:#244d54e8}
@@ -1629,3 +1629,7 @@ body.defeat-fade :is(#game,#hud,#vignette){
 @media (orientation:portrait) and (max-width:1030px){#gem-rush-hud{top:calc(env(safe-area-inset-top,0px) + 92px)}}
 #hud.actions-wrapped:not(.icons-hidden) #gem-rush-hud{top:calc(env(safe-area-inset-top,0px) + 142px)}
 #end-gem-stat[hidden]{display:none!important}
+
+/* Flat home and matchmaking controls: no raised lower edge or bevel. */
+#title-screen:is([data-view=home],[data-view=room]) button{box-shadow:none}
+#title-screen:is([data-view=home],[data-view=room]) button:is(:hover,:active){box-shadow:none}

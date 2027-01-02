@@ -119,3 +119,21 @@ test("Career level rail displays planned slots without making them playable",()=
   assert.equal(careerSelectionCards(careerEntries(primary,null))[1].level,null);
   assert.equal(careerSelectionCards([...entries,{id:6,level:primary}]).length,6);
 });
+
+
+import {readFileSync} from "node:fs";
+test("flat Career tiles are 15 percent smaller with symmetric centred selection brackets",()=>{
+ const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+ const tile=css.match(/#title-screen \.career-level-card\{([^}]+)\}/)[1];
+ assert.match(tile,/width:clamp\(26\.35px,3\.57vw,45\.9px\);height:clamp\(26\.35px,3\.57vw,45\.9px\)/);
+ assert.match(tile,/box-shadow:none/);
+ const selected=css.match(/#title-screen \.career-level-card\[aria-pressed=true\]\{([^}]+)\}/)[1];
+ assert.match(selected,/box-shadow:none/);
+ const outline=css.match(/#title-screen \.career-level-card\[aria-pressed=true\]::after\{([^}]+)\}/)[1];
+ assert.match(outline,/inset:-6px/);
+ for(const corner of ["left top","right top","left bottom","right bottom"]){
+   assert.ok(outline.includes(corner+"/13px 4px"));
+   assert.ok(outline.includes(corner+"/4px 13px"));
+ }
+ assert.match(outline,/filter:none/);
+});

@@ -223,7 +223,12 @@ h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em;margin:0;t
 }
 .inventory-row button:enabled:active{background:var(--face,#15171d)}
 .inventory-row button:focus-visible{outline:2px solid white;outline-offset:-3px}
-/* The floating panel reuses the exact bottom slot treatment and independent pane variables. */
+/* Floating selection colours the icon only; preserve the surrounding frosted pane. */
+.inventory-row.inventory-overhead button:is([data-selected="true"],[aria-pressed="true"],:enabled:active){
+  background:transparent;border-color:transparent;
+}
+.inventory-row.inventory-overhead button:is([data-selected="true"],[aria-pressed="true"])::after{content:none}
+.inventory-row.inventory-overhead button:is([data-selected="true"],[aria-pressed="true"])>span{color:var(--shade,#ff8b32)}
 
 .horde-overhead{position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;color:#fffaf0;filter:drop-shadow(0 1px 1px #27322e);font:500 12px/1 Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
 .horde-overhead[hidden]{display:none}

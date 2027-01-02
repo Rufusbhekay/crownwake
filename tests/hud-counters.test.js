@@ -194,15 +194,18 @@ test("CH attack pane follows selected soldiers, hides offscreen, and keeps actio
   assert.match(source,/camera.updateMatrixWorld\(\);\s*updateCHInventoryPosition\(\)/);
 });
 
-test("CH overhead reuses flat selection styling with its own pane and sizing",()=>{
+test("CH overhead uses icon-only selection with its own frosted pane and sizing",()=>{
   const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
   const overhead=css.match(/\.inventory-overhead\{([^}]+)\}/)[1];
   assert.doesNotMatch(overhead,/padding:0|background:transparent|border:0/);
   assert.match(overhead,/64px \* var\(--overhead-scale/);
-  assert.doesNotMatch(css,/\.inventory-overhead button,\.inventory-overhead button\[data-selected="true"\]/);
-  assert.doesNotMatch(css,/\.inventory-overhead button\[data-selected="true"\]::after[^}]*content:none/);
+  const floating=css.match(/\.inventory-row\.inventory-overhead button:is\(\[data-selected="true"\],\[aria-pressed="true"\],:enabled:active\)\{([^}]+)\}/)[1];
+  assert.match(floating,/background:transparent;border-color:transparent/);
+  assert.match(css,/\.inventory-row\.inventory-overhead button:is\(\[data-selected="true"\],\[aria-pressed="true"\]\)::after\{content:none\}/);
+  assert.match(css,/\.inventory-row\.inventory-overhead button:is\(\[data-selected="true"\],\[aria-pressed="true"\]\)>span\{color:var\(--shade,#ff8b32\)\}/);
+  assert.match(css,/\.inventory-row button\[data-selected="true"\][^{]*\{[^}]*background:var\(--face/);
   assert.match(css,/\.inventory-row\{[^}]*border:var\(--pane-border-width/);
   const section=html.match(/<summary>CH &amp; EN overhead<\/summary>[\s\S]*?<\/div><\/details>/)[0];
   for(const key of ["inventoryOverheadSize","inventoryOverheadOffset","hud-size","hud-offset"])assert.ok(section.includes('id="editor-'+key+'"'),key);

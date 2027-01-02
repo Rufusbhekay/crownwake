@@ -265,3 +265,54 @@ test("floating pane inherits legacy bottom controls once and saves its independe
    assert.equal(maps[id].style.values["--count-size"],.3);
  }
 });
+
+test("floating icon selector adjusts bomb and arrow independently in game and editor preview",async()=>{
+ const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const defaults=new Function("return "+source.match(/const inventoryDefaults=(\{[^;]+\});/)[1])();
+ const state={...defaults,arrowHudSize:1.25,daggerArrowHudSize:.8};
+ const nodes=new Map(),groups=["all","weapon","bomb"].map(value=>({dataset:{floatingIconSize:value},hidden:false}));
+ let weapon="arrow";
+ function style(){return {values:{},setProperty(key,value){this.values[key]=value}}}
+ function slot(){const span={style:style()},label={};return {dataset:{},span,querySelector:k=>k==="small"?label:span}}
+ for(const id of ["attack-choice","inventory-preview","ch-attack-choice","inventory-overhead-preview"]){
+  const overhead=id.includes("overhead")||id==="ch-attack-choice",bomb=slot(),arrow=slot();
+  nodes.set(id,{classList:{contains:()=>overhead},style:style(),bomb,arrow,querySelector:k=>overhead?(k.includes("invincible")?bomb:arrow):null});
+ }
+ const $=id=>{if(!nodes.has(id))nodes.set(id,{value:id==="editor-floating-icon-target"?"all":"",textContent:""});return nodes.get(id)};
+ const block=source.slice(source.indexOf("function paintInventory()"),source.indexOf("const supplies=new Map",source.indexOf("function paintInventory()")));
+ const colourKeys=new Set(Object.keys(defaults).filter(k=>/(Colour|Shade)$/.test(k)));
+ const editKey=k=>weapon==="dagger"?"daggerArrowHudSize":k;
+ const {paintInventory}=new Function("blueprints","inventoryDefaults","inventoryColourKeys","inventoryPercentKeys","$","document","THREE","activeWeapon","activeWeaponSettings","editWeaponKey",block+"return {paintInventory};")(
+  state,defaults,colourKeys,new Set(),$,{querySelectorAll:()=>groups},{MathUtils:{clamp:(v,min,max)=>Math.min(max,Math.max(min,v))}},()=>weapon,()=>({arrowHudSize:state[editKey("arrowHudSize")]}),editKey);
+ const target=$("editor-floating-icon-target");
+ const glyph=(id,which)=>Math.round(nodes.get(id)[which].span.style.values["--glyph"]*10000)/10000;
+ const select=value=>{target.value=value;target.onchange();assert.deepEqual(groups.filter(g=>!g.hidden).map(g=>g.dataset.floatingIconSize),[value])};
+ const arrowInput=$("editor-floating-weapon-icon-size"),bombInput=$("editor-inventoryOverheadBombScale");
+ assert.match(html,/<select id="editor-floating-icon-target">/);
+ assert.equal(glyph("ch-attack-choice","arrow"),.45);
+ assert.equal(glyph("ch-attack-choice","bomb"),.36);
+ select("bomb");bombInput.valueAsNumber=1.6;bombInput.oninput();
+ assert.equal(state.arrowHudSize,1.25);
+ assert.equal(glyph("ch-attack-choice","bomb"),.576);
+ assert.equal(glyph("inventory-overhead-preview","bomb"),.576);
+ select("weapon");arrowInput.oninput({target:{valueAsNumber:1.5}});
+ assert.equal(state.inventoryOverheadBombScale,1.6);
+ assert.equal(glyph("ch-attack-choice","arrow"),.54);
+ assert.equal(glyph("inventory-overhead-preview","arrow"),.54);
+ assert.equal(glyph("ch-attack-choice","bomb"),.576);
+ assert.equal($("editor-arrow-hud-size").value,1.5);
+ assert.equal(nodes.get("attack-choice").style.values["--glyph"],.36);
+ assert.equal(nodes.get("ch-attack-choice").style.values["--slot-ratio"],1.2);
+ weapon="dagger";paintInventory();
+ assert.equal($("editor-floating-weapon-option").textContent,"Dagger");
+ arrowInput.oninput({target:{valueAsNumber:1.1}});
+ assert.equal(state.daggerArrowHudSize,1.1);
+ assert.equal(state.arrowHudSize,1.5);
+ assert.equal(state.inventoryOverheadBombScale,1.6);
+ const {sharedHudSettings}=await import("../settings-management.js");
+ const published=sharedHudSettings(state);
+ assert.equal(published.inventoryOverheadBombScale,1.6);
+ assert.equal(published.arrowHudSize,1.5);
+ assert.equal(published.daggerArrowHudSize,1.1);
+});

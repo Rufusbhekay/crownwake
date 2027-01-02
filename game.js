@@ -220,12 +220,12 @@ const coinCrateDefaults={cartonWidth:100,cartonLength:100,cartonHeight:100,carto
 const inventoryDefaults={inventorySize:64,inventorySpacing:4,inventoryIcon:36,inventoryShadow:3,inventoryOffset:14,inventoryColour:0x15171d,inventoryShade:0xff8b32,
   inventoryPaneColour:0x0c0d0e,inventoryPaneOpacity:48,inventoryPaneBlur:8,inventoryOverheadSize:65,inventoryOverheadOffset:8,inventoryPaneBorderColour:0xffffff,inventoryPaneBorderOpacity:80,inventoryPaneBorderWidth:1,inventoryPaneRadius:10,inventoryPanePadding:7,
   inventoryOverheadPaneColour:0x0c0d0e,inventoryOverheadPaneOpacity:48,inventoryOverheadPaneBlur:8,inventoryOverheadPaneBorderColour:0xffffff,inventoryOverheadPaneBorderOpacity:80,inventoryOverheadPaneBorderWidth:1,inventoryOverheadPaneRadius:10,inventoryOverheadPanePadding:7,inventoryOverheadSpacing:4,
-  inventoryOverheadSlotRatio:1.2,inventoryOverheadSlotHeightRatio:.82,inventoryOverheadSlotRadius:7,inventoryOverheadIcon:36,inventoryOverheadIconGap:15,inventoryOverheadIconStroke:1.9,inventoryOverheadIconColour:0xf1f2f4,inventoryOverheadCountSize:18,inventoryOverheadCountColour:0xffffff,inventoryOverheadShade:0xff8b32,
+  inventoryOverheadSlotRatio:1.2,inventoryOverheadSlotHeightRatio:.82,inventoryOverheadSlotRadius:7,inventoryOverheadIcon:36,inventoryOverheadBombScale:1,inventoryOverheadIconGap:15,inventoryOverheadIconStroke:1.9,inventoryOverheadIconColour:0xf1f2f4,inventoryOverheadCountSize:18,inventoryOverheadCountColour:0xffffff,inventoryOverheadShade:0xff8b32,
   inventorySlotRatio:1.2,inventorySlotHeightRatio:.82,inventorySlotRadius:7,inventorySlotBorderWidth:1,inventoryIconGap:15,inventoryIconStroke:1.9,inventoryIconColour:0xf1f2f4,inventoryCountSize:18,inventoryCountColour:0xffffff,inventoryMarkerWidth:14};
 const inventoryBounds={inventoryStyleVersion:[2,2],inventorySize:[32,100],inventorySpacing:[0,32],inventoryIcon:[25,85],inventoryShadow:[0,9],inventoryOffset:[0,100],inventoryColour:[0,0xffffff],inventoryShade:[0,0xffffff],
   inventoryPaneColour:[0,0xffffff],inventoryPaneOpacity:[0,100],inventoryPaneBlur:[0,24],inventoryOverheadSize:[40,150],inventoryOverheadOffset:[-30,100],inventoryPaneBorderColour:[0,0xffffff],inventoryPaneBorderOpacity:[0,100],inventoryPaneBorderWidth:[0,6],inventoryPaneRadius:[0,32],inventoryPanePadding:[0,24],
   inventoryOverheadPaneColour:[0,0xffffff],inventoryOverheadPaneOpacity:[0,100],inventoryOverheadPaneBlur:[0,24],inventoryOverheadPaneBorderColour:[0,0xffffff],inventoryOverheadPaneBorderOpacity:[0,100],inventoryOverheadPaneBorderWidth:[0,6],inventoryOverheadPaneRadius:[0,32],inventoryOverheadPanePadding:[0,24],inventoryOverheadSpacing:[0,32],
-  inventoryOverheadSlotRatio:[.9,1.6],inventoryOverheadSlotHeightRatio:[.6,1.25],inventoryOverheadSlotRadius:[0,24],inventoryOverheadIcon:[25,85],inventoryOverheadIconGap:[0,30],inventoryOverheadIconStroke:[.5,4],inventoryOverheadIconColour:[0,0xffffff],inventoryOverheadCountSize:[10,32],inventoryOverheadCountColour:[0,0xffffff],inventoryOverheadShade:[0,0xffffff],
+  inventoryOverheadSlotRatio:[.9,1.6],inventoryOverheadSlotHeightRatio:[.6,1.25],inventoryOverheadSlotRadius:[0,24],inventoryOverheadIcon:[25,85],inventoryOverheadBombScale:[.5,3],inventoryOverheadIconGap:[0,30],inventoryOverheadIconStroke:[.5,4],inventoryOverheadIconColour:[0,0xffffff],inventoryOverheadCountSize:[10,32],inventoryOverheadCountColour:[0,0xffffff],inventoryOverheadShade:[0,0xffffff],
   inventorySlotRatio:[.9,1.6],inventorySlotHeightRatio:[.6,1.25],inventorySlotRadius:[0,24],inventorySlotBorderWidth:[0,5],inventoryIconGap:[0,30],inventoryIconStroke:[.5,4],inventoryIconColour:[0,0xffffff],inventoryCountSize:[10,32],inventoryCountColour:[0,0xffffff],inventoryMarkerWidth:[0,40]};
 const inventoryColourKeys=new Set(Object.keys(inventoryDefaults).filter(k=>/(Colour|Shade)$/.test(k)));
 const inventoryPercentKeys=new Set(["inventoryIcon","inventoryOverheadSize","inventoryPaneOpacity","inventoryPaneBorderOpacity","inventoryOverheadPaneOpacity","inventoryOverheadPaneBorderOpacity","inventoryIconGap","inventoryCountSize","inventoryMarkerWidth","inventoryOverheadIcon","inventoryOverheadIconGap","inventoryOverheadCountSize"]);
@@ -3317,6 +3317,10 @@ function paintInventory(){
     for(const [key,value] of Object.entries({"slot-ratio":pane("SlotRatio"),"slot-height-ratio":pane("SlotHeightRatio"),"icon-gap":pane("IconGap")/100,"icon-stroke":pane("IconStroke"),
       "count-size":pane("CountSize")/100,"marker-width":b.inventoryMarkerWidth+"%","icon-colour":colour(pane("IconColour")),
       "count-colour":colour(pane("CountColour"))}))row.style.setProperty("--"+key,value);
+    // The bomb glyph uses its own presentation multiplier, without changing
+    // the slot, count, or the separately sized arrow glyph.
+    const bomb=overhead?row.querySelector('[data-item="invincible"]'):null;
+    if(bomb)bomb.querySelector("span").style.setProperty("--glyph",THREE.MathUtils.clamp(pane("Icon")*(b.inventoryOverheadBombScale??1),25,85)/100);
     const weapon=row.querySelector("[data-weapon]");
     if(weapon){
       weapon.dataset.weapon=activeWeapon();
@@ -3330,8 +3334,12 @@ function paintInventory(){
     if(isColour){output.textContent=colour(b[key]);continue}
     const input=$("editor-"+key);
     input.value=b[key];
-    output.textContent=input.value+(inventoryPercentKeys.has(key)?"%":/Slot(?:Height)?Ratio$/.test(key)?"×":/IconStroke$/.test(key)?"":" px");
+    output.textContent=input.value+(inventoryPercentKeys.has(key)?"%":/Slot(?:Height)?Ratio$|BombScale$/.test(key)?"×":/IconStroke$/.test(key)?"":" px");
   }
+  const iconSize=$("editor-floating-weapon-icon-size");
+  iconSize.value=activeWeaponSettings().arrowHudSize;
+  $("editor-floating-weapon-icon-size-value").textContent=iconSize.value+"×";
+  $("editor-floating-weapon-option").textContent=activeWeapon()==="dagger"?"Dagger":"Arrow";
 }
 for(const key of Object.keys(inventoryDefaults)){
   if(inventoryColourKeys.has(key))continue;
@@ -3341,7 +3349,21 @@ for(const key of Object.keys(inventoryDefaults)){
     paintInventory();
   };
 }
-paintInventory();
+const floatingIconTarget=$("editor-floating-icon-target");
+function syncFloatingIconTarget(){
+  for(const group of document.querySelectorAll("[data-floating-icon-size]"))group.hidden=group.dataset.floatingIconSize!==floatingIconTarget.value;
+  paintInventory();
+}
+floatingIconTarget.onchange=syncFloatingIconTarget;
+$("editor-floating-weapon-icon-size").oninput=event=>{
+  const value=event.target.valueAsNumber;
+  blueprints[editWeaponKey("arrowHudSize")]=value;
+  // Mirror the existing weapon appearance slider so both paths agree.
+  $("editor-arrow-hud-size").value=value;
+  $("editor-arrow-hud-size-value").textContent=value+"×";
+  paintInventory();
+};
+syncFloatingIconTarget();
 const supplies=new Map(inventorySlots.filter(button=>button.dataset.item).map(button=>{
   const key=button.dataset.item;
   button.onclick=()=>useSupply(key);

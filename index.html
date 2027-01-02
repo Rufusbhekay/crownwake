@@ -333,7 +333,11 @@
 <label class="editor-control" for="editor-inventoryOverheadSlotHeightRatio">Slot height ratio<output id="editor-inventoryOverheadSlotHeightRatio-value"></output></label><input id="editor-inventoryOverheadSlotHeightRatio" type="range" min="0.6" max="1.25" step="0.01">
 <label class="editor-control" for="editor-inventoryOverheadSlotRatio">Slot width ratio<output id="editor-inventoryOverheadSlotRatio-value"></output></label><input id="editor-inventoryOverheadSlotRatio" type="range" min="0.9" max="1.6" step="0.05">
 <label class="editor-control" for="editor-inventoryOverheadSlotRadius">Slot corner radius<output id="editor-inventoryOverheadSlotRadius-value"></output></label><input id="editor-inventoryOverheadSlotRadius" type="range" min="0" max="24" step="1">
-<label class="editor-control" for="editor-inventoryOverheadIcon">Icon size<output id="editor-inventoryOverheadIcon-value"></output></label><input id="editor-inventoryOverheadIcon" type="range" min="25" max="85" step="1">
+<label class="editor-control" for="editor-floating-icon-target">Icon to resize</label><select id="editor-floating-icon-target"><option value="all">All icons (base size)</option><option value="weapon" id="editor-floating-weapon-option">Arrow</option><option value="bomb">Bomb</option></select>
+<div data-floating-icon-size="all"><label class="editor-control" for="editor-inventoryOverheadIcon">Icon size<output id="editor-inventoryOverheadIcon-value"></output></label><input id="editor-inventoryOverheadIcon" type="range" min="25" max="85" step="1"></div>
+<div data-floating-icon-size="weapon" hidden><label class="editor-control" for="editor-floating-weapon-icon-size">Icon size multiplier<output id="editor-floating-weapon-icon-size-value"></output></label><input id="editor-floating-weapon-icon-size" type="range" min=".5" max="3" step=".05"></div>
+<div data-floating-icon-size="bomb" hidden><label class="editor-control" for="editor-inventoryOverheadBombScale">Bomb icon size multiplier<output id="editor-inventoryOverheadBombScale-value"></output></label><input id="editor-inventoryOverheadBombScale" type="range" min=".5" max="3" step=".05"></div>
+<p class="editor-help">Select the arrow or bomb to change only its icon. Slot and counter sizes stay the same.</p>
 <label class="editor-control" for="editor-inventoryOverheadIconGap">Icon-to-number spacing<output id="editor-inventoryOverheadIconGap-value"></output></label><input id="editor-inventoryOverheadIconGap" type="range" min="0" max="30" step="1">
 <label class="editor-control" for="editor-inventoryOverheadIconStroke">Icon edge thickness<output id="editor-inventoryOverheadIconStroke-value"></output></label><input id="editor-inventoryOverheadIconStroke" type="range" min="0.5" max="4" step="0.1">
 <div class="editor-control"><span>Icon colour</span><output id="editor-inventoryOverheadIconColour-value"></output></div>
@@ -858,7 +862,7 @@
         url.searchParams.set("reload", Date.now());
         location.replace(url.href);
       };
-      import("./game.js?v=242731518f0c").then(game=>game.firstBattleFrame).then(function () {
+      import("./game.js?v=7dd237c5b8de").then(game=>game.firstBattleFrame).then(function () {
         clearTimeout(timeout);
         document.getElementById("game").classList.remove("starting");
         failure.hidden = true;
